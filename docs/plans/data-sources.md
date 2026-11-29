@@ -70,7 +70,10 @@ step reads one OpenStreetMap date).
 
 ### 2. Building numbers made at build (2½ days)
 
-- In the Planetiler profile, our own small addition (Java, its own tests, in CI):
+- In the Planetiler profile, our own small addition (Java, its own tests, in CI;
+  decided with the owner: Python would have to read every building's shape a second
+  time, from the built tiles or the download, 30 to 60 minutes more per build for
+  France, where Planetiler already has them, a few minutes):
   every building's point collected by numbering area (the communes' and
   neighbourhoods' outlines, exported from the extra data before Planetiler runs),
   slivers set apart (narrower than 1.5 m or under 2 m²); once all are read
