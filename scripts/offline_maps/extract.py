@@ -1,7 +1,7 @@
-"""Fork: offline maps. The background map (streets, places, buildings), cut out of
-Protomaps' daily world build with pmtiles (in Docker) into
-data/map/offline-maps/<area>.pmtiles, with its manifest (<area>.json: the build it came
-from), then what it leaves out zoomed out, buildings and roads
+"""Fork: offline maps. The background map (streets, places, buildings): an area's
+made from its OpenStreetMap extract (basemap.py), the world's downloaded from
+Protomaps' daily build (pmtiles, in Docker), into data/map/offline-maps/<area>.pmtiles,
+with its manifest (<area>.json: the edition it came from), then what it leaves out zoomed out, buildings and roads
 (<area>.zoomed-out.pmtiles, zooms 8 to 14, made in the backend's image:
 web-backend/src/fork/background_build/zoomed_out.py), and its terrain (terrain.py).
 The backend serves them all together (web-backend/src/fork/background/).
@@ -19,6 +19,7 @@ from pathlib import Path
 import netsafe
 
 from . import docker, railways, taxiways, terrain, transit, ui
+from .basemap import make_basemap
 from .pmtiles import dry_run_size, read_header
 from .sources import SOURCES
 
@@ -128,64 +129,72 @@ def progress_printer(total: int):
 
 
 def command_basemap(args) -> None:
-    """The background map of an area (offline-maps.py basemap), full detail: cut out
-    of Protomaps' world map, or for the whole world its file itself (downloaded,
-    resumable)."""
+    """The background map of an area (offline-maps.py basemap), full detail: made from
+    the area's OpenStreetMap extract (basemap.py: one date with the rest of the
+    build), or for the world Protomaps' file (downloaded, resumable), then what
+    comes with it: its buildings, roads and railways zoomed out, its terrain."""
     folder = Path(args.maps_dir).resolve()
-    out = folder / f"{args.area}.pmtiles"
+    if args.area == "world":
+        download_world(args, folder)
+        return
+    if not args.outline:
+        sys.exit(f"{args.area}: its outline is needed (--outline).")
+    make_basemap(folder, args.area, Path(args.outline).resolve())
+    make_companions(folder, args.area, Path(args.outline).resolve())
+
+
+def download_world(args, folder: Path) -> None:
+    """Protomaps' world map: whole (resumable), or cut to a zoom (--maxzoom)."""
+    if not args.build:
+        sys.exit("The world's background map: Protomaps' build is needed (--build).")
+    out = folder / "world.pmtiles"
     url = f"{PROTOMAPS.address}/{args.build}"
-    if args.area == "world" and not args.maxzoom:
+    partial = folder / ".world.partial.pmtiles"
+    if not args.maxzoom:
         total = args.size or 0
-        partial = folder / ".world.partial.pmtiles"
         netsafe.fetch_file(
             url, partial, progress=progress_printer(total) if total else None
         )
         print(file=sys.stderr)
     else:
-        if not args.outline and args.area != "world":
-            sys.exit(f"{args.area}: its outline is needed (--outline).")
-        outline = Path(args.outline).resolve() if args.outline else None
-        partial = folder / f".{args.area}.partial.pmtiles"
         partial.unlink(missing_ok=True)
         netsafe.safely(
             lambda: pmtiles(
                 folder,
-                extract_args(args.build, outline, f"/out/{partial.name}", args.maxzoom),
+                extract_args(args.build, None, f"/out/{partial.name}", args.maxzoom),
             ),
             PROTOMAPS.address,
             also_retry=(subprocess.CalledProcessError,),
             report=True,
         )
     partial.replace(out)
-    (folder / f"{args.area}.json").write_text(
-        json.dumps(
-            {
-                "region_id": args.area,
-                "build": args.build,
-                "detail": "full",
-                **({"maxzoom": args.maxzoom} if args.maxzoom else {}),
-                "downloaded_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            },
-            indent=2,
-        )
-        + "\n"
-    )
+    manifest = {
+        "region_id": "world",
+        "build": args.build,
+        "detail": "full",
+        **({"maxzoom": args.maxzoom} if args.maxzoom else {}),
+        "downloaded_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    (folder / "world.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(f"{ui.human(out.stat().st_size)} -> {out.name}", file=sys.stderr)
-    if zoomed_out_missing(folder, args.area):
+
+
+def make_companions(folder: Path, area: str, outline: Path) -> None:
+    """An area's buildings, roads and railways zoomed out and its terrain, if missing;
+    a failure keeps the background map (the menu offers them again)."""
+    if zoomed_out_missing(folder, area):
         try:
-            make_zoomed_out(folder, args.area)
+            make_zoomed_out(folder, area)
         except (subprocess.CalledProcessError, netsafe.ConnectionLost):
-            # The background map is kept; the menu offers its zoomed out file again.
             print(
                 f"Making its buildings, roads and railways zoomed out failed. Again: "
-                f"uv run --project scripts scripts/offline-maps.py zoomed-out --area {args.area}",
+                f"uv run --project scripts scripts/offline-maps.py zoomed-out --area {area}",
                 file=sys.stderr,
             )
-    if terrain.terrain_missing(folder, args.area):
+    if terrain.terrain_missing(folder, area):
         try:
-            terrain.make_terrain(folder, args.area, Path(args.outline).resolve())
+            terrain.make_terrain(folder, area, outline)
         except (subprocess.CalledProcessError, netsafe.ConnectionLost):
-            # The background map is kept; the menu offers its terrain again.
             print(
                 "Downloading its terrain failed: the menu offers it again.",
                 file=sys.stderr,

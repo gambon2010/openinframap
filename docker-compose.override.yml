@@ -85,8 +85,20 @@ services:
     build: tools/osmium
     profiles: [tools]
 
+  # Protomaps' background map made with Planetiler, for scripts/offline_maps/basemap.py.
+  # Not started by `docker compose up`.
+  basemap:
+    build: tools/basemap
+    profiles: [tools]
+    volumes:
+      - basemap-work:/work
+
   # LOOM, for scripts/offline_maps/transit.py (the trams' and metros' lanes). Not
   # started by `docker compose up`.
   loom:
     build: tools/loom
     profiles: [tools]
+
+volumes:
+  # Planetiler's working files (tools/basemap), on Docker's disk.
+  basemap-work:

@@ -1657,6 +1657,19 @@ default). Counts are France's OSM data in October 2026.
 - **No unnamed things in "What's inside"** (asked, 2026-11-24): toilets were the
   one exception; gone too. A plan for searching points of interest
   (docs/plans/poi-search.md): 1,323,168 named ones in France, measured.
+- **Our own background map** (refactor step 1, docs/plans/data-sources.md, 2026-11-30):
+  an area's background map made from its OpenStreetMap extract with Planetiler and
+  Protomaps' own profile (protomaps/basemaps at ca93fc0: 4.15.2, the version of the
+  files downloaded before), so the map has the build's OpenStreetMap date
+  (Protomaps' France file was of 2026-11-11, our data of 2026-10-15). Luxembourg: 3
+  minutes, 62.6 MB (Protomaps' 70.5 MB); a city-centre tile identical layer by
+  layer, feature by feature, id by id; on a sample, every building id ours had was
+  Protomaps' (a few more of theirs at the edges, where each cuts the outline). Its
+  other inputs downloaded once by netsafe (2.4 GB), not by Planetiler. **Its working
+  files on data/'s hard disk crawled** (67 ways a second: the node locations read at
+  random, memory full): moved to a Docker volume on Docker's disk (3 minutes). The
+  region's map, once there, made again at each build. The world stays Protomaps'
+  download.
 
 ## Extra data (not from OpenStreetMap)
 

@@ -301,12 +301,15 @@ def main(argv: Iterable[str] | None = None) -> None:
     p.add_argument("--tiler-image", default=TILER_IMAGE)
     p.add_argument("--pmtiles-image", default=PMTILES_IMAGE)
 
-    p = sub.add_parser("basemap", help="cut the background map of an area")
+    p = sub.add_parser(
+        "basemap",
+        help="an area's background map, made from its OpenStreetMap extract (the world's: downloaded)",
+    )
     p.add_argument("--area", required=True)
     p.add_argument("--outline", help="the area's outline (GeoJSON; not for world)")
     p.add_argument("--size", type=int, help="world: the file's size, for the progress")
     p.add_argument("--maxzoom", type=int, help="world: only up to this zoom (cut out)")
-    p.add_argument("--build", required=True, help="Protomaps' build (20261014.pmtiles)")
+    p.add_argument("--build", help="the world: Protomaps' build (20261014.pmtiles)")
     p.add_argument("--maps-dir", required=True)
 
     p = sub.add_parser(

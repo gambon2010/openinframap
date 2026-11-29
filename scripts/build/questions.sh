@@ -487,9 +487,14 @@ prepare_background_map() {
             || warn "Couldn't plan the world's background map (no network?)."
         SATELLITE_MENU=1
     fi
-    if [[ "$BASEMAP_MODE" == full ]]; then
+    # The region's own: asked for, or there already (from an earlier build: made again,
+    # from this build's OpenStreetMap, so the map and the data have one date).
+    local area
+    area=$(maps_area)
+    if [[ "$BASEMAP_MODE" == full || ( "$BASEMAP_MODE" != none && "$area" != world \
+          && -f "$OFFLINE_MAPS_DIR/$area.pmtiles" ) ]]; then
         scripts_python "$REPO_ROOT/scripts/offline-maps.py" maps --queue-only --yes \
-            --source protomaps --area "$(maps_area)" --region "$(maps_area)" \
+            --source protomaps --area "$area" --region "$area" \
             --maps-dir "$OFFLINE_MAPS_DIR" --index "$GEOFABRIK_INDEX" \
             || warn "Couldn't plan the background map; the build goes on without it."
         SATELLITE_MENU=1

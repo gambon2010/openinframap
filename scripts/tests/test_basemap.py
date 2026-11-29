@@ -1,0 +1,56 @@
+"""scripts/offline_maps/basemap.py: an area's background map made with Planetiler and
+Protomaps' profile from its OpenStreetMap extract."""
+
+import json
+
+from offline_maps import basemap
+
+
+def test_planetiler_reads_each_input_from_the_downloads():
+    args = basemap.planetiler_args(
+        "/w/downloads/osm/x.osm.pbf", "/w/clip.geojson", "/w/out.pmtiles"
+    )
+    assert args[:4] == [
+        "java",
+        f"-Xmx{basemap.JAVA_MEMORY}",
+        "-jar",
+        "/tiles/protomaps-basemap.jar",
+    ]
+    assert "--osm_path=/w/downloads/osm/x.osm.pbf" in args
+    assert "--osm_water_path=/w/downloads/basemap/water-polygons-split-3857.zip" in args
+    # Its working files on Docker's disk, not data/'s.
+    assert f"--tmpdir={basemap.WORK}" in args
+    assert "--clip=/w/clip.geojson" in args and "--maxzoom=15" in args
+
+
+def test_the_outline_as_a_feature_collection(tmp_path):
+    outline = tmp_path / "area.geojson"
+    outline.write_text(
+        json.dumps(
+            {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]}
+        )
+    )
+    clip = json.loads(basemap.clip_file(outline, tmp_path / "clip.geojson").read_text())
+    assert clip["type"] == "FeatureCollection"
+    assert clip["features"][0]["geometry"]["type"] == "Polygon"
+
+
+def test_its_edition_the_openstreetmap_datas_date():
+    assert (
+        basemap.osm_edition(
+            {"planetiler:osm:osmosisreplicationtime": "2026-10-13T20:21:31Z"}
+        )
+        == "20261013"
+    )
+    assert basemap.osm_edition({}) == ""
+
+
+def test_inputs_downloaded_once(tmp_path, monkeypatch):
+    fetched = []
+    monkeypatch.setattr(basemap, "BASEMAP_DIR", tmp_path)
+    monkeypatch.setattr(
+        basemap.netsafe, "fetch_file", lambda url, path: fetched.append(path.name)
+    )
+    (tmp_path / "qrank.csv.gz").write_bytes(b"there")
+    basemap.fetch_inputs()
+    assert "qrank.csv.gz" not in fetched and len(fetched) == len(basemap.INPUTS) - 1

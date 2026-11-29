@@ -1,5 +1,6 @@
 """Fork: offline map source: the background map (streets, places, buildings),
-cut out of Protomaps' daily world build (scripts/lib/basemap.sh)."""
+made from an area's OpenStreetMap extract with Protomaps' profile (basemap.py); the
+world downloaded from Protomaps' daily build (extract.py)."""
 
 from .source import Source
 

@@ -161,8 +161,9 @@ All questions come first; after that it runs unattended:
 5. **EEZ country boundaries** (see [below](#eez-country-boundaries)) and a
    per-country stats snapshot.
 6. **Restart Tegola** so it doesn't serve tiles from the old data.
-7. **Background map** (optional, see [below](#offline-background-map)): download it
-   for offline use, in full or reduced detail.
+7. **Background map** (optional, see [below](#offline-background-map)): made from
+   the region's OpenStreetMap download (the same date as everything else), made again
+   at each build once there.
 
 If a region has a ready-made export, choosing it asks
 **"Import it? (No = download and rebuild from scratch)"**.
@@ -206,17 +207,24 @@ Measured on this project's dev machine; your download speed dominates.
 ## Offline background map
 
 The background map (streets, buildings, place names) is only ever local: where
-none is downloaded the background is empty. Download it in the offline maps menu (`bash scripts/offline-maps.sh`, or
-in `build-region.sh`): Add, the area, *Background map*. Always full detail (to
-zoom 15, buildings included). The menu shows each area's edition (Protomaps'
-date) and offers it again only when a newer one exists. Several areas can be
-downloaded; they show together. The whole world is Protomaps' file itself
-(~140 GB); the whole world to zoom 8 (560 MB: every country's borders and names
-zoomed out) comes by default with any download and every build. Sizes grow quickly with area: by bounding box (upper bounds) France
-9.5 GB, Russia 26 GB, Europe 49 GB; the menu shows the real size, by outline.
+none is there the background is empty. Ask for it in the offline maps menu (`bash
+scripts/offline-maps.sh`, or in `build-region.sh`): Add, the area, *Background map*.
+Always full detail (to zoom 15, buildings included). It's **made** from the area's
+OpenStreetMap download (the build's, or Geofabrik's, downloaded if it isn't there)
+with [Planetiler](https://github.com/onthegomap/planetiler) and Protomaps' own
+profile ([protomaps/basemaps](https://github.com/protomaps/basemaps), version 4.15.2,
+the code of Protomaps' daily build): the same map, layers and building ids as
+Protomaps' files, from the same OpenStreetMap date as the build's data. Each build
+makes the region's again once it's there. The menu shows each area's edition (its
+OpenStreetMap date). Several areas can be made; they show together. Its other data
+(Natural Earth, OpenStreetMap's land and water, Daylight's land cover, QRank:
+2.4 GB) is downloaded once into `data/downloads/basemap/`; Planetiler's working files
+go to a Docker volume (`basemap-work`) on Docker's disk. The whole world is
+Protomaps' file itself, downloaded (~140 GB); the whole world to zoom 8 (560 MB:
+every country's borders and names zoomed out) comes by default with any download
+and every build.
 
-It's cut from [Protomaps](https://protomaps.com)' daily world map and saved as
-`data/map/offline-maps/<region>.pmtiles`. The backend serves every background map there
+It's saved as `data/map/offline-maps/<region>.pmtiles`. The backend serves every background map there
 together (each tile from the first file that has it, so several areas show at
 once), at `/background`, the frontend's default.
 

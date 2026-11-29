@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from . import coverage, extract, inventory, terrain, ui
+from . import basemap, coverage, extract, inventory, terrain, ui
 from .aerial import detailed_file, detailed_job, job_estimate
 from .bdortho import DOWNLOAD_BYTES_PER_SECOND
 from .inventory import Entry
@@ -341,21 +341,37 @@ class SourceOffers:
         return self._latest
 
     def basemap_offer(self, area: str):
-        """The background map: what's there (its edition), and whether there's
-        a newer one or it's covered by an area around it."""
+        """The background map: what's there (the OpenStreetMap data's date it was made
+        from), or that an area around it covers it; made again from OpenStreetMap."""
+        if area == "world":
+            return self.world_offer()
         protomaps = SOURCES["protomaps"]
         own = self.have(protomaps.id, area)
         cover = coverage.covered_by(
             protomaps, area, protomaps.last_zoom, self.entries, self.within
         )
-        latest = self.latest_build()
-        newest = extract.edition(latest[0]) if latest else ""
         have = extract.edition_date(own.edition) if own else "—"
         if cover and cover.area != area:
             add = f"— (covered by {self.name(cover.area)})"
-        elif not latest:
+        elif own:
+            add = "again, from OpenStreetMap"
+        else:
+            add = "z0–15, from OpenStreetMap"
+        offered = not add.startswith("—")
+        return ["Background map", have, add], (
+            lambda: self.basemap_jobs(area)
+        ) if offered else None
+
+    def world_offer(self):
+        """The world's whole background map: Protomaps' file, offered when there's a
+        newer build than the one there."""
+        own = self.have(SOURCES["protomaps"].id, "world")
+        latest = self.latest_build()
+        newest = extract.edition(latest[0]) if latest else ""
+        have = extract.edition_date(own.edition) if own else "—"
+        if not latest:
             add = "can't reach Protomaps"
-        elif own and own.zooms[1] < protomaps.last_zoom:
+        elif own and own.zooms[1] < SOURCES["protomaps"].last_zoom:
             add = f"all zooms, {extract.edition_date(newest)}"
         elif own and own.edition >= newest:
             add = "— (the latest)"
@@ -365,7 +381,7 @@ class SourceOffers:
             add = f"z0–15, {extract.edition_date(newest)}"
         offered = latest and not add.startswith("—")
         return ["Background map", have, add], (
-            lambda: self.basemap_jobs(area)
+            lambda: self.basemap_jobs("world")
         ) if offered else None
 
     def zoomed_out_offer(self, area: str):
@@ -436,7 +452,37 @@ class SourceOffers:
         ) if latest and add != "—" else None
 
     def basemap_jobs(self, area: str, maxzoom: int | None = None) -> list[Job] | None:
-        """The background map of an area, full detail (the world: Protomaps' file)."""
+        """The background map of an area, made from its OpenStreetMap extract with its
+        terrain; the world: Protomaps' file (to `maxzoom`, or whole)."""
+        if area == "world":
+            return self.world_jobs(maxzoom)
+        outline = self.index.outline(area, self.folder)
+        if not outline:
+            ui.say(f"No outline for {self.name(area)} in Geofabrik's index.")
+            return None
+        km2 = self.km2(area)
+        size = round(km2 * basemap.BYTES_PER_KM2)
+        argv = [
+            "basemap",
+            "--area",
+            area,
+            "--outline",
+            str(outline),
+            "--maps-dir",
+            str(self.folder),
+        ]
+        return [
+            Job(
+                f"Background map and terrain, {self.name(area)}, z0–15 (from OpenStreetMap)",
+                argv,
+                kept=size + self.terrain_bytes(area),
+                download=self.terrain_bytes(area),
+                seconds=basemap.FIXED_SECONDS + km2 * basemap.SECONDS_PER_KM2,
+            )
+        ]
+
+    def world_jobs(self, maxzoom: int | None) -> list[Job] | None:
+        """Protomaps' world map, to `maxzoom` (cut out) or whole."""
         latest = self.latest_build()
         if not latest:
             ui.say("Can't reach Protomaps (no network?).")
@@ -445,37 +491,18 @@ class SourceOffers:
         argv = [
             "basemap",
             "--area",
-            area,
+            "world",
             "--build",
             build,
             "--maps-dir",
             str(self.folder),
         ]
-        if area == "world" and maxzoom:
+        if maxzoom:
             ui.say("Working out its size...")
             size = extract.size(self.folder, build, None, maxzoom) or 0
             argv += ["--maxzoom", str(maxzoom)]
-        elif area == "world":
+        else:
             size = world_size
             argv += ["--size", str(size)]
-        else:
-            outline = self.index.outline(area, self.folder)
-            if not outline:
-                ui.say(f"No outline for {self.name(area)} in Geofabrik's index.")
-                return None
-            ui.say("Working out its size...")
-            # Its terrain comes with it (terrain.py).
-            size = (
-                extract.size(self.folder, build, outline) or 0
-            ) + self.terrain_bytes(area)
-            argv += ["--outline", str(outline)]
-        with_terrain = " and terrain" if area != "world" else ""
-        return [
-            Job(
-                f"Background map{with_terrain}, {self.name(area)}, z0–{maxzoom or 15}"
-                f" ({extract.edition_date(extract.edition(build))})",
-                argv,
-                kept=size,
-                download=size,
-            )
-        ]
+        label = f"Background map, World, z0–{maxzoom or 15} ({extract.edition_date(extract.edition(build))})"
+        return [Job(label, argv, kept=size, download=size)]

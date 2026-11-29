@@ -205,27 +205,22 @@ def background_map(folder, area, build):
     )
 
 
-def test_a_background_map_full_detail_with_its_edition(folder, capsys):
+def test_an_areas_background_map_made_from_openstreetmap(folder, capsys):
     # Add → France → Background map (4th): no detail question, straight to the plan.
     menu(folder, "1\n2\n4\ny\n\n")
     shown = capsys.readouterr().err
-    assert "z0–15, 2026-11-10" in shown
-    # Its terrain comes with it, in the size too (5 GB and 16,600 km² of terrain).
-    assert "Background map and terrain, France, z0–15 (2026-11-10)" in shown
-    assert "5.1 GB" in shown
+    assert "z0–15, from OpenStreetMap" in shown
+    # Its terrain comes with it.
+    assert "Background map and terrain, France, z0–15 (from OpenStreetMap)" in shown
     (argv,) = folder["ran"]
-    assert argv[:5] == ["basemap", "--area", "france", "--build", "20261110.pmtiles"]
-    assert "--outline" in argv
+    assert argv[:3] == ["basemap", "--area", "france"]
+    assert "--outline" in argv and "--build" not in argv
 
 
-def test_a_background_map_again_only_when_newer(folder, capsys):
-    background_map(folder, "france", "20261014")
+def test_a_background_map_there_is_made_again_and_covers_areas_inside(folder, capsys):
+    background_map(folder, "france", "20261013")
     menu(folder, "1\n2\n\n\n")
-    assert "2026-10-14   newer: 2026-11-10" in capsys.readouterr().err
-    background_map(folder, "france", "20261110")
-    menu(folder, "1\n2\n4\n\n\n")
-    shown = capsys.readouterr().err
-    assert "— (the latest)" in shown and "Nothing to add there." in shown
+    assert "2026-10-13   again, from OpenStreetMap" in capsys.readouterr().err
     # Alsace, inside France.
     menu(folder, "1\n1\n\n\n")
     assert "— (covered by France)" in capsys.readouterr().err
@@ -242,11 +237,15 @@ def test_the_worlds_background_map_is_protomaps_file(folder, capsys):
     assert "140 GB" in capsys.readouterr().err
 
 
-def test_no_network_no_background_map_offered(folder, capsys, monkeypatch):
+def test_no_network_an_areas_map_still_offered_the_worlds_not(
+    folder, capsys, monkeypatch
+):
     monkeypatch.setattr(extract, "latest_build", lambda: None)
-    menu(folder, "1\n2\n4\n\n\n")
-    shown = capsys.readouterr().err
-    assert "can't reach Protomaps" in shown and "Nothing to add there." in shown
+    menu(folder, "1\n2\n\n\n")
+    assert "z0–15, from OpenStreetMap" in capsys.readouterr().err
+    (folder["dir"] / "world.pmtiles").unlink()
+    menu(folder, "1\n4\n\n\n")
+    assert "can't reach Protomaps" in capsys.readouterr().err
 
 
 def test_the_world_zoomed_out_like_blue_marble(folder, capsys):

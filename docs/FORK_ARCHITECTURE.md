@@ -344,8 +344,10 @@ the schema fingerprint builds and exports carry.
   `number_towers`, `building-names`, `indoor` → search indexes → buildings'
   interiors (`import_indoor`) and names (`building_names.py`) → extra data, `extra`, `search` → EEZ →
   `local-stats` (a fast per-country stats snapshot) → `oim_build_info` → Tegola →
-  the offline maps queued in the menu (a background map: `pmtiles extract` of the
-  area's outline from Protomaps' daily build, then its buildings, roads and railways
+  the offline maps queued in the menu (a background map: made from the area's
+  OpenStreetMap extract by Planetiler with Protomaps' profile, `offline_maps/basemap.py`
+  and the `basemap` image, `tools/basemap`; the world downloaded from Protomaps;
+  then its buildings, roads and railways
   zoomed out (the railways and taxiways cut from the region's OpenStreetMap extract:
   `offline_maps/osm_extract.py`, `railways.py`, `taxiways.py`), and its terrain
   (`offline_maps/terrain.py`: the outline cut out of Mapterhorn's terrain tiles to

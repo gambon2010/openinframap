@@ -1,5 +1,6 @@
 """Fork: offline maps. A PMTiles v3 file's header: its zooms, what it covers, its
-tiles' format, how many tiles it has (decoded by the pmtiles package)."""
+tiles' format, how many tiles it has; and its metadata (decoded by the pmtiles
+package)."""
 
 from __future__ import annotations
 
@@ -7,6 +8,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from pmtiles.reader import MmapSource, Reader
 from pmtiles.tile import deserialize_header
 
 # The header's tile type byte, as the extension the tiles are served with.
@@ -46,6 +48,15 @@ def read_header(path: Path) -> Header | None:
         bounds=tuple(v / 1e7 for v in corners) if any(corners) else None,  # type: ignore[arg-type]
         tile_count=h["addressed_tiles_count"],
     )
+
+
+def read_metadata(path: Path) -> dict:
+    """A file's metadata (what made it, from what), {} if it can't be read."""
+    try:
+        with path.open("rb") as f:
+            return dict(Reader(MmapSource(f)).metadata())
+    except (OSError, ValueError):
+        return {}
 
 
 # What `pmtiles extract --dry-run` says a cut-out would weigh.
