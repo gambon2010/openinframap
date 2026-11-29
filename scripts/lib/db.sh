@@ -166,8 +166,7 @@ fresh_database() {
 }
 
 # put_back_my_layers — My layers saved by fresh_database (or an earlier run) go
-# back, then the towers are numbered (My layers hold the register that keeps each
-# tower's number). After tower-numbers.sql.
+# back, then the towers are numbered. After tower-numbers.sql.
 put_back_my_layers() {
     if [[ -f "$USERDATA_DUMP" ]]; then
         run_with_timer --keep-going "Putting back My layers" restore_user_data \

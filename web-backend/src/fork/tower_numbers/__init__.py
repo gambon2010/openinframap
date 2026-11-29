@@ -13,10 +13,11 @@ Run after the grid is built (scripts/build-region.sh, import-db.sh):
 
     uv run python -m src.fork.tower_numbers
 
-- numbering.py: the lines followed, how far along each stretch is;
-- labels.py: the labels in order ("23", "23a");
-- register.py: the numbers people saw, kept;
+- numbering.py: the lines followed, how far along each stretch is, the numbers;
 - write.py: the tables.
+
+Worked out again each build: a tower's number changes when its line changes in
+OpenStreetMap (nothing kept between builds).
 
 Writes tower_line (one row per line), tower_line_edge (where each stretch of the
 network is along its line) and tower_number (schema/fork/tower-numbers.sql makes them
@@ -32,23 +33,17 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from ..line_trace import load_index
-from ..userdata.schema import ensure_schema
-from .labels import base, label_towers, letters
-from .numbering import Line, all_lines, line_name, number_line, start_station
-from .register import number_from_register
+from .numbering import Line, all_lines, line_name, number_line, numbered_towers, start_station
 from .write import write
 from ..database import database_url
 
 __all__ = [
     "Line",
     "all_lines",
-    "base",
-    "label_towers",
-    "letters",
     "line_name",
     "main",
-    "number_from_register",
     "number_line",
+    "numbered_towers",
     "start_station",
     "write",
 ]
@@ -58,7 +53,6 @@ async def main() -> None:
     engine = create_async_engine(database_url())
     began = time.monotonic()
     async with engine.connect() as database:
-        await ensure_schema(database)  # the register (userdata)
         index = await load_index(database)
         lines = all_lines(index)
         print(f"{len(lines):,} lines followed in {time.monotonic() - began:.0f} s.")

@@ -120,8 +120,7 @@ restore() {
         --no-owner --no-privileges --exit-on-error -L /tmp/restore-list < "$DUMP"
 }
 run_with_timer "Restoring the database" restore
-# The towers are numbered again: My layers (kept from this computer) hold the
-# register of the numbers people saw.
+# My layers (kept from this computer) go back; the towers are numbered again.
 run_schema tower-numbers
 put_back_my_layers
 restart_map_services

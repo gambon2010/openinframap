@@ -74,41 +74,12 @@ def test_tower_search_queries():
     assert parse("Marlenheim") is None
 
 
-def test_a_new_line_is_numbered_from_1():
-    used: set[str] = set()
-    assert tn.label_towers([10, 11, 12], {}, used) == ([10, 11, 12], ["1", "2", "3"])
-    assert used == {"1", "2", "3"}
+def test_each_lines_towers_numbered_from_1_along_it():
+    lines = [tn.Line(1, 400, "A - B", "A", "B", {}), tn.Line(2, 225, None, None, None, {})]
+    # Tower 11 is on both lines (a shared pylon): a number on each.
+    rows = tn.numbered_towers(lines, {1: [10, 11, 12], 2: [11]})
+    assert rows == [(1, 10, "1", 3), (1, 11, "2", 3), (1, 12, "3", 3), (2, 11, "1", 1)]
 
 
-def test_numbered_towers_keep_their_numbers():
-    known = {10: "1", 11: "2", 12: "3"}
-    assert tn.label_towers([10, 11, 12], known, set(known.values()))[1] == ["1", "2", "3"]
-
-
-def test_a_tower_added_between_two_gets_a_letter():
-    known = {10: "1", 11: "2", 12: "3"}
-    # 20 and 21 put between 1 and 2, 22 after the last one, 23 before the first.
-    towers, labels = tn.label_towers([23, 10, 20, 21, 11, 12, 22], known, set(known.values()))
-    assert labels == ["0a", "1", "1a", "1b", "2", "3", "4"]
-
-
-def test_a_number_is_never_given_again():
-    # Tower 11 ("2") was removed; 4 had been given to a tower removed too.
-    known = {10: "1", 12: "3"}
-    used = {"1", "2", "3", "4"}
-    towers, labels = tn.label_towers([10, 20, 12, 21], known, used)
-    assert labels == ["1", "1a", "3", "5"]
-
-
-def test_the_line_is_counted_the_way_it_was():
-    known = {10: "1", 11: "2", 12: "3"}
-    # Followed from the other end this time.
-    towers, labels = tn.label_towers([12, 11, 20, 10], known, set(known.values()))
-    assert towers == [10, 20, 11, 12] and labels == ["1", "1a", "2", "3"]
-
-
-def test_letters_go_on_past_y():
-    letters = tn.letters()
-    first = [next(letters) for _ in range(27)]
-    assert first[:2] == ["a", "b"] and first[24] == "y" and first[25:] == ["za", "zb"]
-    assert sorted(first) == first
+def test_a_line_with_no_towers_has_no_numbers():
+    assert tn.numbered_towers([tn.Line(1, 400, None, None, None, {})], {}) == []

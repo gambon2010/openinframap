@@ -1684,6 +1684,12 @@ default). Counts are France's OSM data in October 2026.
   and another date, and one swap moves every later number: renumbered once. No
   building copy in My layers had its number in its name. Removed: the backend's
   numbering (`areas.py`, `numbering.py`, `buildings.py`, `/background/building-numbers`).
+- **Tower numbers worked out each build** (refactor step 5, 2026-11-30): numbered
+  from 1 along each line from its start station, nothing kept between builds (the
+  owner's choice); a tower's number changes when its line does in OpenStreetMap.
+  The register (`userdata.tower_ref`, `tower_line_ref`: 1.6 million rows, 183 MB)
+  dropped by migration 008, with its code (`register.py`, `labels.py`: letters for
+  towers added between two, the counting direction kept).
 
 ## Extra data (not from OpenStreetMap)
 

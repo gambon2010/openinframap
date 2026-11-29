@@ -1,8 +1,8 @@
 # Fewer data sources (plan, 2026-11-29)
 
 Asked (spec 10.125): combine the data sources that can share information, keep each
-thing once, take less space. Under way (branch data-sources): steps 1 and 2 written,
-their France run to do. Decided with the owner (2026-11-29):
+thing once, take less space. Under way (branch data-sources): steps 1, 2 and 5
+written, the France background map to make. Decided with the owner (2026-11-29):
 our own background map; one read of the download; one table for the fork's
 OpenStreetMap objects; Agence ORE's lines and pipelines as a tile file; tower numbers
 worked out each build (no register); building numbers made at build, into the

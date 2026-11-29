@@ -6,15 +6,14 @@ from __future__ import annotations
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from .numbering import Line
-from .register import number_from_register
+from .numbering import Line, numbered_towers
 
 
 async def write(database: AsyncConnection, lines: list[Line]) -> None:
-    """The lines, each tower's place along them, their numbers (from the register)."""
+    """The lines, each tower's place along them, their numbers."""
     await write_lines(database, lines)
     towers = await towers_along(database)
-    numbered = await number_from_register(database, lines, towers)
+    numbered = numbered_towers(lines, towers)
     await write_numbers(database, numbered)
 
 

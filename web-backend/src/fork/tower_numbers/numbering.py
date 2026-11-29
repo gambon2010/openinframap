@@ -129,3 +129,16 @@ def all_lines(index: GridIndex) -> list[Line]:
         line.line_id = len(lines) + 1
         lines.append(line)
     return lines
+
+
+def numbered_towers(lines: list[Line], towers: dict[int, list[int]]) -> list[tuple[int, int, str, int]]:
+    """(line_id, tower, number, towers on the line) for every tower: numbered from 1
+    along its line (`towers`: each line's in order from its start station). Worked
+    out again each build: a tower's number changes when its line does in
+    OpenStreetMap (the owner's choice: no register)."""
+    rows = []
+    for line in lines:
+        along = towers.get(line.line_id, [])
+        for number, tower in enumerate(along, start=1):
+            rows.append((line.line_id, tower, str(number), len(along)))
+    return rows
