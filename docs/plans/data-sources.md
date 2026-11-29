@@ -99,11 +99,9 @@ used file. Replaces the fork's own tables, each becoming a view of it:
   a copy takes its whole shape from the file's most detailed tiles, its pieces
   joined (as a building's outline is, `background/buildings.py`). The database
   loses about 5.4 GB; the file: to measure (likely about 1 GB).
-- **Tower numbers like building numbers:** worked out at build from the lines, no
-  register: `userdata.tower_ref` goes (183 MB). A tower's number can change when
-  its line changes in OpenStreetMap (as building numbers with a new background
-  map). Or, if numbers must hold across builds: a register one row per line, its
-  towers in order (about 15 MB).
+- **Tower numbers like building numbers** (decided: worked out each build): no
+  register, `userdata.tower_ref` and `tower_line_ref` go (183 MB). A tower's number
+  can change when its line changes in OpenStreetMap.
 
 ### 5. Points of interest searched
 
@@ -120,9 +118,55 @@ poi-search.md's search, card and "What's inside" on `osm_object`.
 About 9 days, each step shippable on its own, in this order (step 1 first: every
 later step then reads one OpenStreetMap date).
 
+## Agence ORE as a tile file, in detail
+
+Today: 14,810,909 lines (7.6 points each on average: their shapes 2.1 GB, the
+table 3.3 GB, its indexes 1 GB) and 4,272,918 pipelines (1.1 GB), drawn by Tegola
+from those rows (lines from zoom 10, pipelines from 12).
+
+- **Made at import** (`extra_data.py import fr-agence-ore`): downloaded and loaded
+  into temporary tables as now; the duplicates of OpenStreetMap's lines removed
+  there (`remove_osm_duplicates`, unchanged); written out (GeoJSON) and made into
+  `fr-agence-ore.pmtiles` by **tippecanoe** (Felt's, BSD: the usual tool for this),
+  zoom 10 to 14, the same layer names and fields as Tegola's (`extra_power_line`,
+  `extra_pipeline`: source, operator, voltage class, voltage, location, updated),
+  so the map's style doesn't change, only its source; then the temporary tables
+  dropped.
+- **Served** by the backend like the background map and the trams' lanes
+  (`pmtiles_files.py`), in `data/map/offline-maps/`: the exports and copies to other
+  computers carry it as they carry the background map.
+- **Clicked:** a line's details come from the tile's fields, as now.
+- **Copied** into My layers: its whole shape from the file's zoom 14 tiles, its
+  pieces joined (as a building's outline, `background/buildings.py`); at zoom 14 a
+  tile's grid is about 2 cm in France: no visible loss.
+- **Substations** (785,407, searched by name) stay in the database and in Tegola.
+- **Size:** the database loses about 5.4 GB; the file, to measure on one
+  département first: likely 0.5 to 1 GB (vector tiles store each point in 2 or 3
+  bytes, compressed). Import: about 15 minutes more for tippecanoe on France.
+- **Given up:** SQL on the lines (counting kilometres per operator, say); nothing
+  does that today.
+
+## Building numbers with our own background map
+
+Two ways, either fine with step 1:
+
+- **Still worked out when asked** (option A, as now): nothing changes; with the
+  background map built from our download, the numbers stay the same from one build to
+  the next while an area's buildings don't change. A city's first view after the
+  backend starts: a few seconds.
+- **Made at build, into the background map:** Planetiler, while making the tiles,
+  collects every building's point by area and, once all are read (its `finish`
+  step), numbers them in the same order and writes a `building_numbers` layer.
+  Shown at once everywhere, nothing worked out at run time, the backend's numbering
+  code goes; but our own Java code in the Planetiler profile, the file about 300 to
+  500 MB bigger (50 million numbered points in France), a few minutes more each
+  build, the areas' outlines (communes, neighbourhoods) needed at build.
+
+Proposed: keep them worked out when asked; bake them in later only if a city's
+first few seconds matter.
+
 ## To decide
 
-- Tower numbers: worked out each build, or a small register so they hold?
 - Agence ORE as a tile file: its lines then can't be queried in SQL (nothing does
   but the import's duplicate check, kept before the file is made, and copies, read
   from the file); fine?
