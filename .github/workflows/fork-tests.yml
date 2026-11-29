@@ -1,8 +1,9 @@
-# Fork: the fork's three test suites and their linters, on every push and pull
-# request (upstream's workflows only build upstream's images). Nothing here needs
-# Docker, the database or the network beyond installing packages: the scripts'
-# tests use fake docker/curl (scripts/tests/fakes/), the backend's skip what needs
-# a real database.
+# Fork: the fork's test suites and their linters, on every push and pull request
+# (upstream's workflows only build upstream's images). Nothing here needs the
+# database or the network beyond installing packages: the scripts' tests use fake
+# docker/curl (scripts/tests/fakes/), the backend's skip what needs a real database.
+# The background map's Java (tools/basemap: the buildings' numbers) is tested while
+# its image builds, so that job builds it.
 name: Fork tests
 
 on:
@@ -63,3 +64,10 @@ jobs:
         working-directory: scripts
         run: uv run mypy --exclude tests .
       - run: uv run --project scripts pytest scripts/tests
+
+  basemap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build the background map's image (runs its Java tests)
+        run: docker build tools/basemap

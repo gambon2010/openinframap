@@ -8,6 +8,8 @@ import time
 import psycopg2
 import psycopg2.extras
 
+from database import DEFAULT_URL
+
 from . import SOURCES
 from .base import (
     FEATURE_COUNT,
@@ -49,7 +51,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Import infrastructure data from outside OpenStreetMap."
     )
-    parser.add_argument("--db-url", default="postgresql://osm:osm@localhost:5432/osm")
+    parser.add_argument("--db-url", default=DEFAULT_URL)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser(
         "list", help="sources covering the built region, with estimated sizes"

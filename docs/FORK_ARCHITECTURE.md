@@ -259,12 +259,13 @@ every route but logging in needs a session):
 - `grid/` (`route.py`: routes over the power grid; `line.py`: where a line goes; `tower.py`), `line_trace/` (following a
   line), `grid_check.py` (lines ending at nothing, a command), `tower_numbers/`
   (towers numbered along their lines, a build step), `building_numbers/` (buildings
-  numbered per neighbourhood or commune, "STR-NEU-12", worked out when asked for:
-  `numbering.py` the order, `buildings.py` an area's buildings from the background
-  map's tiles (slivers apart), `areas.py` an area's numbers kept in memory for the
-  map in use, nothing stored (migration 007 dropped the old register); the search
-  finds them,
-  `search/buildings.py`), `indoor/` (buildings' interiors: `link.py`, each piece's
+  numbered per neighbourhood or commune, "STR-NEU-12": made with the background map
+  at build, `tools/basemap/src` (Java, `BuildingNumbers.java` with `Serpentine` the
+  order and `Slivers`, hooked into Protomaps' profile by `basemap.patch`, tested while
+  the image builds, CI's `basemap` job), the areas exported from
+  `extra.numbering_area` by `offline_maps/basemap.py`; `tiles.py` reads them from the
+  background map's zoom 15 tiles for a building's card; nothing stored (migration
+  007 dropped the old register); the search finds them, `search/buildings.py`), `indoor/` (buildings' interiors: `link.py`, each piece's
   building on the background map, underground places, each floor plan's floors, a
   build step, `python -m src.fork.indoor`; `/indoor/building/{id}`, its floors and
   what's inside, with `background/pois.py`: the map tiles' points of interest in a

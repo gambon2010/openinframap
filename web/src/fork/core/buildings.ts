@@ -142,9 +142,10 @@ export async function exactOutline(
   return buildingOutline(map, feature)
 }
 
-/** A building's number ("STR-NEU-12", web-backend building_numbers/) and the name
- * OpenStreetMap gives it ("Cathédrale Notre-Dame"); each null when it has none (a
- * sliver, no commune outlines imported, an unnamed building, the backend out of reach). */
+/** A building's number ("STR-NEU-12", from the background map's tiles: web-backend
+ * building_numbers/) and the name OpenStreetMap gives it ("Cathédrale Notre-Dame");
+ * each null when it has none (a sliver, a map made without numbers, an unnamed
+ * building, the backend out of reach). */
 export async function buildingNames(
   feature: Pick<MapGeoJSONFeature, 'id' | 'geometry'>
 ): Promise<BuildingNames> {

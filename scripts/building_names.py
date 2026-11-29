@@ -31,6 +31,7 @@ import psycopg2
 # to them for data_folders and offline_maps.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from database import DEFAULT_URL
 from data_folders import OSM_DIR
 from offline_maps.osm_extract import built_region_extract, run_osmium
 
@@ -59,7 +60,7 @@ def main() -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--db-url", default="postgresql://osm:osm@localhost:5432/osm")
+    parser.add_argument("--db-url", default=DEFAULT_URL)
     parser.add_argument(
         "--extract", type=Path, help="an OpenStreetMap extract (.osm.pbf)"
     )

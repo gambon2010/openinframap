@@ -229,3 +229,17 @@ CREATE TABLE IF NOT EXISTS extra.neighbourhood (
     geometry geometry(MultiPolygon, 3857) NOT NULL
 );
 CREATE INDEX IF NOT EXISTS extra_neighbourhood_geometry ON extra.neighbourhood USING gist (geometry);
+
+-- The areas buildings are numbered in: a commune's neighbourhoods, or the commune itself
+-- when it has none; each with its label's start ("STR-NEU", "WIS"), the place it names
+-- ("Neudorf Ouest, Strasbourg") and the codes a search by number matches ("str",
+-- "neu"). Read by the background map's build (scripts/offline_maps/basemap.py: the
+-- numbers) and the search (web-backend search/buildings.py).
+CREATE OR REPLACE VIEW extra.numbering_area AS
+SELECT n.code, c.abbreviation || '-' || n.abbreviation AS prefix, n.name || ', ' || c.name AS place,
+       lower(c.abbreviation) AS commune_code, lower(n.abbreviation) AS neighbourhood_code, n.geometry
+  FROM extra.neighbourhood n JOIN extra.commune c ON c.code = n.commune
+UNION ALL
+SELECT c.code, c.abbreviation, c.name, lower(c.abbreviation), '', c.geometry
+  FROM extra.commune c
+ WHERE NOT EXISTS (SELECT 1 FROM extra.neighbourhood n WHERE n.commune = c.code);

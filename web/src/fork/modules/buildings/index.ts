@@ -21,13 +21,12 @@ import {
 import { ForkModule } from '../../types.ts'
 import { detailsCard } from '../../ui/details.ts'
 import { buildingLayers, followLook } from './look.ts'
-import { followNumbers, numbersLayers, numbersSource } from './numbers.ts'
+import { followSlivers, numbersLayers } from './numbers.ts'
 import { NUMBERS_LAYER } from './buildings.constants.ts'
 
 let theMap: Map | undefined
 
 const buildings: ForkModule = {
-  sources: numbersSource,
   layers: () => [...buildingLayers(), ...numbersLayers()],
 
   switcherGroups: () => [
@@ -40,7 +39,7 @@ const buildings: ForkModule = {
   init: ({ map }) => {
     theMap = map
     followLook(map)
-    followNumbers(map)
+    followSlivers(map)
   },
 
   // A click on a number opens its building.

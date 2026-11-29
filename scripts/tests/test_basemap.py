@@ -8,7 +8,7 @@ from offline_maps import basemap
 
 def test_planetiler_reads_each_input_from_the_downloads():
     args = basemap.planetiler_args(
-        "/w/downloads/osm/x.osm.pbf", "/w/clip.geojson", "/w/out.pmtiles"
+        "/w/downloads/osm/x.osm.pbf", "/w/clip.geojson", "/w/out.pmtiles", None
     )
     assert args[:4] == [
         "java",
@@ -21,6 +21,19 @@ def test_planetiler_reads_each_input_from_the_downloads():
     # Its working files on Docker's disk, not data/'s.
     assert f"--tmpdir={basemap.WORK}" in args
     assert "--clip=/w/clip.geojson" in args and "--maxzoom=15" in args
+    # No numbering areas: no numbers asked for.
+    assert not any(arg.startswith("-Doim.") for arg in args)
+
+
+def test_numbers_asked_for_with_the_areas():
+    args = basemap.planetiler_args(
+        "/w/x.osm.pbf", "/w/clip.geojson", "/w/out.pmtiles", "/w/areas.geojson"
+    )
+    assert args[:3] == [
+        "java",
+        f"-Xmx{basemap.JAVA_MEMORY}",
+        "-Doim.numbering.areas=/w/areas.geojson",
+    ]
 
 
 def test_the_outline_as_a_feature_collection(tmp_path):

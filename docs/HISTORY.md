@@ -1670,6 +1670,20 @@ default). Counts are France's OSM data in October 2026.
   random, memory full): moved to a Docker volume on Docker's disk (3 minutes). The
   region's map, once there, made again at each build. The world stays Protomaps'
   download.
+- **Building numbers made with the background map** (refactor step 2, 2026-11-30):
+  numbered in Planetiler's run (tools/basemap/src, Java, a one-line hook in
+  Protomaps' Basemap.java) instead of by the backend when an area was first shown;
+  a `building_numbers` layer in the zoom 15 tiles (a point inside each building, its
+  prefix and number, or `sliver`). The map draws them from the tiles and leaves the
+  slivers out from there; a card and the search read the tiles (`tiles.py`). Java
+  because Planetiler already holds every building's shape: Python would read them all
+  again (30 to 60 minutes more for France). Checked on Strasbourg and Molsheim: the
+  same order as the Python rule on the same points (every difference a tie made by
+  the tiles' rounding, within 3 cm); against the old numbers only 11 to 28% the same,
+  as the points come from OpenStreetMap's own shapes (not the tiles' rounded ones)
+  and another date, and one swap moves every later number: renumbered once. No
+  building copy in My layers had its number in its name. Removed: the backend's
+  numbering (`areas.py`, `numbering.py`, `buildings.py`, `/background/building-numbers`).
 
 ## Extra data (not from OpenStreetMap)
 

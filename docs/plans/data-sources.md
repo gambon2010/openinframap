@@ -1,7 +1,8 @@
 # Fewer data sources (plan, 2026-11-29)
 
 Asked (spec 10.125): combine the data sources that can share information, keep each
-thing once, take less space. Not started. Decided with the owner (2026-11-29):
+thing once, take less space. Under way (branch data-sources): steps 1 and 2 written,
+their France run to do. Decided with the owner (2026-11-29):
 our own background map; one read of the download; one table for the fork's
 OpenStreetMap objects; Agence ORE's lines and pipelines as a tile file; tower numbers
 worked out each build (no register); building numbers made at build, into the
@@ -79,8 +80,9 @@ step reads one OpenStreetMap date).
   slivers set apart (narrower than 1.5 m or under 2 m²); once all are read
   (Planetiler's `finish` step), each area numbered in today's order (bands of 100 m
   from the north, alternating) and written as a `building_numbers` layer (prefix and
-  number on a point inside each building) from zoom 15; slivers marked in the
-  buildings layer (`sliver`), so the map leaves them out of the flat buildings.
+  number on a point inside each building) at zoom 15; slivers marked in that layer
+  (`sliver`: Protomaps' buildings layer stays theirs), so the map leaves them out of
+  the flat buildings.
 - The map reads the numbers from the tiles: shown at once, nothing asked of the
   backend. A building's card and a copy's name read its number from the tile.
 - The search by number ("STR-NEU-451"): the area from its code, its tiles read for

@@ -1,0 +1,12 @@
+--- a/tiles/src/main/java/com/protomaps/basemap/Basemap.java
++++ b/tiles/src/main/java/com/protomaps/basemap/Basemap.java
+@@ -118,6 +118,9 @@ public class Basemap extends ForwardingProfile {
+       registerSourceHandler("pm:overture", earth::processOverture);
+     }
+ 
++    // Fork (openinframap): buildings' numbers (tools/basemap/src: BuildingNumbers).
++    org.openinframap.basemap.BuildingNumbers.register(this);
++
+     if (clip != null) {
+       registerHandler(clip);
+     }

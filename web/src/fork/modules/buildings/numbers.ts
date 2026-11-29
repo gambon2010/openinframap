@@ -1,17 +1,15 @@
 // Fork: building numbers, a layer to switch on (Data layers → Background map →
 // Building numbers): each building's number within its neighbourhood, or its commune
-// when it has none ("STR-NEU-12", "WIS-47"), the same for everyone sharing the map
-// (web-backend building_numbers/: numbered the first time an area is shown, a few
-// seconds, and kept). Written whole or as the number alone (Settings: more fit).
-// Asked for from zoom 16, for the view, each time the map stops moving. The same
-// answer lists the view's slivers (a staircase's steps drawn as buildings): left out
-// of the buildings outside 3D, while Buildings is on.
-import type { ExpressionSpecification, FilterSpecification, GeoJSONSource, Map } from 'maplibre-gl'
+// when it has none ("STR-NEU-12", "WIS-47"), the same for everyone sharing the map.
+// Made with the background map (tools/basemap, BuildingNumbers.java), drawn from its
+// zoom 15 tiles' `building_numbers` layer. Written whole or as the number alone
+// (Settings: more fit). The same layer marks the slivers (a staircase's steps drawn
+// as buildings): left out of the buildings outside 3D.
+import type { ExpressionSpecification, FilterSpecification, Map } from 'maplibre-gl'
 import { el } from 'redom'
-import { BUILDING_NUMBERS_URL } from '../../config.ts'
 import { LayerSpecificationWithZIndex } from '../../../style/types.ts'
 import { font, text_paint } from '../../../style/common.ts'
-import { BUILDINGS_LAYER } from '../../core/buildings.ts'
+import { BUILDINGS_LAYER, BUILDINGS_SOURCE } from '../../core/buildings.ts'
 import { t } from '../../core/i18n.ts'
 import { readText, writeText } from '../../core/storage.ts'
 import { addSettingsSection } from '../../ui/settings.ts'
@@ -19,10 +17,9 @@ import {
   NUMBERS_FROM_ZOOM,
   NUMBERS_LABELS_KEY,
   NUMBERS_LAYER,
+  NUMBERS_SOURCE_LAYER,
   NUMBERS_ZORDER
 } from './buildings.constants.ts'
-
-const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
 
 /** The buildings' layers drawn outside 3D (their outline, click area and shadow): the
  * slivers are left out of these. */
@@ -30,16 +27,14 @@ const FLAT_LAYERS = [BUILDINGS_LAYER, `${BUILDINGS_LAYER}_hit`, `${BUILDINGS_LAY
 
 type LabelStyle = 'full' | 'number'
 
-export function numbersSource() {
-  return { [NUMBERS_LAYER]: { type: 'geojson' as const, data: EMPTY } }
-}
-
 export function numbersLayers(): LayerSpecificationWithZIndex[] {
   return [
     {
       id: NUMBERS_LAYER,
       type: 'symbol',
-      source: NUMBERS_LAYER,
+      source: BUILDINGS_SOURCE,
+      'source-layer': NUMBERS_SOURCE_LAYER,
+      filter: ['has', 'number'],
       minzoom: NUMBERS_FROM_ZOOM,
       zorder: NUMBERS_ZORDER,
       layout: {
@@ -56,46 +51,31 @@ export function numbersLayers(): LayerSpecificationWithZIndex[] {
   ]
 }
 
-/** Keeps the numbers and slivers of the view while numbers or buildings are on; a
- * newer view's answer replaces an older one still on its way (a city's first
- * numbering takes seconds). */
-export function followNumbers(map: Map) {
+/** Leaves the slivers of the tiles loaded out of the flat buildings, as tiles come
+ * (kept from view to view, so a sliver doesn't flash back while moving). */
+export function followSlivers(map: Map) {
   addLabelSetting(map)
   const original = new globalThis.Map<string, FilterSpecification | undefined>()
   const hidden = new Set<number>()
-  let asking: AbortController | null = null
-  // The view last asked for: the map's style changes often (highlights, looks), and
-  // only a new view needs asking again.
-  let asked = ''
-  const refresh = async () => {
-    if (!(shown(map, NUMBERS_LAYER) || shown(map, BUILDINGS_LAYER)) || map.getZoom() < NUMBERS_FROM_ZOOM)
-      return
-    const b = map.getBounds()
-    const bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map((v) => v.toFixed(5)).join(',')
-    if (bbox === asked) return
-    asked = bbox
-    asking?.abort()
-    asking = new AbortController()
-    try {
-      const response = await fetch(`${BUILDING_NUMBERS_URL}?bbox=${bbox}`, { signal: asking.signal })
-      if (!response.ok) {
-        asked = '' // asked again next time (not numbered: too far out, or no outlines yet)
-        return
-      }
-      const answer = (await response.json()) as GeoJSON.FeatureCollection & { hidden: number[] }
-      ;(map.getSource(NUMBERS_LAYER) as GeoJSONSource | undefined)?.setData(answer)
-      // Kept from view to view, so a sliver doesn't flash back while moving.
-      for (const id of answer.hidden) hidden.add(id)
-      leaveOut(map, hidden, original)
-    } catch (error) {
-      // A newer view asked meanwhile (aborted), or the backend is out of reach: what's
-      // shown stays until the next move.
-      if (!(error instanceof DOMException)) throw error
-    }
+  const refresh = () => {
+    if (!shown(map, BUILDINGS_LAYER)) return
+    const before = hidden.size
+    for (const id of sliversLoaded(map)) hidden.add(id)
+    if (hidden.size > before) leaveOut(map, hidden, original)
   }
-  map.on('moveend', () => void refresh())
+  map.on('moveend', refresh)
   // Switched on: the view's at once.
-  map.on('styledata', () => void refresh())
+  map.on('styledata', refresh)
+}
+
+/** The slivers' building ids in the background map's tiles loaded. */
+function sliversLoaded(map: Map): number[] {
+  if (!map.getSource(BUILDINGS_SOURCE)) return []
+  const found = map.querySourceFeatures(BUILDINGS_SOURCE, {
+    sourceLayer: NUMBERS_SOURCE_LAYER,
+    filter: ['has', 'sliver']
+  })
+  return found.map((f) => f.id).filter((id): id is number => typeof id === 'number')
 }
 
 function shown(map: Map, layer: string): boolean {

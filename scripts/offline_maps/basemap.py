@@ -18,6 +18,8 @@ import sys
 from pathlib import Path
 
 import netsafe
+import psycopg2
+from database import DEFAULT_URL
 from data_folders import DATA_DIR, DOWNLOADS_DIR
 
 from . import docker, ui
@@ -39,6 +41,16 @@ BYTES_PER_KM2 = 7_000
 SECONDS_PER_KM2 = 0.005
 # Planetiler reads the world's land, water and Natural Earth whatever the area.
 FIXED_SECONDS = 150
+# The buildings' numbering areas, as BuildingNumbers.java reads them (its AREAS_PROPERTY).
+NUMBERING_AREAS_PROPERTY = "oim.numbering.areas"
+# Whether the database has them (the extra data imported: France).
+HAS_AREAS = "SELECT to_regclass('extra.numbering_area') IS NOT NULL"
+# Those over an outline (GeoJSON, degrees), each with its prefix.
+AREAS_OVER = """
+    SELECT prefix, ST_AsGeoJSON(ST_Transform(geometry, 4326), 7) FROM extra.numbering_area
+     WHERE geometry && ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(%s), 4326), 3857)
+       AND ST_Intersects(geometry, ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(%s), 4326), 3857))
+"""
 # Planetiler's memory: its node locations go to a file (mmap), the rest in Java's
 # heap; France fits in this (to be measured, docs/plans/data-sources.md).
 JAVA_MEMORY = "12g"
@@ -75,19 +87,62 @@ INPUTS: list[tuple[str, str, str | None]] = [
 ]
 
 
-def make_basemap(folder: Path, area: str, outline: Path) -> Path:
+def make_basemap(
+    folder: Path, area: str, outline: Path, db_url: str = DEFAULT_URL
+) -> Path:
     """data/map/offline-maps/<area>.pmtiles from the area's extract, cut to its
-    outline; written whole or not at all (through a partial file)."""
+    outline, with its buildings' numbers where the database has numbering areas;
+    written whole or not at all (through a partial file)."""
     fetch_inputs()
     extract = osm_extract(area)
     out = folder / f"{area}.pmtiles"
     partial = folder / f".{area}.partial.pmtiles"
     clip = clip_file(outline, BASEMAP_DIR / f"{area}.clip.geojson")
-    args = planetiler_args(inside(extract), inside(clip), inside(partial))
+    areas = numbering_areas(
+        outline, BASEMAP_DIR / f"{area}.numbering-areas.geojson", db_url
+    )
+    args = planetiler_args(
+        inside(extract), inside(clip), inside(partial), inside(areas) if areas else None
+    )
     docker.run_service("basemap", args, DATA_DIR, at=MOUNT)
     partial.replace(out)
     write_manifest(out, area)
     print(f"{ui.human(out.stat().st_size)} -> {out.name}", file=sys.stderr)
+    return out
+
+
+def numbering_areas(outline: Path, out: Path, db_url: str) -> Path | None:
+    """The areas buildings are numbered in (extra.numbering_area: France's communes and
+    neighbourhoods, from the extra data) over the outline, into `out` (GeoJSON, each
+    with its prefix); None without them (another country, or not imported): no
+    numbers then."""
+    try:
+        connection = psycopg2.connect(db_url)
+    except psycopg2.OperationalError:
+        print(
+            "No database: the background map without its buildings' numbers.",
+            file=sys.stderr,
+        )
+        return None
+    with connection, connection.cursor() as cur:
+        cur.execute(HAS_AREAS)
+        found = cur.fetchone()
+        rows = []
+        if found and found[0]:
+            cur.execute(AREAS_OVER, (outline.read_text(), outline.read_text()))
+            rows = cur.fetchall()
+    connection.close()
+    if not rows:
+        return None
+    features = [
+        {
+            "type": "Feature",
+            "properties": {"prefix": prefix},
+            "geometry": json.loads(shape),
+        }
+        for prefix, shape in rows
+    ]
+    out.write_text(json.dumps({"type": "FeatureCollection", "features": features}))
     return out
 
 
@@ -140,14 +195,19 @@ def inside(path: Path) -> str:
     return f"{MOUNT}/{path.resolve().relative_to(DATA_DIR.resolve())}"
 
 
-def planetiler_args(extract: str, outline: str, out: str) -> list[str]:
-    """Planetiler's command line (paths as the container sees them)."""
+def planetiler_args(
+    extract: str, outline: str, out: str, areas: str | None
+) -> list[str]:
+    """Planetiler's command line (paths as the container sees them); with `areas`, the
+    buildings' numbers (tools/basemap/src: BuildingNumbers)."""
     given = [
         f"--{arg}={MOUNT}/downloads/basemap/{name}" for name, _, arg in INPUTS if arg
     ]
+    numbers = [f"-D{NUMBERING_AREAS_PROPERTY}={areas}"] if areas else []
     return [
         "java",
         f"-Xmx{JAVA_MEMORY}",
+        *numbers,
         "-jar",
         "/tiles/protomaps-basemap.jar",
         f"--osm_path={extract}",

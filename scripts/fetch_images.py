@@ -36,6 +36,7 @@ import psycopg2
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import data_folders
 import netsafe
+from database import DEFAULT_URL
 
 IMAGES_DIR = data_folders.IMAGES_DIR
 WIKIDATA_JSON_DIR = data_folders.WIKIDATA_JSON_DIR
@@ -216,8 +217,8 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Cache Wikimedia thumbnails locally.")
     parser.add_argument(
         "--db-url",
-        default="postgresql://osm:osm@localhost:5432/osm",
-        help="PostgreSQL connection URL (default: postgresql://osm:osm@localhost:5432/osm)",
+        default=DEFAULT_URL,
+        help=f"PostgreSQL connection URL (default: {DEFAULT_URL})",
     )
     parser.add_argument(
         "--json-only",
