@@ -1,172 +1,167 @@
 # Fewer data sources (plan, 2026-11-29)
 
-Asked (spec 10.125): combine the data sources that can share information, and keep
-each thing once. Not started. Builds on the points of interest plan
-(poi-search.md), which it simplifies.
+Asked (spec 10.125): combine the data sources that can share information, keep each
+thing once, take less space. Not started. Decided with the owner (2026-11-29):
+our own background map; one read of the download; one table for the fork's
+OpenStreetMap objects; Agence ORE's lines and pipelines as a tile file; tower numbers
+worked out each build (no register); building numbers made at build, into the
+background map. Points of interest (poi-search.md) come last, on the result.
 
 ## Today (measured 2026-11-24)
 
-Database 8.4 GB, files about 92 GB.
+Database 8.4 GB; files about 92 GB (photos 45 GB, terrain 5.2 GB, background map
+5.1 GB).
 
-1. **Our OpenStreetMap download** (France, 2026-10-15, 5.1 GB), read four times a
-   build: the main import (upstream's infrastructure tables; the fork's `osm_site`
-   245,583 rows and `osm_place` 306,946), buildings' names (`osm_building_name`,
-   two osmium passes), interiors (`osm_indoor`, one pass), railways and taxiways for
-   the offline maps. Built from them: sites (`site_feature` 207,247), the grid,
-   tower numbers, stats, the search (`search_feature` 617,016).
-2. **A second OpenStreetMap: the background map** (Protomaps' daily build, another
-   date, `france.pmtiles` 5.1 GB): drawn, and read for buildings (outlines, ids,
-   numbers, copies) and points of interest ("What's inside").
-3. **Extra data:** Agence ORE (lines 14.8 million rows, 4.3 GB; pipelines 1.1 GB;
-   substations 130 MB), Géorisques ICPE (25 MB), communes and neighbourhoods
-   (501 MB).
-4. EEZ boundaries (83 MB). 5. Terrain and photos (files). 6. Wikidata (files).
-7. My layers, accounts, and the tower numbers' register (`userdata.tower_ref`,
-   1.6 million rows, 183 MB).
+1. **Our OpenStreetMap download** (France, 5.1 GB), read four times a build: the
+   main import (upstream's infrastructure tables; the fork's `osm_site` 245,583 rows,
+   `osm_place` 306,946), buildings' names (`osm_building_name` 463,239, two osmium
+   passes), interiors (`osm_indoor` 258,237, one pass), railways and taxiways (offline
+   maps). Built from them: sites (`site_feature` 207,247), the power grid, tower
+   numbers (1.5 million), stats, the search (`search_feature` 617,016).
+2. **A second OpenStreetMap, the background map** (Protomaps' daily build, another
+   date): drawn; read for buildings (outlines, ids, numbers worked out when asked,
+   copies) and points of interest.
+3. **Extra data:** Agence ORE (lines 14,810,909: 4.3 GB; pipelines 4,272,918:
+   1.1 GB; substations 785,407: 130 MB), Géorisques ICPE (41,187: 25 MB), communes
+   and neighbourhoods (501 MB).
+4. EEZ boundaries (83 MB). 5. Terrain and photos. 6. Wikidata.
+7. My layers and accounts; the tower numbers' register (1.6 million rows, 183 MB).
 
-Problems: two OpenStreetMap dates (an object in one, not the other); the same
-download read four times; one object in several tables (a town hall in `osm_site`,
-`site_feature`, `osm_building_name`, `search_feature`), told apart by name and
-distance; Agence ORE's lines most of the database; a stored register for towers.
+Problems: two OpenStreetMap dates; the download read four times; one object in
+several tables, told apart by name and distance; Agence ORE most of the database;
+two numberings (towers stored, buildings worked out at run time).
 
-## Proposed, in five steps
+## After
 
-### 1. One OpenStreetMap date: our own background map
+| Comes from | Where | What |
+|---|---|---|
+| Our OpenStreetMap download, one date | main import (Imposm), upstream's tables | power, telecoms, oil and gas, water: unchanged |
+| | `osm_object`, one row per object | sites' objects, places, named buildings, interiors' pieces, points of interest: the fork's views of it |
+| | built from those | sites, power grid, tower numbers (each build, no register), stats, the search |
+| | `<region>.pmtiles`, made by our build | the background map, with its buildings' numbers |
+| Agence ORE | `fr-agence-ore.pmtiles` | lines and pipelines (drawn, copied) |
+| | `extra` schema | substations (searched); working tables only while importing |
+| Géorisques, communes, EEZ, terrain, photos, Wikidata, My layers | as today | |
 
-Build `<region>.pmtiles` from our download with **Planetiler** and **Protomaps'
-own profile** (github.com/protomaps/basemaps, `tiles/`, BSD; the same tool and code
-Protomaps' daily build uses): the same layers, fields and feature ids, so the map's
-style, the buildings' module, the numbers and copies keep working unchanged. Then
-buildings, names, interiors, sites, numbers and points of interest all come from one
-OpenStreetMap date. `world.pmtiles` (zoomed out, the rest of the world) stays
-downloaded.
+Reads of the download per build: two (the used file, Planetiler) instead of five.
+Database: about 2.7 GB instead of 8.4. Files: the background map about 0.3 to
+0.5 GB bigger (its numbers), Agence ORE's file 0.5 to 1 GB, the used file 1.5 GB
+(in downloads, made again each build).
 
-- At build, after the import, in Docker (Java). France: to measure (Planetiler's
-  own figures: well under an hour for a country this size on 8 cores, 31 GB of
-  memory is enough); the result about the size of today's file.
-- The background map's edition is then the build's: a building's number holds from
-  one build to the next while its area's buildings don't change.
-- Removed: downloading Protomaps' regional extract (`pmtiles extract`).
-- Checked: the same buildings and ids as Protomaps' file on Luxembourg, then on an
-  area of France (tests compare the two).
+## Steps
 
-### 2. One read of the download
+Each step ends with the app working and shipped; the order matters (each later
+step reads one OpenStreetMap date).
 
-One osmium pass keeping everything any import needs (upstream's infrastructure
-filter, as `osm_filter.py` makes it, plus what the fork's own data needs: named
-objects, the sites' keys, places, indoor, level, repeat_on) into one smaller file,
-`<region>-used.osm.pbf` (about 1.5 GB for France), read by the main import and by
-step 3's loader. Planetiler reads the whole download (a background map needs
-everything): two reads a build instead of five.
+### 1. Our own background map (3 days)
 
-- The railways and taxiways for the zoomed-out background map come from Planetiler's
-  own output then (its `roads` layer has the railways' kinds), or from the used file.
+- **Planetiler with Protomaps' own profile** (github.com/protomaps/basemaps,
+  `tiles/`, BSD: the code of Protomaps' daily build), pinned to a release, in Docker
+  (Java): `<region>.pmtiles` from our download, the same layers, fields and ids as
+  today's file: the style, buildings, copies, 3D, the interiors' tint keep working.
+- A build step after the import (`build/steps.sh`), replacing the download of
+  Protomaps' regional extract; `world.pmtiles` (zoomed out, the rest of the world)
+  stays downloaded. The zoomed-out companion (`<region>.zoomed-out.pmtiles`) and
+  the railways' and taxiways' cuts made from our file or the used file (step 3).
+- **Checked** on Luxembourg, then on an area of France: the same layers, kinds and
+  building ids as Protomaps' file (a test), the map looked at.
+- Measured: time and memory for France (Planetiler's own figures suggest well under
+  an hour on 8 cores; 31 GB is enough).
 
-### 3. One table for the fork's OpenStreetMap objects
+### 2. Building numbers made at build (2½ days)
 
-`osm_object`: every object the fork uses, once, by its OpenStreetMap id ("w4487769"):
-its name, the tags the fork reads (a short list, as jsonb), a point inside it, its
-outline where something draws or tests it (sites, rooms, buildings with a name),
-its floors, its building. Filled by one loader (`scripts/osm_objects.py`) from the
-used file. Replaces the fork's own tables, each becoming a view of it:
+- In the Planetiler profile, our own small addition (Java, its own tests, in CI):
+  every building's point collected by numbering area (the communes' and
+  neighbourhoods' outlines, exported from the extra data before Planetiler runs),
+  slivers set apart (narrower than 1.5 m or under 2 m²); once all are read
+  (Planetiler's `finish` step), each area numbered in today's order (bands of 100 m
+  from the north, alternating) and written as a `building_numbers` layer (prefix and
+  number on a point inside each building) from zoom 15; slivers marked in the
+  buildings layer (`sliver`), so the map leaves them out of the flat buildings.
+- The map reads the numbers from the tiles: shown at once, nothing asked of the
+  backend. A building's card and a copy's name read its number from the tile.
+- The search by number ("STR-NEU-451"): the area from its code, its tiles read for
+  that number (one area, a few dozen tiles: about a second).
+- **Removed:** the backend's numbering (`building_numbers/areas.py`,
+  `numbering.py`, `buildings.py`'s slivers, the routes) and the frontend's numbers
+  fetch: the numbering rules live in one place, the profile.
+- **Checked:** the same numbers as today's on the same buildings (Petite France,
+  Molsheim: a test against the current code's output, before it's removed).
+- The numbers hold from one build to the next while an area's buildings don't
+  change; the background map is part of each build.
+- Size: the background map about 0.3 to 0.5 GB bigger (50 million numbered points
+  in France, a few bytes each in tiles), a few minutes more per build.
 
-| Today | Becomes |
-|---|---|
-| `osm_site` (Imposm, `imposm/sites.py`) | view `site_object`: the sites' keys, same columns |
-| `osm_place` (Imposm, `imposm/places.py`) | view `place_object`: places |
-| `osm_building_name` (`building_names.py`) | view: named buildings |
-| `osm_indoor` raw (`indoor.py`) | view: indoor pieces (the link step stays) |
-| planned `osm_poi` | view: named points of interest |
+### 3. One read of the download (½ day)
 
-- The sites' SQL reads `site_object` instead of `osm_site`: same columns, so few
-  changes. **Checked before switching:** the same 207,247 sites, kind by kind and id
-  by id (a script compares both; the hand-checked military lists in
-  data/local/checks/ unchanged).
-- `search_feature` reads `osm_object` once per object, with its site kind when it
-  is one: no name-and-distance guessing.
+One osmium pass keeping everything the imports need (upstream's filter as
+`osm_filter.py` makes it, plus named objects, the sites' keys, places, indoor, level,
+repeat_on) into `<region>-used.osm.pbf` (about 1.5 GB for France), read by the
+main import and by step 4's loader. Planetiler reads the whole download.
+
+### 4. One table for the fork's OpenStreetMap objects (3 days)
+
+- `osm_object`: every object the fork uses, once, by its OpenStreetMap id
+  ("w4487769"): name, the tags the fork reads (a short list, jsonb), a point inside
+  it, its outline where something draws or tests it (sites, rooms, named
+  buildings), its floors, its building. Filled by one loader
+  (`scripts/osm_objects.py`) from the used file.
+- Views of it replace: `osm_site` (sites' keys, same columns: the sites' SQL hardly
+  changes), `osm_place`, `osm_building_name`, the interiors' raw pieces (the link to
+  buildings stays), and the "What's inside" lists (instead of reading the map's
+  tiles).
+- `search_feature` reads each object once, with its site kind when it's one: no
+  name-and-distance guessing.
+- **Checked before switching the sites:** the same 207,247 sites, kind by kind and
+  id by id (a script compares both builds); the hand-checked military lists in
+  data/local/checks/ unchanged.
+- **Removed:** `imposm/sites.py`, `imposm/places.py`, `building_names.py`, the cut in
+  `indoor.py`, `background/pois.py`.
 - Upstream's infrastructure tables stay as they are (merges).
-- Removed: `imposm/sites.py`, `imposm/places.py`, `building_names.py`, the cut in
-  `indoor.py`, `background/pois.py` ("What's inside" reads `osm_object`).
 
-### 4. Less space
+### 5. Tower numbers each build (½ day)
 
-- **Agence ORE's lines and pipelines as a tile file**, not database rows (the
-  substations, searched, stay in the database). Today they're drawn, copied into My
-  layers (their whole shape, `map_data.py`) and, at import, checked against
-  OpenStreetMap's lines (`remove_osm_duplicates`). Then: imported into temporary
-  tables as now, the duplicates removed there, written to a tile file
-  (tippecanoe or Planetiler), the tables dropped; served like the background map;
-  a copy takes its whole shape from the file's most detailed tiles, its pieces
-  joined (as a building's outline is, `background/buildings.py`). The database
-  loses about 5.4 GB; the file: to measure (likely about 1 GB).
-- **Tower numbers like building numbers** (decided: worked out each build): no
-  register, `userdata.tower_ref` and `tower_line_ref` go (183 MB). A tower's number
-  can change when its line changes in OpenStreetMap.
+Worked out at build from the lines, as now, without the register:
+`userdata.tower_ref` and `tower_line_ref` go (183 MB). A tower's number can change
+when its line changes in OpenStreetMap.
 
-### 5. Points of interest searched
+### 6. Agence ORE as a tile file (2 days)
 
-poi-search.md's search, card and "What's inside" on `osm_object`.
+- At import (`extra_data.py import fr-agence-ore`): downloaded and loaded into
+  working tables as now; OpenStreetMap's duplicates removed there (unchanged);
+  written out and made into `fr-agence-ore.pmtiles` by **tippecanoe** (Felt's, BSD,
+  in Docker), zoom 10 to 14, the same layer names and fields as Tegola's
+  (`extra_power_line`, `extra_pipeline`): the style doesn't change, only the
+  source; the working tables dropped.
+- Served by the backend like the background map (`pmtiles_files.py`), from
+  `data/map/offline-maps/` (exports and copies carry it).
+- A line's details from the tile, as now; a copy into My layers takes its whole
+  shape from the zoom 14 tiles, pieces joined (about 2 cm there).
+- Substations stay in the database and Tegola (searched).
+- **Measured first on one département:** the file's size (likely 0.5 to 1 GB for
+  France) and tippecanoe's time (about 15 minutes for France).
+- Given up: SQL on the lines (nothing uses it).
+
+### 7. Points of interest searched (2 days)
+
+poi-search.md on `osm_object`: by name, name and town, kind and town (French and
+English words for the 100 commonest kinds), nearest first; their card (address,
+opening hours, phone, website); "What's inside" from the same rows. Car parks and
+information boards left out; artworks kept.
 
 ## Time
 
-1. Our background map: 2 days (Planetiler in Docker, the build step, the checks).
-2. One read: half a day.
-3. One table, the sites switched after the identical check: 2½ days.
-4. Agence ORE as tiles: 1½ days; tower numbers: half a day.
-5. Points of interest: 2 days.
+About 13½ days: background map 3, numbers 2½, one read ½, one table 3, towers ½,
+Agence ORE 2, points of interest 2.
 
-About 9 days, each step shippable on its own, in this order (step 1 first: every
-later step then reads one OpenStreetMap date).
+## Risks and how they're handled
 
-## Agence ORE as a tile file, in detail
-
-Today: 14,810,909 lines (7.6 points each on average: their shapes 2.1 GB, the
-table 3.3 GB, its indexes 1 GB) and 4,272,918 pipelines (1.1 GB), drawn by Tegola
-from those rows (lines from zoom 10, pipelines from 12).
-
-- **Made at import** (`extra_data.py import fr-agence-ore`): downloaded and loaded
-  into temporary tables as now; the duplicates of OpenStreetMap's lines removed
-  there (`remove_osm_duplicates`, unchanged); written out (GeoJSON) and made into
-  `fr-agence-ore.pmtiles` by **tippecanoe** (Felt's, BSD: the usual tool for this),
-  zoom 10 to 14, the same layer names and fields as Tegola's (`extra_power_line`,
-  `extra_pipeline`: source, operator, voltage class, voltage, location, updated),
-  so the map's style doesn't change, only its source; then the temporary tables
-  dropped.
-- **Served** by the backend like the background map and the trams' lanes
-  (`pmtiles_files.py`), in `data/map/offline-maps/`: the exports and copies to other
-  computers carry it as they carry the background map.
-- **Clicked:** a line's details come from the tile's fields, as now.
-- **Copied** into My layers: its whole shape from the file's zoom 14 tiles, its
-  pieces joined (as a building's outline, `background/buildings.py`); at zoom 14 a
-  tile's grid is about 2 cm in France: no visible loss.
-- **Substations** (785,407, searched by name) stay in the database and in Tegola.
-- **Size:** the database loses about 5.4 GB; the file, to measure on one
-  département first: likely 0.5 to 1 GB (vector tiles store each point in 2 or 3
-  bytes, compressed). Import: about 15 minutes more for tippecanoe on France.
-- **Given up:** SQL on the lines (counting kilometres per operator, say); nothing
-  does that today.
-
-## Building numbers with our own background map
-
-Two ways, either fine with step 1:
-
-- **Still worked out when asked** (option A, as now): nothing changes; with the
-  background map built from our download, the numbers stay the same from one build to
-  the next while an area's buildings don't change. A city's first view after the
-  backend starts: a few seconds.
-- **Made at build, into the background map:** Planetiler, while making the tiles,
-  collects every building's point by area and, once all are read (its `finish`
-  step), numbers them in the same order and writes a `building_numbers` layer.
-  Shown at once everywhere, nothing worked out at run time, the backend's numbering
-  code goes; but our own Java code in the Planetiler profile, the file about 300 to
-  500 MB bigger (50 million numbered points in France), a few minutes more each
-  build, the areas' outlines (communes, neighbourhoods) needed at build.
-
-Proposed: keep them worked out when asked; bake them in later only if a city's
-first few seconds matter.
-
-## To decide
-
-- Agence ORE as a tile file: its lines then can't be queried in SQL (nothing does
-  but the import's duplicate check, kept before the file is made, and copies, read
-  from the file); fine?
+- Protomaps' profile changing: pinned to a release; step 1's check run again when
+  it's moved on.
+- Planetiler's memory on a larger region: measured on France; the build says what's
+  needed before it starts (as the import's space check does).
+- The sites' rules on the new table: the identical-output check before switching;
+  the old mapping kept until it passes.
+- Java in the project: one small addition to the profile, its own tests in CI; the
+  rest stays Python and TypeScript.
+- Each step's exports: re-exported after each step, as now.
