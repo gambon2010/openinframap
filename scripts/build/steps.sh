@@ -163,11 +163,13 @@ start_tile_server() {
     restart_map_services
 }
 
-# The offline background map and satellite imagery, after everything else: a
-# failure here doesn't lose the build.
+# The offline background map (made here) and the maps chosen in the menu (downloaded
+# in the background, the build not waiting), after everything else: a failure here
+# doesn't lose the build.
 offline_background() {
     make_background_maps
-    download_offline_maps
+    start_maps_queue
+    select_satellite
     section "Background map"
     select_basemap
 }

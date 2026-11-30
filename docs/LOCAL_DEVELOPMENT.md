@@ -403,7 +403,7 @@ until the new one is finished; the menu shows what you have and offers only more
 Everything in `data/map/offline-maps/` is shown, whatever area it's of; past a file's last
 zoom its imagery is stretched (blurry), and where a file has nothing the one below
 shows. Copy `data/map/offline-maps/` along with an export to take it with you. Without
-questions: `build-region.sh --maps "sentinel2 fr_ign"` (downloaded after the build),
+questions: `build-region.sh --maps "sentinel2 fr_ign"` (downloaded in the background once the build is done, the build not waiting; logged in `data/local/logs/`),
 or `uv run --project scripts scripts/offline-maps.py maps --source ID --yes` (`--area`, `--units`,
 `--zoom`; `--help` lists the sources).
 

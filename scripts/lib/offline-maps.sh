@@ -1,8 +1,9 @@
 # shellcheck shell=bash
 # Offline maps for the scripts (scripts/offline-maps.py maps; docs/plans/offline-maps.md):
-# build-region.sh opens the menu to queue downloads (choose_offline_maps) and runs the
-# queue after the build (download_offline_maps); select_satellite writes the map's
-# imagery list.
+# build-region.sh opens the menu to queue downloads (choose_offline_maps) and starts the
+# queue in the background once built (start_maps_queue); offline-maps.sh runs it
+# there and then (download_offline_maps); select_satellite writes the map's imagery
+# list.
 
 # Whether any satellite imagery is downloaded (data/map/offline-maps/<area>.sat-*.pmtiles).
 has_satellite() {
@@ -58,6 +59,20 @@ run_maps_queue() {
     scripts_python "$REPO_ROOT/scripts/offline-maps.py" maps --queued --yes \
         --maps-dir "$OFFLINE_MAPS_DIR" --index "$GEOFABRIK_INDEX" \
         || warn "What was downloaded is kept. To go on: bash scripts/offline-maps.sh, then Resume."
+}
+
+# start_maps_queue — the build's way: what its menu queued (choose_offline_maps)
+# downloaded in the background, apart from the build (satellite imagery can take
+# days): the build finishes, the download goes on, logged in data/local/logs/.
+start_maps_queue() {
+    [[ "${SATELLITE_MENU:-0}" == 1 && -f "$OFFLINE_MAPS_DIR/queue.json" ]] || return 0
+    local log
+    log="$LOGS_DIR/offline-maps-$(date +%Y-%m-%d-%H%M).log"
+    mkdir -p "$LOGS_DIR"
+    nohup setsid bash -c 'source "$1/scripts/lib/common.sh"; run_maps_queue' _ "$REPO_ROOT" \
+        > "$log" 2>&1 < /dev/null &
+    ok "The offline maps chosen are downloading in the background (hours to days): $log"
+    info "Their progress, pause, resume: bash scripts/offline-maps.sh"
 }
 
 # download_offline_maps — download what was queued (choose_offline_maps), then point

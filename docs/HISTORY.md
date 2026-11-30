@@ -1762,6 +1762,12 @@ default). Counts are France's OSM data in October 2026.
   views.sql can't run twice, and the tables the search reads couldn't be dropped
   (CASCADE now). A build asked for a background map no longer runs the whole offline
   maps queue (it held the satellite download: days): it makes its own maps.
+- **A build's downloads apart from it; the gate back after a build** (2026-11-30): the
+  maps chosen in the build's menu download in the background once it's done
+  (`start_maps_queue`, logged in data/local/logs/): the build finishes instead of
+  waiting hours or days. A build wipes the database with `docker compose down -v`,
+  which stops every service; only the backend was brought back, so the app (the
+  gate) stayed down after the timed build: the gate too now, if it was running.
 
 ## Extra data (not from OpenStreetMap)
 

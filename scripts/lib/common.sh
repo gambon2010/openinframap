@@ -14,6 +14,8 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DATA_DIR="$REPO_ROOT/data"
 MAP_DIR="$DATA_DIR/map"
 LOCAL_DIR="$DATA_DIR/local"
+# Long jobs' logs (the offline maps a build starts in the background...).
+LOGS_DIR="$LOCAL_DIR/logs"
 DOWNLOADS_DIR="$DATA_DIR/downloads"
 INSTALLERS_DIR="$DATA_DIR/installers"
 OSM_DIR="$DOWNLOADS_DIR/osm"

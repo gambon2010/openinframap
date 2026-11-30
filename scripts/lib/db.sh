@@ -197,10 +197,12 @@ put_back_indoor() {
 
 # fresh_database [EXTRA_REGION] — an empty database, keeping what isn't the map's:
 # My layers (always), and the extra data of EXTRA_REGION (if it has any; slow to
-# download again). Sets BACKEND_WAS_RUNNING (restart_map_services brings it back).
+# download again). Sets SERVICES_WERE_RUNNING: the backend and the gate, if running
+# (restart_map_services brings them back: the wipe stops every service).
 fresh_database() {
     local extra_region="${1:-}" count
-    BACKEND_WAS_RUNNING=$(docker compose ps -q backend 2>/dev/null </dev/null || true)
+    SERVICES_WERE_RUNNING=$(docker compose ps --services --status running 2>/dev/null </dev/null \
+        | grep -xE 'backend|gate' || true)
     if db_volume_exists; then
         start_db
         count=$(extra_feature_count)
@@ -238,8 +240,9 @@ put_back_my_layers() {
 restart_map_services() {
     up_services --force-recreate tegola
     ok "Tile server running on http://localhost:$TEGOLA_PORT"
-    if [[ -n "${BACKEND_WAS_RUNNING:-}" ]]; then
-        up_services backend
-        ok "Backend restarted on http://localhost:$BACKEND_PORT"
-    fi
+    local service
+    for service in ${SERVICES_WERE_RUNNING:-}; do
+        up_services "$service"
+        ok "$service started again"
+    done
 }

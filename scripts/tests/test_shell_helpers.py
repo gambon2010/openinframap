@@ -416,3 +416,20 @@ def test_the_build_makes_its_background_map_itself_not_the_whole_queue():
     )
     assert "--source protomaps" in out and "--area france" in out
     assert "--queued" not in out
+
+
+def test_the_build_starts_the_chosen_maps_apart_and_doesnt_wait(tmp_path):
+    maps, logs = tmp_path / "offline-maps", tmp_path / "logs"
+    maps.mkdir()
+    (maps / "queue.json").write_text("[]")
+    out = bash(
+        f'OFFLINE_MAPS_DIR="{maps}" LOGS_DIR="{logs}" SATELLITE_MENU=1 start_maps_queue'
+    )
+    assert "in the background" in out and str(logs) in out
+    # Nothing chosen in the menu: nothing started.
+    assert (
+        bash(
+            f'OFFLINE_MAPS_DIR="{maps}" LOGS_DIR="{logs}" SATELLITE_MENU=0 start_maps_queue'
+        )
+        == ""
+    )
