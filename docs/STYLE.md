@@ -218,7 +218,9 @@ metro (`modules/roads`), the same at every zoom over the map and imagery.
   (underground places outside any building the same, dashed); a floor drawn when
   chosen in the building's details, over an opaque cover hiding the map under the
   building: rooms in a light warm grey, corridors and open areas lighter, walls and
-  outlines dark grey, room names in the label style. What stands inside (shops,
+  outlines dark grey, room names in the label style (`core/floor-plan.ts`: the same
+  for a building copied into My layers, from its card, its fill dropped while a floor
+  shows; your items stay above it). What stands inside (shops,
   lifts) isn't drawn: it's listed in the details, by floor, a line each (its name,
   then what it is in grey).
 - **Building numbers** ("WIS-47", `modules/buildings/numbers.ts`): in the map's

@@ -100,7 +100,9 @@ listens on this computer; it passes the same requests to the same services.
   you pick a route (see below). **–** shrinks a panel to its title, **×** closes it.
 - **Bottom left** (next to the scale): where the cursor is: latitude, longitude and the
   military grid reference (MGRS); press **G** with the pointer on the map to copy the
-  grid reference there. The search box also finds grid references ("32T LT 725 899"),
+  grid reference there. The search box also finds your own items in My layers by
+  name, type or notes, as the layers list's search does ("In Recon (My layers)",
+  first among equally good matches; picked: selected), grid references ("32T LT 725 899"),
   and points of interest (shops, restaurants, offices...: not car parks nor
   information boards) by name ("paul"), name and town ("paul molsheim"), or kind and
   town in French or English ("boulangerie molsheim", "bakery molsheim"), the nearest
@@ -834,7 +836,7 @@ on the My layers workspace; click it again to close it. It has two parts:
 | L / R | Line / area: click points, double-click or Enter to finish |
 | M | Marker |
 | P | Picture: your own image or icon |
-| C | Copy from the map: power lines, substations, sites, buildings... (click one, or **Shift + drag** a box to copy everything in it); not the background map's roads or contours (a copy of them couldn't be renamed on the map); copies are drawn like the originals and still shown when you hide the grid; a building keeps its shape (no handles, can't be dragged), goes under **Buildings** in the list, takes its number as its name ("STR-NEU-12") and shows its name on the map |
+| C | Copy from the map: power lines, substations, sites, buildings... (click one, or **Shift + drag** a box to copy everything in it); not the background map's roads or contours (a copy of them couldn't be renamed on the map); copies are drawn like the originals and still shown when you hide the grid; a building keeps its shape (no handles, can't be dragged), goes under **Buildings** in the list, takes its number as its name ("STR-NEU-12") and shows its name on the map, and keeps its floor plan when it has one: its card offers its floors (a chip each, clicked again to hide it), drawn from the copy itself |
 
 Esc stops a tool. **Ctrl+Z** undoes the last change and **Ctrl+Shift+Z** redoes
 it. Undo goes on past a Save: a saved change isn't removed from the server, undoing

@@ -1768,6 +1768,15 @@ default). Counts are France's OSM data in October 2026.
   waiting hours or days. A build wipes the database with `docker compose down -v`,
   which stops every service; only the backend was brought back, so the app (the
   gate) stayed down after the timed build: the gate too now, if it was running.
+- **My layers' items in the search box; copied buildings keep their floors**
+  (2026-11-30, specs 10.111, 10.122): your items found by the layers list's own
+  matching, scored just above the map's results, picked: selected. A building copied
+  with its floor plan (the backend's `/indoor/building/{id}/plan`: the station's 197
+  pieces, 50 kB) shows it from its card, a floor at a time, in the interiors' look
+  (moved to `core/floor-plan.ts`, with the floors' names, for both); its fill dropped
+  while a floor shows. Found while checking it on the map: the renderer removes
+  every `user_` layer it didn't make (the floors are `copied_floor_*`), and it sent
+  each item's properties whole to the map (the plan now left out).
 
 ## Extra data (not from OpenStreetMap)
 

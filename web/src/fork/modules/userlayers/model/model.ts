@@ -31,7 +31,17 @@ export interface FeatureProps {
   locked?: boolean
   /** copy: the map layer it was copied from. */
   copy?: { source: string; sourceLayer: string; layer: string }
+  /** building: its floor plan as copied (web-backend /indoor/building/{id}/plan), kept
+   * with it: shown floor by floor from its card (map/floors.ts). */
+  floors?: CopiedFloors
   [key: string]: unknown
+}
+
+/** A copied building's floors, and its plan's pieces (each with its kind, name, ref and
+ * the floors it spans: level_low to level_high). */
+export interface CopiedFloors {
+  levels: number[]
+  pieces: GeoJSON.FeatureCollection
 }
 
 export interface UserFeature {

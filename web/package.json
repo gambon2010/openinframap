@@ -57,6 +57,7 @@
     "@turf/great-circle": "^7.4.0",
     "@turf/helpers": "^7.4.0",
     "@turf/length": "^7.4.0",
+    "@turf/point-on-feature": "^7.4.0",
     "geo-coordinates-parser": "^1.7.4",
     "i18next": "^23.15.2",
     "i18next-browser-languagedetector": "^8.0.0",

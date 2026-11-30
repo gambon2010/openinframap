@@ -1,10 +1,11 @@
 // Fork: My layers' map tools (tools.ts): copying the map feature under a click (a
 // line, a substation, a site...) into the active layer, with its full geometry from
 // the backend; once per layer. A building (the Buildings layer, switched on) is
-// copied as a building item: its outline, joined from the tiles it's cut into.
+// copied as a building item: its outline, joined from the tiles it's cut into, and
+// its floor plan when it has one (kept with it: map/floors.ts shows it).
 import type { Map, MapGeoJSONFeature, MapMouseEvent } from 'maplibre-gl'
 import { t } from '../../../../core/i18n.ts'
-import { EXTRA_LINES_TILES, OIM_TILES } from '../../../../config.ts'
+import { BACKEND_BASE_URL, EXTRA_LINES_TILES, OIM_TILES } from '../../../../config.ts'
 import { sourceGeometry } from '../../../../core/map-data.ts'
 import {
   INTERIOR_PREFIX,
@@ -15,7 +16,7 @@ import {
   isBuildingLayer
 } from '../../../../core/buildings.ts'
 import { withNewColour } from '../new-colour.ts'
-import type { FeatureProps } from '../../model/model.ts'
+import type { CopiedFloors, FeatureProps } from '../../model/model.ts'
 import type { ToolsContext } from '../tools.types.ts'
 
 export async function copyAt(c: ToolsContext, e: MapMouseEvent) {
@@ -113,7 +114,11 @@ async function copyBuilding(c: ToolsContext, f: MapGeoJSONFeature): Promise<'cop
       return 'already'
     }
   }
-  const [outline, names] = await Promise.all([exactOutline(c.map, f), buildingNames(f)])
+  const [outline, names, floors] = await Promise.all([
+    exactOutline(c.map, f),
+    buildingNames(f),
+    id !== undefined ? copiedFloors(id) : undefined
+  ])
   const geometry = outline || f.geometry
   const name = copiedBuildingName(names)
   const properties: FeatureProps = {
@@ -122,10 +127,25 @@ async function copyBuilding(c: ToolsContext, f: MapGeoJSONFeature): Promise<'cop
     // same on everyone's map.
     ...(name ? { name } : {}),
     ...(id !== undefined ? { building_id: id } : {}),
-    ...(typeof f.properties.height === 'number' ? { height: f.properties.height } : {})
+    ...(typeof f.properties.height === 'number' ? { height: f.properties.height } : {}),
+    ...(floors ? { floors } : {})
   }
   const featureId = c.store.addFeature(layerId, geometry, withNewColour(properties))
   c.message = t('userlayers.copy.done', 'Copied. Click more, Shift + drag a box for many, or Esc to stop.')
   c.select(featureId)
   return 'copied'
+}
+
+/** A building's floor plan to keep with its copy (web-backend /indoor/building/{id}/plan);
+ * undefined when it has none, or the backend is out of reach (copied without). */
+async function copiedFloors(building: number): Promise<CopiedFloors | undefined> {
+  try {
+    const response = await fetch(`${BACKEND_BASE_URL}/indoor/building/${building}/plan`)
+    if (!response.ok) return undefined
+    const plan = (await response.json()) as CopiedFloors
+    return plan.levels.length ? plan : undefined
+  } catch {
+    // Out of reach: the building copied without its floors.
+    return undefined
+  }
 }

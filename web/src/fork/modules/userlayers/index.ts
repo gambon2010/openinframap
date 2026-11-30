@@ -18,9 +18,34 @@ import { userLegend } from './map/legend.ts'
 import { mapMode } from '../../services/map-mode.ts'
 import { layerOrder, sortLayers } from './ui/outliner/order.ts'
 import { LngLatBounds } from 'maplibre-gl'
+import { ItemSearch } from './search.ts'
+import { connectFloors, drawFloors, floorsLayers, floorsSource } from './map/floors.ts'
+
+// Set once My layers start (init), read by the search box's provider and its pick.
+let started: { store: Store; tools: Tools } | undefined
+
+/** The search box's My layers items, in the layers list's order. */
+const itemSearch = new ItemSearch(() => {
+  if (!started) return undefined
+  const { store } = started
+  const layers = sortLayers(
+    [...store.layers.values()],
+    layerOrder([...store.layers.values()], store.personal)
+  )
+  return { layers, hidden: store.hidden }
+})
 
 const userlayers: ForkModule = {
+  // Copied buildings' floors (map/floors.ts); the items themselves: the renderer.
+  sources: floorsSource,
+  layers: floorsLayers,
   shortcuts: userLayersShortcuts,
+  searchProviders: () => [itemSearch],
+  // An item picked in the search box is selected, as a click on it would.
+  searchSelected: (result) => {
+    const itemId = itemSearch.pickedItem(result)
+    if (itemId) started?.tools.select(itemId)
+  },
   init: ({ map, primaryLayers }) => {
     const store = new Store()
     connectSightPanel(map, {
@@ -32,6 +57,15 @@ const userlayers: ForkModule = {
     renderer.orderOf = () => layerOrder([...store.layers.values()], store.personal)
     renderer.canEditItem = (feature) => store.view.canEditItem(store.layerOf(feature.id), feature)
     const tools = new Tools(map, store, renderer, primaryLayers)
+    started = { store, tools }
+    connectFloors(
+      map,
+      (id) => {
+        const found = findFeature(store.layers, id)
+        return found && store.view.live && !store.hidden.has(found.layerId) ? found.feature : undefined
+      },
+      () => void renderer.render(store.layers, store.hidden)
+    )
     const workspace = new Workspace(map, store, tools, renderer)
     map.addControl(workspace, 'top-right')
     const interactions = new Interactions(map, store, tools, renderer, () => workspace.isOpen)
@@ -47,8 +81,10 @@ const userlayers: ForkModule = {
         store.conflicts.filter((c) => c.key.startsWith('feature:')).map((c) => c.key.slice('feature:'.length))
       )
       if (store.view.live) void renderer.render(store.layers, store.hidden)
-      // The selection may have been deleted or changed.
+      // The selection may have been deleted or changed; a copied building's floor
+      // shown too (hidden with its layer).
       tools.refreshSelection()
+      drawFloors()
     })
     // On a printed map: each layer shown, with what of it is in the printed area
     // (in the list's order).

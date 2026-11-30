@@ -6,6 +6,7 @@
 // Tactical graphics (arrows, phase lines, areas...) are drawn by the C5ISR renderer
 // (graphics.ts) into a second source per layer (user_<id>_g), redrawn when the
 // zoom changes (arrow heads and teeth depend on the scale).
+import { shownFloor } from './floors.ts'
 import { GeoJSONSource, LayerSpecification, Map as MapLibreMap } from 'maplibre-gl'
 import { dotColour, zoomFactor } from './scale.ts'
 import { LayerSpecificationWithZIndex } from '../../../../style/types.ts'
@@ -61,6 +62,10 @@ function drawn(feature: UserFeature, conflict = false): GeoJSON.Feature {
     properties: {
       ...p,
       copy: undefined,
+      // A copied building's floor plan: shown apart (floors.ts), not sent with each drawing.
+      floors: undefined,
+      // Its floor shown: drawn without its fill, the plan under it showing.
+      ...(shownFloor(feature.id) !== undefined ? { floor_shown: true } : {}),
       fid: feature.id,
       icon: iconName(p),
       // Its dot when its layer is to scale and zoomed out (scale.ts).

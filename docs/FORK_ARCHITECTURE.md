@@ -270,7 +270,8 @@ every route but logging in needs a session):
   building on the background map, underground places, each floor plan's floors, a
   build step, `python -m src.fork.indoor`; `/indoor/building/{id}`, its floors and
   what's inside: the interiors' named points and `osm_object`'s points of interest
-  in its outline, the same left out as the search's, `poi.sql`), `database.py`
+  in its outline, the same left out as the search's, `poi.sql`; `/plan`, its floor
+  plan for My layers' copy to keep), `database.py`
   (the database the build steps use);
 - `map_data.py` (a map feature's full geometry: from its table, or Agence ORE's
   lines joined from their tiles), `extra_lines.py` (Agence ORE's lines and pipes at

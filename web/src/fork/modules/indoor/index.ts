@@ -13,7 +13,8 @@ import type { ForkModule } from '../../types.ts'
 import { toggleChip } from '../../ui/chip.ts'
 import { addDetailsExtra, detailsCard } from '../../ui/details.ts'
 import { leftColumn } from '../../ui/left-column.ts'
-import { coverFilter, floorFilter, floorName, withFloor, type ShownFloors } from './floors.ts'
+import { coverFilter, floorFilter, withFloor, type ShownFloors } from './floors.ts'
+import { floorLabel } from '../../core/floor-plan.ts'
 import type { BuildingInside, InsideItem } from './indoor.types.ts'
 import * as look from './indoor.constants.ts'
 import { byFloor, firstLevel, itemLabel, whatOf } from './inside.ts'
@@ -155,14 +156,6 @@ function showFloor(building: number, level: number | null) {
   const filter = floorFilter(shown)
   for (const id of look.FLOOR_LAYERS) if (theMap.getLayer(id)) theMap.setFilter(id, filter)
   if (theMap.getLayer(look.COVER_LAYER)) theMap.setFilter(look.COVER_LAYER, coverFilter(shown))
-}
-
-function floorLabel(level: number): string {
-  return floorName(level, {
-    ground: t('indoor.ground-floor', 'Ground floor'),
-    floor: t('indoor.floor-n', 'Floor {{n}}'),
-    basement: t('indoor.basement-n', 'Basement {{n}}')
-  })
 }
 
 /** An underground place outside any building: its name; its floors and what's inside

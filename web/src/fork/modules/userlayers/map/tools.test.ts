@@ -554,4 +554,46 @@ describe('resizing and copying', () => {
     expect(items()[0].properties.name).toBeUndefined()
     vi.unstubAllGlobals()
   })
+
+  test('copy: a building with a floor plan keeps it (its floors shown from its card)', async () => {
+    tools = new Tools(map as unknown as MapLibre, store, fakeRenderer() as unknown as Renderer, () => [
+      { id: 'buildings_outline', zorder: -10 } as never
+    ])
+    const square = {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 0]
+        ]
+      ]
+    }
+    const building = 35185524979506
+    map.found = () => [
+      {
+        id: building,
+        layer: { id: 'buildings_outline' },
+        source: 'basemap',
+        sourceLayer: 'buildings',
+        properties: {},
+        geometry: square
+      } as never
+    ]
+    map.pieces = [{ id: building, geometry: square }] as never
+    const plan = { levels: [-1, 0], pieces: { type: 'FeatureCollection', features: [] } }
+    vi.stubGlobal('fetch', async (url: string) => {
+      const answer = url.endsWith(`/indoor/building/${building}/plan`)
+        ? plan
+        : url.startsWith('/background/building-names')
+          ? { number: null, name: 'Gare' }
+          : { geometry: square }
+      return new Response(JSON.stringify(answer))
+    })
+    tools.setTool({ mode: 'copy' })
+    await click(0.5, 0.5)
+    expect(items()[0].properties.floors).toEqual(plan)
+    vi.unstubAllGlobals()
+  })
 })

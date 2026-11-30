@@ -74,7 +74,8 @@ export function ownLayers(layer: UserLayer, symbolZoom?: number): LayerSpecifica
       id: `${source}_fill`,
       type: 'fill',
       source,
-      filter: ['all', POLYGON, OWN],
+      // Not a copied building whose floor is shown (map/floors.ts): its plan shows.
+      filter: ['all', POLYGON, OWN, ['!', ['has', 'floor_shown']]],
       paint: { 'fill-color': color, 'fill-opacity': 0.2 }
     },
     {

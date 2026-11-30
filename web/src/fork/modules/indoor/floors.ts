@@ -34,11 +34,3 @@ export function withFloor(shown: ShownFloors, building: number, level: number | 
   else next.set(building, level)
   return next
 }
-
-/** A floor as people say it: "Ground floor", "Floor 2", "Basement 1" (French and
- * OSM count the ground floor as 0). */
-export function floorName(level: number, names: { ground: string; floor: string; basement: string }): string {
-  if (level === 0) return names.ground
-  if (level < 0) return names.basement.replace('{{n}}', String(-level))
-  return names.floor.replace('{{n}}', String(level))
-}

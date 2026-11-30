@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { floorFilter, floorName, withFloor } from './floors.ts'
+import { floorFilter, withFloor } from './floors.ts'
 
 describe("a building's floors", () => {
   test('nothing chosen: nothing drawn', () => {
@@ -23,12 +23,5 @@ describe("a building's floors", () => {
     shown = withFloor(shown, 42, 2)
     expect([...shown]).toEqual([[42, 2]])
     expect(withFloor(shown, 42, null).size).toBe(0)
-  })
-
-  test('named as people say them', () => {
-    const names = { ground: 'Ground floor', floor: 'Floor {{n}}', basement: 'Basement {{n}}' }
-    expect(floorName(0, names)).toBe('Ground floor')
-    expect(floorName(2, names)).toBe('Floor 2')
-    expect(floorName(-1, names)).toBe('Basement 1')
   })
 })

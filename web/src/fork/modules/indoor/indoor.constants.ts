@@ -30,16 +30,5 @@ export const TINT_COLOUR = 'hsl(270, 60%, 50%)'
 export const TINT_OPACITY = 0.3
 export const TINT_OUTLINE_WIDTH = 1.5
 export const PLACE_DASHES: [number, number] = [3, 2]
-/** Under a floor shown: the map's light ground, opaque. */
-export const COVER_COLOUR = 'hsl(40, 15%, 96%)'
-/** A floor: rooms in the panels' light grey, corridors and open areas lighter, walls
- * and outlines dark grey. */
-export const ROOM_COLOUR = 'hsl(35, 20%, 93%)'
-export const OPEN_COLOUR = 'hsl(0, 0%, 98%)'
-export const WALL_COLOUR = 'hsl(0, 0%, 30%)'
-
 /** The tint just under the buildings' outlines (-10). */
 export const TINT_ZORDER = -10.05
-/** A floor shown (its cover, rooms, names) over everything else, labels (to 311) and
- * sites' icons (to 591) too: inside the building, only the plan shows. */
-export const FLOOR_ZORDER = 600

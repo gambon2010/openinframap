@@ -8,6 +8,9 @@ map draws the floor plans from Tegola's indoor map (tegola/layers.fork.yml).
         where): the interiors' named points with a floor, and the points of interest
         (osm_object) inside the building's outline (lon, lat: a point in it), each once;
         the fittings left out (schema/fork/poi.sql: oim_poi_left_out, as the search).
+    /indoor/building/{id}/plan           its floor plan as the map draws it: its floors
+        ("levels") and its areas and lines ("pieces", GeoJSON, with the fields Tegola's
+        indoor map serves), for My layers' copy of the building to keep.
 """
 
 from __future__ import annotations
@@ -37,6 +40,19 @@ INSIDE = f"""
      WHERE NOT oim_poi_left_out(what)
      ORDER BY level_low, name
 """
+# A building's floor plan: the pieces Tegola's indoor map draws (areas and lines, not
+# points), with its fields (tegola/layers.fork.yml: indoor_area, indoor_line).
+PLAN = """
+    SELECT coalesce(json_agg(json_build_object(
+               'type', 'Feature',
+               'properties', json_build_object('kind', kind, 'name', name, 'ref', ref,
+                   'levels', levels, 'level_low', level_low, 'level_high', level_high),
+               'geometry', ST_AsGeoJSON(ST_Transform(geometry, 4326), 7)::json)), '[]')
+      FROM osm_indoor
+     WHERE building_id = :id
+       AND ST_Dimension(geometry) > 0
+"""
+
 # The points of interest inside an outline (GeoJSON, degrees).
 POIS_IN = """
     SELECT osm_id, name, what, ST_X(p), ST_Y(p)
@@ -98,4 +114,27 @@ def level_number(level: float) -> float | int:
     return int(level) if float(level).is_integer() else float(level)
 
 
-routes = [Route("/indoor/building/{id}", building_inside)]
+async def building_plan(request: Request) -> Response:
+    try:
+        building = int(request.path_params["id"])
+    except ValueError:
+        return JSONResponse({"error": "a building id"}, status_code=400)
+    database = get_db(request)
+    if not await database.scalar(text("SELECT to_regclass('indoor_building') IS NOT NULL")):
+        return JSONResponse({"levels": [], "pieces": {"type": "FeatureCollection", "features": []}})
+    levels = await database.scalar(
+        text("SELECT levels FROM indoor_building WHERE building_id = :id"), {"id": building}
+    )
+    pieces = await database.scalar(text(PLAN), {"id": building})
+    return JSONResponse(
+        {
+            "levels": [level_number(level) for level in levels or []],
+            "pieces": {"type": "FeatureCollection", "features": pieces},
+        }
+    )
+
+
+routes = [
+    Route("/indoor/building/{id}", building_inside),
+    Route("/indoor/building/{id}/plan", building_plan),
+]

@@ -762,7 +762,11 @@
     "scale-tick-off": "Off",
     "save": "Save",
     "rename-item": "Rename (F2)",
-    "duplicate-item": "Duplicate (Ctrl+D)"
+    "duplicate-item": "Duplicate (Ctrl+D)",
+    "search": {
+      "in-layer": "In {{layer}} (My layers)",
+      "hidden": "hidden"
+    }
   },
   "tower": {
     "unnamed-line": "a line",
