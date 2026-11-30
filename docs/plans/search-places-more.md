@@ -46,10 +46,15 @@ minutes, 663 MB):
   and parent; peaks and passes are plain named points with their `ele`; rivers come
   from their `type=waterway` relation where there is one. This plan follows that:
   pieces grouped by name and commune, rivers by relation first.
-- **Photon** (built on Nominatim's data) would do it all, addresses too, but was set
-  aside before (HISTORY: "Photon (optional)"): its indexes are 32 GB for Europe and
-  the per-country ones are out of date; building one needs a Nominatim import of
-  France (hours, about 100 GB). The app can still use one (`VITE_PHOTON_URL`).
+- **Photon** (built on Nominatim's data) would do it all, addresses too. Looked at
+  again 2026-11-30: GraphHopper's weekly dumps (Photon 1.0) import without Nominatim,
+  per country from the Europe dump (13.4 GB; France 1.6 GB); but it's a Java service
+  holding its heap (about 1–2 GB for France, an estimate) all the time it runs,
+  which the owner doesn't want. **Nominatim** runs on PostgreSQL (no memory of its
+  own) but is a separate database of tens of GB and an import of hours; **Pelias**,
+  **Mimir** (Elasticsearch) and **addok** (Redis: the whole index in memory) hold
+  more. Our own tables in the database already running hold no memory beyond it.
+  The app can still use a Photon server (`VITE_PHOTON_URL`).
 - **Grouping pieces:** PostGIS's `ST_ClusterDBSCAN` with a distance of 0 joins
   touching pieces (the made bases use it already, `site-parts.sql`): two streets
   of one name in one commune that don't touch stay two.
