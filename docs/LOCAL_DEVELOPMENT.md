@@ -100,7 +100,12 @@ listens on this computer; it passes the same requests to the same services.
   you pick a route (see below). **–** shrinks a panel to its title, **×** closes it.
 - **Bottom left** (next to the scale): where the cursor is: latitude, longitude and the
   military grid reference (MGRS); press **G** with the pointer on the map to copy the
-  grid reference there. The search box also finds grid references ("32T LT 725 899").
+  grid reference there. The search box also finds grid references ("32T LT 725 899"),
+  and points of interest (shops, restaurants, offices...: not car parks nor
+  information boards) by name ("paul"), name and town ("paul molsheim"), or kind and
+  town in French or English ("boulangerie molsheim", "bakery molsheim"), the nearest
+  to the map first ("Bakery, Gare Montparnasse, floor 0"); picked, its card shows
+  its address, opening hours, phone and website, offline.
 - **Top right, the buttons,** in three groups: first the view (zoom, **3D**, below),
   then what's on the map: **Data layers** (the
   stack: what's on the map and its key: tick a category, unfold it ▸ to tick its rows),
@@ -687,11 +692,10 @@ inside**, by floor: named shops, rooms and offices mapped with a floor,
 and the background map's points of interest in the building ("Floor not given", left
 out when it's the only group); not the fittings (lifts, benches, waste baskets,
 waiting areas, parcel lockers, vending machines...); alike lines merged ("Gares ×4");
-click a line to pin it on the map (and show its floor). Read at build from the whole extract (`bash scripts/import-indoor.sh` to
-read them again, about half an hour for France). A building's details show its
-number, and its name when OpenStreetMap gives it one ("Cathédrale Notre-Dame":
-names read at build from the whole extract, `scripts/building_names.py` to read
-them again; found by the search too); from
+click a line to pin it on the map (and show its floor). Read at build from the whole extract, with buildings' names and the
+other objects the fork uses (`bash scripts/import-indoor.sh` to read them again). A
+building's details show its number, and its name when OpenStreetMap gives it one
+("Cathédrale Notre-Dame"; found by the search too); from
 [Agence ORE](https://opendata.agenceore.fr), so it applies to France, French regions,
 Europe and the border strips of France's neighbours. Switch it on in the layer
 switcher under **Not from OpenStreetMap** (power and gas are separate entries). It's

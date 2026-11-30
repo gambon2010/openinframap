@@ -1,10 +1,7 @@
-"""scripts/indoor.py: buildings' interiors cut from the region's whole extract: what
-each piece is, and the floors it's on."""
-
-import json
+"""scripts/indoor.py: buildings' interiors from osm_object's pieces: what each piece
+is, and the floors it's on."""
 
 import indoor
-from offline_maps import osm_extract
 
 
 def test_the_floors_a_level_names():
@@ -35,46 +32,17 @@ def test_outside_left_out():
     )
 
 
-def test_a_row_each_piece_with_its_floors(tmp_path):
-    lines = tmp_path / "indoor.geojsonseq"
-    point = {"type": "Point", "coordinates": [7.7, 48.5]}
-    lines.write_text(
-        "\n".join(
-            json.dumps(
-                {
-                    "type": "Feature",
-                    "geometry": point,
-                    "properties": {"@type": t, "@id": i, **tags},
-                }
-            )
-            for t, i, tags in [
-                ("way", 1, {"indoor": "room", "level": "1;2", "name": "Salle 204"}),
-                ("node", 2, {"shop": "bakery"}),
-                ("node", 3, {"indoor": "no", "level": "0"}),
-            ]
-        )
-    )
-    rows = list(indoor.indoor_rows(lines))
+def test_a_row_each_piece_with_its_floors():
+    point = '{"type": "Point", "coordinates": [7.7, 48.5]}'
+    found = [
+        ("w1", {"indoor": "room", "level": "1;2", "name": "Salle 204"}, point),
+        ("n2", {"shop": "bakery", "level": ""}, point),
+        ("n3", {"indoor": "no", "level": "0"}, point),
+    ]
+    rows = list(indoor.indoor_rows(iter(found)))
     assert [row[:9] for row in rows] == [
         ["w1", "room", "Salle 204", "", "1;2", "1.0", "2.0", "True", "False"],
         # No floor written: the ground floor for now; kept only inside an interior or a building.
         ["n2", "poi", "", "", "0", "0.0", "0.0", "False", "True"],
     ]
-
-
-def test_cut_from_the_whole_extract(tmp_path, monkeypatch):
-    ran = []
-    monkeypatch.setattr(
-        osm_extract.docker,
-        "run_service",
-        lambda service, args, mount, at: ran.append(args),
-    )
-    indoor.cut_indoor(tmp_path / "france-latest.osm.pbf", tmp_path / "work")
-    assert ran[0][1:6] == [
-        "tags-filter",
-        "/w/france-latest.osm.pbf",
-        "nwr/indoor",
-        "nwr/level",
-        "nwr/repeat_on",
-    ]
-    assert ran[1][1:3] == ["export", "/w/indoor.osm.pbf"]
+    assert rows[0][10] == point

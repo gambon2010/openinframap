@@ -34,8 +34,8 @@ async def building_names(request: Request) -> Response:
 
 
 async def osm_name(database: AsyncConnection, building: int) -> str | None:
-    """The name OpenStreetMap gives a building (osm_building_name, filled at build by
-    scripts/building_names.py; a database exported before it has none)."""
+    """The name OpenStreetMap gives a building (osm_building_name, a view of
+    osm_object, filled at build by scripts/osm_objects.py)."""
     if not await database.scalar(text("SELECT to_regclass('osm_building_name') IS NOT NULL")):
         return None
     found = await database.scalar(

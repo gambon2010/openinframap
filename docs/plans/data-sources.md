@@ -122,6 +122,20 @@ main import and by step 4's loader. Planetiler reads the whole download.
   data/local/checks/ unchanged.
 - **Removed:** `imposm/sites.py`, `imposm/places.py`, `building_names.py`, the cut in
   `indoor.py`, `background/pois.py`.
+- **Done (2026-11-30):** `osm_object` (2,152,653 objects in France, 957 MB: 11
+  minutes, two osmium passes, the used file 1.2 GB), `osm_building_name` its view,
+  `indoor.py` reading its pieces from it (the old cut had stored 52,000 interior
+  pieces twice: closed ways exported as a line and as an area);
+  `building_names.py` removed. Imposm keeps reading its own small filtered file (the
+  import no slower).
+- **The sites' check (2026-11-30), not identical, so the sites and places stay on
+  imposm for now:** against `osm_site` (built 2026-10-16), 21,611 more on ours, all
+  `shop=convenience` (added to the mapping on 2026-10-31, after that build), and 296
+  fewer: 216 gun shops and oil storage sites (taken out of the mapping on
+  2026-11-18), and **about 80 relations of `type=site`** (a university's campus, a
+  church and its grounds, a group of military works): imposm makes a shape of
+  them, osmium's export only of multipolygons and boundaries. **To decide:** build
+  their shapes from their members in the loader, or let those 80 go.
 - Upstream's infrastructure tables stay as they are (merges).
 
 ### 5. Tower numbers each build (½ day)

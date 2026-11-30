@@ -5,8 +5,8 @@
 -- town to tell apart the many
 -- features with the same name ("Mairie", "Château d'eau"...).
 --
--- Run after schema/fork/sites.sql, building-names.sql and extra.sql; scripts/extra_data.py
--- and building_names.py refresh it when they change. Safe to run more than once.
+-- Run after schema/fork/sites.sql, osm-objects.sql and extra.sql; scripts/extra_data.py
+-- and osm_objects.py refresh it when they change. Safe to run more than once.
 
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE EXTENSION IF NOT EXISTS unaccent;
@@ -100,7 +100,7 @@ WITH named AS (
     UNION ALL
     SELECT 'osm', 'water_well', NULL, tags -> 'name', tags, tags -> 'operator', NULL, 2, ST_Centroid(geometry)
       FROM osm_water_well WHERE tags -> 'name' <> ''
-    -- Buildings' names (building-names.sql); not those
+    -- Buildings' names (osm-objects.sql); not those
     -- already found as a critical site of that name (a church, a town hall).
     UNION ALL
     SELECT 'osm', 'named_building', NULL, b.name, NULL, NULL, NULL, 2, b.geometry

@@ -252,7 +252,8 @@ every route but logging in needs a session):
 - `auth/`: accounts, sessions, the login page, `LoginMiddleware`;
 - `about.py` and `templates/` (the about page, replacing upstream's: built on its
   `_base.html` layout);
-- `search/` (the search box: `matching.py`, one file per kind of result, `ranking.py`;
+- `search/` (the search box: `matching.py`, one file per kind of result (`pois.py`:
+  points of interest from `search_poi`, nearest first), `ranking.py`;
   its name indexes, btree and `pg_trgm`, are made by upstream's `create_indexes.py`
   plus `indexes.py`: keep them in step with `search/`);
 - `circuits.py` (names for unnamed circuits, replacing upstream's circuit API);
@@ -268,8 +269,8 @@ every route but logging in needs a session):
   007 dropped the old register); the search finds them, `search/buildings.py`), `indoor/` (buildings' interiors: `link.py`, each piece's
   building on the background map, underground places, each floor plan's floors, a
   build step, `python -m src.fork.indoor`; `/indoor/building/{id}`, its floors and
-  what's inside, with `background/pois.py`: the map tiles' points of interest in a
-  building), `database.py`
+  what's inside: the interiors' named points and `osm_object`'s points of interest
+  in its outline, the same left out as the search's, `poi.sql`), `database.py`
   (the database the build steps use);
 - `map_data.py` (a map feature's full geometry: from its table, or Agence ORE's
   lines joined from their tiles), `extra_lines.py` (Agence ORE's lines and pipes at
@@ -344,8 +345,9 @@ the schema fingerprint builds and exports carry.
 - **The build's steps, in order:** region menu → download to `data/downloads/osm/` → osmium
   filter → `docker compose down -v` → imposm import → `views`, `distances`, `stats`,
   `places`, `sites`, `grid` (the power grid network), `tower-numbers` +
-  `number_towers`, `building-names`, `indoor` → search indexes → buildings'
-  interiors (`import_indoor`) and names (`building_names.py`) → extra data, `extra`, `search` → EEZ →
+  `number_towers`, `osm-objects`, `indoor` → search indexes → the fork's
+  OpenStreetMap objects (`load_osm_objects`) → buildings' interiors (`import_indoor`)
+  → extra data, `extra`, `search` → EEZ →
   `local-stats` (a fast per-country stats snapshot) → `oim_build_info` → Tegola →
   the offline maps queued in the menu (a background map: made from the area's
   OpenStreetMap extract by Planetiler with Protomaps' profile, `offline_maps/basemap.py`
@@ -367,10 +369,14 @@ the schema fingerprint builds and exports carry.
   (`military_name_rule`: what a military site's name says it is, a row per language
   and kind), `site-overrides.sql` (`site_override`: kinds set by hand, by OSM id and
   name, with why), `site-kinds.sql` (what a site is: `site_kind`, `military_kind`, `site_category`, `site_importance`; reads the rules), `sites.sql` (`site_feature`, the sites the map shows; reads the overrides), `site-parts.sql` (`site_made_base`, bases made for buildings of one kind standing together with none mapped; `site_military`, every military site; `site_part`, a military base's parts: building, own kind or zone; `site_part_count`, a base's parts counted; `site_tile`, what the tiles read), `site-points.sql` (`site_points`, grouped zoomed out, leaving out a base's building and zone parts below zoom 15), `grid.sql` (`grid_node` / `grid_edge`, used by
-  `/grid/route` and `/grid/line`), `tower-numbers.sql`, `building-names.sql`
-  (`osm_building_name`, empty until `building_names.py` fills it), `indoor.sql`
+  `/grid/route` and `/grid/line`), `tower-numbers.sql`, `osm-objects.sql`
+  (`osm_object`, empty until `osm_objects.py` fills it, and its views:
+  `osm_building_name`), `indoor.sql`
   (`osm_indoor`, `indoor_building`, empty until `import-indoor.sh`), `extra.sql` (the `extra`
   schema), `search.sql` (`search_feature`, rebuilt after extra data changes),
+  `poi.sql` (points of interest: `oim_poi_what`, `oim_poi_left_out` shared with "What's
+  inside", `poi_kind_word` the French and English words of the commonest kinds,
+  `search_poi`),
   `eez.sql`, `local-stats.sql`. My layers' schema is the backend's numbered
   migrations (`userdata/migrations/`).
 - **Tegola (`tegola/`):** `config.toml` is generated from `tegola.yml`, `layers.yml`
@@ -468,15 +474,17 @@ the schema fingerprint builds and exports carry.
     `pmtiles.py` (a file's header), `extract.py` (background maps);
   - `cli.py`: one command per download, `maps`, `tiers` / `summary` (what the map
     is told about the imagery).
+- **`osm_objects.py`:** the fork's own OpenStreetMap objects, each once, into
+  `osm_object` (named buildings, interiors' pieces, named points of interest, places,
+  critical sites; `is` says which), from the region's whole extract (osmium,
+  `offline_maps/osm_extract.py`'s `run_osmium`: the named objects and the interiors',
+  places' and sites' keys, then those with a key the fork uses; the sites' and
+  places' rules read from the imposm mapping, `osm_filter.load_mapping`); run by the
+  build, or by `import-indoor.sh` after a new extract.
 - **`indoor.py`** (with `import-indoor.sh`, which then runs the backend's
-  `src/fork/indoor`): buildings' interiors from the region's whole extract (osmium:
-  everything with an indoor, level or repeat_on tag), into `osm_indoor`; things with
-  a floor kept where they touch an interior or stand in a building.
-- **`building_names.py`:** the names OpenStreetMap gives buildings, from the
-  region's whole extract (osmium, `offline_maps/osm_extract.py`'s `run_osmium`: the
-  named ways and relations, then the buildings among them), a point inside each,
-  keyed like the background map's buildings, into `osm_building_name`; run by the
-  build, or by hand after a new extract.
+  `src/fork/indoor`): buildings' interiors from `osm_object`'s pieces into
+  `osm_indoor`; things with a floor kept where they touch an interior or stand in a
+  building.
 - **`extra_data.py`** is the command line for `extradata/`: `base.py`, one file per
   source (`communes.py`: France's communes and their short codes, with
   `neighbourhoods.py`: the larger communes' neighbourhoods from INSEE's IRIS, for

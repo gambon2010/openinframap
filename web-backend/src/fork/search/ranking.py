@@ -28,7 +28,11 @@ MAJOR_PLACES = set(PLACE_ORDER[: PLACE_ORDER.index("island") + 1])
 
 
 def result_tier(row: dict) -> int:
-    """0 = big places, 1 = infrastructure, 2 = small places (for equally good matches)."""
+    """0 = big places, 1 = infrastructure, 2 = small places, 3 = points of interest
+    (for equally good matches: the app is about infrastructure, and a million shops
+    and restaurants would drown it)."""
+    if row.get("kind") == "poi":
+        return 3
     if row["type"] != "place":
         return 1
     return 0 if row["place_type"] in MAJOR_PLACES else 2

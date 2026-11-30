@@ -7,10 +7,11 @@
 // opened from them shows below them (circuit.ts).
 import { Map, MapGeoJSONFeature } from 'maplibre-gl'
 import { el } from 'redom'
-import { ForkContext, ForkModule } from '../../types.ts'
+import { t } from '../../core/i18n.ts'
+import { ForkContext, ForkModule, type PoiDetails } from '../../types.ts'
 import type { SearchResult } from '../../../search/search.ts'
 import type InfoPopup from '../../../popup/infopopup.ts'
-import { DetailsPanel, detailsExtras } from '../../ui/details.ts'
+import { DetailsPanel, detailsCard, detailsExtras } from '../../ui/details.ts'
 import { FeatureHighlight } from '../../ui/highlight.ts'
 import { leftColumn } from '../../ui/left-column.ts'
 import { nothingClickableAt, selectNearLines } from './near-click.ts'
@@ -116,11 +117,13 @@ class Details {
         void this.show(feature)
         return
       }
-      const content = el(
-        'div.oim-popup-content',
-        el('div.oim-popup-header', el('h3', result.name)),
-        ...(result.description ? [el('p', result.description)] : [])
-      )
+      const content = backend?.details
+        ? poiCard(result.name, result.description, backend.details)
+        : el(
+            'div.oim-popup-content',
+            el('div.oim-popup-header', el('h3', result.name)),
+            ...(result.description ? [el('p', result.description)] : [])
+          )
       this.panel.show(content, () => {
         this.highlight.clear()
         this.selected = null
@@ -132,6 +135,21 @@ class Details {
     this.map.once('moveend', () => this.map.once('idle', open))
     setTimeout(open, 6000)
   }
+}
+
+/** A point of interest's card: what it is and where, then its address, opening hours,
+ * phone and website (those given; kept offline with the data). */
+function poiCard(name: string, description: string | undefined, details: PoiDetails): HTMLElement {
+  const website = details.website
+    ? el('a', details.website, { href: details.website, target: '_blank', rel: 'noopener' })
+    : undefined
+  return detailsCard(name, [
+    [t('details.poi.what', 'What'), description],
+    [t('details.poi.address', 'Address'), details.address],
+    [t('details.poi.opening-hours', 'Opening hours'), details.opening_hours],
+    [t('details.poi.phone', 'Phone'), details.phone],
+    [t('details.poi.website', 'Website'), website]
+  ])
 }
 
 let details: Details | undefined

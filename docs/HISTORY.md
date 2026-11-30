@@ -1713,6 +1713,26 @@ default). Counts are France's OSM data in October 2026.
   from the tiles didn't show: the tiles had them, MapLibre's cut tiles didn't).
   The fork's map options (`forkMapOptions`, one hook in `openinframap.ts`) enlarge
   them instead, as before.
+- **One table for the fork's OpenStreetMap objects; points of interest searched**
+  (refactor steps 3, 4 and 7, 2026-11-30): `osm_object` (scripts/osm_objects.py), one
+  row per object with what the fork uses it as (building, indoor, poi, place, site),
+  from two osmium passes over the extract (the named objects with the interiors',
+  places' and sites' keys: 1.2 GB; then those with a key the fork uses: 249 MB):
+  2,152,653 objects for France in 11 minutes, 957 MB (the mappers' bookkeeping tags
+  left out: "source" alone was 54 MB; outlines only where something needs them).
+  Replaced: `building_names.py` (`osm_building_name` a view), `indoor.py`'s cut (it
+  had stored 52,000 interior pieces twice: closed ways exported as a line and an
+  area), `background/pois.py` ("What's inside" reads osm_object, one object once by
+  its id). Reads of the 5 GB extract per build: two (imposm's filter, this cut)
+  instead of four. Points of interest searched (`poi.sql`, `search/pois.py`): by name,
+  name and town, kind and town in French and English (the 100 commonest kinds' words),
+  nearest to the map first, a tier below infrastructure; 1,020,743 in France, built
+  in 2½ minutes, 502 MB (the card's four fields kept, not the tags: 698 MB); the
+  left-out list shared with "What's inside" (car parks and information boards added).
+  **The first build ran for over ten minutes and was stopped:** a NOT around
+  "is a site AND EXISTS (...)" scanned site_feature for each site; a plain NOT EXISTS
+  is one hashed anti-join. Sites and places stay on imposm until their check is
+  identical (docs/plans/data-sources.md).
 
 ## Extra data (not from OpenStreetMap)
 

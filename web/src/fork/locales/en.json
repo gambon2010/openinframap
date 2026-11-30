@@ -72,6 +72,9 @@
       "power-tower": "Tower, numbered along its line",
       "building-number": "Building, numbered in its area",
       "named-building": "Building"
+    },
+    "poi": {
+      "floor": "floor {{floor}}"
     }
   },
   "sources": {
@@ -947,5 +950,14 @@
     "floor-not-given": "Floor not given",
     "inside": "What’s inside",
     "underground-place": "Underground place"
+  },
+  "details": {
+    "poi": {
+      "what": "What",
+      "address": "Address",
+      "opening-hours": "Opening hours",
+      "phone": "Phone",
+      "website": "Website"
+    }
   }
 }

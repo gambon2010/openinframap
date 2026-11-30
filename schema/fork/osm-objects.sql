@@ -1,0 +1,39 @@
+-- Fork: the fork's own OpenStreetMap objects, each once (scripts/osm_objects.py fills
+-- it after the import, from the region's extract): named buildings, interiors' pieces,
+-- points of interest, places, critical sites. `is` says what the fork uses each as
+-- (an object can be several: a town hall is a building, a site and a point of
+-- interest); the rest of the fork reads them through views of it, filtered by that.
+-- Upstream's infrastructure tables (imposm) are apart.
+CREATE TABLE IF NOT EXISTS osm_object (
+    osm_id text PRIMARY KEY,         -- its kind and id: 'n123', 'w4487769', 'r6'
+    name text,
+    "is" text[] NOT NULL,            -- building, indoor, poi, place, site
+    tags jsonb NOT NULL,
+    point geometry(Point, 3857) NOT NULL,           -- a point inside it
+    geometry geometry(Geometry, 3857)               -- its shape; NULL for a point of interest alone
+);
+CREATE INDEX IF NOT EXISTS osm_object_is ON osm_object USING gin ("is");
+CREATE INDEX IF NOT EXISTS osm_object_point ON osm_object USING gist (point);
+CREATE INDEX IF NOT EXISTS osm_object_geometry ON osm_object USING gist (geometry);
+
+-- A way's or relation's id on the background map (Protomaps' FeatureId): way 4487769
+-- is 2·2^44 + 4487769, a relation 3·2^44 + its id.
+CREATE OR REPLACE FUNCTION oim_background_id(osm_id text) RETURNS bigint
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+    SELECT CASE left(osm_id, 1) WHEN 'w' THEN 2 WHEN 'r' THEN 3 END * 17592186044416
+           + substr(osm_id, 2)::bigint
+$$;
+
+-- Its id as imposm keys its tables (osm_site, upstream's): a node's or way's own id,
+-- a relation's negative.
+CREATE OR REPLACE FUNCTION oim_imposm_id(osm_id text) RETURNS bigint
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+    SELECT CASE left(osm_id, 1) WHEN 'r' THEN -1 ELSE 1 END * substr(osm_id, 2)::bigint
+$$;
+
+-- The names OpenStreetMap gives buildings ("Cathédrale Notre-Dame"), keyed like the
+-- background map's buildings: their details, My layers' copies, the search.
+CREATE OR REPLACE VIEW osm_building_name AS
+SELECT oim_background_id(osm_id) AS building_id, name, point AS geometry
+  FROM osm_object
+ WHERE 'building' = ANY("is") AND left(osm_id, 1) IN ('w', 'r');

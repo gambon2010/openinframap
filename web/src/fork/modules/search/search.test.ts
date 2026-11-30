@@ -19,9 +19,26 @@ describe('dropDuplicates', () => {
     ]
     expect(dropDuplicates(results).map((r) => r.score)).toEqual([0.9, 0.7, 0.6])
   })
+
+  test('points of interest of one name a street apart are all kept (two bakeries of a chain)', () => {
+    const paul = (latitude: number, score: number): SearchResult => ({
+      ...result('Paul', latitude, 7.75, score),
+      backend: { type: 'feature', kind: 'poi' }
+    })
+    expect(dropDuplicates([paul(48.58, 0.9), paul(48.581, 0.8)])).toHaveLength(2)
+  })
 })
 
 describe('result descriptions', () => {
+  test('a point of interest: what it is, then its building and floor, else its town', () => {
+    const paul = { type: 'feature', kind: 'poi', subtype: 'bakery', town: 'Molsheim' }
+    expect(search.searchDescription!(paul)).toBe('Bakery, Molsheim')
+    const inside = { ...paul, details: { building: 'Gare Montparnasse', floor: '0' } }
+    expect(search.searchDescription!(inside)).toBe('Bakery, Gare Montparnasse, floor 0')
+    // Nothing known of where: what it is alone.
+    expect(search.searchDescription!({ type: 'feature', kind: 'poi', subtype: 'bakery' })).toBe('Bakery')
+  })
+
   test('features: their kind and town', () => {
     expect(search.searchDescription!({ type: 'feature', kind: 'power_line', town: 'Duppigheim' })).toBe(
       'Power line, Duppigheim'

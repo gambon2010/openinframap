@@ -4,14 +4,16 @@ map draws the floor plans from Tegola's indoor map (tegola/layers.fork.yml).
 
     /indoor/building/{id}?lon=&lat=     a building's (or an underground place's,
         negative id) floors, when it has a floor plan ({"levels": [-1, 0, 1]}), and
-        what's inside ("inside": each with its name or null, what it is, its floors
-        or null, where): the interiors' points with a floor, and the background map's points
-        of interest inside the building (lon, lat: a point in it) with none written.
+        what's inside ("inside": each with its name, what it is, its floors or null,
+        where): the interiors' named points with a floor, and the points of interest
+        (osm_object) inside the building's outline (lon, lat: a point in it), each once;
+        the fittings left out (schema/fork/poi.sql: oim_poi_left_out, as the search).
 """
 
 from __future__ import annotations
 
-from shapely.geometry import shape
+import json
+
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 from starlette.concurrency import run_in_threadpool
@@ -19,45 +21,32 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from ... import Request, get_db
-from ..background.buildings import outline, tiles_over
-from ..background.pois import pois_in
-
-# Not listed: the furniture and fittings of a place, not what one goes there for (the
-# owner, 2026-11-23: lifts, waste baskets, outdoor seating, pickup stations, waiting
-# areas...). OpenStreetMap's values, the interiors' and the background map's alike.
-NOT_LISTED = {
-    "elevator",
-    "escalator",
-    "waste_basket",
-    "recycling",
-    "bench",
-    "outdoor_seating",
-    "waiting_area",
-    "parcel_locker",
-    "vending_machine",
-    "information",
-    "ticket_validator",
-    "parking_space",
-    "parking_entrance",
-    "bicycle_parking",
-    "shelter",
-    "pitch",
-    "drinking_water",
-    "telephone",
-    "clock",
-}
-# What a point is, from the first of these tags it has ("bakery", "toilets").
-WHAT_TAGS = ("shop", "amenity", "office", "craft", "healthcare", "tourism", "leisure", "vending")
+from ..background.buildings import outline
 
 # The interiors' pieces listed: what stands inside, and named rooms and open areas (a
 # station's shops are often rooms: Relay, Paul); worth_listing keeps what's worth it.
 LISTED = ("poi", "room", "area", "elevator", "escalator")
 
-INSIDE = """
-    SELECT name, kind, tags, levels, level_given, ST_X(p), ST_Y(p)
-      FROM (SELECT *, ST_Transform(ST_PointOnSurface(geometry), 4326) AS p FROM osm_indoor
-             WHERE building_id = :id AND kind = ANY(:listed)) AS listed
+# What a piece is: a lift or an escalator as such, else its kind of place
+# (poi.sql), else "poi" (a room named "Hall 4").
+WHAT = "CASE WHEN kind IN ('elevator', 'escalator') THEN kind ELSE coalesce(oim_poi_what(tags), 'poi') END"
+INSIDE = f"""
+    SELECT osm_id, name, what, levels, level_given, ST_X(p), ST_Y(p)
+      FROM (SELECT *, {WHAT} AS what, ST_Transform(ST_PointOnSurface(geometry), 4326) AS p
+              FROM osm_indoor WHERE building_id = :id AND kind = ANY(:listed) AND name <> '') AS listed
+     WHERE NOT oim_poi_left_out(what)
      ORDER BY level_low, name
+"""
+# The points of interest inside an outline (GeoJSON, degrees).
+POIS_IN = """
+    SELECT osm_id, name, what, ST_X(p), ST_Y(p)
+      FROM (SELECT o.osm_id, o.name, coalesce(oim_poi_what(o.tags), 'poi') AS what,
+                   ST_Transform(o.point, 4326) AS p
+              FROM osm_object o,
+                   (SELECT ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(:outline), 4326), 3857) AS g) AS b
+             WHERE 'poi' = ANY(o."is") AND o.point && b.g AND ST_Intersects(o.point, b.g)) AS found
+     WHERE NOT oim_poi_left_out(what)
+     ORDER BY name
 """
 
 
@@ -74,44 +63,34 @@ async def building_inside(request: Request) -> Response:
         text("SELECT levels FROM indoor_building WHERE building_id = :id"), {"id": building}
     )
     with_floor = await interior_points(database, building)
-    # An underground place has no building on the map, so none of its points.
-    on_map = await run_in_threadpool(map_points, building, at) if building > 0 else []
-    named = {item["name"].lower() for item in with_floor if item["name"]}
-    found = with_floor + [item for item in on_map if item["name"].lower() not in named]
-    inside = [item for item in found if worth_listing(item)]
+    # An underground place has no building on the map, so no outline to look in.
+    inside_outline = await points_inside(database, building, at) if building > 0 else []
+    listed = {item.pop("osm_id") for item in with_floor}
+    others = [item for item in inside_outline if item.pop("osm_id") not in listed]
+    inside = with_floor + others
     return JSONResponse({"levels": [level_number(level) for level in levels or []], "inside": inside})
 
 
 async def interior_points(database: AsyncConnection, building: int) -> list[dict]:
-    """The interiors' points in a building: shops, toilets, lifts, with their floors."""
+    """The interiors' named points in a building: shops, rooms, lifts, with their floors."""
     rows = await database.execute(text(INSIDE), {"id": building, "listed": list(LISTED)})
-    found = []
-    for name, kind, tags, levels, given, lon, lat in rows:
-        what = what_of(kind, tags)
-        found.append({"name": name, "what": what, "levels": levels if given else None, "at": [lon, lat]})
-    return found
+    return [
+        {"osm_id": osm_id, "name": name, "what": what, "levels": levels if given else None, "at": [lon, lat]}
+        for osm_id, name, what, levels, given, lon, lat in rows
+    ]
 
 
-def worth_listing(item: dict) -> bool:
-    """Something one goes there for: named, not furniture."""
-    return bool(item["name"]) and item["what"] not in NOT_LISTED
-
-
-def what_of(kind: str, tags: dict) -> str:
-    """What a thing is: its first WHAT_TAGS value ("bakery"); a lift or an escalator
-    as such; "poi" when nothing says (a room named "Hall 4")."""
-    if kind in ("elevator", "escalator"):
-        return kind
-    return next((str(tags[tag]) for tag in WHAT_TAGS if tag in tags), "poi")
-
-
-def map_points(building: int, at: tuple[float, float]) -> list[dict]:
-    """The background map's points of interest inside the building (no floor known)."""
-    whole = outline(building, *at)
+async def points_inside(database: AsyncConnection, building: int, at: tuple[float, float]) -> list[dict]:
+    """The points of interest inside the building's outline (from the background map's
+    tiles), no floor known."""
+    whole = await run_in_threadpool(outline, building, *at)
     if whole is None:
         return []
-    geometry = shape(whole)
-    return [{**poi, "levels": None} for poi in pois_in(geometry, tiles_over(geometry.bounds))]
+    rows = await database.execute(text(POIS_IN), {"outline": json.dumps(whole)})
+    return [
+        {"osm_id": osm_id, "name": name, "what": what, "levels": None, "at": [lon, lat]}
+        for osm_id, name, what, lon, lat in rows
+    ]
 
 
 def level_number(level: float) -> float | int:

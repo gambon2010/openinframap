@@ -3,26 +3,26 @@
 Fork: buildings' interiors from OpenStreetMap (docs/plans/indoor-maps.md), into
 osm_indoor (schema/fork/indoor.sql), replaced whole.
 
-    uv run --project scripts scripts/indoor.py [--extract PBF] [--db-url URL]
+    uv run --project scripts scripts/indoor.py [--db-url URL]
 
 Run by scripts/import-indoor.sh (and the region build), which then has the backend
-find each interior's building (python -m src.fork.indoor). France: about 3 minutes.
+find each interior's building (python -m src.fork.indoor).
 
-From the whole extract (the import's filtered one keeps infrastructure only):
-everything with an indoor, level or repeat_on tag (France: 366,000), as GeoJSON.
-Kept: the interiors themselves (rooms, areas, corridors, walls, columns, doors, floor
-outlines: indoor=*); stairs, lifts, escalators, paths and anything else with a floor
-are marked to be kept only where they touch an interior or stand in a building, which
-the backend tells next (a shop in a centre mapped without rooms stays, a bench on
-level 0 in a street goes). A piece with no level takes its floor outline's, else 0.
+From osm_object's pieces of interiors (scripts/osm_objects.py: everything with an
+indoor, level or repeat_on tag). Kept: the interiors themselves (rooms, areas,
+corridors, walls, columns, doors, floor outlines: indoor=*); stairs, lifts,
+escalators, paths and anything else with a floor are marked to be kept only where
+they touch an interior or stand in a building, which the backend tells next (a shop
+in a centre mapped without rooms stays, a bench on level 0 in a street goes). A piece
+with no level takes its floor outline's, else 0.
 """
 
 import argparse
 import csv
 import json
 import re
-import shutil
 import sys
+import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -33,11 +33,6 @@ import psycopg2
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from database import DEFAULT_URL
-from data_folders import OSM_DIR
-from offline_maps.osm_extract import built_region_extract, run_osmium
-
-# Where the cut's files go while it runs (removed after): beside the extracts.
-WORK = OSM_DIR / "indoor"
 
 # indoor=* values that are an interior's own pieces, as their kind.
 STRUCTURE = {"room", "area", "corridor", "wall", "column", "door", "level"}
@@ -51,75 +46,56 @@ LEVEL_PART = re.compile(r"^(-?\d+(?:\.\d+)?)(?:-(-?\d+(?:\.\d+)?))?$")
 def main() -> None:
     args = parse_args()
     connection = psycopg2.connect(args.db_url)
-    extract = args.extract or built_region_extract(connection)
-    try:
-        lines = cut_indoor(extract, WORK)
-        count = load_indoor(connection, indoor_rows(lines), WORK / "indoor.csv")
-    finally:
-        shutil.rmtree(WORK, ignore_errors=True)
+    with tempfile.TemporaryDirectory() as work:
+        count = load_indoor(
+            connection, indoor_rows(pieces(connection)), Path(work) / "indoor.csv"
+        )
     print(f"{count:,} pieces of interiors.")
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--db-url", default=DEFAULT_URL)
-    parser.add_argument(
-        "--extract", type=Path, help="an OpenStreetMap extract (.osm.pbf)"
-    )
     return parser.parse_args()
 
 
-def cut_indoor(extract: Path, work: Path) -> Path:
-    """Everything with a floor or an indoor tag, as GeoJSON, one feature a line, each
-    with its OpenStreetMap kind and id (@type, @id)."""
-    work.mkdir(parents=True, exist_ok=True)
-    tagged, lines = work / "indoor.osm.pbf", work / "indoor.geojsonseq"
-    run_osmium(
-        "tags-filter",
-        extract,
-        "nwr/indoor",
-        "nwr/level",
-        "nwr/repeat_on",
-        "-o",
-        tagged,
-        "--overwrite",
-    )
-    run_osmium(
-        "export", tagged, "-f", "geojsonseq", "-a", "type,id",
-        "-x", "print_record_separator=false", "-o", lines, "--overwrite",
-    )  # fmt: skip
-    return lines
+def pieces(connection) -> Iterator[tuple[str, dict[str, str], str]]:
+    """osm_object's pieces of interiors: id ("w4487769"), tags, shape (GeoJSON)."""
+    with connection.cursor(name="indoor_pieces") as cur:
+        cur.execute(
+            """SELECT osm_id, tags, ST_AsGeoJSON(ST_Transform(geometry, 4326), 7)
+                 FROM osm_object WHERE 'indoor' = ANY("is")"""
+        )
+        yield from cur
 
 
-def indoor_rows(lines: Path) -> Iterator[list[str]]:
+def indoor_rows(
+    found: Iterator[tuple[str, dict[str, str], str]],
+) -> Iterator[list[str]]:
     """Each feature that may be part of an interior, as a row for load_indoor: its
     id, kind, name, ref, levels, lowest and highest floor, whether a level was
     written, whether it's kept only inside an interior or a building, its tags and
     outline (GeoJSON)."""
-    with lines.open(encoding="utf-8") as f:
-        for line in f:
-            feature = json.loads(line)
-            tags = feature["properties"]
-            kind = indoor_kind(tags)
-            if kind is None:
-                continue
-            given = ";".join(filter(None, (tags.get("level"), tags.get("repeat_on"))))
-            written = given or "0"
-            floors = levels_of(written) or [0.0]
-            osm_id = tags.pop("@type")[0] + str(tags.pop("@id"))
-            yield [
-                osm_id,
-                kind,
-                tags.get("name", ""),
-                tags.get("ref", ""),
-                written,
-                str(min(floors)),
-                str(max(floors)),
-                str(bool(given)),
-                str(kind not in STRUCTURE),
-                json.dumps(tags, ensure_ascii=False),
-                json.dumps(feature["geometry"]),
-            ]
+    for osm_id, tags, shape in found:
+        kind = indoor_kind(tags)
+        if kind is None:
+            continue
+        given = ";".join(filter(None, (tags.get("level"), tags.get("repeat_on"))))
+        written = given or "0"
+        floors = levels_of(written) or [0.0]
+        yield [
+            osm_id,
+            kind,
+            tags.get("name", ""),
+            tags.get("ref", ""),
+            written,
+            str(min(floors)),
+            str(max(floors)),
+            str(bool(given)),
+            str(kind not in STRUCTURE),
+            json.dumps(tags, ensure_ascii=False),
+            shape,
+        ]
 
 
 def indoor_kind(tags: dict[str, str]) -> str | None:

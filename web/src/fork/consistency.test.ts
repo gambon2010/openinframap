@@ -12,8 +12,10 @@ import grid from './modules/grid/index.ts'
 import buildings from './modules/buildings/index.ts'
 import terrain from './modules/terrain/index.ts'
 import indoor from './modules/indoor/index.ts'
+import { EXTRA_LINES_SOURCE } from './modules/extra/extra.constants.ts'
 
 const MODULES = [extra, sites, satellite, roads, grid, buildings, indoor]
+const BACKEND_SOURCES = ['basemap', 'transit', EXTRA_LINES_SOURCE]
 // Upstream's layer switcher entries that fork layers join (openinframap.ts).
 const UPSTREAM_PREFIXES = ['power_', 'petroleum_', 'boundaries_']
 
@@ -29,9 +31,9 @@ test("every tile layer the fork adds is drawn, and every style draws one that's 
   const allTiles = new Set([...forkTiles, ...tegolaLayers('../tegola/layers.yml')])
   const used = new Set(
     forkStyleLayers
-      // Drawn from the backend's tiles (the background map's, Protomaps'; the trams'
-      // lanes, LOOM's), not Tegola's.
-      .filter((l) => !('source' in l) || !['basemap', 'transit'].includes(l.source as string))
+      // Drawn from the backend's tiles (the background map's; the trams' lanes, LOOM's;
+      // Agence ORE's lines, their own file), not Tegola's.
+      .filter((l) => !('source' in l) || !BACKEND_SOURCES.includes(l.source as string))
       .map((l) => ('source-layer' in l ? l['source-layer'] : undefined))
       .filter(Boolean)
   )

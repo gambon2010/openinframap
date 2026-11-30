@@ -5,6 +5,7 @@ import { groundDistance } from '../../core/geo.ts'
 import { t } from '../../core/i18n.ts'
 import { ForkModule } from '../../types.ts'
 import type { SearchResult } from '../../../search/search.ts'
+import type { BackendSearchResult } from '../../types.ts'
 import PhotonSearch from './photon.ts'
 import { SEARCH_INPUT } from './search.constants.ts'
 
@@ -68,6 +69,7 @@ const search: ForkModule = {
   searchProviders: (language) => [new PhotonSearch(language)],
 
   searchDescription: (result) => {
+    if (result.type === 'feature' && result.kind === 'poi') return poiDescription(result)
     if (result.type === 'feature' && result.kind) {
       // The town tells apart the many features with the same name ("Mairie").
       return feature_kind_label(result.kind) + (result.town ? `, ${result.town}` : '')
@@ -80,20 +82,33 @@ const search: ForkModule = {
   }
 }
 
+/** A point of interest: what it is, and where: "Bakery, Gare Montparnasse, floor 0",
+ * else "Bakery, Molsheim". */
+export function poiDescription(result: BackendSearchResult): string {
+  const what = result.subtype ? result.subtype.charAt(0).toUpperCase() + result.subtype.slice(1) : ''
+  const details = result.details ?? {}
+  const floor = details.floor ? t('search.poi.floor', 'floor {{floor}}', { floor: details.floor }) : undefined
+  const where = details.building ? [details.building, floor] : [result.town]
+  return [what, ...where].filter(Boolean).join(', ')
+}
+
 // The same place can come from more than one provider (local database and
 // Photon), or twice from one (mapped as a point and an area). Keep the
-// best-scored result for each name within 5 km on the ground.
+// best-scored result for each name within 5 km on the ground. Not points of
+// interest: two bakeries of one chain can be a street apart.
 const DUPLICATE_METRES = 5000
 
 /** search/search.ts: results sorted best first, without duplicates. */
 export function dropDuplicates(results: SearchResult[]): SearchResult[] {
   const kept: SearchResult[] = []
   for (const result of results) {
-    const duplicate = kept.some(
-      (k) =>
-        k.name.toLowerCase() === result.name.toLowerCase() &&
-        groundDistance([k.longitude, k.latitude], [result.longitude, result.latitude]) < DUPLICATE_METRES
-    )
+    const duplicate =
+      result.backend?.kind !== 'poi' &&
+      kept.some(
+        (k) =>
+          k.name.toLowerCase() === result.name.toLowerCase() &&
+          groundDistance([k.longitude, k.latitude], [result.longitude, result.latitude]) < DUPLICATE_METRES
+      )
     if (!duplicate) kept.push(result)
   }
   return kept

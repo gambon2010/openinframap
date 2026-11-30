@@ -52,6 +52,19 @@ export interface BackendSearchResult {
   source?: string
   town?: string
   country?: string
+  /** A point of interest's (kind "poi"): what its card shows. */
+  details?: PoiDetails
+}
+
+/** A point of interest's card (web-backend search/pois.py); each only when given. */
+export interface PoiDetails {
+  building?: string
+  /** Its floors, as written ("0", "1;2"). */
+  floor?: string
+  address?: string
+  opening_hours?: string
+  phone?: string
+  website?: string
 }
 
 export interface ForkModule {

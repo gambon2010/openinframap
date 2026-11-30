@@ -343,7 +343,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.122 | A building copied into My layers keeping its floors. | 📋 to do (2026-11-23) |
 | 10.121 | The 3D view without the relief (Relief in 3D, Data layers → Terrain). | ✅ (2026-11-23) |
 | 10.123 | Interiors, second pass: floors with floor space only; the list without fittings, with named rooms; clearer floor headings; the building opened again with a floor shown. No details' copy button. | ✅ (2026-11-23) |
-| 10.124 | Search points of interest by name, kind and town, nearest first, those inside buildings with their floor (docs/plans/poi-search.md). | 💬 planned (2026-11-24) |
+| 10.124 | Search points of interest by name, kind and town, nearest first, those inside buildings with their floor (docs/plans/poi-search.md). | ✅ done (2026-11-30): from osm_object, search_poi, cards with address, hours, phone, website |
 | 10.125 | Fewer data sources: our own background map (one OpenStreetMap date) with building numbers made at build, one read of the download, one table for the fork's OpenStreetMap objects, tower numbers each build (no register), Agence ORE as a tile file, then points of interest searched (docs/plans/data-sources.md). | 🚧 under way: steps 1, 2 and 5 written (background map made from our OpenStreetMap, building numbers made with it, tower numbers each build), France's map to make |
 
 ## 11. Quality

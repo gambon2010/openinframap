@@ -85,7 +85,7 @@ import_osm() {
         -overwritecache
 
     section "Creating views..."
-    run_schema views distances stats places site-rules site-overrides site-kinds sites site-parts site-points grid tower-numbers building-names indoor
+    run_schema views distances stats places site-rules site-overrides site-kinds sites site-parts site-points grid tower-numbers osm-objects indoor
     run_with_timer "Creating search indexes" create_search_indexes
     # Extra data kept for this region goes back first; then the extra data tables
     # (which always exist, as Tegola serves them) get whatever is new.
@@ -97,21 +97,15 @@ import_osm() {
             db_psql -c "DROP SCHEMA IF EXISTS extra CASCADE;"
         fi
     fi
-    run_with_timer --keep-going "Reading buildings' interiors (about 10 minutes for France)" import_indoor "$PBF_SOURCE" \
+    run_with_timer --keep-going "Reading the fork's OpenStreetMap objects (buildings' names, interiors...)" \
+        load_osm_objects "$PBF_SOURCE" --no-search \
+        || warn "Reading the fork's OpenStreetMap objects failed; the map works without buildings' names and interiors. Retry with: bash scripts/import-indoor.sh"
+    run_with_timer --keep-going "Reading buildings' interiors" import_indoor \
         || warn "Reading buildings' interiors failed; the map works without them. Retry with: bash scripts/import-indoor.sh"
-    run_with_timer --keep-going "Naming buildings (about 4 minutes for France)" name_buildings \
-        || warn "Naming buildings failed; the map works without their names. Retry with: uv run --project scripts scripts/building_names.py"
     # Then everything with a name, for the search box (extra_data.py and
-    # building_names.py refresh it when they change).
-    run_schema extra search
+    # osm_objects.py refresh it when they change).
+    run_schema extra search poi
     put_back_my_layers
-}
-
-# Buildings' names from the whole extract (scripts/building_names.py), into
-# osm_building_name (building-names.sql).
-name_buildings() {
-    scripts_python "$REPO_ROOT/scripts/building_names.py" \
-        --db-url "postgresql://$DB_USER:osm@localhost:5432/$DB_NAME" --extract "$PBF_SOURCE" --no-search
 }
 
 # Country boundaries and the per-country stats.
