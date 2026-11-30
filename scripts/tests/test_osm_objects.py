@@ -134,3 +134,45 @@ def test_the_mappers_bookkeeping_left_out():
     }
     # By key or key prefix: "sourcetype" is another key.
     assert osm_objects.without_bookkeeping(tags) == {"name": "Paul", "sourcetype": "x"}
+
+
+def test_the_rows_reused_for_the_same_extract_and_code(tmp_path, monkeypatch):
+    extract = tmp_path / "france-latest.osm.pbf"
+    extract.write_bytes(b"pbf")
+    made, loaded = [], []
+
+    def make_rows(extract, rows, stamp):
+        made.append(rows)
+        rows.mkdir(exist_ok=True)
+        osm_objects.write_stamp(rows / "stamp", stamp)
+
+    monkeypatch.setattr(osm_objects, "make_rows", make_rows)
+    monkeypatch.setattr(
+        osm_objects, "load_objects", lambda connection, rows: loaded.append(rows) or 0
+    )
+    monkeypatch.setattr(osm_objects.psycopg2, "connect", lambda url: None)
+    monkeypatch.setattr(
+        osm_objects.sys, "argv", ["osm_objects.py", "--extract", str(extract)]
+    )
+    osm_objects.main()
+    osm_objects.main()
+    rows = tmp_path / "france-latest.objects"
+    # Made once, loaded each time.
+    assert made == [rows] and loaded == [rows, rows]
+
+
+def test_rows_made_in_part_not_reused(tmp_path, monkeypatch):
+    def cut_fails(extract, work):
+        raise RuntimeError("osmium stopped")
+
+    monkeypatch.setattr(osm_objects, "cut_objects", cut_fails)
+    monkeypatch.setattr(osm_objects, "WORK", tmp_path / "work")
+    rows = tmp_path / "rows"
+    rows.mkdir()
+    (rows / "stamp").write_text("old")
+    try:
+        osm_objects.make_rows(tmp_path / "x.osm.pbf", rows, "new")
+    except RuntimeError:
+        pass
+    # Its stamp gone: made again next time.
+    assert not (rows / "stamp").exists()

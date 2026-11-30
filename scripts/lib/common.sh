@@ -63,6 +63,8 @@ source "$REPO_ROOT/scripts/lib/python.sh"
 source "$REPO_ROOT/scripts/lib/json.sh"
 # shellcheck source=lib/docker.sh
 source "$REPO_ROOT/scripts/lib/docker.sh"
+# shellcheck source=lib/stamps.sh
+source "$REPO_ROOT/scripts/lib/stamps.sh"
 # shellcheck source=lib/db.sh
 source "$REPO_ROOT/scripts/lib/db.sh"
 # shellcheck source=lib/eez.sh

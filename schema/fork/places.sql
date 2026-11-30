@@ -2,7 +2,8 @@
 -- (scripts/osm_object_kinds.py), one named point each. Materialized: the search's name
 -- indexes are made on it (web-backend indexes.py). After osm-objects.sql and the
 -- objects' load (build/steps.sh).
-DROP MATERIALIZED VIEW IF EXISTS osm_place;
+-- Made again, with what reads it (the search: search.sql, poi.sql, run after this one).
+DROP MATERIALIZED VIEW IF EXISTS osm_place CASCADE;
 CREATE MATERIALIZED VIEW osm_place AS
 SELECT oim_object_number(p.osm_id) AS id, oim_imposm_id(p.osm_id) AS osm_id, p.tags ->> 'place' AS type,
        coalesce(p.name, '') AS name, p.tags ->> 'population' AS population,

@@ -144,6 +144,7 @@ bash scripts/build-region.sh                               # Pick a region, wipe
 bash scripts/build-region.sh --region luxembourg --yes     # Unattended (tiny test region)
 bash scripts/export-db.sh / import-db.sh FILE              # Save / restore data/map/exports/<region>.oimdb
 bash scripts/number-towers.sh                              # Number the towers again
+bash scripts/rebuild-sql.sh                                # The build's SQL steps again (after a schema/fork/ change; refused if the import changed)
 uv run --project scripts scripts/offline-maps.py maps --source ID --yes     # An offline map without questions
 uv run --project scripts scripts/fetch_images.py [--json-only|--count]       # Offline Wikidata cache in data/
 uv run --project scripts scripts/fetch_installers.py [--list] [--only linux|windows|dev]   # Installers kept for offline computers, data/installers/

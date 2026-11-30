@@ -98,6 +98,8 @@ EXTRA_NEW=ask         # download extra data (--extra, --extra-only: yes; --no-ex
 EXTRA_CHOOSE=""       # which datasets (e.g. gas,icpe; "" = all that cover the region)
 EXTRA_RESTORED=0      # 1: the kept extra data went back in
 BASEMAP_MODE=""       # background map: full, none ("" = the offline maps menu)
+BASEMAP_WORLD=0       # 1: the world's zoomed out background map is made (missing)
+BASEMAP_AREA=""       # the region's background map made after the import ("" = none)
 MAPS_SOURCES=""       # offline maps to queue without questions ("" = the menu)
 REEXPORT=yes          # --no-export: don't export again when out of date
 

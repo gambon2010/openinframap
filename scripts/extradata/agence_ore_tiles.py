@@ -7,7 +7,7 @@ and emptied from its working table; the tile file the map draws them from,
 data/map/offline-maps/fr-agence-ore.pmtiles, is made from every kept part by
 tippecanoe (Docker service "tippecanoe"), zoom 10 to 14, the layers named as Tegola's
 were (extra_power_line, extra_pipeline). France: 1.1 GB kept, a 970 MB tile file
-(5 minutes), instead of 5.5 GB in the database (docs/plans/data-sources.md, step 6)."""
+(5 minutes), instead of 5.5 GB in the database (docs/plans/archive/data-sources.md, step 6)."""
 
 from __future__ import annotations
 

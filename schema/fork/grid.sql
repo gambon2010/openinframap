@@ -11,8 +11,9 @@
 --   * Each stretch of line between two such points is an edge.
 -- Run by scripts/build-region.sh after views.sql.
 
-DROP TABLE IF EXISTS grid_edge;
-DROP TABLE IF EXISTS grid_node;
+-- Made again, with what reads them (the tower numbers: made after this one).
+DROP TABLE IF EXISTS grid_edge CASCADE;
+DROP TABLE IF EXISTS grid_node CASCADE;
 
 -- How close a line end must be to a station to count as connected (real metres:
 -- schema/fork/distances.sql turns them into map units at each station).

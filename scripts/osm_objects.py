@@ -23,6 +23,7 @@ made a shape of from their members (osm_groups.py): osmium's export doesn't.
 
 import argparse
 import csv
+import gzip
 import json
 import shutil
 import sys
@@ -40,9 +41,15 @@ from database import DEFAULT_URL
 from offline_maps.osm_extract import built_region_extract, run_osmium
 from osm_groups import GROUPS, cut_groups, group_relations, member_rows
 from osm_object_kinds import AREA_PLACES, POINT_ONLY_PLACES, SITES
+from stamps import is_current, stamp_of, write_stamp
 
 # Where the cut's files go while it runs (removed after): beside the extracts.
 WORK = OSM_DIR / "osm-objects"
+# The rows kept for the next build (rows_folder), and the code they're made by: rows
+# made from the same extract by the same code are reused.
+OBJECTS_FILE, MEMBERS_FILE = "objects.csv.gz", "members.csv.gz"
+HERE = Path(__file__).resolve().parent
+CODE = [HERE / "osm_objects.py", HERE / "osm_groups.py", HERE / "osm_object_kinds.py"]
 
 # A point of interest: named, with one of these (docs/plans/poi-search.md).
 POI_KEYS = ("shop", "amenity", "office", "craft", "tourism", "leisure", "healthcare")
@@ -74,14 +81,37 @@ def main() -> None:
     args = parse_args()
     connection = psycopg2.connect(args.db_url)
     extract = args.extract or built_region_extract(connection)
+    rows = rows_folder(extract)
+    stamp = stamp_of([extract], CODE)
+    if is_current(rows / "stamp", stamp):
+        print("The objects' rows made from this extract already: loading them.")
+    else:
+        make_rows(extract, rows, stamp)
+    count = load_objects(connection, rows)
+    print(f"{count:,} OpenStreetMap objects.")
+
+
+def rows_folder(extract: Path) -> Path:
+    """Where an extract's objects' rows are kept for the next build (beside it:
+    france-latest.objects/; about 0.5 GB for France)."""
+    return extract.with_name(extract.name.removesuffix(".osm.pbf") + ".objects")
+
+
+def make_rows(extract: Path, rows: Path, stamp: str) -> None:
+    """The extract's objects and the groups' members as rows (compressed CSV) in
+    `rows`, stamped once whole."""
+    rows.mkdir(parents=True, exist_ok=True)
+    (rows / "stamp").unlink(missing_ok=True)
     try:
         kept, lines = cut_objects(extract, WORK)
         relations, members = cut_groups(kept, WORK)
-        rows = [*object_rows(lines), *group_object_rows(relations)]
-        count = load_objects(connection, rows, member_rows(relations, members), WORK)
+        write_rows(
+            rows / OBJECTS_FILE, [*object_rows(lines), *group_object_rows(relations)]
+        )
+        write_rows(rows / MEMBERS_FILE, member_rows(relations, members))
     finally:
         shutil.rmtree(WORK, ignore_errors=True)
-    print(f"{count:,} OpenStreetMap objects.")
+    write_stamp(rows / "stamp", stamp)
 
 
 def parse_args() -> argparse.Namespace:
@@ -213,13 +243,11 @@ def is_bookkeeping(key: str) -> bool:
     return any(key == word or key.startswith(word + ":") for word in BOOKKEEPING)
 
 
-def load_objects(
-    connection, rows: list[list[str]], members: Iterator[list[str]], work: Path
-) -> int:
-    """osm_object replaced by `rows`, in one transaction, a point inside each; an object
-    exported twice (a closed way as a line and an area) kept once, as an area; a
-    group's shape made of its `members` (relation, member, shape); how many. Its
-    shape kept only where something needs it (SHAPED)."""
+def load_objects(connection, rows: Path) -> int:
+    """osm_object replaced by the rows in `rows`, in one transaction, a point inside
+    each; an object exported twice (a closed way as a line and an area) kept once, as
+    an area; a group's shape made of its members' (relation, member, shape); how
+    many. Its shape kept only where something needs it (SHAPED)."""
     with connection, connection.cursor() as cur:
         cur.execute(
             """CREATE TEMP TABLE object_in (osm_id text, name text, "is" text[], site_key text,
@@ -228,8 +256,8 @@ def load_objects(
         cur.execute(
             "CREATE TEMP TABLE member_in (relation text, member text, shape text)"
         )
-        copy_rows(cur, "object_in", rows, work / "objects.csv")
-        copy_rows(cur, "member_in", members, work / "members.csv")
+        copy_rows(cur, "object_in", rows / OBJECTS_FILE)
+        copy_rows(cur, "member_in", rows / MEMBERS_FILE)
         cur.execute(GROUP_SHAPES)
         cur.execute("TRUNCATE osm_object")
         cur.execute(OBJECTS, (list(SHAPED),))
@@ -238,13 +266,15 @@ def load_objects(
     return count
 
 
-def copy_rows(
-    cur, table: str, rows: Iterator[list[str]] | list[list[str]], file: Path
-) -> None:
-    """Rows into a temp table, through a CSV file."""
-    with file.open("w", encoding="utf-8", newline="") as f:
+def write_rows(file: Path, rows: Iterator[list[str]] | list[list[str]]) -> None:
+    """Rows into a compressed CSV file (fast to write: kept for one build to the next)."""
+    with gzip.open(file, "wt", encoding="utf-8", newline="", compresslevel=1) as f:
         csv.writer(f).writerows(rows)
-    with file.open(encoding="utf-8") as f:
+
+
+def copy_rows(cur, table: str, file: Path) -> None:
+    """A compressed CSV file's rows into a temp table."""
+    with gzip.open(file, "rt", encoding="utf-8") as f:
         cur.copy_expert(f"COPY {table} FROM STDIN WITH (FORMAT csv)", f)
 
 

@@ -1732,12 +1732,12 @@ default). Counts are France's OSM data in October 2026.
   **The first build ran for over ten minutes and was stopped:** a NOT around
   "is a site AND EXISTS (...)" scanned site_feature for each site; a plain NOT EXISTS
   is one hashed anti-join. Sites and places stay on imposm until their check is
-  identical (docs/plans/data-sources.md).
+  identical (docs/plans/archive/data-sources.md).
 - **Sites and places from osm_object** (2026-11-30): the relations grouping an
   object's pieces (`type=site`, `type=building`: about 80 in France, 22 of them sites
   shown nowhere else, CRS 36, a regional seat, a fort) made a shape of from their
   members (`osm_groups.py`), as imposm did; the check then passed (details in
-  docs/plans/data-sources.md). `osm_site` a view (its key the first that matches, as
+  docs/plans/archive/data-sources.md). `osm_site` a view (its key the first that matches, as
   imposm kept), `osm_place` a materialized view (the search's name indexes);
   imposm's mappings for them removed and `imposm/main.py` upstream's again: the
   fork's objects are all read by osm_objects.py, which now runs before the SQL steps
@@ -1748,11 +1748,20 @@ default). Counts are France's OSM data in October 2026.
 - **Agence ORE's kept lines moved to data/local/extra/agence-ore/** (2026-11-30): they
   were in data/downloads/, which "can be deleted any time", but they're the only
   copy of the deduplicated lines, and downloading them again takes 3 to 4 hours.
-- **A France build timed** (2026-11-30, docs/plans/faster-builds.md): 128 minutes,
+- **A France build timed** (2026-11-30, docs/plans/archive/faster-builds.md): 128 minutes,
   77 of them checking Agence ORE's lines against OpenStreetMap again, against the
   same data they were checked against. Now skipped when the data's date and the
   rules are the same (`extra.source.checked_against`): 0.3 seconds. The check run
   then still removed 893 lines OpenStreetMap had.
+- **Builds reuse what's made from the same** (2026-11-30): a stamp of each step's
+  inputs (`stamps.py`, `lib/stamps.sh`) beside its result: the fork's objects' rows
+  (12 minutes → 3.4), the interiors (17 minutes → 2 seconds), the background map (22
+  minutes), with Agence ORE's check (77 minutes). `rebuild-sql.sh`: the fork's SQL
+  again on the database built, 12½ minutes, refused when the import's fingerprint
+  (`import_hash`, recorded by builds) changed; its first runs found upstream's
+  views.sql can't run twice, and the tables the search reads couldn't be dropped
+  (CASCADE now). A build asked for a background map no longer runs the whole offline
+  maps queue (it held the satellite download: days): it makes its own maps.
 
 ## Extra data (not from OpenStreetMap)
 

@@ -483,8 +483,18 @@ filter and the schema fingerprint builds and exports carry.
   critical sites; `is` says which), from the region's whole extract (osmium,
   `offline_maps/osm_extract.py`'s `run_osmium`: the named objects and the interiors',
   places' and sites' keys, then those with a key the fork uses; the sites' and
-  places' rules read from the imposm mapping, `osm_filter.load_mapping`); run by the
-  build, or by `import-indoor.sh` after a new extract.
+  places' rules: `osm_object_kinds.py`); run by the build, its rows kept beside the
+  extract for the next build (`stamps.py`: reused when made from the same extract
+  and code).
+- **Reuse between builds:** `stamps.py` (Python) and `lib/stamps.sh` (shell): a
+  step's inputs (the data files' size and date, the code's contents) stamped beside
+  its result, the result reused when they're the same: the osmium filter, the fork's
+  objects' rows, the interiors (`import_indoor`), the background map
+  (`offline_maps/basemap.py`); Agence ORE's check (`extradata/checked.py`). Builds
+  record `import_hash` (imposm's mapping, the loaders' code: `LOADER_CODE`).
+- **`rebuild-sql.sh`:** the build's SQL steps again on the database built (then the
+  search's indexes, tower numbers, Tegola, the export); refused when its
+  `import_hash` isn't the current one.
 - **`indoor.py`** (with `import-indoor.sh`, which then runs the backend's
   `src/fork/indoor`): buildings' interiors from `osm_object`'s pieces into
   `osm_indoor`; things with a floor kept where they touch an interior or stand in a

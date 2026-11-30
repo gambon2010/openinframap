@@ -42,13 +42,13 @@ filter_extract() {
     section "Filtering the extract down to infrastructure..."
     local filtered="$OSM_DIR/$REGION_ID-filtered.osm.pbf" stamp
     scripts_python "$REPO_ROOT/scripts/osm_filter.py" > "$OSM_DIR/filter.txt"
-    stamp="$(stat -c '%s %Y' "$PBF_SOURCE") $(md5sum < "$OSM_DIR/filter.txt" | cut -d' ' -f1)"
-    if [[ -f "$filtered" && "$(cat "$filtered.stamp" 2>/dev/null)" == "$stamp" ]]; then
+    stamp=$(stamp_of "$PBF_SOURCE" -- "$OSM_DIR/filter.txt")
+    if [[ -f "$filtered" ]] && is_current "$filtered.stamp" "$stamp"; then
         ok "Already filtered."
     else
         osmium tags-filter --progress /src.osm.pbf -e /osm/filter.txt \
             -o "/osm/$(basename "$filtered")" --overwrite
-        echo "$stamp" > "$filtered.stamp"
+        write_stamp "$filtered.stamp" "$stamp"
         ok "$(human_size "$(stat -c%s "$PBF_SOURCE")") → $(human_size "$(stat -c%s "$filtered")")"
     fi
     IMPORT_PBF="$filtered"
@@ -103,7 +103,7 @@ import_osm() {
             db_psql -c "DROP SCHEMA IF EXISTS extra CASCADE;"
         fi
     fi
-    run_with_timer --keep-going "Reading buildings' interiors" import_indoor \
+    run_with_timer --keep-going "Reading buildings' interiors" import_indoor "$PBF_SOURCE" \
         || warn "Reading buildings' interiors failed; the map works without them. Retry with: bash scripts/import-indoor.sh"
     # Then everything with a name, for the search box (extra_data.py and
     # osm_objects.py refresh it when they change).
@@ -133,6 +133,7 @@ INSERT INTO oim_build_info VALUES
     ('eez',           '$HAVE_EEZ'),
     ('git_commit',    '$(git rev-parse --short HEAD 2>/dev/null || echo unknown)'),
     ('schema_hash',   '$(schema_hash)'),
+    ('import_hash',   '$(import_hash)'),
     ('built_at',      '$(date -u +%Y-%m-%dT%H:%M:%SZ)');
 SQL
 }
@@ -165,9 +166,26 @@ start_tile_server() {
 # The offline background map and satellite imagery, after everything else: a
 # failure here doesn't lose the build.
 offline_background() {
+    make_background_maps
     download_offline_maps
     section "Background map"
     select_basemap
+}
+
+# The background maps prepare_background_map chose: the world's (downloaded), the
+# region's (made from its extract).
+make_background_maps() {
+    local maps=(scripts_python "$REPO_ROOT/scripts/offline-maps.py" maps --yes --source protomaps
+        --maps-dir "$OFFLINE_MAPS_DIR" --index "$GEOFABRIK_INDEX")
+    if [[ "$BASEMAP_WORLD" == 1 ]]; then
+        section "The world's background map, zoomed out..."
+        "${maps[@]}" --area world --zoom 8 || warn "The world's background map wasn't downloaded (no network?)."
+    fi
+    if [[ -n "$BASEMAP_AREA" ]]; then
+        section "The background map..."
+        "${maps[@]}" --area "$BASEMAP_AREA" --region "$BASEMAP_AREA" \
+            || warn "The background map wasn't made; the build goes on without it. Again: bash scripts/offline-maps.sh"
+    fi
 }
 
 # The Wikidata cache for the info popups (if asked).

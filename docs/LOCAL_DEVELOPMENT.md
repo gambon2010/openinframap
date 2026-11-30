@@ -186,6 +186,22 @@ bash scripts/build-region.sh --help                          # all options
 **Build history:** `data/downloads/osm/build-history.log` records every build, export and
 import, and whether it finished, failed (and at which step) or was interrupted.
 
+**Rebuilding faster.** A build reuses what's made from the same extract and code as
+last time, kept beside the extract in `data/downloads/osm/`: the filtered extract,
+the fork's objects' rows (`<region>-latest.objects/`), the buildings' interiors
+(`<region>-latest.indoor.dump`), and the background map; Agence ORE's lines aren't
+checked against OpenStreetMap again if they were against this data already. France
+with the same extract: about 2 hours → about 30 minutes (measured:
+docs/plans/archive/faster-builds.md). After a change in the SQL only (`schema/fork/`: the
+sites, places, search...), no full build:
+
+```bash
+bash scripts/rebuild-sql.sh    # the SQL steps again on the database built (~15 min for France)
+```
+
+It refuses when the import itself would change (imposm's mapping, the loaders of the
+fork's objects and interiors): then build in full.
+
 **Losing the internet:** every download (the region, the background map, satellite
 imagery, extra data, the Wikidata cache) waits for the connection to come back, up
 to 15 minutes, and then goes on where it stopped. A download that hangs is stopped
@@ -647,16 +663,8 @@ Transport too, with one tick box for both: Transport's airports are the civil on
 airfields, civil or military, are drawn in grey with their tick box. A site
 mapped twice under one name (a building and its grounds) is drawn once. To teach it a word, in any language, add a row to
 `schema/fork/site-rules.sql`; to correct one site, add its OSM id, name and kind, with
-why, to `schema/fork/site-overrides.sql`. Then rebuild the sites (with no other
-database work running):
-
-```bash
-(echo "DROP MATERIALIZED VIEW IF EXISTS search_feature;"; cat schema/fork/site-rules.sql \
-  schema/fork/site-overrides.sql schema/fork/site-kinds.sql schema/fork/sites.sql \
-  schema/fork/site-points.sql schema/fork/search.sql) \
-  | docker compose exec -T db psql -U osm -d osm -q -v ON_ERROR_STOP=1
-bash -c 'source scripts/lib/common.sh && source scripts/lib/docker.sh && up_services --force-recreate tegola'
-```
+why, to `schema/fork/site-overrides.sql`. Then run the build's SQL again (with no
+other database work running): `bash scripts/rebuild-sql.sh` (below).
 
 ---
 

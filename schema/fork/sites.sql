@@ -63,7 +63,8 @@ CREATE INDEX ON site_object (id);
 CREATE INDEX ON site_object (osm_id);
 ANALYZE site_object;
 
-DROP TABLE IF EXISTS site_feature;
+-- Made again, with what reads it (site-parts.sql, the search: run after this one).
+DROP TABLE IF EXISTS site_feature CASCADE;
 CREATE TABLE site_feature AS
 WITH s AS (
     SELECT o.id AS site_id, o.osm_id, o.geometry, o.name, o.tags,

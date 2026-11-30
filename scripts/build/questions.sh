@@ -474,30 +474,24 @@ ask_extra_data() {
     fi
 }
 
-# The offline background map: chosen in the offline maps menu (ask_satellite);
-# --basemap full queues it without a question, downloaded after the build.
+# The background maps the build makes itself after the import (make_background_maps:
+# not through the offline maps queue, which may hold days of satellite imagery). Other
+# maps: the offline maps menu (ask_satellite).
 prepare_background_map() {
     region_outline
     # The whole world zoomed out (to zoom 8: every country's borders and names,
     # 560 MB) comes by default, once; --basemap none leaves it out.
     if [[ "$BASEMAP_MODE" != none && ! -f "$OFFLINE_MAPS_DIR/world.pmtiles" ]]; then
-        scripts_python "$REPO_ROOT/scripts/offline-maps.py" maps --queue-only --yes \
-            --source protomaps --area world --zoom 8 \
-            --maps-dir "$OFFLINE_MAPS_DIR" --index "$GEOFABRIK_INDEX" \
-            || warn "Couldn't plan the world's background map (no network?)."
-        SATELLITE_MENU=1
+        BASEMAP_WORLD=1
     fi
-    # The region's own: asked for, or there already (from an earlier build: made again,
-    # from this build's OpenStreetMap, so the map and the data have one date).
+    # The region's own: asked for, or there already (from an earlier build: made again
+    # from this build's OpenStreetMap, so the map and the data have one date; kept as
+    # it is when made from the same).
     local area
     area=$(maps_area)
     if [[ "$BASEMAP_MODE" == full || ( "$BASEMAP_MODE" != none && "$area" != world \
           && -f "$OFFLINE_MAPS_DIR/$area.pmtiles" ) ]]; then
-        scripts_python "$REPO_ROOT/scripts/offline-maps.py" maps --queue-only --yes \
-            --source protomaps --area "$area" --region "$area" \
-            --maps-dir "$OFFLINE_MAPS_DIR" --index "$GEOFABRIK_INDEX" \
-            || warn "Couldn't plan the background map; the build goes on without it."
-        SATELLITE_MENU=1
+        BASEMAP_AREA="$area"
     fi
     return 0
 }

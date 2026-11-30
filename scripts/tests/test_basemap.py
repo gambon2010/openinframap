@@ -96,3 +96,36 @@ def test_its_working_files_removed_after_a_run(tmp_path, monkeypatch):
     )
     assert basemap.make_basemap(tmp_path, "x", outline).read_bytes() == b"tiles"
     assert not areas.exists() and not (tmp_path / "x.clip.geojson").exists()
+
+
+def test_a_map_made_from_the_same_kept(tmp_path, monkeypatch):
+    monkeypatch.setattr(basemap, "BASEMAP_DIR", tmp_path)
+    monkeypatch.setattr(basemap, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(basemap, "fetch_inputs", lambda: None)
+    monkeypatch.setattr(basemap, "osm_extract", lambda area: tmp_path / "x.osm.pbf")
+    monkeypatch.setattr(basemap, "write_manifest", lambda out, area: None)
+    monkeypatch.setattr(basemap, "numbering_areas", lambda outline, out, db_url: None)
+    runs = []
+
+    def planetiler(service, args, mount, at):
+        runs.append(args)
+        (tmp_path / ".x.partial.pmtiles").write_bytes(b"tiles")
+
+    monkeypatch.setattr(basemap.docker, "run_service", planetiler)
+    outline = tmp_path / "outline.geojson"
+    outline.write_text(
+        json.dumps(
+            {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]}
+        )
+    )
+    basemap.make_basemap(tmp_path, "x", outline)
+    basemap.make_basemap(tmp_path, "x", outline)
+    assert len(runs) == 1
+    # Another outline: made again.
+    outline.write_text(
+        json.dumps(
+            {"type": "Polygon", "coordinates": [[[0, 0], [2, 0], [2, 2], [0, 0]]]}
+        )
+    )
+    basemap.make_basemap(tmp_path, "x", outline)
+    assert len(runs) == 2

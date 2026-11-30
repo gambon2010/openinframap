@@ -109,6 +109,17 @@ run_schema() {
     done
 }
 
+# The code the fork's imported data is made by (relative to the repository): the
+# objects' and the interiors' loaders.
+LOADER_CODE=(scripts/osm_objects.py scripts/osm_groups.py scripts/osm_object_kinds.py scripts/indoor.py
+    web-backend/src/fork/indoor/link.py web-backend/src/fork/indoor/__main__.py)
+
+# import_hash — a fingerprint of what the imported data is made by: imposm's mapping
+# and LOADER_CODE. Stored in builds: rebuild-sql.sh refuses a database whose differs.
+import_hash() {
+    cat "$REPO_ROOT"/imposm/*.py "${LOADER_CODE[@]/#/$REPO_ROOT/}" | md5sum | cut -c1-12
+}
+
 # A fingerprint of what shapes the database: the imposm mapping and SCHEMA_FILES.
 # Stored in builds and exports; import-db.sh warns when an export's differs.
 schema_hash() {
@@ -133,16 +144,53 @@ load_osm_objects() {
         --db-url "postgresql://$DB_USER:osm@localhost:5432/$DB_NAME" "${args[@]}"
 }
 
-# Buildings' interiors (scripts/indoor.py fills osm_indoor from osm_object's pieces),
-# then each piece's building on the background map (the backend's src/fork/indoor).
-# After indoor.sql and load_osm_objects.
+# import_indoor [EXTRACT] — buildings' interiors (scripts/indoor.py fills osm_indoor
+# from osm_object's pieces), then each piece's building on the background map (the
+# backend's src/fork/indoor). After indoor.sql and load_osm_objects. With the build's
+# EXTRACT: kept beside it for the next build, and put back instead when made from the
+# same extract, background map and code (France: 18 minutes saved).
 import_indoor() {
+    local extract="${1:-}" saved stamp
+    if [[ -n "$extract" ]]; then
+        saved="${extract%.osm.pbf}.indoor.dump"
+        stamp=$(indoor_stamp "$extract")
+        if [[ -f "$saved" ]] && is_current "$saved.stamp" "$stamp"; then
+            info "Interiors linked from this extract and background map already: put back."
+            put_back_indoor "$saved"
+            return
+        fi
+    fi
     # Each step after the last has worked (run with --keep-going, errexit is off here).
     scripts_python "$REPO_ROOT/scripts/indoor.py" \
         --db-url "postgresql://$DB_USER:osm@localhost:5432/$DB_NAME" || return
     backend_python -m src.fork.indoor || return
     # Both steps rewrite every row (its building, its floors): the old copies freed.
-    db_psql -c "VACUUM (FULL, ANALYZE) osm_indoor, indoor_building;"
+    db_psql -c "VACUUM (FULL, ANALYZE) osm_indoor, indoor_building;" || return
+    if [[ -n "$extract" ]]; then
+        save_indoor "$saved" && write_stamp "$saved.stamp" "$stamp"
+    fi
+}
+
+# indoor_stamp EXTRACT — what the interiors are made from: the extract (osm_object's
+# pieces), the region's background map (the buildings they're linked to), the code.
+indoor_stamp() {
+    local code=("${LOADER_CODE[@]}" schema/fork/indoor.sql)
+    stamp_of "$1" "$OFFLINE_MAPS_DIR/$REGION_ID.pmtiles" -- "${code[@]/#/$REPO_ROOT/}"
+}
+
+# save_indoor FILE / put_back_indoor FILE — the interiors' two tables kept for the next
+# build (beside the extract: a cache, made again when lost).
+save_indoor() {
+    rm -f "$1.stamp"
+    docker compose exec -T db pg_dump -U "$DB_USER" -Fc --data-only -t osm_indoor -t indoor_building \
+        "$DB_NAME" > "$1.part" && mv "$1.part" "$1"
+}
+
+put_back_indoor() {
+    db_psql -c "TRUNCATE osm_indoor, indoor_building;" || return
+    docker compose exec -T db pg_restore -U "$DB_USER" -d "$DB_NAME" --data-only --no-owner \
+        --exit-on-error < "$1" || return
+    db_psql -c "ANALYZE osm_indoor; ANALYZE indoor_building;"
 }
 
 # --- Replacing the database (build-region.sh, import-db.sh) ------------------------

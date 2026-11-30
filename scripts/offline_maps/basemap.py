@@ -20,6 +20,7 @@ from pathlib import Path
 import netsafe
 import psycopg2
 from database import DEFAULT_URL
+from stamps import is_current, stamp_of, write_stamp
 from data_folders import DATA_DIR, DOWNLOADS_DIR
 
 from . import docker, ui
@@ -27,6 +28,14 @@ from .osm_extract import osm_extract
 from .pmtiles import read_metadata
 
 BASEMAP_DIR = DOWNLOADS_DIR / "basemap"
+# The code a map is made by (map_stamp): this file, and the image's (tools/basemap).
+TOOLS = Path(__file__).resolve().parents[2] / "tools" / "basemap"
+MAP_CODE = [
+    Path(__file__).resolve(),
+    TOOLS / "Dockerfile",
+    TOOLS / "basemap.patch",
+    *sorted((TOOLS / "src").rglob("*.java")),
+]
 # data/ in the container (the image links /tiles/data/sources to its downloads).
 MOUNT = "/w"
 # Planetiler's working files: a Docker volume on Docker's disk (tools/basemap).
@@ -92,25 +101,53 @@ def make_basemap(
 ) -> Path:
     """data/map/offline-maps/<area>.pmtiles from the area's extract, cut to its
     outline, with its buildings' numbers where the database has numbering areas;
-    written whole or not at all (through a partial file)."""
+    written whole or not at all (through a partial file). Kept as it is when made from
+    the same already (map_stamp: France, 22 minutes saved)."""
     fetch_inputs()
     extract = osm_extract(area)
     out = folder / f"{area}.pmtiles"
-    partial = folder / f".{area}.partial.pmtiles"
+    stamp_file = BASEMAP_DIR / f"{area}.stamp"
     clip = clip_file(outline, BASEMAP_DIR / f"{area}.clip.geojson")
     areas = numbering_areas(
         outline, BASEMAP_DIR / f"{area}.numbering-areas.geojson", db_url
     )
-    args = planetiler_args(
-        inside(extract), inside(clip), inside(partial), inside(areas) if areas else None
-    )
     try:
-        docker.run_service("basemap", args, DATA_DIR, at=MOUNT)
+        stamp = map_stamp(extract, outline, areas)
+        if out.exists() and is_current(stamp_file, stamp):
+            print(
+                f"{out.name}: made from the same extract and areas already, kept.",
+                file=sys.stderr,
+            )
+            return out
+        stamp_file.unlink(missing_ok=True)
+        run_planetiler(folder, area, extract, clip, areas)
     finally:
         # Made again each time (France's numbering areas: 300 MB).
         for working in (clip, areas):
             if working:
                 working.unlink(missing_ok=True)
+    write_stamp(stamp_file, stamp)
+    return out
+
+
+def map_stamp(extract: Path, outline: Path, areas: Path | None) -> str:
+    """What a map is made from: the extract and the profile's other inputs, the
+    outline, the numbering areas, the code (this file, the image's)."""
+    data = [extract, *(BASEMAP_DIR / name for name, _, _ in INPUTS)]
+    code = [outline, *MAP_CODE, *([areas] if areas else [])]
+    return stamp_of(data, code)
+
+
+def run_planetiler(
+    folder: Path, area: str, extract: Path, clip: Path, areas: Path | None
+) -> Path:
+    """Planetiler, then its file in place with its manifest."""
+    out = folder / f"{area}.pmtiles"
+    partial = folder / f".{area}.partial.pmtiles"
+    args = planetiler_args(
+        inside(extract), inside(clip), inside(partial), inside(areas) if areas else None
+    )
+    docker.run_service("basemap", args, DATA_DIR, at=MOUNT)
     partial.replace(out)
     write_manifest(out, area)
     print(f"{ui.human(out.stat().st_size)} -> {out.name}", file=sys.stderr)

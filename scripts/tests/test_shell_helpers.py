@@ -385,3 +385,34 @@ echo "menu flag: $SATELLITE_MENU" >> "{calls}"
     assert "--queue-only" in first and "--yes --source sentinel2 --area france" in first
     assert "--source fr_ign" in second and flag == "menu flag: 1"
     assert none == "menu flag: 0"  # --yes alone: nothing asked, nothing queued
+
+
+def test_a_stamp_of_data_by_size_and_date_code_by_contents(tmp_path):
+    data, code = tmp_path / "france-latest.osm.pbf", tmp_path / "indoor.sql"
+    data.write_bytes(b"x" * 10)
+    code.write_text("-- one")
+    stamp = f'stamp_of "{data}" "{tmp_path}/none.pmtiles" -- "{code}"'
+    first = bash(stamp)
+    assert "france-latest.osm.pbf 10 " in first and "none.pmtiles missing" in first
+    code.write_text("-- two")
+    assert bash(stamp) != first
+
+
+def test_reused_only_once_stamped_with_the_same(tmp_path):
+    stamp_file = tmp_path / "x.stamp"
+    check = f'is_current "{stamp_file}" "a" && echo same || echo other'
+    assert bash(check) == "other"
+    bash(f'write_stamp "{stamp_file}" "a"')
+    assert bash(check) == "same"
+    assert bash(f'is_current "{stamp_file}" "b" && echo same || echo other') == "other"
+
+
+def test_the_build_makes_its_background_map_itself_not_the_whole_queue():
+    # The queue may hold days of satellite imagery queued before: not the build's.
+    steps = SCRIPTS / "build" / "steps.sh"
+    out = bash(
+        f'source "{steps}"; scripts_python() {{ echo "$*"; }}; warn() {{ :; }}; section() {{ :; }}\n'
+        "BASEMAP_WORLD=0 BASEMAP_AREA=france make_background_maps"
+    )
+    assert "--source protomaps" in out and "--area france" in out
+    assert "--queued" not in out

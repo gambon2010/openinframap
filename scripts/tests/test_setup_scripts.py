@@ -55,6 +55,13 @@ class Sandbox:
                 root / folder,
                 ignore=shutil.ignore_patterns("__pycache__"),
             )
+        # The interiors' loader in the backend (lib/db.sh's LOADER_CODE: the import's
+        # fingerprint reads it).
+        shutil.copytree(
+            REPO / "web-backend" / "src" / "fork" / "indoor",
+            root / "web-backend" / "src" / "fork" / "indoor",
+            ignore=shutil.ignore_patterns("__pycache__"),
+        )
         (root / "web").mkdir()
         (root / "home").mkdir()
         bin_dir = root / "bin"
@@ -124,6 +131,7 @@ SCRIPT_NAMES = [
     "launch.sh",
     "offline-maps.sh",
     "number-towers.sh",
+    "rebuild-sql.sh",
 ]
 
 
@@ -611,3 +619,39 @@ def test_number_towers(sandbox):
     assert sandbox.docker_calls("run", "src.fork.tower_numbers")
     assert sandbox.docker_calls("up", "--force-recreate", "tegola")
     assert "Towers numbered" in result.stdout
+
+
+def current_import_hash() -> str:
+    """The import's fingerprint as the scripts work it out now (lib/db.sh)."""
+    common = Path(__file__).resolve().parents[1] / "lib" / "common.sh"
+    result = subprocess.run(
+        ["bash", "-c", f'source "{common}"; import_hash'],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return result.stdout.strip()
+
+
+def test_rebuild_sql_refused_when_the_import_changed(sandbox):
+    result = sandbox.run(
+        "rebuild-sql.sh",
+        FAKE_DB_EXISTS="1",
+        FAKE_DB_ANSWERS=answers(import_hash="0123456789ab"),
+    )
+    assert result.returncode != 0
+    assert "build it in full" in result.stderr + result.stdout
+    assert not sandbox.docker_calls("run", "src.fork.tower_numbers")
+
+
+def test_rebuild_sql_runs_the_sql_again_when_the_import_is_the_same(sandbox):
+    result = sandbox.run(
+        "rebuild-sql.sh",
+        FAKE_DB_EXISTS="1",
+        FAKE_DB_ANSWERS=answers(import_hash=current_import_hash()),
+    )
+    assert result.returncode == 0, result.stderr + result.stdout
+    assert sandbox.docker_calls("psql")
+    assert sandbox.docker_calls("run", "src.fork.tower_numbers")
+    assert sandbox.docker_calls("up", "--force-recreate", "tegola")
+    assert not sandbox.wiped()
