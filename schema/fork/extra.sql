@@ -80,6 +80,11 @@ CREATE INDEX IF NOT EXISTS extra_power_substation_source ON extra.power_substati
 -- pipes: data/local/extra/agence-ore/, drawn from fr-agence-ore.pmtiles).
 ALTER TABLE extra.source ADD COLUMN IF NOT EXISTS kept_features integer;
 
+-- What a source's features were last checked against for what OpenStreetMap already
+-- has: the OpenStreetMap data's date and the checking rules' fingerprint
+-- (scripts/extradata/checked.py); a build with the same skips the check.
+ALTER TABLE extra.source ADD COLUMN IF NOT EXISTS checked_against text;
+
 -- How many of a source's features were removed because OpenStreetMap already has them.
 ALTER TABLE extra.source ADD COLUMN IF NOT EXISTS osm_duplicates integer;
 -- ... per dataset (re-importing one replaces its count); osm_duplicates is their sum.

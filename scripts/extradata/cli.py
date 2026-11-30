@@ -11,6 +11,7 @@ import psycopg2.extras
 from database import DEFAULT_URL
 
 from . import SOURCES
+from .checked import all_checked, checked_stamp, note_checked
 from .base import (
     FEATURE_COUNT,
     REPO_ROOT,
@@ -76,10 +77,12 @@ def parse_args() -> argparse.Namespace:
         metavar="WORD",
         help="only the datasets whose name contains one of these words, e.g. --only gaz",
     )
-    sub.add_parser(
+    dedupe = sub.add_parser(
         "dedupe",
-        help="delete imported features OpenStreetMap already has (import does it as it goes)",
+        help="delete imported features OpenStreetMap already has (import does it as it goes);"
+        " skipped when they were checked against this OpenStreetMap data already",
     )
+    dedupe.add_argument("--again", action="store_true", help="check even if they were")
     rem = sub.add_parser("remove", help="remove an imported source")
     rem.add_argument("source")
     off = sub.add_parser(
@@ -124,7 +127,13 @@ def total_duplicates(cur, source_id: str) -> None:
     )
 
 
-def command_dedupe(conn, cur) -> None:
+def command_dedupe(conn, cur, again: bool) -> None:
+    stamp = checked_stamp(cur)
+    if stamp and not again and all_checked(cur, stamp):
+        print(
+            "Already checked against this OpenStreetMap data (--again to check anyway)."
+        )
+        return
     cur.execute("SELECT source FROM extra.source ORDER BY source")
     for (source_id,) in cur.fetchall():
         source = SOURCES[source_id]
@@ -157,6 +166,7 @@ def command_dedupe(conn, cur) -> None:
             (total, source_id),
         )
         source.keep_again(cur, kept)
+        note_checked(cur, source_id, stamp)
         total_duplicates(cur, source_id)
         conn.commit()
         print(f"{source_id}: {total} removed in all.")
@@ -243,6 +253,9 @@ def import_source(
         (bool(only), json.dumps(source.duplicates_by), source.id),
     )
     total_duplicates(cur, source.id)
+    # Imported whole: all of it checked as it went. In part (--only): the rest as before.
+    if not only:
+        note_checked(cur, source.id, checked_stamp(cur))
     conn.commit()
     return count
 
@@ -275,7 +288,7 @@ def main() -> None:
     ensure_schema(cur)
     conn.commit()
     if args.command == "dedupe":
-        command_dedupe(conn, cur)
+        command_dedupe(conn, cur, args.again)
     elif args.command == "remove":
         command_remove(conn, cur, args.source)
     else:

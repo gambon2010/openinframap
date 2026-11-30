@@ -1748,6 +1748,11 @@ default). Counts are France's OSM data in October 2026.
 - **Agence ORE's kept lines moved to data/local/extra/agence-ore/** (2026-11-30): they
   were in data/downloads/, which "can be deleted any time", but they're the only
   copy of the deduplicated lines, and downloading them again takes 3 to 4 hours.
+- **A France build timed** (2026-11-30, docs/plans/faster-builds.md): 128 minutes,
+  77 of them checking Agence ORE's lines against OpenStreetMap again, against the
+  same data they were checked against. Now skipped when the data's date and the
+  rules are the same (`extra.source.checked_against`): 0.3 seconds. The check run
+  then still removed 893 lines OpenStreetMap had.
 
 ## Extra data (not from OpenStreetMap)
 
