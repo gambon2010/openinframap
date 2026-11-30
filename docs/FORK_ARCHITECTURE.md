@@ -337,16 +337,20 @@ it, run `docker compose up -d --build backend`.
 ## Data and build: `scripts/`, `schema/`, `imposm/`, `tegola/`
 
 OSM extract → osmium filter (`scripts/osm_filter.py`, made from the imposm mapping)
-→ imposm (`imposm/*.py` mappings; the fork's: `places.py`, `osm_place` for search,
-and `sites.py`, `osm_site`, critical sites) → PostGIS → the SQL steps → Tegola
-(vector tiles) → the frontend. Changing the mapping changes the osmium filter and
-the schema fingerprint builds and exports carry.
+→ imposm (`imposm/*.py`: upstream's mappings, untouched) → PostGIS; and the same
+extract → the fork's objects (`scripts/osm_objects.py` into `osm_object`: sites,
+places, named buildings, interiors, points of interest; what makes each:
+`osm_object_kinds.py`; the groups of pieces, `type=site` and `type=building`
+relations: `osm_groups.py`) → the SQL steps (`osm_site`, `osm_place`... views of it)
+→ Tegola (vector tiles) → the frontend. Changing the mapping changes the osmium
+filter and the schema fingerprint builds and exports carry.
 
 - **The build's steps, in order:** region menu → download to `data/downloads/osm/` → osmium
   filter → `docker compose down -v` → imposm import → `views`, `distances`, `stats`,
-  `places`, `sites`, `grid` (the power grid network), `tower-numbers` +
-  `number_towers`, `osm-objects`, `indoor` → search indexes → the fork's
-  OpenStreetMap objects (`load_osm_objects`) → buildings' interiors (`import_indoor`)
+  `osm-objects` → the fork's OpenStreetMap objects (`load_osm_objects`) → `places`,
+  `sites` (from a temp copy of `osm_site`, indexed: through the view it ran for over
+  20 minutes), `grid` (the power grid network), `tower-numbers` + `number_towers`,
+  `indoor` → search indexes → buildings' interiors (`import_indoor`)
   → extra data, `extra`, `search` → EEZ →
   `local-stats` (a fast per-country stats snapshot) → `oim_build_info` → Tegola →
   the offline maps queued in the menu (a background map: made from the area's
@@ -526,8 +530,10 @@ removes itself from any browser that has one (`scripts/tests/test_gate.py`).
 ## Recipes
 
 **A map layer from OSM** (e.g. airports):
-1. Add the mapping in `imposm/` (a new `*.py`, like `sites.py`). This changes the
-   osmium filter and the fingerprint.
+1. Say what makes an object one: a value of `osm_object`'s `is`
+   (`scripts/osm_objects.py`'s `what_it_is`, its keys in `osm_object_kinds.py` and in
+   the cut's expressions), then a view of `osm_object` (like `osm_site`). Not
+   `imposm/`: upstream's, kept as it is for merges.
 2. SQL views in a `schema/fork/*.sql`. A new file goes in `SCHEMA_FILES` and
    `SCHEMA_LABELS` (`lib/db.sh`) and in a `run_schema` line of `build-region.sh`.
 3. The tile layer in `tegola/layers.fork.yml`, then rebuild Tegola (`up_services --force-recreate tegola`).

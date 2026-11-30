@@ -1,12 +1,9 @@
 # Fewer data sources (plan, 2026-11-29)
 
 Asked (spec 10.125): combine the data sources that can share information, keep each
-thing once, take less space. Done on branch data-sources (2026-11-30) but for one
-decision: steps 1, 2, 3, 5, 6 and 7 done and running on France; step 4 done for
-buildings' names, interiors and points of interest, the sites and places waiting for
-the owner (below, "The sites' check"). Database 8.4 GB → 4.2 GB (with the points of
-interest's search, 0.5 GB, and osm_object, 1 GB, while osm_site and osm_place
-remain); the France export 2.6 GB → 0.6 GB. Decided with the owner (2026-11-29):
+thing once, take less space. Done on branch data-sources (2026-11-30): every step,
+running on France. Database 8.4 GB → 4.1 GB (with the points of interest's search,
+0.5 GB); the France export 2.6 GB → 0.8 GB. Decided with the owner (2026-11-29):
 our own background map; one read of the download; one table for the fork's
 OpenStreetMap objects; Agence ORE's lines and pipelines as a tile file; tower numbers
 worked out each build (no register); building numbers made at build, into the
@@ -138,8 +135,16 @@ main import and by step 4's loader. Planetiler reads the whole download.
   fewer: 216 gun shops and oil storage sites (taken out of the mapping on
   2026-11-18), and **about 80 relations of `type=site`** (a university's campus, a
   church and its grounds, a group of military works): imposm makes a shape of
-  them, osmium's export only of multipolygons and boundaries. **To decide:** build
-  their shapes from their members in the loader, or let those 80 go.
+  them, osmium's export only of multipolygons and boundaries. **Decided (the owner,
+  2026-11-30): their shapes built from their members** (`osm_groups.py`: their areas
+  merged, the areas their open lines close, else the lines): 94 groups, the same as
+  imposm's on median, larger where imposm cut holes or kept a sliver ("Bâtiment Émile
+  Borel" 3 m² in imposm's, the whole building now), 9 military works imposm couldn't
+  build. Checked again: every site both had kept its key (245,365); the map's sites
+  the same kinds; 61 fewer, 59 of them one thing mapped twice whose other copy is
+  now kept (the ids changed), 2 whose outline is broken in OpenStreetMap; the
+  21,606 more the convenience stores added since. Places 306,943 (306,946 before).
+  `imposm/sites.py` and `places.py` removed, `imposm/main.py` upstream's again.
 - Upstream's infrastructure tables stay as they are (merges).
 
 ### 5. Tower numbers each build (½ day)

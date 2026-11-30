@@ -89,7 +89,7 @@ layers:
       geometry && !BBOX! AND (kind <> 'icpe' OR !ZOOM! >= 9
         OR details ->> 'category' IN ('seveso_high', 'seveso_low'))
 
-  # Fork: critical sites (imposm/sites.py, schema/fork/sites.sql), as their own map.
+  # Fork: critical sites (scripts/osm_object_kinds.py, schema/fork/sites.sql), as their own map.
   # Areas (military zones, ports, airports, landfills, hospitals...) from zoom 8,
   # 12 or 14 depending on how important they are, and one point per site (an
   # area's centroid) from zoom 4, nearby ones grouped below zoom 14

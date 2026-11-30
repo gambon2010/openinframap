@@ -6,30 +6,9 @@ import json
 import osm_objects
 from offline_maps import osm_extract
 
-# The imposm mapping's shape (osm_filter.load_mapping), the sites' and places' only.
-TABLES = {
-    "site": {
-        "type_mappings": {
-            "points": {"amenity": ["townhall"], "military": ["__any__"]},
-            "polygons": {
-                "amenity": ["townhall"],
-                "landuse": ["military", "landfill"],
-                "military": ["__any__"],
-            },
-        }
-    },
-    "place": {
-        "type_mappings": {
-            "points": {"place": ["city", "country"]},
-            "polygons": {"place": ["city"]},
-        }
-    },
-}
-RULES = osm_objects.Rules(TABLES)
-
 
 def is_(tags: dict, geometry_type: str = "Polygon") -> list[str]:
-    return osm_objects.what_it_is(tags, geometry_type, RULES)
+    return osm_objects.what_it_is(tags, geometry_type)
 
 
 def test_a_named_building_but_not_an_unnamed_one():
@@ -72,12 +51,33 @@ def test_interiors_pieces_and_points_of_interest():
 
 
 def test_tag_filter_expressions_carry_the_values():
-    assert RULES.expressions() == [
-        "nwr/amenity=townhall",
-        "nwr/landuse=landfill,military",
-        "nwr/military",
-        "nwr/place=city,country",
-    ]
+    found = osm_objects.expressions()
+    assert "nwr/landuse=landfill,military,port" in found
+    # Any value of military.
+    assert "nwr/military" in found
+    assert any(
+        e.startswith("nwr/place=") and "country" in e and "village" in e for e in found
+    )
+
+
+def test_a_sites_key_the_first_that_matches_as_imposm_kept():
+    assert (
+        osm_objects.site_key({"landuse": "military", "military": "barracks"})
+        == "landuse"
+    )
+    assert (
+        osm_objects.site_key({"military": "barracks", "office": "government"})
+        == "office"
+    )
+    assert (
+        osm_objects.site_key({"aeroway": "aerodrome", "landuse": "military"})
+        == "aeroway"
+    )
+    # A key there with a value that isn't a site's: the next.
+    assert (
+        osm_objects.site_key({"amenity": "bench", "military": "bunker"}) == "military"
+    )
+    assert osm_objects.site_key({"amenity": "bench"}) is None
 
 
 def test_cut_in_two_passes_then_exported(tmp_path, monkeypatch):
@@ -87,17 +87,22 @@ def test_cut_in_two_passes_then_exported(tmp_path, monkeypatch):
         "run_service",
         lambda service, args, mount, at: ran.append(args),
     )
-    lines = osm_objects.cut_objects(
-        tmp_path / "france-latest.osm.pbf", RULES, tmp_path / "work"
+    kept, lines = osm_objects.cut_objects(
+        tmp_path / "france-latest.osm.pbf", tmp_path / "work"
     )
     first, second, export = ran
     assert first[1:4] == ["tags-filter", "/w/france-latest.osm.pbf", "nwr/name"]
-    assert "nwr/landuse=landfill,military" in first and "nwr/shop" not in first
+    assert "nwr/landuse=landfill,military,port" in first and "nwr/shop" not in first
+    # The groups (osm_groups.py), with their members.
+    assert "r/type=site,building" in first and "r/type=site,building" in second
     # Among the named ones, their keys whatever the value.
     assert second[1:3] == ["tags-filter", "/w/used.osm.pbf"] and "nwr/shop" in second
     assert "nwr/building" in second and "nwr/name" not in second
     assert export[1:3] == ["export", "/w/kept.osm.pbf"]
-    assert lines == tmp_path / "work" / "objects.geojsonseq"
+    assert (kept, lines) == (
+        tmp_path / "work" / "kept.osm.pbf",
+        tmp_path / "work" / "objects.geojsonseq",
+    )
 
 
 def test_a_row_each_object_used(tmp_path):
@@ -114,9 +119,9 @@ def test_a_row_each_object_used(tmp_path):
             for p in features
         )
     )
-    (row,) = osm_objects.object_rows(lines, RULES)
-    assert row[:3] == ["w1", "Chapelle", "{building}"]
-    assert json.loads(row[3]) == {"building": "church", "name": "Chapelle"}
+    (row,) = osm_objects.object_rows(lines)
+    assert row[:4] == ["w1", "Chapelle", "{building}", ""]
+    assert json.loads(row[4]) == {"building": "church", "name": "Chapelle"}
 
 
 def test_the_mappers_bookkeeping_left_out():

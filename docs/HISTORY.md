@@ -1733,6 +1733,18 @@ default). Counts are France's OSM data in October 2026.
   "is a site AND EXISTS (...)" scanned site_feature for each site; a plain NOT EXISTS
   is one hashed anti-join. Sites and places stay on imposm until their check is
   identical (docs/plans/data-sources.md).
+- **Sites and places from osm_object** (2026-11-30): the relations grouping an
+  object's pieces (`type=site`, `type=building`: about 80 in France, 22 of them sites
+  shown nowhere else, CRS 36, a regional seat, a fort) made a shape of from their
+  members (`osm_groups.py`), as imposm did; the check then passed (details in
+  docs/plans/data-sources.md). `osm_site` a view (its key the first that matches, as
+  imposm kept), `osm_place` a materialized view (the search's name indexes);
+  imposm's mappings for them removed and `imposm/main.py` upstream's again: the
+  fork's objects are all read by osm_objects.py, which now runs before the SQL steps
+  (a failure stops the build). **sites.sql ran over 20 minutes on the view** (no
+  statistics, each site's tags made several times): it reads an indexed temp copy
+  (4 minutes), and `site_feature` is a table (a materialized view can't read a temp
+  table).
 
 ## Extra data (not from OpenStreetMap)
 

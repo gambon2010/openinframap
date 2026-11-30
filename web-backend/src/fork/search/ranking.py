@@ -1,6 +1,6 @@
 """Fork: the search box (search/__init__.py): the order of results of every kind together."""
 
-# Place types (fork: imposm/places.py), most important first. Countries down to
+# Place types (fork: scripts/osm_object_kinds.py), most important first. Countries down to
 # towns rank above infrastructure with an equally good name match; smaller
 # places below it.
 PLACE_ORDER = [

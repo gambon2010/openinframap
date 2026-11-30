@@ -64,7 +64,7 @@ project_images() {
 # functions.sql when the database is created, eez.sql with the country boundaries,
 # the rest in build-region.sh. A test (scripts/tests) checks every schema file is
 # either here or in SCHEMA_NOT_BUILT, and that build-region.sh runs these in order.
-SCHEMA_FILES=(functions views distances stats places site-rules site-overrides site-kinds sites site-parts site-points grid tower-numbers osm-objects indoor extra search poi eez local-stats)
+SCHEMA_FILES=(functions views distances stats osm-objects places site-rules site-overrides site-kinds sites site-parts site-points grid tower-numbers indoor extra search poi eez local-stats)
 
 # Not part of a build: database creation (dev-init, prod-init) and production jobs.
 SCHEMA_NOT_BUILT=(dev-init prod-init refresh_matviews)
@@ -123,15 +123,14 @@ number_towers() {
     backend_python -m src.fork.tower_numbers >/dev/null
 }
 
-# load_osm_objects [EXTRACT] — the fork's OpenStreetMap objects (named buildings,
-# interiors' pieces, points of interest, places, sites) from the region's extract
-# (scripts/osm_objects.py), into osm_object; the search is made after (the build) or
-# refreshed (by hand).
+# load_osm_objects [EXTRACT] — the fork's OpenStreetMap objects (sites, places, named
+# buildings, interiors' pieces, points of interest) from the region's extract
+# (scripts/osm_objects.py), into osm_object. Before the SQL that reads them.
 load_osm_objects() {
     local extract="${1:-}" args=()
     [[ -n "$extract" ]] && args+=(--extract "$extract")
     scripts_python "$REPO_ROOT/scripts/osm_objects.py" \
-        --db-url "postgresql://$DB_USER:osm@localhost:5432/$DB_NAME" "${args[@]}" "${@:2}"
+        --db-url "postgresql://$DB_USER:osm@localhost:5432/$DB_NAME" "${args[@]}"
 }
 
 # Buildings' interiors (scripts/indoor.py fills osm_indoor from osm_object's pieces),

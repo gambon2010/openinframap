@@ -52,15 +52,26 @@
 -- same name and category, touching) is drawn once: the larger, with the other's kind
 -- when its own says little (site_kind_says_little: a prefecture mapped as an office
 -- and as government=prefecture).
-DROP MATERIALIZED VIEW IF EXISTS site_feature;
-CREATE MATERIALIZED VIEW site_feature AS
+-- The sites, from osm_site (a view of osm_object: osm-objects.sql), copied for this
+-- step with their indexes and statistics: read through the view, the planner sees
+-- no statistics and builds each site's tags several times (it ran for over 20
+-- minutes on France). A temp table, gone after this step: a table, not a
+-- materialized view (which can't read one), made once per build.
+CREATE TEMP TABLE site_object AS SELECT * FROM osm_site;
+CREATE INDEX ON site_object USING gist (geometry);
+CREATE INDEX ON site_object (id);
+CREATE INDEX ON site_object (osm_id);
+ANALYZE site_object;
+
+DROP TABLE IF EXISTS site_feature;
+CREATE TABLE site_feature AS
 WITH s AS (
     SELECT o.id AS site_id, o.osm_id, o.geometry, o.name, o.tags,
            -- An override's 'none': not a site (site-overrides.sql).
            CASE WHEN fixed.kind = 'none' THEN NULL ELSE coalesce(fixed.kind, site_kind(o.key, o.type, o.tags)) END AS kind,
            CASE WHEN ST_GeometryType(o.geometry) IN ('ST_Polygon', 'ST_MultiPolygon')
                 THEN oim_ground_area(o.geometry) ELSE 0 END AS area
-      FROM osm_site o LEFT JOIN site_override fixed ON fixed.osm_id = o.osm_id AND fixed.name = o.name
+      FROM site_object o LEFT JOIN site_override fixed ON fixed.osm_id = o.osm_id AND fixed.name = o.name
 ), kept AS (
     SELECT * FROM s
      WHERE kind IS NOT NULL
@@ -85,11 +96,11 @@ WITH s AS (
            kind NOT IN ('military_disused', 'shooting_stand') AS in_use
       FROM military_own
 ), within AS (
-    -- Each military site inside a larger one (found through osm_site's index).
+    -- Each military site inside a larger one (found through site_object's index).
     SELECT inner_site.site_id AS inner_id, outer_site.site_id AS outer_id, outer_site.area AS outer_area
       FROM kept k
            JOIN military inner_site ON inner_site.site_id = k.site_id
-           JOIN osm_site o ON o.geometry && k.geometry AND o.id <> k.site_id
+           JOIN site_object o ON o.geometry && k.geometry AND o.id <> k.site_id
                           AND ST_Contains(o.geometry, ST_PointOnSurface(k.geometry))
            JOIN military outer_site ON outer_site.site_id = o.id AND outer_site.area > inner_site.area
 ), up AS (
@@ -124,7 +135,7 @@ WITH s AS (
       FROM after_up a LEFT JOIN down d USING (site_id)
 ), generic AS (
     -- The military areas that still say no more, with their outlines (the sites they
-    -- touch are found through osm_site's index).
+    -- touch are found through site_object's index).
     SELECT k.site_id, k.geometry
       FROM military_final m JOIN kept k USING (site_id) WHERE m.kind = 'military_area'
 ), radio_tower AS (
@@ -149,7 +160,7 @@ WITH s AS (
     -- Touching a named site in use: its annex, of its kind (the largest's).
     SELECT DISTINCT ON (g.site_id) g.site_id, m.kind
       FROM generic g
-           JOIN osm_site n ON n.geometry && g.geometry AND n.id <> g.site_id AND ST_Intersects(n.geometry, g.geometry)
+           JOIN site_object n ON n.geometry && g.geometry AND n.id <> g.site_id AND ST_Intersects(n.geometry, g.geometry)
            JOIN military_final m ON m.site_id = n.id AND m.kind NOT IN ('military_area', 'military_disused', 'military_airfield')
      WHERE coalesce(n.name, '') <> ''
      ORDER BY g.site_id, ST_Area(n.geometry) DESC
@@ -158,7 +169,7 @@ WITH s AS (
     -- the grounds of a battery, a fort.
     SELECT DISTINCT g.site_id, 'military_disused' AS kind
       FROM generic g
-           JOIN osm_site n ON n.geometry && g.geometry AND n.id <> g.site_id AND ST_Intersects(n.geometry, g.geometry)
+           JOIN site_object n ON n.geometry && g.geometry AND n.id <> g.site_id AND ST_Intersects(n.geometry, g.geometry)
            JOIN military_final m ON m.site_id = n.id AND m.kind = 'military_disused'
 ), former_airfield AS (
     SELECT o.site_id
@@ -207,7 +218,7 @@ WITH s AS (
            JOIN military m ON m.site_id = w.inner_id AND NOT m.named
 ), gendarmerie_site AS (
     -- The gendarmerie's sites: mapped as such, and the compounds.
-    SELECT o.id AS site_id, o.geometry FROM osm_site o
+    SELECT o.id AS site_id, o.geometry FROM site_object o
      WHERE o.type IN ('police', 'military', 'barracks', 'office', 'school') AND site_kind(o.key, o.type, o.tags) = 'gendarmerie'
     UNION ALL
     SELECT k.site_id, k.geometry FROM compound c JOIN kept k ON k.site_id = c.area_id
@@ -254,13 +265,13 @@ WITH s AS (
     -- Each named site and another of the same name and category touching it or
     -- within 20 m (a bunker mapped as an area and as a point beside it): one thing
     -- mapped twice. The larger (then the first) is kept. Found by place first,
-    -- through osm_site's index (the region's widest stretch, read once), then by
+    -- through site_object's index (the region's widest stretch, read once), then by
     -- name: pairing by name first compared all of France's "Mairie" with each other
     -- (minutes).
     SELECT a.id, b.kind AS twin_kind, (b.area, -b.id) > (a.area, -a.id) AS twin_kept
       FROM numbered a
            CROSS JOIN (SELECT oim_max_stretch() AS widest) stretch
-           JOIN osm_site o ON o.geometry && ST_Expand(a.geometry, 20 * stretch.widest)
+           JOIN site_object o ON o.geometry && ST_Expand(a.geometry, 20 * stretch.widest)
            JOIN numbered b
              ON b.osm_id = o.osm_id AND b.id <> a.id AND lower(b.name) = lower(a.name) AND b.category = a.category
      WHERE coalesce(a.name, '') <> ''

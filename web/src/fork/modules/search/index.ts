@@ -1,4 +1,4 @@
-// Fork: search additions. The backend also finds places (imposm/places.py) and
+// Fork: search additions. The backend also finds places (schema/fork/places.sql) and
 // everything else with a name (schema/fork/search.sql); these say what each result is.
 // Picking one leaves the layers as they are: the details panel pins it (details/).
 import { groundDistance } from '../../core/geo.ts'

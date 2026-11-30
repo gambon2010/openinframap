@@ -1,4 +1,4 @@
-// Fork: critical sites from OSM (imposm/sites.py, schema/fork/sites.sql, the "sites"
+// Fork: critical sites from OSM (scripts/osm_object_kinds.py, schema/fork/sites.sql, the "sites"
 // Tegola map): an icon per kind (web/src/icons/site_*.svg, made by
 // scripts/make_site_icons.py) and a light area for sites mapped as areas. One layer
 // per category, so the layer switcher and the key can hide each.

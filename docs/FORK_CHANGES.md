@@ -154,7 +154,6 @@ errors in upstream's own files as before.
 |------|--------|
 | `README.md` | The fork's description (the GitHub page) |
 | `.github/workflows/*.yml` (upstream's six) | Their image build jobs only run in upstream's repository (`if: github.repository == 'openinframap/openinframap'`): a fork can't push to upstream's registry. The fork's tests run in its own `fork-tests.yml`. |
-| `imposm/main.py` | Imports `places.py` and `sites.py`; no longer excludes the keys they match on |
 | `schema/dev-init.sql` | Database from `template_postgis`, pre-installs `intarray` / `hstore` |
 | `schema/functions.sql` | Function order fixed for fresh installs |
 | `tegola/generate_tegola_config.py`, `Dockerfile` | More than one layers file |

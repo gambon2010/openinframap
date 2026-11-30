@@ -1,4 +1,4 @@
-"""Fork: the search box (search/__init__.py): cities, towns, villages… (imposm/places.py)."""
+"""Fork: the search box (search/__init__.py): cities, towns, villages… (schema/fork/places.sql)."""
 
 import json
 from typing import Optional

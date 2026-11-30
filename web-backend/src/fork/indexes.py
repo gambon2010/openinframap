@@ -12,7 +12,7 @@ NAME_COLUMNS = [
     ("power_substation_relation", "name"),
     ("osm_power_plant", "tags->'name'"),
     ("power_plant_relation", "name"),
-    ("osm_place", "name"),  # local place search (imposm/places.py)
+    ("osm_place", "name"),  # local place search (schema/fork/places.sql)
 ]
 
 

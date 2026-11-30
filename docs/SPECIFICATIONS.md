@@ -145,7 +145,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 
 | # | Requirement | Status |
 |---|---|---|
-| 8.1 | Layers for infrastructure people tend to miss: airports, ports, military bases, data centres, food depots, health and emergency, government (mairie, trésorerie, CAF...), places of worship with an icon per religion, fuel and weapons, transport hubs, dams, landfills, weather stations... | ✅ `imposm/sites.py`, `schema/fork/sites.sql`, `fork/modules/sites/` |
+| 8.1 | Layers for infrastructure people tend to miss: airports, ports, military bases, data centres, food depots, health and emergency, government (mairie, trésorerie, CAF...), places of worship with an icon per religion, fuel and weapons, transport hubs, dams, landfills, weather stations... | ✅ `scripts/osm_object_kinds.py`, `schema/fork/sites.sql`, `fork/modules/sites/` |
 | 8.2 | Disused military (bunkers, trenches) as its own category. | ✅ |
 | 8.3 | Pharmacies yes (not visible from far out); defibrillators and post offices no. | ✅ |
 | 8.4 | Supermarkets and wholesale (cash & carry) shown. | ✅ |
@@ -252,7 +252,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.30 | Airports: the stand lead-in hooks (Entzheim) not drawn; the named taxiways, the stand spokes and the corners kept. | ✅ (2026-11-17) `stand_lead_ins.py`: untagged taxiway runs under 150 m with a free end, from `<area>.taxiways.osm.pbf`; checked against upstream's map (94 of the 105 pieces it lacks gone, nothing it has); the source fix (retagging them `aeroway=taxilane` in OpenStreetMap) is the owner's |
 | 10.31 | Map or satellite as a toggle among the map's buttons, not a setting; the buttons reorganised in groups; Data layers and My layers icons clearly different (no red dot). | ✅ (2026-11-17) `modules/background` (satellite button), `ui/icons.ts`, `ui/panel.css` (order) |
 | 10.32 | Trams and metro drawn at every zoom (they vanished just below 12, where some tiles were). | ✅ (2026-11-18) hand-over at 11.5 (`LANES_SHOWN_FROM`) |
-| 10.33 | Critical sites: gun shops removed (OpenStreetMap's data on them is poor); the category is *Fuel*. | ✅ (2026-11-18) `sites.sql`, `imposm/sites.py`, `modules/sites` |
+| 10.33 | Critical sites: gun shops removed (OpenStreetMap's data on them is poor); the category is *Fuel*. | ✅ (2026-11-18) `sites.sql`, `scripts/osm_object_kinds.py`, `modules/sites` |
 | 10.34 | Grouped markers follow the key: a hidden kind isn't counted, a group of hidden kinds goes; a kind's lone site in a group's place shows as itself. | ✅ (2026-11-18) `site_points` (counts per kind, groups of two or more of a kind), `ui/key/counted-groups.ts` |
 | 10.35 | "View on OpenStreetMap" only with debug on. | ✅ (2026-11-18) `ui/details.css`, `modules/debug` |
 | 10.36 | Every data layer fading in and out when switched, as the roads do. | ✅ (2026-11-18) `ui/fade.ts` (the layer switcher's visibility through a fade; the roads fade on their own) |
@@ -344,7 +344,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.121 | The 3D view without the relief (Relief in 3D, Data layers → Terrain). | ✅ (2026-11-23) |
 | 10.123 | Interiors, second pass: floors with floor space only; the list without fittings, with named rooms; clearer floor headings; the building opened again with a floor shown. No details' copy button. | ✅ (2026-11-23) |
 | 10.124 | Search points of interest by name, kind and town, nearest first, those inside buildings with their floor (docs/plans/poi-search.md). | ✅ done (2026-11-30): from osm_object, search_poi, cards with address, hours, phone, website |
-| 10.125 | Fewer data sources: our own background map (one OpenStreetMap date) with building numbers made at build, one read of the download, one table for the fork's OpenStreetMap objects, tower numbers each build (no register), Agence ORE as a tile file, then points of interest searched (docs/plans/data-sources.md). | ✅ done (2026-11-30) but the sites' and places' move onto osm_object: about 80 type=site relations to decide (docs/plans/data-sources.md) |
+| 10.125 | Fewer data sources: our own background map (one OpenStreetMap date) with building numbers made at build, one read of the download, one table for the fork's OpenStreetMap objects, tower numbers each build (no register), Agence ORE as a tile file, then points of interest searched (docs/plans/data-sources.md). | ✅ done (2026-11-30): the sites and places from osm_object too, the grouping relations' shapes made of their members |
 
 ## 11. Quality
 

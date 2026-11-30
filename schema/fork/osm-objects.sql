@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS osm_object (
     osm_id text PRIMARY KEY,         -- its kind and id: 'n123', 'w4487769', 'r6'
     name text,
     "is" text[] NOT NULL,            -- building, indoor, poi, place, site
+    site_key text,                   -- a site's key that makes it one (osm_object_kinds.py: amenity...)
     tags jsonb NOT NULL,
     point geometry(Point, 3857) NOT NULL,           -- a point inside it
     geometry geometry(Geometry, 3857)               -- its shape; NULL for a point of interest alone
@@ -30,6 +31,24 @@ CREATE OR REPLACE FUNCTION oim_imposm_id(osm_id text) RETURNS bigint
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
     SELECT CASE left(osm_id, 1) WHEN 'r' THEN -1 ELSE 1 END * substr(osm_id, 2)::bigint
 $$;
+
+-- A number for each object, unique across nodes, ways and relations (their ids
+-- overlap): the views' id, as imposm's tables had.
+CREATE OR REPLACE FUNCTION oim_object_number(osm_id text) RETURNS bigint
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+    SELECT substr(osm_id, 2)::bigint * 4 + CASE left(osm_id, 1) WHEN 'n' THEN 0 WHEN 'w' THEN 1 ELSE 2 END
+$$;
+
+-- The critical sites (scripts/osm_object_kinds.py), as sites.sql and site-kinds.sql
+-- read them: imposm's columns, its ids (the site overrides are keyed by them), the
+-- key that made each a site and its value, the tags as hstore.
+CREATE OR REPLACE VIEW osm_site AS
+SELECT oim_object_number(osm_id) AS id, oim_imposm_id(osm_id) AS osm_id, site_key AS key,
+       tags ->> site_key AS type, coalesce(name, '') AS name,
+       hstore(ARRAY(SELECT key FROM jsonb_each_text(tags)), ARRAY(SELECT value FROM jsonb_each_text(tags))) AS tags,
+       geometry
+  FROM osm_object
+ WHERE 'site' = ANY("is");
 
 -- The names OpenStreetMap gives buildings ("Cathédrale Notre-Dame"), keyed like the
 -- background map's buildings: their details, My layers' copies, the search.

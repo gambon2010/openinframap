@@ -1,4 +1,4 @@
--- Fork: critical sites (imposm/sites.py imports them all into osm_site): what each
+-- Fork: critical sites (osm_site, osm_object's: scripts/osm_object_kinds.py): what each
 -- one is. Sorts each into a category and a kind, and how important it is, which
 -- decides from which zoom it shows (0: zoom 8, 1: zoom 12, 2: zoom 14; see
 -- tegola/layers.yml). Rows that fit no kind (e.g. a water tank, a WWII bomb crater)

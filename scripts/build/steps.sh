@@ -84,8 +84,14 @@ import_osm() {
         -deployproduction \
         -overwritecache
 
+    section "Reading the fork's OpenStreetMap objects..."
+    # Sites, places, buildings' names, interiors and points of interest
+    # (scripts/osm_objects.py): the views after it read them.
+    run_schema views distances stats osm-objects
+    run_with_timer "Reading the fork's OpenStreetMap objects" load_osm_objects "$PBF_SOURCE"
+
     section "Creating views..."
-    run_schema views distances stats places site-rules site-overrides site-kinds sites site-parts site-points grid tower-numbers osm-objects indoor
+    run_schema places site-rules site-overrides site-kinds sites site-parts site-points grid tower-numbers indoor
     run_with_timer "Creating search indexes" create_search_indexes
     # Extra data kept for this region goes back first; then the extra data tables
     # (which always exist, as Tegola serves them) get whatever is new.
@@ -97,9 +103,6 @@ import_osm() {
             db_psql -c "DROP SCHEMA IF EXISTS extra CASCADE;"
         fi
     fi
-    run_with_timer --keep-going "Reading the fork's OpenStreetMap objects (buildings' names, interiors...)" \
-        load_osm_objects "$PBF_SOURCE" --no-search \
-        || warn "Reading the fork's OpenStreetMap objects failed; the map works without buildings' names and interiors. Retry with: bash scripts/import-indoor.sh"
     run_with_timer --keep-going "Reading buildings' interiors" import_indoor \
         || warn "Reading buildings' interiors failed; the map works without them. Retry with: bash scripts/import-indoor.sh"
     # Then everything with a name, for the search box (extra_data.py and

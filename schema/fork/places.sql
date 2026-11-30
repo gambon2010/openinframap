@@ -1,26 +1,26 @@
--- Fork: prepare osm_place (imposm/places.py) for the search box: one named
--- point per place. Run by scripts/build-region.sh after the import.
-
--- A place mapped both as an area and as a point (same name and type, point
--- inside the area) keeps only the point, which is its label position.
-DELETE FROM osm_place AS area
-    USING osm_place AS point
-    WHERE GeometryType(area.geometry) <> 'POINT'
-      AND GeometryType(point.geometry) = 'POINT'
-      AND point.type = area.type
-      AND point.name = area.name
-      AND point.name <> ''
-      AND ST_Intersects(area.geometry, point.geometry);
-
--- The search only needs a point: replace the remaining outlines (most of the
--- table's size) with a point inside each area.
-UPDATE osm_place SET geometry = ST_PointOnSurface(geometry)
-    WHERE GeometryType(geometry) <> 'POINT';
-
--- Places without any name can't be found.
-DELETE FROM osm_place
-    WHERE name = ''
-      AND NOT EXISTS (SELECT 1 FROM skeys(tags) AS k WHERE k LIKE 'name:%');
-
-VACUUM FULL osm_place;
+-- Fork: the places the search box finds (osm_place): osm_object's places
+-- (scripts/osm_object_kinds.py), one named point each. Materialized: the search's name
+-- indexes are made on it (web-backend indexes.py). After osm-objects.sql and the
+-- objects' load (build/steps.sh).
+DROP MATERIALIZED VIEW IF EXISTS osm_place;
+CREATE MATERIALIZED VIEW osm_place AS
+SELECT oim_object_number(p.osm_id) AS id, oim_imposm_id(p.osm_id) AS osm_id, p.tags ->> 'place' AS type,
+       coalesce(p.name, '') AS name, p.tags ->> 'population' AS population,
+       -- Its names in other languages, which the search reads (name:en...).
+       hstore(ARRAY(SELECT key FROM jsonb_each_text(p.tags) WHERE key LIKE 'name:%'),
+              ARRAY(SELECT value FROM jsonb_each_text(p.tags) WHERE key LIKE 'name:%')) AS tags,
+       -- The search only needs a point: one inside an area.
+       ST_PointOnSurface(p.geometry) AS geometry
+  FROM osm_object p
+ WHERE 'place' = ANY(p."is")
+   -- Places without any name can't be found.
+   AND (coalesce(p.name, '') <> '' OR EXISTS (SELECT 1 FROM jsonb_object_keys(p.tags) AS k WHERE k LIKE 'name:%'))
+   -- A place mapped both as an area and as a point (same name and type, the point
+   -- inside the area) keeps only the point, its label position.
+   AND NOT (GeometryType(p.geometry) <> 'POINT' AND EXISTS (
+       SELECT 1 FROM osm_object point
+        WHERE 'place' = ANY(point."is") AND GeometryType(point.geometry) = 'POINT'
+          AND point.tags ->> 'place' = p.tags ->> 'place' AND point.name = p.name AND point.name <> ''
+          AND point.geometry && p.geometry AND ST_Intersects(p.geometry, point.geometry)));
+CREATE INDEX ON osm_place USING gist (geometry);
 ANALYZE osm_place;
