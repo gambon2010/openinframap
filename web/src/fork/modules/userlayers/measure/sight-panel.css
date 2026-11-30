@@ -11,7 +11,7 @@
   max-width: none;
   max-height: none;
   overflow-y: auto;
-  border-radius: 12px;
+  border-radius: var(--oim-radius-large);
   /* Over My layers' panels. */
   z-index: 1000;
   background: var(--oim-content-background);

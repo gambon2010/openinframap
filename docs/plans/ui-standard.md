@@ -54,6 +54,16 @@ Both dark on light text, colours written out; the standard says nothing about
 tooltips or overlays. Plan: write their look into STYLE.md (dark, the tokens it
 needs), or make them light like the panels; the owner's call. Small.
 
+## 7. A second audit (2026-11-30)
+
+What came after the first (the interiors' lists and floors, the chips, the points of
+interest's card, a copied building's floors, the shortcuts and ask windows): on the
+standard (the shared chips, details card, `showModal`). One piece wasn't: the line of
+sight's profile panel had 12 px corners (**done:** `--oim-radius-large`). Its chart's
+terrain and vegetation colours stay (a chart's, not a panel's). Asked of the owner:
+My layers' chosen rows are light blue (`#e3f2fd`, five times over), the standard's
+chosen state yellow (`--oim-on-background`); unchanged, as My layers is the reference.
+
 ## Left as they are
 
 The print module's page frame (`print.css`: a frame drawn on the map while choosing
