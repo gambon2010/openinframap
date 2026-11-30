@@ -1,8 +1,12 @@
 # Fewer data sources (plan, 2026-11-29)
 
 Asked (spec 10.125): combine the data sources that can share information, keep each
-thing once, take less space. Under way (branch data-sources): steps 1, 2 and 5
-written, the France background map to make. Decided with the owner (2026-11-29):
+thing once, take less space. Done on branch data-sources (2026-11-30) but for one
+decision: steps 1, 2, 3, 5, 6 and 7 done and running on France; step 4 done for
+buildings' names, interiors and points of interest, the sites and places waiting for
+the owner (below, "The sites' check"). Database 8.4 GB → 4.2 GB (with the points of
+interest's search, 0.5 GB, and osm_object, 1 GB, while osm_site and osm_place
+remain); the France export 2.6 GB → 0.6 GB. Decided with the owner (2026-11-29):
 our own background map; one read of the download; one table for the fork's
 OpenStreetMap objects; Agence ORE's lines and pipelines as a tile file; tower numbers
 worked out each build (no register); building numbers made at build, into the

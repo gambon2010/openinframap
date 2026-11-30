@@ -104,7 +104,13 @@ def make_basemap(
     args = planetiler_args(
         inside(extract), inside(clip), inside(partial), inside(areas) if areas else None
     )
-    docker.run_service("basemap", args, DATA_DIR, at=MOUNT)
+    try:
+        docker.run_service("basemap", args, DATA_DIR, at=MOUNT)
+    finally:
+        # Made again each time (France's numbering areas: 300 MB).
+        for working in (clip, areas):
+            if working:
+                working.unlink(missing_ok=True)
     partial.replace(out)
     write_manifest(out, area)
     print(f"{ui.human(out.stat().st_size)} -> {out.name}", file=sys.stderr)

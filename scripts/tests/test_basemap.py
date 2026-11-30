@@ -67,3 +67,32 @@ def test_inputs_downloaded_once(tmp_path, monkeypatch):
     (tmp_path / "qrank.csv.gz").write_bytes(b"there")
     basemap.fetch_inputs()
     assert "qrank.csv.gz" not in fetched and len(fetched) == len(basemap.INPUTS) - 1
+
+
+def test_its_working_files_removed_after_a_run(tmp_path, monkeypatch):
+    monkeypatch.setattr(basemap, "BASEMAP_DIR", tmp_path)
+    monkeypatch.setattr(basemap, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(basemap, "fetch_inputs", lambda: None)
+    monkeypatch.setattr(basemap, "osm_extract", lambda area: tmp_path / "x.osm.pbf")
+    monkeypatch.setattr(basemap, "write_manifest", lambda out, area: None)
+    areas = tmp_path / "x.numbering-areas.geojson"
+
+    def numbering_areas(outline, out, db_url):
+        out.write_text("{}")
+        return out
+
+    def planetiler(service, args, mount, at):
+        # Made from them: there while it runs, then the map written.
+        assert areas.exists() and (tmp_path / "x.clip.geojson").exists()
+        (tmp_path / ".x.partial.pmtiles").write_bytes(b"tiles")
+
+    monkeypatch.setattr(basemap, "numbering_areas", numbering_areas)
+    monkeypatch.setattr(basemap.docker, "run_service", planetiler)
+    outline = tmp_path / "outline.geojson"
+    outline.write_text(
+        json.dumps(
+            {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]}
+        )
+    )
+    assert basemap.make_basemap(tmp_path, "x", outline).read_bytes() == b"tiles"
+    assert not areas.exists() and not (tmp_path / "x.clip.geojson").exists()
