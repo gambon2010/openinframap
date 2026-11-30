@@ -34,7 +34,9 @@ def published(service: str) -> re.Match[str]:
 
 def shell(name: str) -> str:
     text = "".join(p.read_text() for p in (ROOT / "scripts" / "lib").glob("*.sh"))
-    return re.search(rf"^{name}=(\S+)", text, re.MULTILINE)[1]
+    found = re.search(rf"^{name}=(\S+)", text, re.MULTILINE)
+    assert found, f"{name} isn't set in scripts/lib/*.sh"
+    return found[1]
 
 
 def shell_path(name: str) -> Path:

@@ -17,6 +17,21 @@ CREATE INDEX IF NOT EXISTS osm_object_is ON osm_object USING gin ("is");
 CREATE INDEX IF NOT EXISTS osm_object_point ON osm_object USING gist (point);
 CREATE INDEX IF NOT EXISTS osm_object_geometry ON osm_object USING gist (geometry);
 
+-- The search's named pieces (scripts/osm_named_ways.py fills it with osm_object): streets,
+-- railways on a bridge or in a tunnel, waterways, lakes, bridges' outlines, peaks and
+-- passes, a piece each (a street is many: search-places.sql groups them).
+-- Not indexed: only read whole, by search-places.sql.
+CREATE TABLE IF NOT EXISTS osm_named_way (
+    osm_id text NOT NULL,            -- 'n123', 'w4487769', 'r6'
+    name text NOT NULL,
+    kind text NOT NULL,              -- street, railway, waterway, water, bridge, peak, pass
+    type text,                       -- residential, river, reservoir, volcano...
+    structure text,                  -- bridge or tunnel: a line on or in one
+    structure_name text,             -- that bridge's or tunnel's own name (bridge:name)
+    ele text,                        -- a peak's or pass's altitude, as mapped
+    geometry geometry(Geometry, 3857) NOT NULL    -- simplified (osm_named_ways.py)
+);
+
 -- A way's or relation's id on the background map (Protomaps' FeatureId): way 4487769
 -- is 2·2^44 + 4487769, a relation 3·2^44 + its id.
 CREATE OR REPLACE FUNCTION oim_background_id(osm_id text) RETURNS bigint

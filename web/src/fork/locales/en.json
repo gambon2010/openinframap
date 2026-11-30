@@ -71,7 +71,20 @@
       "distribution-substation": "Distribution substation",
       "power-tower": "Tower, numbered along its line",
       "building-number": "Building, numbered in its area",
-      "named-building": "Building"
+      "named-building": "Building",
+      "path": "Path",
+      "street": "Street",
+      "lake": "Lake",
+      "bridge": "Bridge",
+      "tunnel": "Tunnel",
+      "peak": "Peak",
+      "pass": "Pass",
+      "commune": "Commune · INSEE {{code}}",
+      "postcode": "Postcode {{code}}",
+      "neighbourhood": "Neighbourhood",
+      "river": "River",
+      "canal": "Canal",
+      "stream": "Stream"
     },
     "poi": {
       "floor": "floor {{floor}}"

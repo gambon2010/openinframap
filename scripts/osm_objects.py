@@ -3,7 +3,9 @@
 Fork: the fork's own OpenStreetMap objects, each once, into osm_object
 (schema/fork/osm-objects.sql), replaced whole: named buildings, interiors' pieces,
 named points of interest, places and critical sites (the rules:
-osm_object_kinds.py), each marked with what the fork uses it as. The rest of the fork
+osm_object_kinds.py), each marked with what the fork uses it as; and, from the same
+read, the named streets, waterways, lakes, bridges, peaks and passes the search
+groups, a piece each, into osm_named_way (osm_named_ways.py). The rest of the fork
 reads them through views (osm_building_name, osm_site, osm_place) or from it
 (indoor.py).
 
@@ -16,7 +18,7 @@ From the whole extract (the import's filtered one keeps infrastructure only), in
 osmium passes, as osmium keeps objects with one tag or another, never two at once
 (a building and a name): the named objects, the interiors' and places' tags and the
 sites' keys first (France: about 1.5 GB), then among them those with a key the fork
-uses (named roads and rivers left out), each as GeoJSON; here, what each is. The
+uses, each as GeoJSON; here, what each is. The
 relations grouping an object's pieces (a campus, a church and its churchyard) are
 made a shape of from their members (osm_groups.py): osmium's export doesn't.
 """
@@ -28,7 +30,9 @@ import json
 import shutil
 import sys
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Any, Literal
 
 import psycopg2
 
@@ -40,6 +44,8 @@ from data_folders import OSM_DIR
 from database import DEFAULT_URL
 from offline_maps.osm_extract import built_region_extract, run_osmium
 from osm_groups import GROUPS, cut_groups, group_relations, member_rows
+from osm_named_ways import LOAD_NAMED_WAYS, named_way_kind, named_way_row
+from osm_named_ways import expressions as named_way_expressions
 from osm_object_kinds import AREA_PLACES, POINT_ONLY_PLACES, SITES
 from stamps import is_current, stamp_of, write_stamp
 
@@ -48,8 +54,14 @@ WORK = OSM_DIR / "osm-objects"
 # The rows kept for the next build (rows_folder), and the code they're made by: rows
 # made from the same extract by the same code are reused.
 OBJECTS_FILE, MEMBERS_FILE = "objects.csv.gz", "members.csv.gz"
+NAMED_WAYS_FILE = "named-ways.csv.gz"
 HERE = Path(__file__).resolve().parent
-CODE = [HERE / "osm_objects.py", HERE / "osm_groups.py", HERE / "osm_object_kinds.py"]
+CODE = [
+    HERE / "osm_objects.py",
+    HERE / "osm_groups.py",
+    HERE / "osm_object_kinds.py",
+    HERE / "osm_named_ways.py",
+]
 
 # A point of interest: named, with one of these (docs/plans/poi-search.md).
 POI_KEYS = ("shop", "amenity", "office", "craft", "tourism", "leisure", "healthcare")
@@ -105,9 +117,8 @@ def make_rows(extract: Path, rows: Path, stamp: str) -> None:
     try:
         kept, lines = cut_objects(extract, WORK)
         relations, members = cut_groups(kept, WORK)
-        write_rows(
-            rows / OBJECTS_FILE, [*object_rows(lines), *group_object_rows(relations)]
-        )
+        write_line_rows(lines, rows)
+        append_rows(rows / OBJECTS_FILE, group_object_rows(relations))
         write_rows(rows / MEMBERS_FILE, member_rows(relations, members))
     finally:
         shutil.rmtree(WORK, ignore_errors=True)
@@ -183,7 +194,10 @@ def cut_objects(extract: Path, work: Path) -> tuple[Path, Path]:
     )
     found_alone = [*[f"nwr/{key}" for key in INDOOR_KEYS], *expressions(), GROUPS]
     # Among the named: their keys, whatever the value (a building, a shop...).
-    named_ones = [f"nwr/{key}" for key in (*POI_KEYS, "building")]
+    named_ones = [
+        *[f"nwr/{key}" for key in (*POI_KEYS, "building")],
+        *named_way_expressions(),
+    ]
     run_osmium(
         "tags-filter", extract, "nwr/name", *found_alone, "-o", used, "--overwrite"
     )
@@ -197,17 +211,33 @@ def cut_objects(extract: Path, work: Path) -> tuple[Path, Path]:
     return kept, lines
 
 
-def object_rows(lines: Path) -> Iterator[list[str]]:
-    """Each object the fork uses, as a row for load_objects: its id ("w4487769"),
-    name, what it is ("{building,poi}"), its site's key, tags and shape (GeoJSON)."""
+def write_line_rows(lines: Path, rows: Path) -> None:
+    """The cut's objects as rows, in one read: those the fork uses (OBJECTS_FILE: its
+    id "w4487769", name, what it is "{building,poi}", its site's key, tags and shape)
+    and the search's named pieces (NAMED_WAYS_FILE: named_way_row's)."""
+    with (
+        row_writer(rows / OBJECTS_FILE, "wt") as objects,
+        row_writer(rows / NAMED_WAYS_FILE, "wt") as named_ways,
+    ):
+        for osm_id, tags, geometry in features(lines):
+            found = what_it_is(tags, geometry["type"])
+            if found:
+                objects.writerow(object_row(osm_id, tags, found, json.dumps(geometry)))
+            kind = named_way_kind(tags, geometry["type"])
+            if kind:
+                named_ways.writerow(
+                    named_way_row(osm_id, tags, kind, json.dumps(geometry))
+                )
+
+
+def features(lines: Path) -> Iterator[tuple[str, dict[str, str], dict]]:
+    """Each object of the cut (GeoJSON, a feature a line): its id, tags, geometry."""
     with lines.open(encoding="utf-8") as f:
         for line in f:
             feature = json.loads(line)
             tags = feature["properties"]
             osm_id = tags.pop("@type")[0] + str(tags.pop("@id"))
-            found = what_it_is(tags, feature["geometry"]["type"])
-            if found:
-                yield object_row(osm_id, tags, found, json.dumps(feature["geometry"]))
+            yield osm_id, tags, feature["geometry"]
 
 
 def group_object_rows(relations: Path) -> Iterator[list[str]]:
@@ -263,13 +293,43 @@ def load_objects(connection, rows: Path) -> int:
         cur.execute(OBJECTS, (list(SHAPED),))
         count = cur.rowcount
         cur.execute("ANALYZE osm_object")
+        load_named_ways(cur, rows)
     return count
+
+
+def load_named_ways(cur, rows: Path) -> None:
+    """osm_named_way replaced by the search's named pieces in `rows`."""
+    cur.execute(
+        """CREATE TEMP TABLE named_way_in (osm_id text, name text, kind text, type text,
+                                           structure text, structure_name text, ele text,
+                                           shape text)"""
+    )
+    copy_rows(cur, "named_way_in", rows / NAMED_WAYS_FILE)
+    cur.execute("TRUNCATE osm_named_way")
+    cur.execute(LOAD_NAMED_WAYS)
+    print(
+        f"{cur.rowcount:,} named streets, waters, bridges, peaks and passes (pieces)."
+    )
+    cur.execute("ANALYZE osm_named_way")
 
 
 def write_rows(file: Path, rows: Iterator[list[str]] | list[list[str]]) -> None:
     """Rows into a compressed CSV file (fast to write: kept for one build to the next)."""
-    with gzip.open(file, "wt", encoding="utf-8", newline="", compresslevel=1) as f:
-        csv.writer(f).writerows(rows)
+    with row_writer(file, "wt") as writer:
+        writer.writerows(rows)
+
+
+def append_rows(file: Path, rows: Iterator[list[str]]) -> None:
+    """Rows added at the end of a compressed CSV file."""
+    with row_writer(file, "at") as writer:
+        writer.writerows(rows)
+
+
+@contextmanager
+def row_writer(file: Path, mode: Literal["wt", "at"]) -> Iterator[Any]:
+    """A CSV writer into a compressed file, opened in `mode` ("wt", "at")."""
+    with gzip.open(file, mode, encoding="utf-8", newline="", compresslevel=1) as f:
+        yield csv.writer(f)
 
 
 def copy_rows(cur, table: str, file: Path) -> None:

@@ -225,6 +225,16 @@ CREATE TABLE IF NOT EXISTS extra.commune (
 );
 CREATE INDEX IF NOT EXISTS extra_commune_geometry ON extra.commune USING gist (geometry);
 
+-- French communes' postcodes (La Poste), for the search box ("67000" finds Strasbourg):
+-- a row per commune and postcode (a commune can have several, a postcode several
+-- communes).
+CREATE TABLE IF NOT EXISTS extra.postcode (
+    source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,
+    commune text NOT NULL,          -- its commune's INSEE code
+    postcode text NOT NULL,
+    PRIMARY KEY (postcode, commune)
+);
+
 -- The neighbourhoods of the larger French communes (INSEE's IRIS grouped by grand
 -- quartier), each with a short code unique within its commune ("NEU" for Neudorf):
 -- buildings are numbered per neighbourhood there ("STR-NEU-12").

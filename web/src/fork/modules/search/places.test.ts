@@ -1,0 +1,71 @@
+import { describe, expect, test, vi } from 'vitest'
+import type { Map } from 'maplibre-gl'
+import { fitExtent, placeDescription } from './places.ts'
+import { dropDuplicates } from './index.ts'
+import type { SearchResult } from '../../../search/search.ts'
+
+const found = (kind: string, more: object = {}) => ({ type: 'feature', kind, ...more })
+
+describe('placeDescription', () => {
+  test('a street and its town; a path is a path', () => {
+    expect(placeDescription(found('street', { subtype: 'residential', town: 'Molsheim' }))).toBe(
+      'Street, Molsheim'
+    )
+    expect(placeDescription(found('street', { subtype: 'footway', town: 'Molsheim' }))).toBe('Path, Molsheim')
+  })
+
+  test('waters by their sort: a river, a canal, else a stream; a lake', () => {
+    expect(placeDescription(found('waterway', { subtype: 'river' }))).toBe('River')
+    expect(placeDescription(found('waterway', { subtype: 'canal' }))).toBe('Canal')
+    expect(placeDescription(found('waterway', { subtype: 'ditch' }))).toBe('Stream')
+    expect(placeDescription(found('water', { town: 'Gérardmer' }))).toBe('Lake, Gérardmer')
+  })
+
+  test('a peak with its altitude, or without when it is not mapped', () => {
+    expect(placeDescription(found('peak', { detail: '4102', town: 'Pelvoux' }))).toBe(
+      'Peak · 4102 m, Pelvoux'
+    )
+    expect(placeDescription(found('pass', { detail: null }))).toBe('Pass')
+  })
+
+  test('a commune by its INSEE code, a postcode, a neighbourhood in its town', () => {
+    expect(placeDescription(found('commune', { detail: '67482' }))).toBe('Commune · INSEE 67482')
+    expect(placeDescription(found('postcode', { detail: '67000' }))).toBe('Postcode 67000')
+    expect(placeDescription(found('neighbourhood', { town: 'Strasbourg' }))).toBe('Neighbourhood, Strasbourg')
+  })
+
+  test('anything else is not one of these', () => {
+    expect(placeDescription(found('power_line'))).toBeUndefined()
+  })
+})
+
+describe('fitExtent', () => {
+  test('a result with an extent: the map fitted to it', () => {
+    const fitBounds = vi.fn()
+    fitExtent(found('street', { extent: [7.48, 48.53, 7.5, 48.55] }), { fitBounds } as unknown as Map)
+    expect(fitBounds.mock.calls[0][0]).toEqual([
+      [7.48, 48.53],
+      [7.5, 48.55]
+    ])
+  })
+
+  test('a point (a peak) or no backend result: the map is left to fly to it', () => {
+    const fitBounds = vi.fn()
+    fitExtent(found('peak', { extent: null }), { fitBounds } as unknown as Map)
+    fitExtent(undefined, { fitBounds } as unknown as Map)
+    expect(fitBounds).not.toHaveBeenCalled()
+  })
+})
+
+describe('dropDuplicates', () => {
+  test('two streets of one name in neighbouring communes are both kept', () => {
+    const street = (longitude: number, score: number): SearchResult => ({
+      name: 'Rue de la Gare',
+      latitude: 48.54,
+      longitude,
+      score,
+      backend: { type: 'feature', kind: 'street' }
+    })
+    expect(dropDuplicates([street(7.49, 0.9), street(7.52, 0.8)])).toHaveLength(2)
+  })
+})

@@ -3,7 +3,16 @@
 Asked (spec 10.113, the first part): find in the search box streets by name; communes
 by INSEE code or postcode; neighbourhoods by name or code; rivers, lakes, bridges,
 tunnels (dams are sites already); peaks and passes. The rest of 10.113 (addresses,
-parcels, distance markers, SIRENE...) is not in this plan. Not started.
+parcels, distance markers, SIRENE...) is not in this plan.
+
+**Done 2026-11-30** (docs/HISTORY.md, "Streets, waters, bridges, tunnels, peaks").
+Different from below: the raw pieces stay in the database (the grouping runs again
+after a SQL change or a communes import), simplified (768 MB); a street's pieces
+within 100 m, a river's within 3 km, a bridge's within 1 km (not touching: gaps were
+common); rivers grouped by name, not by their relation; the extent stored as four
+numbers; rivers, lakes and peaks ranked with the big places; 2.1 million results,
+not 1.3; an export 538 MB larger, not 300 MB. Decided: all roads and paths, all
+streams, La Poste's postcodes.
 
 ## What there is (measured 2026-11-30, France extract of the 2026-11-30 build)
 

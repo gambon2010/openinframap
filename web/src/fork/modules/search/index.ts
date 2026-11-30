@@ -7,6 +7,7 @@ import { ForkModule } from '../../types.ts'
 import type { SearchResult } from '../../../search/search.ts'
 import type { BackendSearchResult } from '../../types.ts'
 import PhotonSearch from './photon.ts'
+import { fitExtent, placeDescription } from './places.ts'
 import { SEARCH_INPUT } from './search.constants.ts'
 
 // What the named features of schema/fork/search.sql are (critical sites: fork/sites).
@@ -67,9 +68,12 @@ const search: ForkModule = {
   ],
   // Addresses from a Photon server, if one is configured.
   searchProviders: (language) => [new PhotonSearch(language)],
+  searchSelected: (result, ctx) => fitExtent(result.backend, ctx.map),
 
   searchDescription: (result) => {
     if (result.type === 'feature' && result.kind === 'poi') return poiDescription(result)
+    const place = placeDescription(result)
+    if (place !== undefined) return place
     if (result.type === 'feature' && result.kind) {
       // The town tells apart the many features with the same name ("Mairie").
       return feature_kind_label(result.kind) + (result.town ? `, ${result.town}` : '')
@@ -95,15 +99,17 @@ export function poiDescription(result: BackendSearchResult): string {
 // The same place can come from more than one provider (local database and
 // Photon), or twice from one (mapped as a point and an area). Keep the
 // best-scored result for each name within 5 km on the ground. Not points of
-// interest: two bakeries of one chain can be a street apart.
+// interest (two bakeries of one chain can be a street apart) nor streets (a Rue de la
+// Gare in each of two neighbouring communes).
 const DUPLICATE_METRES = 5000
+const NEVER_DUPLICATES = new Set(['poi', 'street'])
 
 /** search/search.ts: results sorted best first, without duplicates. */
 export function dropDuplicates(results: SearchResult[]): SearchResult[] {
   const kept: SearchResult[] = []
   for (const result of results) {
     const duplicate =
-      result.backend?.kind !== 'poi' &&
+      !NEVER_DUPLICATES.has(result.backend?.kind ?? '') &&
       kept.some(
         (k) =>
           k.name.toLowerCase() === result.name.toLowerCase() &&

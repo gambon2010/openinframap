@@ -54,6 +54,11 @@ export interface BackendSearchResult {
   country?: string
   /** A point of interest's (kind "poi"): what its card shows. */
   details?: PoiDetails
+  /** A peak's or pass's altitude (metres, as mapped), a commune's INSEE code, a postcode,
+   * a neighbourhood's code (web-backend search/streets.py, communes.py). */
+  detail?: string | null
+  /** A street's, river's or commune's [west, south, east, north]: the map fits it. */
+  extent?: [number, number, number, number] | null
 }
 
 /** A point of interest's card (web-backend search/pois.py); each only when given. */

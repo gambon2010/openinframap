@@ -296,6 +296,42 @@ big regions. `pg_trgm` is a "trusted" extension, so the database owner can enabl
 Exports don't contain extensions, so `import-db.sh` enables it before restoring;
 without that, restoring an export with these indexes failed.
 
+### Streets, waters, bridges, tunnels, peaks; communes by code (2026-11-30, spec 10.113)
+
+Plan: docs/plans/archive/search-places-more.md. Photon was looked at again (weekly
+dumps now import without Nominatim) and set aside: a Java service holding 1–2 GB all
+the time it runs; our own tables in the database hold nothing more.
+
+- **The pieces:** the objects' loader (`osm_named_ways.py`, the same read of the
+  extract) keeps France's 4,231,225 named pieces: 3,799,231 street pieces (paths,
+  tracks and squares too), 340,267 waterways, 24,309 waters, 35,370 railway pieces on
+  bridges or in tunnels, 2,010 bridge outlines, 23,367 peaks, 6,671 passes; their
+  shapes simplified to about 3.5 m (the table 768 MB, not 1.4 GB). The loader's run
+  on France: 36 minutes (a new cut, its code having changed).
+- **Grouped** (`search-places.sql`, 5 minutes): a street is its pieces of one name in
+  one commune within 100 m (Molsheim's Rue de la Gare was cut by an 81 m gap); a
+  river or canal within 3 km (the Seine in Paris: 2 km), a stream or lake within 1
+  km, with the water between its banks (the Loire); a bridge or tunnel its pieces
+  within 1 km that it names (the Pont de Normandie's middle span is tagged apart),
+  a road of its name nearby its approach, not a street. Paris, Lyon and Marseille
+  whole for this (the communes' outlines have their arrondissements too,
+  overlapping): one Rue de Rivoli. 2,111,217 results: 1,991,430 streets, 55,157
+  waterways, 21,105 lakes, 8,525 bridges, 1,443 tunnels, the peaks and passes; 717
+  MB with its indexes; an export grows by 538 MB (both tables, compressed).
+- **Found** (`search/streets.py`, under 300 ms): exact also a name's part or without
+  its article ("rhin": "Le Rhin / Rhein"); rivers, canals, lakes and peaks rank with
+  the big places, the largest or highest first (Mont Blanc's 4807 m before four
+  hills and six substations of its name; from Paris, the Loire before six drains
+  called "La Loire"), streets with the small ones, the nearest first. The Rhine
+  stays in French stretches: France's extract leaves out the German ones (18 to 46
+  km between).
+- **Codes** (`search/communes.py`): an INSEE code ("67482", "2A004"), a postcode
+  (La Poste's file, 35,211 pairs; "75001": Paris 1er Arrondissement), a
+  neighbourhood by name, code or the building numbers' start ("STR-NES").
+- **Picked,** the map fits a street's, river's or commune's extent
+  (`modules/search/places.ts`); two Rue de la Gare in neighbouring communes are both
+  kept (not merged as duplicates).
+
 ---
 
 ## Background map

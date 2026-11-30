@@ -1,6 +1,8 @@
 """scripts/osm_objects.py: the fork's OpenStreetMap objects, each once, and what the
 fork uses each as."""
 
+import csv
+import gzip
 import json
 
 import osm_objects
@@ -105,23 +107,64 @@ def test_cut_in_two_passes_then_exported(tmp_path, monkeypatch):
     )
 
 
-def test_a_row_each_object_used(tmp_path):
-    square = {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]}
+def rows_of(tmp_path, features: list[tuple[dict, dict]]) -> tuple[list, list]:
+    """The objects' and the named pieces' rows write_line_rows makes of these
+    (geometry, properties) features."""
     lines = tmp_path / "objects.geojsonseq"
-    features = [
-        {"@type": "way", "@id": 1, "building": "church", "name": "Chapelle"},
-        # A relation's member the cut keeps with it: nothing the fork uses.
-        {"@type": "way", "@id": 2, "building": "yes"},
-    ]
     lines.write_text(
         "\n".join(
-            json.dumps({"type": "Feature", "geometry": square, "properties": p})
-            for p in features
+            json.dumps({"type": "Feature", "geometry": g, "properties": p})
+            for g, p in features
         )
     )
-    (row,) = osm_objects.object_rows(lines)
+    osm_objects.write_line_rows(lines, tmp_path)
+    with gzip.open(tmp_path / osm_objects.OBJECTS_FILE, "rt") as f:
+        objects = list(csv.reader(f))
+    with gzip.open(tmp_path / osm_objects.NAMED_WAYS_FILE, "rt") as f:
+        named_ways = list(csv.reader(f))
+    return objects, named_ways
+
+
+SQUARE = {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]}
+LINE = {"type": "LineString", "coordinates": [[0, 0], [1, 1]]}
+
+
+def test_a_row_each_object_used(tmp_path):
+    objects, named_ways = rows_of(
+        tmp_path,
+        [
+            (
+                SQUARE,
+                {"@type": "way", "@id": 1, "building": "church", "name": "Chapelle"},
+            ),
+            # A relation's member the cut keeps with it: nothing the fork uses.
+            (SQUARE, {"@type": "way", "@id": 2, "building": "yes"}),
+        ],
+    )
+    (row,) = objects
     assert row[:4] == ["w1", "Chapelle", "{building}", ""]
     assert json.loads(row[4]) == {"building": "church", "name": "Chapelle"}
+    assert named_ways == []
+
+
+def test_a_named_street_is_a_named_piece_not_an_object(tmp_path):
+    objects, named_ways = rows_of(
+        tmp_path,
+        [
+            (
+                LINE,
+                {
+                    "@type": "way",
+                    "@id": 3,
+                    "highway": "residential",
+                    "name": "Rue de la Gare",
+                },
+            )
+        ],
+    )
+    assert objects == []
+    (row,) = named_ways
+    assert row[:7] == ["w3", "Rue de la Gare", "street", "residential", "", "", ""]
 
 
 def test_the_mappers_bookkeeping_left_out():

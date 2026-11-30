@@ -6,7 +6,8 @@ and everything else with a name (schema/fork/search.sql), ranked together.
 
 - matching.py: matching a query in SQL, accents left out;
 - stations.py, places.py, features.py, towers.py, buildings.py (numbers), pois.py
-  (points of interest): one search per kind;
+  (points of interest), streets.py (streets, waters, bridges, tunnels, peaks),
+  communes.py (communes by code and postcode, neighbourhoods): one search per kind;
 - ranking.py: the order of everything found together.
 """
 
@@ -30,6 +31,8 @@ from .stations import search_plants, search_substations
 from .towers import TOWER_QUERY, search_towers
 from .buildings import FRANCE_CENTRE, search_buildings
 from .pois import search_pois
+from .streets import search_streets
+from .communes import search_communes
 
 __all__ = ["TOWER_QUERY", "plain", "query_params", "result_tier", "routes", "sort_key"]
 
@@ -61,6 +64,8 @@ async def search(request: Request) -> Response:
         places = tg.create_task(search_places(database, query, language, limit))
         features = tg.create_task(search_features(database, query, language, limit))
         towers = tg.create_task(search_towers(database, query, limit))
+        streets = tg.create_task(search_streets(database, query, near, limit))
+        communes = tg.create_task(search_communes(database, query, limit))
 
     # Best match first (exact, then name prefix, then word, then name + town); for
     # equally good matches big places, then infrastructure, then small places; then
@@ -72,7 +77,9 @@ async def search(request: Request) -> Response:
         + await features
         + await towers
         + await buildings
-        + await pois,
+        + await pois
+        + await streets
+        + await communes,
         key=lambda row: (row["match_rank"], result_tier(row), -sort_key(row)),
     )
     for row in results:

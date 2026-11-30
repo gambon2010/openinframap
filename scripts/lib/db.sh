@@ -64,7 +64,7 @@ project_images() {
 # functions.sql when the database is created, eez.sql with the country boundaries,
 # the rest in build-region.sh. A test (scripts/tests) checks every schema file is
 # either here or in SCHEMA_NOT_BUILT, and that build-region.sh runs these in order.
-SCHEMA_FILES=(functions views distances stats osm-objects places site-rules site-overrides site-kinds sites site-parts site-points grid tower-numbers indoor extra search poi eez local-stats)
+SCHEMA_FILES=(functions views distances stats osm-objects places site-rules site-overrides site-kinds sites site-parts site-points grid tower-numbers indoor extra search poi search-places eez local-stats)
 
 # Not part of a build: database creation (dev-init, prod-init) and production jobs.
 SCHEMA_NOT_BUILT=(dev-init prod-init refresh_matviews)
@@ -88,6 +88,7 @@ declare -A SCHEMA_LABELS=(
     [extra]="Creating extra data tables"
     [search]="Preparing search"
     [poi]="Preparing the search for points of interest"
+    [search-places]="Preparing the search for streets, waters, bridges and peaks"
     [local-stats]="Computing per-country stats"
 )
 
@@ -111,7 +112,7 @@ run_schema() {
 
 # The code the fork's imported data is made by (relative to the repository): the
 # objects' and the interiors' loaders.
-LOADER_CODE=(scripts/osm_objects.py scripts/osm_groups.py scripts/osm_object_kinds.py scripts/indoor.py
+LOADER_CODE=(scripts/osm_objects.py scripts/osm_groups.py scripts/osm_object_kinds.py scripts/osm_named_ways.py scripts/indoor.py
     web-backend/src/fork/indoor/link.py web-backend/src/fork/indoor/__main__.py)
 
 # import_hash — a fingerprint of what the imported data is made by: imposm's mapping

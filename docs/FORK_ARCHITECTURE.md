@@ -67,7 +67,8 @@ modules/   one folder per feature, each a ForkModule, listed in MODULES:
                look (areas in the fuel colour, an icon from tegola's
                petroleum_facility, their key row); parts.ts: a military base's
                parts (buildings, points, zones; their titles, a base's count)
-  search       search descriptions, Photon
+  search       search descriptions (places.ts: streets, waters, communes...; the map
+               fitted to a picked one's extent), Photon
   coordinates  the cursor's position and MGRS, the ground's height and slope (ground.ts),
                the declination and distance and bearing from the last click
                (readings.ts); MGRS in search
@@ -253,7 +254,10 @@ every route but logging in needs a session):
 - `about.py` and `templates/` (the about page, replacing upstream's: built on its
   `_base.html` layout);
 - `search/` (the search box: `matching.py`, one file per kind of result (`pois.py`:
-  points of interest from `search_poi`, nearest first), `ranking.py`;
+  points of interest from `search_poi`, nearest first; `streets.py`: streets, waters,
+  bridges, tunnels, peaks from `search_place_more`, nearest first, with their extent;
+  `communes.py`: communes by INSEE code and postcode, neighbourhoods by name, code and
+  short codes, from the extra data), `ranking.py`;
   its name indexes, btree and `pg_trgm`, are made by upstream's `create_indexes.py`
   plus `indexes.py`: keep them in step with `search/`);
 - `circuits.py` (names for unnamed circuits, replacing upstream's circuit API);
@@ -342,7 +346,9 @@ OSM extract → osmium filter (`scripts/osm_filter.py`, made from the imposm map
 extract → the fork's objects (`scripts/osm_objects.py` into `osm_object`: sites,
 places, named buildings, interiors, points of interest; what makes each:
 `osm_object_kinds.py`; the groups of pieces, `type=site` and `type=building`
-relations: `osm_groups.py`) → the SQL steps (`osm_site`, `osm_place`... views of it)
+relations: `osm_groups.py`; and from the same read the search's named streets,
+waters, bridges, peaks and passes, a piece each, into `osm_named_way`:
+`osm_named_ways.py`) → the SQL steps (`osm_site`, `osm_place`... views of it)
 → Tegola (vector tiles) → the frontend. Changing the mapping changes the osmium
 filter and the schema fingerprint builds and exports carry.
 
@@ -352,7 +358,7 @@ filter and the schema fingerprint builds and exports carry.
   `sites` (from a temp copy of `osm_site`, indexed: through the view it ran for over
   20 minutes), `grid` (the power grid network), `tower-numbers` + `number_towers`,
   `indoor` → search indexes → buildings' interiors (`import_indoor`)
-  → extra data, `extra`, `search` → EEZ →
+  → extra data, `extra`, `search`, `poi`, `search-places` → EEZ →
   `local-stats` (a fast per-country stats snapshot) → `oim_build_info` → Tegola →
   the offline maps queued in the menu (a background map: made from the area's
   OpenStreetMap extract by Planetiler with Protomaps' profile, `offline_maps/basemap.py`
@@ -381,7 +387,9 @@ filter and the schema fingerprint builds and exports carry.
   schema), `search.sql` (`search_feature`, rebuilt after extra data changes),
   `poi.sql` (points of interest: `oim_poi_what`, `oim_poi_left_out` shared with "What's
   inside", `poi_kind_word` the French and English words of the commonest kinds,
-  `search_poi`),
+  `search_poi`), `search-places.sql` (`search_place_more`: `osm_named_way`'s pieces
+  grouped into streets, rivers, bridges, tunnels, with peaks and passes, each placed
+  in its commune; made again after the communes change),
   `eez.sql`, `local-stats.sql`. My layers' schema is the backend's numbered
   migrations (`userdata/migrations/`).
 - **Tegola (`tegola/`):** `config.toml` is generated from `tegola.yml`, `layers.yml`
@@ -502,8 +510,8 @@ filter and the schema fingerprint builds and exports carry.
   building.
 - **`extra_data.py`** is the command line for `extradata/`: `base.py`, one file per
   source (`communes.py`: France's communes and their short codes, with
-  `neighbourhoods.py`: the larger communes' neighbourhoods from INSEE's IRIS, for
-  building numbers; `agence_ore.py` with `agence_ore_tiles.py`: its lines and pipes
+  `postcodes.py`: their postcodes from La Poste, and `neighbourhoods.py`: the larger
+  communes' neighbourhoods from INSEE's IRIS, for building numbers and the search; `agence_ore.py` with `agence_ore_tiles.py`: its lines and pipes
   kept out of the database, compressed per dataset in
   `data/local/extra/agence-ore/`, made into `fr-agence-ore.pmtiles` by
   tippecanoe, `tools/tippecanoe`), and `SOURCES`.

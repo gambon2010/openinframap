@@ -1,8 +1,9 @@
 """Fork: extra data (scripts/extra_data.py): French communes' outlines (Etalab's
 administrative boundaries, from IGN's Admin Express), each with a short code
-("WIS" for Wisches), and the neighbourhoods of the larger ones (neighbourhoods.py:
-"NEU" for Neudorf, in Strasbourg), to number buildings per neighbourhood, else per
-commune (the backend's building_numbers/). Not shown on the map themselves."""
+("WIS" for Wisches), their postcodes (postcodes.py), and the neighbourhoods of the
+larger ones (neighbourhoods.py: "NEU" for Neudorf, in Strasbourg), to number
+buildings per neighbourhood, else per commune (the backend's building_numbers/), and
+for the search box. Not shown on the map themselves."""
 
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ import netsafe
 
 from .base import EXTRA_DIR, downloaded_on
 from .france import FrenchSource
+from .postcodes import import_postcodes
 from .neighbourhoods import (
     commune_of,
     iris_of_department,
@@ -52,7 +54,7 @@ class FrenchCommunes(FrenchSource):
     within its département."""
 
     id = "fr-communes"
-    name = "French communes and neighbourhoods (outlines, to number buildings)"
+    name = "French communes, postcodes and neighbourhoods (to number buildings, for the search)"
     licence = "Licence Ouverte 2.0 (Etalab)"
     attribution = "Etalab, IGN Admin Express"
     url = "https://www.data.gouv.fr/datasets/contours-administratifs/"
@@ -120,7 +122,8 @@ class FrenchCommunes(FrenchSource):
             f"      kept {kept} communes touching the region (of {len(features)})",
             flush=True,
         )
-        return kept + self.import_neighbourhoods(conn, cur, areas)
+        postcodes = import_postcodes(conn, cur, self.id, self.refresh)
+        return kept + postcodes + self.import_neighbourhoods(conn, cur, areas)
 
     def import_neighbourhoods(self, conn, cur, areas: list[str]) -> int:
         """The neighbourhoods of the region's split communes (neighbourhoods.py), each

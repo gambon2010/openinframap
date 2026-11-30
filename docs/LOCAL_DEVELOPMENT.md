@@ -108,6 +108,13 @@ listens on this computer; it passes the same requests to the same services.
   town in French or English ("boulangerie molsheim", "bakery molsheim"), the nearest
   to the map first ("Bakery, Gare Montparnasse, floor 0"); picked, its card shows
   its address, opening hours, phone and website, offline.
+  It also finds streets and paths ("rue de la gare", "rue de la gare molsheim": the
+  nearest first), rivers, canals, streams and lakes, bridges and tunnels named as such
+  ("pont de normandie", "tunnel du mont-blanc"), peaks and passes with their
+  altitude; picked, the map fits the whole street or river. In France, with the extra
+  data: communes by INSEE code ("67482") or postcode ("67000": every commune it
+  covers), neighbourhoods by name ("neudorf"), code ("6748224") or the building
+  numbers' start ("STR-NES").
 - **Top right, the buttons,** in three groups: first the view (zoom, **3D**, below),
   then what's on the map: **Data layers** (the
   stack: what's on the map and its key: tick a category, unfold it ▸ to tick its rows),
