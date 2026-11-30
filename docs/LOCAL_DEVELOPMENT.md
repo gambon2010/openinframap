@@ -520,7 +520,7 @@ parts:
 | Folder | What | Copy it? |
 |---|---|---|
 | `data/map/` | what the app needs: the offline maps (`offline-maps/`), the Wikidata cache (`images/`, `wikidata_json/`), the exports (`exports/`) | yes, to run the map elsewhere |
-| `data/local/` | this computer's own: the gate's certificate, My layers' copy made during an import, checks, logs | no |
+| `data/local/` | this computer's own: the gate's certificate, My layers' copy made during an import, Agence ORE's lines as imported (3 to 4 hours to download again), checks, logs | no |
 | `data/downloads/` | what can be downloaded again: OpenStreetMap extracts, extra data's sources, sea boundaries | no: delete it any time to free space |
 | `data/installers/` | Docker and the development tools, for computers without the internet (below) | yes, with the map |
 
@@ -724,7 +724,7 @@ docker compose up -d --force-recreate tegola   # drop tiles cached before the im
 All of France is 19.9 million features and took about 2 h 20 min to download (their
 server is slow). A French region is a few minutes per département. The lines and gas
 pipes (19 million in France) aren't kept in the database: once imported, each
-dataset is written, compressed, to `data/downloads/extra/agence-ore/kept/` (1.1 GB
+dataset is written, compressed, to `data/local/extra/agence-ore/` (1.1 GB
 for France) and the map draws them from a tile file made from those,
 `data/map/offline-maps/fr-agence-ore.pmtiles` (970 MB, zoom 10 to 14, 5 minutes, by
 tippecanoe in Docker; served by the backend); the substations, biomethane points and

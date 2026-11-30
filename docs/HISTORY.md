@@ -1745,6 +1745,9 @@ default). Counts are France's OSM data in October 2026.
   statistics, each site's tags made several times): it reads an indexed temp copy
   (4 minutes), and `site_feature` is a table (a materialized view can't read a temp
   table).
+- **Agence ORE's kept lines moved to data/local/extra/agence-ore/** (2026-11-30): they
+  were in data/downloads/, which "can be deleted any time", but they're the only
+  copy of the deduplicated lines, and downloading them again takes 3 to 4 hours.
 
 ## Extra data (not from OpenStreetMap)
 

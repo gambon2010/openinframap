@@ -72,7 +72,7 @@ def test_the_data_folders_agree_everywhere():
         assert getattr(backend, name) == reference, name
     for name in ("DOWNLOADS_DIR", "EXTRA_DIR", "INSTALLERS_DIR"):
         assert shell_path(name) == getattr(data_folders, name), name
-    assert shell_path("LOCAL_DIR") == backend.LOCAL_DIR
+    assert shell_path("LOCAL_DIR") == backend.LOCAL_DIR == data_folders.LOCAL_DIR
     # The backend's container sees data/map/ at the path the backend computes there
     # (its file at /app/src/fork/paths.py: /data/map).
     assert "- ./data/map:/data/map:ro,z" in COMPOSE

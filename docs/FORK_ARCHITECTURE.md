@@ -494,7 +494,7 @@ filter and the schema fingerprint builds and exports carry.
   `neighbourhoods.py`: the larger communes' neighbourhoods from INSEE's IRIS, for
   building numbers; `agence_ore.py` with `agence_ore_tiles.py`: its lines and pipes
   kept out of the database, compressed per dataset in
-  `data/downloads/extra/agence-ore/kept/`, made into `fr-agence-ore.pmtiles` by
+  `data/local/extra/agence-ore/`, made into `fr-agence-ore.pmtiles` by
   tippecanoe, `tools/tippecanoe`), and `SOURCES`.
 - **Exports** (`export-db.sh`, `import-db.sh`) carry the database: a `pg_dump` of
   the `public`, `countries`, `stats`, `extra` and `userdata` schemas and a manifest.

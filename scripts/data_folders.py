@@ -16,6 +16,8 @@ OFFLINE_MAPS_DIR = MAP_DIR / "offline-maps"
 IMAGES_DIR = MAP_DIR / "images"
 WIKIDATA_JSON_DIR = MAP_DIR / "wikidata_json"
 
+LOCAL_DIR = DATA_DIR / "local"
+
 DOWNLOADS_DIR = DATA_DIR / "downloads"
 OSM_DIR = DOWNLOADS_DIR / "osm"
 EXTRA_DIR = DOWNLOADS_DIR / "extra"

@@ -1,7 +1,8 @@
 """Fork: extra data (agence_ore.py): Agence ORE's lines and gas pipes kept out of the
 database. Each part (a dataset: aerial or underground, HTA or BT lines, gas pipes),
 once deduplicated against OpenStreetMap, is written to a compressed file in
-data/downloads/extra/agence-ore/kept/ (GeoJSON lines, with the fields the map reads)
+data/local/extra/agence-ore/ (GeoJSON lines, with the fields the map reads: this
+installation's own, as downloading them again takes 3 to 4 hours)
 and emptied from its working table; the tile file the map draws them from,
 data/map/offline-maps/fr-agence-ore.pmtiles, is made from every kept part by
 tippecanoe (Docker service "tippecanoe"), zoom 10 to 14, the layers named as Tegola's
@@ -15,10 +16,10 @@ import json
 import sys
 from pathlib import Path
 
-from data_folders import DATA_DIR, EXTRA_DIR, OFFLINE_MAPS_DIR
+from data_folders import DATA_DIR, LOCAL_DIR, OFFLINE_MAPS_DIR
 from offline_maps import docker
 
-KEPT_DIR = EXTRA_DIR / "agence-ore" / "kept"
+KEPT_DIR = LOCAL_DIR / "extra" / "agence-ore"
 # The kept parts' feature counts (part name to count): the menu's counts.
 COUNTS = KEPT_DIR / "counts.json"
 TILES = OFFLINE_MAPS_DIR / "fr-agence-ore.pmtiles"
