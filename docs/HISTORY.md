@@ -1108,6 +1108,25 @@ default). Counts are France's OSM data in October 2026.
   "Type" and the usual OSM details and links.
 - **Left out on purpose:** defibrillators (28,000), post offices, doctors' and
   dentists' surgeries.
+- **The unnamed military areas checked (2026-11-30, specs 10.56, 10.87):** of the
+  230 still "Other military area", 30 settled by two rules (`sites.sql`): an
+  unnamed plot within 50 m of a named site in use is its annex (across a road:
+  Lille's Caserne Kléber, Châlons's 402e RA, the Neubourg depot), or a piece of an
+  air base, not drawn (Villacoublay, Lanvéoc); one of 90 ha or more is a training
+  ground (Opoul's plateau, Belfort's Les Perches, Souge's woods), as camps are. Each
+  of the 30 looked at on IGN's aerial photos before keeping the rules. 66 more
+  judged one by one from the photos, what's in and around them and what's known of
+  the place, into `site-overrides.sql` (unnamed ones now match by OSM id alone):
+  the Citadelle de Bayonne (1er RPIMa), Lille's citadel (the Rapid Reaction Corps
+  HQ), the Fort de Penthièvre, Le Bouchet's NBC centre (Seveso upper), ammunition
+  stores by their pads (Dijon, Landivisiau), sites IGN blurs (as it does sensitive
+  ones) beside radars and radio stations, police and gendarmerie stations, two fire
+  stations and three village fitness courses (not military). About 135 left for
+  the owner (`data/local/checks/military-areas.csv`): small plots in towns, and
+  fields and woods with nothing to say what they are (a row of moated squares
+  across the Somme: no pipeline beside them, so not the NATO pipeline's stations).
+  Works of the Maginot line ("Ligne Maginot ...") are disused unless a site in use
+  around them says otherwise (the Casernement du Biesenberg showed as an army base).
 
 ## Terrain (docs/plans/terrain.md)
 

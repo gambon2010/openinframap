@@ -47,7 +47,9 @@ def test_a_kind_is_one_priority_in_every_language():
 def test_the_overrides_give_kinds_the_map_draws():
     sql = (SCHEMA / "site-overrides.sql").read_text()
     kinds = re.findall(
-        r"^\s*\(-?\d+::bigint, '(?:[^']|'')*',\s*'([a-z_]+)'", sql, re.MULTILINE
+        r"^\s*\(-?\d+::bigint, (?:'(?:[^']|'')*'|NULL),\s*'([a-z_]+)'",
+        sql,
+        re.MULTILINE,
     )
     assert len(kinds) == sql.count("::bigint"), "an override's row wasn't read"
     # 'none': not a site, left out (sites.sql).
@@ -78,3 +80,21 @@ def test_a_parade_ground_is_not_a_range_but_a_swiss_training_ground_is():
 
 def test_a_lunette_is_a_fortification():
     assert kind_by_name("Lunette d'Arçon") == "military_fort"
+
+
+def disused_by_name(name: str) -> bool:
+    """Whether is_disused_military's name pattern (site-kinds.sql) says a name is a
+    site no longer in use (Postgres' word marks \\m and \\M are Python's \\b)."""
+    sql = (SCHEMA / "site-kinds.sql").read_text()
+    pattern = re.search(r"tags->'name' ~\* '((?:[^']|'')*)', false\)\n", sql)
+    assert pattern, "the disused name pattern wasn't read"
+    python_pattern = (
+        pattern.group(1).replace("''", "'").replace(r"\m", r"\b").replace(r"\M", r"\b")
+    )
+    return re.search(python_pattern, name, re.IGNORECASE) is not None
+
+
+def test_a_work_of_the_maginot_line_is_disused_but_a_barracks_named_after_maginot_is_not():
+    assert disused_by_name("Ligne Maginot Casernement du Biesenberg")
+    assert disused_by_name("Ligne-Maginot Bloc 3")
+    assert not disused_by_name("Quartier Maginot")

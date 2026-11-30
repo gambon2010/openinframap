@@ -39,11 +39,12 @@
 --   before any of this;
 -- - a military area still saying no more after this: a radio station when a radio,
 --   radar or signal tower stands in it (the Navy's sémaphores), else the annex of a
---   named site in use it touches (of its kind), else disused when only disused sites
---   are in it or touch it;
--- - the unnamed pieces of a military airfield (guard posts, plots), and the points of
---   its flying units ("Escadron de chasse 1/3 Navarre"), aren't drawn: the airfield
---   stands for them;
+--   named site in use it touches or stands across a road from (oim_annex_gap; of its
+--   kind), else disused when only disused sites are in it or touch it, else, unnamed
+--   and as large as a training ground (90 ha, as a camp), one;
+-- - the unnamed pieces of a military airfield (guard posts, plots), its unnamed plots
+--   across a road from it, and the points of its flying units ("Escadron de chasse
+--   1/3 Navarre"), aren't drawn: the airfield stands for them;
 -- - a disused site that was an airfield (was_military_airfield) is a former airfield,
 --   whatever is in it now (Broyes-lès-Pesmes's old air base, the Graves radar inside:
 --   the radar is drawn on its own).
@@ -57,6 +58,14 @@
 -- no statistics and builds each site's tags several times (it ran for over 20
 -- minutes on France). A temp table, gone after this step: a table, not a
 -- materialized view (which can't read one), made once per build.
+-- How far (real metres) an unnamed military plot may stand from a named site and be
+-- its annex: across a road, a car park or a railway; not as far as a town's next
+-- barracks.
+CREATE OR REPLACE FUNCTION oim_annex_gap() RETURNS float LANGUAGE sql IMMUTABLE AS $$ SELECT 50.0 $$;
+-- A military camp, or an unnamed military area, this large (m², 90 ha) is a training
+-- ground (Mailly, Suippes, Opoul's plateau); a smaller camp a garrison.
+CREATE OR REPLACE FUNCTION oim_training_ground_area() RETURNS float LANGUAGE sql IMMUTABLE AS $$ SELECT 900000.0 $$;
+
 CREATE TEMP TABLE site_object AS SELECT * FROM osm_site;
 CREATE INDEX ON site_object USING gist (geometry);
 CREATE INDEX ON site_object (id);
@@ -72,7 +81,7 @@ WITH s AS (
            CASE WHEN fixed.kind = 'none' THEN NULL ELSE coalesce(fixed.kind, site_kind(o.key, o.type, o.tags)) END AS kind,
            CASE WHEN ST_GeometryType(o.geometry) IN ('ST_Polygon', 'ST_MultiPolygon')
                 THEN oim_ground_area(o.geometry) ELSE 0 END AS area
-      FROM site_object o LEFT JOIN site_override fixed ON fixed.osm_id = o.osm_id AND fixed.name = o.name
+      FROM site_object o LEFT JOIN site_override fixed ON fixed.osm_id = o.osm_id AND coalesce(fixed.name, '') = coalesce(o.name, '')
 ), kept AS (
     SELECT * FROM s
      WHERE kind IS NOT NULL
@@ -84,7 +93,7 @@ WITH s AS (
     -- The military sites, camps as what their size says.
     SELECT site_id, area, coalesce(name, '') <> '' AS named, CASE
                WHEN kind <> 'military_camp' THEN kind
-               WHEN area >= 900000 THEN 'military_range'
+               WHEN area >= oim_training_ground_area() THEN 'military_range'
                ELSE 'military_base' END AS kind
       FROM kept WHERE site_category(kind) = 'military'
 ), military AS (
@@ -158,13 +167,22 @@ WITH s AS (
     SELECT DISTINCT g.site_id, 'military_radio' AS kind
       FROM generic g JOIN radio_tower t ON t.geometry && g.geometry AND ST_Intersects(g.geometry, t.geometry)
 ), by_neighbour AS (
-    -- Touching a named site in use: its annex, of its kind (the largest's).
+    -- Touching a named site in use, or across a road from it (oim_annex_gap): its
+    -- annex, of its kind (the largest's).
     SELECT DISTINCT ON (g.site_id) g.site_id, m.kind
       FROM generic g
-           JOIN site_object n ON n.geometry && g.geometry AND n.id <> g.site_id AND ST_Intersects(n.geometry, g.geometry)
+           CROSS JOIN (SELECT oim_max_stretch() AS widest) stretch
+           JOIN site_object n ON n.geometry && ST_Expand(g.geometry, oim_annex_gap() * stretch.widest) AND n.id <> g.site_id
            JOIN military_final m ON m.site_id = n.id AND m.kind NOT IN ('military_area', 'military_disused', 'military_airfield')
      WHERE coalesce(n.name, '') <> ''
+       AND ST_DWithin(g.geometry, n.geometry, oim_units(oim_annex_gap(), n.geometry))
      ORDER BY g.site_id, ST_Area(n.geometry) DESC
+), by_size AS (
+    -- Unnamed, with nothing in it or beside it saying more, and as large as a
+    -- training ground (oim_training_ground_area: as a camp of that size).
+    SELECT g.site_id, 'military_range' AS kind
+      FROM generic g JOIN kept k USING (site_id)
+     WHERE coalesce(k.name, '') = '' AND k.area >= oim_training_ground_area()
 ), by_ruins AS (
     -- Only disused sites in it or touching it (nothing in use: up would have said):
     -- the grounds of a battery, a fort.
@@ -180,12 +198,13 @@ WITH s AS (
     -- A military area still saying no more: what stands in it, or around it, says.
     SELECT m.site_id,
            CASE WHEN f.site_id IS NOT NULL THEN 'military_airfield_disused'
-                ELSE coalesce(t.kind, n.kind, r.kind, m.kind) END AS kind
+                ELSE coalesce(t.kind, n.kind, r.kind, z.kind, m.kind) END AS kind
       FROM military_final m
            LEFT JOIN former_airfield f USING (site_id)
            LEFT JOIN by_tower t USING (site_id)
            LEFT JOIN by_neighbour n USING (site_id)
            LEFT JOIN by_ruins r USING (site_id)
+           LEFT JOIN by_size z USING (site_id)
 ), part_of_airfield AS (
     -- The unnamed pieces of a military airfield (guard posts, fenced plots, barracks),
     -- and its flying units' points: the airfield stands for them, they aren't drawn apart.
@@ -196,6 +215,16 @@ WITH s AS (
            JOIN military_resolved o ON o.site_id = w.outer_id AND o.kind = 'military_airfield'
            JOIN kept k ON k.site_id = w.inner_id
      WHERE coalesce(k.name, '') = '' OR (i.kind = 'military_airfield' AND k.area = 0)
+    UNION
+    -- Its unnamed plots across a road from it (oim_annex_gap), saying no more.
+    SELECT g.site_id
+      FROM generic g
+           CROSS JOIN (SELECT oim_max_stretch() AS widest) stretch
+           JOIN kept k ON k.site_id = g.site_id AND coalesce(k.name, '') = ''
+           JOIN military_resolved r ON r.site_id = g.site_id AND r.kind = 'military_area'
+           JOIN site_object a ON a.geometry && ST_Expand(g.geometry, oim_annex_gap() * stretch.widest) AND a.id <> g.site_id
+           JOIN military_resolved o ON o.site_id = a.id AND o.kind = 'military_airfield'
+     WHERE ST_DWithin(g.geometry, a.geometry, oim_units(oim_annex_gap(), a.geometry))
 ), station_in AS (
     -- Each gendarmerie station inside an unnamed, small military area.
     SELECT a.site_id AS area_id, st.site_id AS station_id
