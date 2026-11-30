@@ -17,6 +17,8 @@ IMAGES_DIR = MAP_DIR / "images"
 WIKIDATA_JSON_DIR = MAP_DIR / "wikidata_json"
 
 LOCAL_DIR = DATA_DIR / "local"
+# Lists of sites to check by hand and their aerial photos (site_photos.py).
+CHECKS_DIR = LOCAL_DIR / "checks"
 
 DOWNLOADS_DIR = DATA_DIR / "downloads"
 OSM_DIR = DOWNLOADS_DIR / "osm"

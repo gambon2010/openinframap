@@ -1,0 +1,164 @@
+"""schema/fork/sites.sql and the files it reads, run on a real PostGIS: a throwaway
+database ("oimtest_sites", on the project's database server, made and dropped here)
+holding a few made-up sites; the kinds that come out checked. Skipped when no
+database server is reachable (CI): the string tests elsewhere can't see how Postgres
+reads the SQL (an unnamed site's override once matched nothing: NULL = '' is never
+true)."""
+
+import json
+
+import psycopg2
+import pytest
+
+import osm_objects
+from conftest import SCRIPTS
+
+SCHEMA = SCRIPTS.parent / "schema" / "fork"
+TEST_DATABASE = "oimtest_sites"
+# The project's database server (docker-compose.yml: its superuser), from this computer.
+SERVER = {"host": "127.0.0.1", "port": 5432, "user": "postgres", "password": "postgres"}
+# What sites.sql reads besides osm_object: upstream's tables (imposm's), empty here.
+UPSTREAM_TABLES = """
+    CREATE TABLE osm_petroleum_site (osm_id bigint, geometry geometry(Geometry, 3857));
+    CREATE TABLE osm_mast (type text, tags hstore, geometry geometry(Geometry, 3857));
+    CREATE TABLE osm_telecom_antenna (tags hstore, geometry geometry(Geometry, 3857));
+    CREATE TABLE osm_power_line (geometry geometry(Geometry, 3857));
+"""
+SITE_FILES = ["site-rules", "site-overrides", "site-kinds", "sites", "site-parts"]
+# An unnamed site site-overrides.sql sets the kind of: the Citadelle de Bayonne.
+OVERRIDDEN_UNNAMED = 1066080931
+# Where the made-up sites are (degrees), and a metre in degrees there (roughly).
+LON, LAT = 7.75, 48.58
+METRE = 1 / 111_000
+
+
+def square(east_m: float, north_m: float, side_m: float) -> dict:
+    """A square `side_m` metres wide, its corner east_m and north_m from (LON, LAT)."""
+    x0, y0 = LON + east_m * METRE * 1.5, LAT + north_m * METRE
+    x1, y1 = x0 + side_m * METRE * 1.5, y0 + side_m * METRE
+    return {
+        "type": "Polygon",
+        "coordinates": [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]],
+    }
+
+
+# The made-up sites: OSM id, tags, shape.
+SITES = [
+    (f"w{OVERRIDDEN_UNNAMED}", {"landuse": "military"}, square(0, 0, 100)),
+    # A named barracks, an unnamed plot across the road from it, one far from it.
+    (
+        "w101",
+        {"military": "barracks", "name": "Quartier Kléber Test"},
+        square(5000, 0, 200),
+    ),
+    ("w102", {"landuse": "military"}, square(5230, 0, 80)),
+    ("w103", {"landuse": "military"}, square(5800, 0, 80)),
+    # An unnamed area of 100 ha with nothing around it.
+    ("w104", {"landuse": "military"}, square(20000, 0, 1000)),
+    # The Maginot line's works: disused; a barracks named after the minister: in use.
+    (
+        "w105",
+        {"military": "barracks", "name": "Ligne Maginot Casernement du Test"},
+        square(0, 5000, 100),
+    ),
+    (
+        "w106",
+        {"military": "barracks", "name": "Quartier Maginot"},
+        square(0, 8000, 100),
+    ),
+    # An air base, and an unnamed plot along its fence.
+    (
+        "w107",
+        {"military": "airfield", "name": "Base aérienne Test"},
+        square(0, 20000, 1500),
+    ),
+    ("w108", {"landuse": "military"}, square(1520, 20000, 60)),
+]
+
+
+@pytest.fixture(scope="module")
+def database():
+    """The throwaway database with the made-up sites, sites.sql run on them."""
+    try:
+        admin = psycopg2.connect(**SERVER, dbname="postgres", connect_timeout=3)
+    except psycopg2.OperationalError:
+        pytest.skip("no database server (bash scripts/start.sh)")
+    admin.autocommit = True
+    with admin.cursor() as cur:
+        cur.execute(f"DROP DATABASE IF EXISTS {TEST_DATABASE}")
+        cur.execute(f"CREATE DATABASE {TEST_DATABASE} TEMPLATE template_postgis")
+    connection = psycopg2.connect(**SERVER, dbname=TEST_DATABASE)
+    try:
+        with connection, connection.cursor() as cur:
+            cur.execute(
+                "CREATE EXTENSION IF NOT EXISTS hstore; CREATE EXTENSION IF NOT EXISTS unaccent;"
+            )
+            cur.execute(UPSTREAM_TABLES)
+            run_file(cur, "distances")
+            run_file(cur, "osm-objects")
+            insert_sites(cur)
+            for name in SITE_FILES:
+                run_file(cur, name)
+        yield connection
+    finally:
+        connection.close()
+        with admin.cursor() as cur:
+            cur.execute(f"DROP DATABASE IF EXISTS {TEST_DATABASE}")
+        admin.close()
+
+
+def run_file(cur, name: str) -> None:
+    cur.execute((SCHEMA / f"{name}.sql").read_text())
+
+
+def insert_sites(cur) -> None:
+    """The made-up sites into osm_object, as the loader marks them (osm_objects.py)."""
+    for osm_id, tags, shape in SITES:
+        found = osm_objects.what_it_is(tags, shape["type"])
+        cur.execute(
+            """INSERT INTO osm_object (osm_id, name, "is", site_key, tags, point, geometry)
+               SELECT %s, %s, %s, %s, %s, ST_PointOnSurface(g), g
+                 FROM (SELECT ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(%s), 4326), 3857) AS g) s""",
+            (
+                osm_id,
+                tags.get("name"),
+                found,
+                osm_objects.site_key(tags),
+                json.dumps(tags),
+                json.dumps(shape),
+            ),
+        )
+
+
+def kind_of(connection, osm_id: int) -> str | None:
+    """The kind site_feature gives a site (None: not drawn on its own)."""
+    with connection.cursor() as cur:
+        cur.execute("SELECT kind FROM site_feature WHERE osm_id = %s", (osm_id,))
+        row = cur.fetchone()
+    return row[0] if row else None
+
+
+def test_an_unnamed_site_s_override_applies(database):
+    assert kind_of(database, OVERRIDDEN_UNNAMED) == "military_base"
+
+
+def test_an_unnamed_plot_across_the_road_from_a_base_is_its_annex(database):
+    assert kind_of(database, 102) == "military_base"
+    # 570 m away: not its annex, a military area still.
+    assert kind_of(database, 103) == "military_area"
+
+
+def test_an_unnamed_area_of_a_training_ground_s_size_is_one(database):
+    assert kind_of(database, 104) == "military_range"
+
+
+def test_the_maginot_line_s_works_are_disused_a_barracks_named_after_him_is_not(
+    database,
+):
+    assert kind_of(database, 105) == "military_disused"
+    assert kind_of(database, 106) == "military_base"
+
+
+def test_an_unnamed_plot_along_an_air_base_s_fence_is_its_piece_not_drawn(database):
+    assert kind_of(database, 107) == "military_airfield"
+    assert kind_of(database, 108) is None
