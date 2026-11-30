@@ -28,8 +28,9 @@
   padding: 2px;
   border-radius: 4px;
 }
+/* The layer drawn into: chosen, as the standard shows it (oim-on's yellow). */
 .oim-ul-layers li.active {
-  background: #e3f2fd;
+  background: var(--oim-on-background);
 }
 
 .oim-ul-palette-options {
@@ -82,7 +83,7 @@
 }
 .oim-ul-symbol:hover {
   border-color: var(--oim-primary);
-  background: #e3f2fd;
+  background: var(--oim-light-grey);
 }
 .oim-ul-symbol svg {
   max-width: 38px;

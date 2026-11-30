@@ -40,8 +40,9 @@
 .oim-ul-tree .oim-ul-layer-row:hover {
   background: var(--oim-light-grey);
 }
+/* The layer drawn into: chosen, as the standard shows it (oim-on's yellow). */
 .oim-ul-tree .oim-ul-layer-row.active {
-  background: #e3f2fd;
+  background: var(--oim-on-background);
 }
 .oim-ul-layer-label,
 .oim-ul-folder-label {
@@ -67,7 +68,7 @@
 }
 .oim-ul-drop {
   outline: 2px dashed var(--oim-primary);
-  background: #e3f2fd !important;
+  background: var(--oim-light-grey) !important;
 }
 .oim-ul-drop-out {
   margin-top: 4px;

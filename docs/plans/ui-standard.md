@@ -60,9 +60,12 @@ What came after the first (the interiors' lists and floors, the chips, the point
 interest's card, a copied building's floors, the shortcuts and ask windows): on the
 standard (the shared chips, details card, `showModal`). One piece wasn't: the line of
 sight's profile panel had 12 px corners (**done:** `--oim-radius-large`). Its chart's
-terrain and vegetation colours stay (a chart's, not a panel's). Asked of the owner:
-My layers' chosen rows are light blue (`#e3f2fd`, five times over), the standard's
-chosen state yellow (`--oim-on-background`); unchanged, as My layers is the reference.
+terrain and vegetation colours stay (a chart's, not a panel's). My layers' light blue
+(`#e3f2fd`, five times over) unified on the owner's word: the layer drawn into
+(chosen) in the standard's yellow (`--oim-on-background`), like the selected items'
+rows already were; a symbol hovered and a drop target in the hovers' light grey
+(the drop target keeps its dashed outline). The situations' banner keeps its blue:
+information, not a chosen state.
 
 ## Left as they are
 

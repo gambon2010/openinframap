@@ -1777,6 +1777,9 @@ default). Counts are France's OSM data in October 2026.
   while a floor shows. Found while checking it on the map: the renderer removes
   every `user_` layer it didn't make (the floors are `copied_floor_*`), and it sent
   each item's properties whole to the map (the plan now left out).
+- **One colour for "chosen"** (2026-11-30, spec 10.61): My layers' active layer was
+  light blue, its selected items the standard's yellow; now both yellow
+  (`--oim-on-background`); hovers and drop targets in the hovers' grey.
 
 ## Extra data (not from OpenStreetMap)
 
