@@ -76,6 +76,10 @@ CREATE INDEX IF NOT EXISTS extra_power_line_source ON extra.power_line (source);
 CREATE INDEX IF NOT EXISTS extra_power_substation_geometry ON extra.power_substation USING gist (geometry);
 CREATE INDEX IF NOT EXISTS extra_power_substation_source ON extra.power_substation (source);
 
+-- How many of a source's features are kept out of the database (Agence ORE's lines and
+-- pipes: data/downloads/extra/agence-ore/kept/, drawn from fr-agence-ore.pmtiles).
+ALTER TABLE extra.source ADD COLUMN IF NOT EXISTS kept_features integer;
+
 -- How many of a source's features were removed because OpenStreetMap already has them.
 ALTER TABLE extra.source ADD COLUMN IF NOT EXISTS osm_duplicates integer;
 -- ... per dataset (re-importing one replaces its count); osm_duplicates is their sum.

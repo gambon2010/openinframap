@@ -4,7 +4,7 @@
 // docs/FORK_CHANGES.md ("Fork structure").
 import { generalShortcuts, listShortcutsOnKey } from './ui/shortcuts.ts'
 import i18next from 'i18next'
-import { Map, MapGeoJSONFeature, SourceSpecification } from 'maplibre-gl'
+import { Map, MapGeoJSONFeature, MapOptions, SourceSpecification } from 'maplibre-gl'
 import { LayerGroup } from '@russss/maplibregl-layer-switcher'
 import { LayerSpecificationWithZIndex } from '../style/types.ts'
 import type { SearchResult, ISearchProvider } from '../search/search.ts'
@@ -70,6 +70,14 @@ export function addForkTranslations() {
 }
 
 /** style.ts: sources. */
+/** The fork's options for the map: tiles past their source's last zoom (the background
+ * map's 15) enlarged, not cut into smaller tiles: MapLibre 6 cuts them by default
+ * (zoomLevelsToOverscale: 4) and the cut tiles lost the point layers (building
+ * numbers, places, points of interest), so their labels vanished from zoom 16. */
+export function forkMapOptions(): Partial<MapOptions> {
+  return { zoomLevelsToOverscale: undefined }
+}
+
 export function forkSources(): Record<string, SourceSpecification> {
   return Object.assign({}, ...MODULES.map((m) => m.sources?.() ?? {}))
 }

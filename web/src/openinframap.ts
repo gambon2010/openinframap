@@ -18,7 +18,7 @@ import { ClickRouter } from './click-router.js'
 import { CircuitInspector } from './circuit/circuitinspector.ts'
 import { OpenInfraMapAPI } from './api.ts'
 import { BACKEND_BASE_URL } from './fork/config.ts'
-import { forkInit, forkSwitcherGroups } from './fork/index.ts'
+import { forkInit, forkMapOptions, forkSwitcherGroups } from './fork/index.ts'
 
 export default class OpenInfraMap {
   map?: maplibregl.Map
@@ -93,7 +93,8 @@ export default class OpenInfraMap {
         maxZoom: 20,
         zoom: 2,
         center: [12, 26],
-        localIdeographFontFamily: "'Apple LiSung', 'Noto Sans', 'Noto Sans CJK SC', sans-serif"
+        localIdeographFontFamily: "'Apple LiSung', 'Noto Sans', 'Noto Sans CJK SC', sans-serif",
+        ...forkMapOptions()
       })
     )
 

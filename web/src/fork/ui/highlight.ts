@@ -185,7 +185,7 @@ export class FeatureHighlight {
     const fallback = window.setTimeout(() => {
       if (stillWanted()) this.setData(pieces)
     }, WHOLE_SHAPE_WAIT)
-    void sourceGeometry(feature.sourceLayer, Number(id)).then((geometry) => {
+    void sourceGeometry(feature.sourceLayer, Number(id), feature.geometry).then((geometry) => {
       if (!geometry || !stillWanted()) return
       window.clearTimeout(fallback)
       this.setData([{ type: 'Feature', geometry, properties: {} }])

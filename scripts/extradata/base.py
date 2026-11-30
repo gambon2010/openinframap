@@ -69,11 +69,13 @@ def inside(point: list[float], rings: list[list[list[float]]]) -> bool:
     return False
 
 
-# SQL: all the features of the extra.source row being updated.
+# SQL: all the features of the extra.source row being updated, those kept out of the
+# database (kept_features: Agence ORE's lines and pipes, agence_ore_tiles.py) too.
 FEATURE_COUNT = """((SELECT count(*) FROM extra.power_line l WHERE l.source = extra.source.source)
     + (SELECT count(*) FROM extra.power_substation s WHERE s.source = extra.source.source)
     + (SELECT count(*) FROM extra.pipeline p WHERE p.source = extra.source.source)
-    + (SELECT count(*) FROM extra.facility f WHERE f.source = extra.source.source))"""
+    + (SELECT count(*) FROM extra.facility f WHERE f.source = extra.source.source)
+    + coalesce(extra.source.kept_features, 0))"""
 
 
 def remove_osm_duplicates(
@@ -134,6 +136,17 @@ class Source:
     # Features left out of the last run() because OpenStreetMap already has them.
     duplicates = 0
     duplicates_by: dict[str, int]  # ... per dataset (set in run())
+
+    def restore_kept(self, cur) -> list[str]:
+        """What the source keeps out of the database, back into its tables to be
+        deduplicated again (cli.py dedupe); the parts restored (none here)."""
+        return []
+
+    def keep_again(self, cur, parts: list[str]) -> None:
+        """The parts restore_kept brought back, out of the database again."""
+
+    def forget_kept(self, cur) -> None:
+        """What the source keeps out of the database, deleted (cli.py remove)."""
 
     def run(self, conn, cur, areas: list[str], only: list[str] | None = None) -> int:
         """Import into the extra tables (only the datasets whose name contains one of

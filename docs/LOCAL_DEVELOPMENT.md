@@ -713,16 +713,24 @@ To do it on an existing database:
 ```bash
 uv run --project scripts scripts/extra_data.py list      # sources that cover your region, and their size
 uv run --project scripts scripts/extra_data.py import    # import them (re-running replaces, never duplicates)
-uv run --project scripts scripts/extra_data.py remove fr-agence-ore
+uv run --project scripts scripts/extra_data.py remove fr-agence-ore   # its kept lines and tile file too
 docker compose up -d --force-recreate tegola   # drop tiles cached before the import
 ```
 
-All of France is 16.3 million features, about 5 GB in the database, and took about
-2 h 20 min to download (their server is slow). A French region is a few minutes per
-département. Each finished dataset shows on the map straight away; a failed refresh
-keeps the previous copy of the datasets it didn't get to. Exports include the extra
-data. Lines and substations OpenStreetMap already has are left out (the OSM ones are
-shown); for data imported before that, run `uv run --project scripts scripts/extra_data.py dedupe`.
+All of France is 19.9 million features and took about 2 h 20 min to download (their
+server is slow). A French region is a few minutes per département. The lines and gas
+pipes (19 million in France) aren't kept in the database: once imported, each
+dataset is written, compressed, to `data/downloads/extra/agence-ore/kept/` (about
+1.2 GB for France) and the map draws them from a tile file made from those,
+`data/map/offline-maps/fr-agence-ore.pmtiles` (about 730 MB, zoom 10 to 14, by
+tippecanoe in Docker; served by the backend); the substations, biomethane points and
+ICPE sites stay in the database (searched). A failed refresh keeps the previous copy
+of the datasets it didn't get to. Exports carry the database's extra data, and a
+copy of `data/map/` the lines' tile file; the kept files stay on this computer, so a
+copy shows the lines but can't deduplicate them again. Lines and substations
+OpenStreetMap already has are left out (the OSM ones are shown); after a rebuild with
+newer OpenStreetMap, run `uv run --project scripts scripts/extra_data.py dedupe`
+(it reads the kept lines back, deduplicates them and makes the tile file again).
 
 ---
 

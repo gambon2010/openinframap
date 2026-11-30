@@ -91,9 +91,9 @@ def outline(
     return mapping(unary_union(parts))
 
 
-def tile_of(lon: float, lat: float) -> tuple[int, int]:
-    """The zoom 15 tile a point is in."""
-    n = 2**FULL_ZOOM
+def tile_of(lon: float, lat: float, zoom: int = FULL_ZOOM) -> tuple[int, int]:
+    """The tile a point is in (zoom 15 unless told)."""
+    n = 2**zoom
     x = int((lon + 180) / 360 * n)
     y = int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n)
     return x, y
@@ -117,9 +117,9 @@ def area_only(geom: BaseGeometry) -> BaseGeometry:
     return unary_union(areas) if areas else box(0, 0, 0, 0)
 
 
-def to_degrees(geom: BaseGeometry, tx: int, ty: int) -> BaseGeometry:
-    """A zoom 15 tile's coordinates (0 to EXTENT, y down) as degrees."""
-    n = 2**FULL_ZOOM
+def to_degrees(geom: BaseGeometry, tx: int, ty: int, zoom: int = FULL_ZOOM) -> BaseGeometry:
+    """A tile's coordinates (0 to EXTENT, y down) as degrees (zoom 15 unless told)."""
+    n = 2**zoom
 
     def degrees(points: np.ndarray) -> np.ndarray:
         lon = (tx + points[:, 0] / EXTENT) / n * 360 - 180

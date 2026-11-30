@@ -93,6 +93,12 @@ services:
     volumes:
       - basemap-work:/work
 
+  # tippecanoe, for scripts/extradata/agence_ore_tiles.py (Agence ORE's lines as a tile
+  # file). Not started by `docker compose up`.
+  tippecanoe:
+    build: tools/tippecanoe
+    profiles: [tools]
+
   # LOOM, for scripts/offline_maps/transit.py (the trams' and metros' lanes). Not
   # started by `docker compose up`.
   loom:

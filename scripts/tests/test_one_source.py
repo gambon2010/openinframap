@@ -203,3 +203,9 @@ def test_the_build_cache_kept_is_the_same_for_shell_and_python():
     from offline_maps import docker
 
     assert shell("BUILD_CACHE_KEPT") == docker.BUILD_CACHE_KEPT
+
+
+def test_agence_ores_tile_file_is_named_alike():
+    from extradata import agence_ore_tiles
+
+    assert backend_paths().AGENCE_ORE_TILES == agence_ore_tiles.TILES

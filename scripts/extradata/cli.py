@@ -127,6 +127,8 @@ def total_duplicates(cur, source_id: str) -> None:
 def command_dedupe(conn, cur) -> None:
     cur.execute("SELECT source FROM extra.source ORDER BY source")
     for (source_id,) in cur.fetchall():
+        source = SOURCES[source_id]
+        kept = source.restore_kept(cur)
         total = 0
         cur.execute(
             "SELECT DISTINCT location, voltage_class FROM extra.power_line WHERE source = %s ORDER BY 1, 2",
@@ -154,6 +156,7 @@ def command_dedupe(conn, cur) -> None:
                  WHERE source = %s""",
             (total, source_id),
         )
+        source.keep_again(cur, kept)
         total_duplicates(cur, source_id)
         conn.commit()
         print(f"{source_id}: {total} removed in all.")
@@ -162,6 +165,7 @@ def command_dedupe(conn, cur) -> None:
 
 
 def command_remove(conn, cur, source_id: str) -> None:
+    SOURCES[source_id].forget_kept(cur)
     cur.execute("DELETE FROM extra.source WHERE source = %s", (source_id,))
     conn.commit()
     print(f"Removed {source_id} ({cur.rowcount} source).")

@@ -1690,6 +1690,25 @@ default). Counts are France's OSM data in October 2026.
   The register (`userdata.tower_ref`, `tower_line_ref`: 1.6 million rows, 183 MB)
   dropped by migration 008, with its code (`register.py`, `labels.py`: letters for
   towers added between two, the counting direction kept).
+- **Agence ORE's lines and pipes as a tile file** (refactor step 6, 2026-11-30): out
+  of the database (14.8 million lines and 4.3 million pipes, 5.5 GB) into
+  `fr-agence-ore.pmtiles` (tippecanoe 2.79.0, zoom 10 to 14, Tegola's layer names and
+  fields, so the style kept its layers and only changed source), served by the
+  backend at `/extra/lines`. Measured on the Bas-Rhin (568,888 features): 311 MB of
+  GeoJSON, 20.9 MB of tiles at tippecanoe's default detail, 28.1 MB at 16 bits
+  (positions to 4 cm instead of 0.6 m at zoom 14): the default kept, as a copy's
+  0.6 m is finer than the background map's buildings. **Found while starting it:**
+  the downloads aren't kept and imports can be partial, so the lines can't live only
+  in tiles: each dataset is kept deduplicated, gzipped (9 times smaller), and the tile
+  file made from all of them; `dedupe` reads them back. A copy's whole shape is
+  joined from the zoom 14 tiles around a point of it. Tegola's two layers removed.
+- **Labels past zoom 15 came back** (2026-11-30): MapLibre 6 cuts a source's last
+  tiles into smaller ones from there (`zoomLevelsToOverscale`, 4 by default) and
+  the cut tiles kept only some layers: the building numbers, the background map's
+  place names and points of interest were gone from zoom 16 (found when the numbers
+  from the tiles didn't show: the tiles had them, MapLibre's cut tiles didn't).
+  The fork's map options (`forkMapOptions`, one hook in `openinframap.ts`) enlarge
+  them instead, as before.
 
 ## Extra data (not from OpenStreetMap)
 

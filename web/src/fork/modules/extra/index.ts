@@ -7,7 +7,8 @@ import { MapGeoJSONFeature } from 'maplibre-gl'
 import { Layer, LayerGroup } from '@russss/maplibregl-layer-switcher'
 import { ForkModule } from '../../types.ts'
 import { SOURCE_NOTE, detailsCard, type DetailsRow } from '../../ui/details.ts'
-import { OIM_TILES } from '../../config.ts'
+import { EXTRA_LINES_TILES, OIM_TILES } from '../../config.ts'
+import { EXTRA_LINES_SOURCE } from './extra.constants.ts'
 import { keySprite } from '../../ui/key/toggles.ts'
 import layers, { icpe_colours, icpe_category_label } from './style.ts'
 import { followCategories } from './follow.ts'
@@ -32,11 +33,19 @@ const extra: ForkModule = {
     extra: {
       type: 'vector',
       tiles: [`${OIM_TILES}/extra/{z}/{x}/{y}.pbf`],
-      // Sites (e.g. biomethane injection points) from zoom 5; lines start later (layers.yml).
+      // Sites (e.g. biomethane injection points) from zoom 5; substations from 13.
       minzoom: 5,
       maxzoom: 17,
       attribution:
         'Electricity and gas networks: <a href="https://opendata.agenceore.fr">Agence ORE</a> and network operators; classified installations: <a href="https://www.georisques.gouv.fr">Géorisques</a> (Licence Ouverte)'
+    },
+    // Agence ORE's lines and pipes: too many for the tile server, from their own tile
+    // file (zooms 10 to 14, drawn larger beyond). Attributed with the source above.
+    [EXTRA_LINES_SOURCE]: {
+      type: 'vector',
+      tiles: [EXTRA_LINES_TILES],
+      minzoom: 10,
+      maxzoom: 14
     }
   }),
 

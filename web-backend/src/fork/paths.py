@@ -17,3 +17,6 @@ WIKIDATA_JSON_DIR = MAP_DIR / "wikidata_json"
 LOCAL_DIR = DATA_DIR / "local"
 DOWNLOADS_DIR = DATA_DIR / "downloads"
 OSM_DIR = DOWNLOADS_DIR / "osm"
+
+# Agence ORE's lines and gas pipes (scripts/extradata/agence_ore_tiles.py makes it).
+AGENCE_ORE_TILES = OFFLINE_MAPS_DIR / "fr-agence-ore.pmtiles"

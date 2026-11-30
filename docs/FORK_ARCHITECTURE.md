@@ -271,7 +271,9 @@ every route but logging in needs a session):
   what's inside, with `background/pois.py`: the map tiles' points of interest in a
   building), `database.py`
   (the database the build steps use);
-- `map_data.py` (a map feature's full geometry);
+- `map_data.py` (a map feature's full geometry: from its table, or Agence ORE's
+  lines joined from their tiles), `extra_lines.py` (Agence ORE's lines and pipes at
+  `/extra/lines`, from `fr-agence-ore.pmtiles`);
 - `pmtiles_files.py` (the PMTiles files served from `data/map/offline-maps/`: a file open,
   its index cached, `Archive`; the files of one kind in the folder, opened again when
   they change, `ArchiveFolder`: the background maps, the trams' lanes, the terrain,
@@ -478,7 +480,10 @@ the schema fingerprint builds and exports carry.
 - **`extra_data.py`** is the command line for `extradata/`: `base.py`, one file per
   source (`communes.py`: France's communes and their short codes, with
   `neighbourhoods.py`: the larger communes' neighbourhoods from INSEE's IRIS, for
-  building numbers), and `SOURCES`.
+  building numbers; `agence_ore.py` with `agence_ore_tiles.py`: its lines and pipes
+  kept out of the database, compressed per dataset in
+  `data/downloads/extra/agence-ore/kept/`, made into `fr-agence-ore.pmtiles` by
+  tippecanoe, `tools/tippecanoe`), and `SOURCES`.
 - **Exports** (`export-db.sh`, `import-db.sh`) carry the database: a `pg_dump` of
   the `public`, `countries`, `stats`, `extra` and `userdata` schemas and a manifest.
   The restore skips what a fresh database already has (PostGIS, `spatial_ref_sys`,

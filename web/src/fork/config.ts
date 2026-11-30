@@ -85,6 +85,9 @@ export const ELEVATION_URL = `${BACKEND_BASE_URL}/terrain/elevation`
 // The line of sight between two points (?from=lon,lat&to=lon,lat&observer=&target=).
 export const SIGHT_URL = `${BACKEND_BASE_URL}/terrain/sight`
 
+/** Agence ORE's lines and pipes (web-backend extra_lines.py: their tile file). */
+export const EXTRA_LINES_TILES = `${BACKEND_BASE_URL}/extra/lines/{z}/{x}/{y}.mvt`
+
 // Full URL prefix for OIM infrastructure tile layers (power, petroleum, etc.):
 // the local Tegola (VITE_TEGOLA_URL, at /maps/*), through the gate. No online
 // fallback: the map only shows local tiles.

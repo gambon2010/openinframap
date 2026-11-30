@@ -15,6 +15,7 @@ import {
 } from '../../../style/style_oim_power.ts'
 import { pipeline_colour } from '../../../style/style_oim_petroleum.ts'
 import { text_paint, font } from '../../../style/common.ts'
+import { EXTRA_LINES_SOURCE } from './extra.constants.ts'
 
 // ICPE (classified installations, Géorisques) by category; the key uses these.
 export const icpe_colours: { [category: string]: string } = {
@@ -94,11 +95,11 @@ export default function layers(): LayerSpecificationWithZIndex[] {
       }
     },
     // Gas distribution pipes, like OSM's (style_oim_petroleum.ts), just below them.
-    hitLine('extra_gas_pipeline', { source: 'extra', sourceLayer: 'extra_pipeline' }, 0.4),
+    hitLine('extra_gas_pipeline', { source: EXTRA_LINES_SOURCE, sourceLayer: 'extra_pipeline' }, 0.4),
     {
       id: 'extra_gas_pipeline_case',
       zorder: 0.5,
-      source: 'extra',
+      source: EXTRA_LINES_SOURCE,
       'source-layer': 'extra_pipeline',
       type: 'line',
       paint: {
@@ -113,7 +114,7 @@ export default function layers(): LayerSpecificationWithZIndex[] {
     {
       id: 'extra_gas_pipeline',
       zorder: 0.6,
-      source: 'extra',
+      source: EXTRA_LINES_SOURCE,
       'source-layer': 'extra_pipeline',
       type: 'line',
       paint: {
@@ -153,7 +154,7 @@ export default function layers(): LayerSpecificationWithZIndex[] {
       hitLine(
         location === 'underground' ? 'extra_power_line_underground' : 'extra_power_line',
         {
-          source: 'extra',
+          source: EXTRA_LINES_SOURCE,
           sourceLayer: 'extra_power_line',
           filter:
             location === 'underground'
@@ -166,7 +167,7 @@ export default function layers(): LayerSpecificationWithZIndex[] {
     {
       id: 'extra_power_line_underground',
       zorder: 250,
-      source: 'extra',
+      source: EXTRA_LINES_SOURCE,
       'source-layer': 'extra_power_line',
       filter: ['==', ['get', 'location'], 'underground'],
       type: 'line',
@@ -181,7 +182,7 @@ export default function layers(): LayerSpecificationWithZIndex[] {
     {
       id: 'extra_power_line',
       zorder: 251,
-      source: 'extra',
+      source: EXTRA_LINES_SOURCE,
       'source-layer': 'extra_power_line',
       filter: ['!=', ['get', 'location'], 'underground'],
       type: 'line',

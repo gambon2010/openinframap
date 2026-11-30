@@ -4,7 +4,7 @@
 // copied as a building item: its outline, joined from the tiles it's cut into.
 import type { Map, MapGeoJSONFeature, MapMouseEvent } from 'maplibre-gl'
 import { t } from '../../../../core/i18n.ts'
-import { OIM_TILES } from '../../../../config.ts'
+import { EXTRA_LINES_TILES, OIM_TILES } from '../../../../config.ts'
 import { sourceGeometry } from '../../../../core/map-data.ts'
 import {
   INTERIOR_PREFIX,
@@ -52,7 +52,7 @@ export function mapFeaturesIn(
 }
 
 /** Whether a map feature can be copied into a layer: a building, or infrastructure
- * (its source's tiles the tile server's, Tegola). */
+ * (its source's tiles the tile server's, Tegola, or Agence ORE's lines'). */
 export function canCopy(map: Map, feature: MapGeoJSONFeature): boolean {
   // Interiors (rooms, underground places) aren't infrastructure, nor a building.
   if (feature.layer.id.startsWith(INTERIOR_PREFIX)) return false
@@ -62,7 +62,7 @@ export function canCopy(map: Map, feature: MapGeoJSONFeature): boolean {
 function fromInfrastructureTiles(map: Map, source: string): boolean {
   const spec = map.getStyle()?.sources?.[source]
   const tiles = spec && 'tiles' in spec ? (spec.tiles ?? []) : []
-  return tiles.some((url) => url.startsWith(OIM_TILES))
+  return tiles.some((url) => url.startsWith(OIM_TILES) || url === EXTRA_LINES_TILES)
 }
 
 /** A map feature (a line, a substation, a building...) into the active layer, once:
@@ -87,7 +87,7 @@ export async function copyFeature(c: ToolsContext, f: MapGeoJSONFeature): Promis
   }
   let geometry: GeoJSON.Geometry = f.geometry
   if (f.geometry.type !== 'Point' && Number.isFinite(id)) {
-    geometry = (await sourceGeometry(f.sourceLayer!, id)) ?? f.geometry
+    geometry = (await sourceGeometry(f.sourceLayer!, id, f.geometry)) ?? f.geometry
   }
   const properties: FeatureProps = {
     ...(f.properties as Record<string, unknown>),

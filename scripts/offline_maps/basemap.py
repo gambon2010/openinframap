@@ -34,11 +34,11 @@ WORK = "/work"
 # Its version: Protomaps Basemap 4.15.2 (tools/basemap/Dockerfile pins the commit).
 VERSION = "4.15.2"
 MAXZOOM = 15
-# Its size and time against the area's surface (outline, sea margin included): the
-# size from Protomaps' France file (5.39 GB for 774,594 km²); the time provisional,
-# to measure on France (docs/plans/data-sources.md).
-BYTES_PER_KM2 = 7_000
-SECONDS_PER_KM2 = 0.005
+# Its size and time against the area's surface (outline, sea margin included),
+# measured on France (2026-11-30: 774,594 km², 6.0 GB with its buildings' numbers,
+# 22 minutes on 32 threads).
+BYTES_PER_KM2 = 7_800
+SECONDS_PER_KM2 = 0.0015
 # Planetiler reads the world's land, water and Natural Earth whatever the area.
 FIXED_SECONDS = 150
 # The buildings' numbering areas, as BuildingNumbers.java reads them (its AREAS_PROPERTY).
@@ -51,9 +51,9 @@ AREAS_OVER = """
      WHERE geometry && ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(%s), 4326), 3857)
        AND ST_Intersects(geometry, ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(%s), 4326), 3857))
 """
-# Planetiler's memory: its node locations go to a file (mmap), the rest in Java's
-# heap; France fits in this (to be measured, docs/plans/data-sources.md).
-JAVA_MEMORY = "12g"
+# Planetiler's memory: its node locations go to a file (mmap, on Docker's disk), the
+# rest in Java's heap; France ran in this, with the computer's other programs.
+JAVA_MEMORY = "8g"
 
 # The profile's other inputs: file name, address, and the Planetiler argument giving
 # its path (none: the profile finds it in data/sources/, the image's link to here).

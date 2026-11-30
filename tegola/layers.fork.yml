@@ -18,29 +18,9 @@ layers:
     where: label AND geometry && !BBOX!
 
   # Fork: data from outside OpenStreetMap (schema/fork/extra.sql, filled by
-  # scripts/extra_data.py), served as its own map so it stays apart from OSM.
-  - name: extra_power_line
-    map:
-      - extra
-    geometry_type: LineString
-    min_zoom: 10
-    field_sets: [geom]
-    fields:
-      - name: source
-      - name: operator
-      - name: voltage_class
-      # Nominal voltage in kV, so the map draws these like OSM lines of that
-      # voltage: French HTA is 20 kV almost everywhere, BT is 230/400 V.
-      - name: voltage
-        sql: CASE voltage_class WHEN 'HTA' THEN 20 WHEN 'BT' THEN 0.4 END
-      - name: location
-      - name: updated
-        sql: updated::text
-    id_field: id
-    from: extra.power_line
-    where: >
-      geometry && !BBOX! AND (!ZOOM! >= 13 OR voltage_class <> 'BT')
-
+  # scripts/extra_data.py), served as its own map so it stays apart from OSM. Agence
+  # ORE's lines and pipes aren't here: too many, they're a tile file of their own
+  # (scripts/extradata/agence_ore_tiles.py, served by the backend).
   - name: extra_power_substation
     map:
       - extra
@@ -59,30 +39,6 @@ layers:
         sql: updated::text
     id_field: id
     from: extra.power_substation
-    where: geometry && !BBOX!
-
-  - name: extra_pipeline
-    map:
-      - extra
-    geometry_type: LineString
-    min_zoom: 12
-    field_sets: [geom]
-    fields:
-      - name: source
-      - name: operator
-      - name: substance
-      # As OSM's pressure tag, so the map draws it like OSM gas pipes: published
-      # medium pressure as intermediate, unknown (most of it) as plain distribution.
-      - name: pressure
-        sql: CASE pressure WHEN 'Moyenne pression' THEN 'intermediate' END
-      - name: pressure_published
-        sql: pressure
-      - name: usage
-        sql: "'distribution'::text"
-      - name: updated
-        sql: updated::text
-    id_field: id
-    from: extra.pipeline
     where: geometry && !BBOX!
 
   - name: extra_facility

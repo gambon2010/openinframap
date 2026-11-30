@@ -11,6 +11,7 @@ import httpx
 
 import netsafe
 
+from . import agence_ore_tiles
 from .base import EXTRA_DIR, downloaded_on, remove_osm_duplicates
 from .france import FrenchSource
 
@@ -251,6 +252,35 @@ class FranceAgenceORE(FrenchSource):
         )
         return kept
 
+    def restore_kept(self, cur) -> list[str]:
+        """The kept lines and pipes back into their working tables (any left there by a
+        run that stopped half way first removed: they're in the kept files too)."""
+        parts = agence_ore_tiles.kept_parts()
+        if parts:
+            cur.execute("DELETE FROM extra.power_line WHERE source = %s", (self.id,))
+            cur.execute("DELETE FROM extra.pipeline WHERE source = %s", (self.id,))
+        for part in parts:
+            agence_ore_tiles.load_part(cur, part)
+        return parts
+
+    def keep_again(self, cur, parts: list[str]) -> None:
+        for part in parts:
+            table, location, _ = self.DATASETS[part]
+            voltage_class = "BT" if "basse-tension" in part else "HTA"
+            keep_part(cur, self.id, part, table, location, voltage_class)
+        self.note_kept(cur)
+        agence_ore_tiles.make_tiles()
+
+    def forget_kept(self, cur) -> None:
+        agence_ore_tiles.forget()
+
+    def note_kept(self, cur) -> None:
+        """The features kept out of the database, for the menu's counts."""
+        cur.execute(
+            "UPDATE extra.source SET kept_features = %s WHERE source = %s",
+            (agence_ore_tiles.kept_count(), self.id),
+        )
+
     def run(self, conn, cur, areas: list[str], only: list[str] | None = None) -> int:
         cur.execute(
             """CREATE TEMP TABLE IF NOT EXISTS extra_staging
@@ -259,6 +289,7 @@ class FranceAgenceORE(FrenchSource):
         geometry = "(ST_Dump(ST_Force2D(ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(geojson), 4326), 3857)))).geom"
         national = len(areas) >= self.NATIONAL_FROM
         count = 0
+        lines_changed = False
         for dataset, (table, location, kind) in self.DATASETS.items():
             if only and not any(word in dataset for word in only):
                 continue
@@ -350,11 +381,29 @@ class FranceAgenceORE(FrenchSource):
             count += inserted - duplicates
             self.duplicates += duplicates
             self.duplicates_by[dataset] = duplicates
-            # Saved dataset by dataset: what's done shows on the map and survives a later failure.
+            if table in ("line", "pipeline"):
+                keep_part(cur, self.id, dataset, table, location, voltage_class)
+                lines_changed = True
+            # Saved dataset by dataset: what's done survives a later failure.
             conn.commit()
             print(
                 f"      kept {inserted - duplicates} inside the region (replacing {replaced});"
                 f" left out {duplicates} already in OpenStreetMap; {time.monotonic() - started:.0f} s",
                 flush=True,
             )
+        if lines_changed:
+            self.note_kept(cur)
+            conn.commit()
+            agence_ore_tiles.make_tiles()
         return count
+
+
+def keep_part(
+    cur, source: str, dataset: str, table: str, location: str | None, voltage_class: str
+) -> None:
+    """A line or pipe dataset, deduplicated, out of the database into its kept file
+    (agence_ore_tiles.py), which the tile file is made from."""
+    if table == "line" and location is not None:
+        agence_ore_tiles.keep_lines(cur, source, dataset, location, voltage_class)
+    else:
+        agence_ore_tiles.keep_pipes(cur, source, dataset)

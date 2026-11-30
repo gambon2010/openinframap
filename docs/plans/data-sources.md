@@ -146,6 +146,15 @@ when its line changes in OpenStreetMap.
 - **Measured first on one département:** the file's size (likely 0.5 to 1 GB for
   France) and tippecanoe's time (about 15 minutes for France).
 - Given up: SQL on the lines (nothing uses it).
+- **Found while starting it (2026-11-30):** the downloads aren't kept (France takes
+  3 to 4 hours to download), and an import can be partial (`--only gaz`, one more
+  département) or a later `dedupe` against a newer OpenStreetMap. So the lines can't
+  live only in the tile file: each part (aerial and underground, HTA and BT, gas
+  pipes) is kept, deduplicated, as a compressed file in
+  `data/downloads/extra/agence-ore/kept/` (GeoJSON lines, gzip: about 1.5 GB for
+  France, instead of 5.5 GB in the database); an import replaces its parts; the
+  tile file is made from every part; a `dedupe` loads them into working tables,
+  dedupes, writes them back. The menu's counts are kept in `extra.source`.
 
 ### 7. Points of interest searched (2 days)
 
