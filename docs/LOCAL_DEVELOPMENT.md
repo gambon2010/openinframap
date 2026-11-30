@@ -720,9 +720,9 @@ docker compose up -d --force-recreate tegola   # drop tiles cached before the im
 All of France is 19.9 million features and took about 2 h 20 min to download (their
 server is slow). A French region is a few minutes per département. The lines and gas
 pipes (19 million in France) aren't kept in the database: once imported, each
-dataset is written, compressed, to `data/downloads/extra/agence-ore/kept/` (about
-1.2 GB for France) and the map draws them from a tile file made from those,
-`data/map/offline-maps/fr-agence-ore.pmtiles` (about 730 MB, zoom 10 to 14, by
+dataset is written, compressed, to `data/downloads/extra/agence-ore/kept/` (1.1 GB
+for France) and the map draws them from a tile file made from those,
+`data/map/offline-maps/fr-agence-ore.pmtiles` (970 MB, zoom 10 to 14, 5 minutes, by
 tippecanoe in Docker; served by the backend); the substations, biomethane points and
 ICPE sites stay in the database (searched). A failed refresh keeps the previous copy
 of the datasets it didn't get to. Exports carry the database's extra data, and a

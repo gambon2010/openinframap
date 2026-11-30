@@ -61,6 +61,8 @@ def test_the_tile_file_made_from_every_part(kept, monkeypatch):
         partial = args[
             [a.startswith("--output=") for a in args].index(True)
         ].removeprefix("--output=")
+        # tippecanoe writes the format the extension names: MBTiles for any other.
+        assert partial.endswith(".pmtiles")
         (kept / partial.removeprefix(f"{at}/")).write_bytes(b"tiles")
 
     monkeypatch.setattr(tiles.docker, "run_service", tippecanoe)

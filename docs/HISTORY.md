@@ -1702,6 +1702,10 @@ default). Counts are France's OSM data in October 2026.
   in tiles: each dataset is kept deduplicated, gzipped (9 times smaller), and the tile
   file made from all of them; `dedupe` reads them back. A copy's whole shape is
   joined from the zoom 14 tiles around a point of it. Tegola's two layers removed.
+  France: 19,083,827 lines and pipes kept in 1.1 GB, a 968 MB tile file in 5
+  minutes; the database from 4.1 GB to 2.8 GB. **Its first tile file was MBTiles**:
+  tippecanoe writes the format its output's extension names, and the partial file
+  ended `.partial` (now `.partial.pmtiles`, a test checks it).
 - **Labels past zoom 15 came back** (2026-11-30): MapLibre 6 cuts a source's last
   tiles into smaller ones from there (`zoomLevelsToOverscale`, 4 by default) and
   the cut tiles kept only some layers: the building numbers, the background map's

@@ -5,8 +5,8 @@ data/downloads/extra/agence-ore/kept/ (GeoJSON lines, with the fields the map re
 and emptied from its working table; the tile file the map draws them from,
 data/map/offline-maps/fr-agence-ore.pmtiles, is made from every kept part by
 tippecanoe (Docker service "tippecanoe"), zoom 10 to 14, the layers named as Tegola's
-were (extra_power_line, extra_pipeline). France: about 1.2 GB kept, a 730 MB tile
-file, instead of 5.5 GB in the database (docs/plans/data-sources.md, step 6)."""
+were (extra_power_line, extra_pipeline). France: 1.1 GB kept, a 970 MB tile file
+(5 minutes), instead of 5.5 GB in the database (docs/plans/data-sources.md, step 6)."""
 
 from __future__ import annotations
 
@@ -103,7 +103,8 @@ def make_tiles() -> Path | None:
     parts = sorted(KEPT_DIR.glob("*.geojsonseq.gz"))
     if not parts:
         return None
-    partial = TILES.with_name(f".{TILES.name}.partial")
+    # Its extension kept: tippecanoe writes the format the output's extension names.
+    partial = TILES.with_name(f".{TILES.stem}.partial{TILES.suffix}")
     args = [
         "tippecanoe",
         "--read-parallel",
