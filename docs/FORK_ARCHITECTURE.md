@@ -504,6 +504,10 @@ filter and the schema fingerprint builds and exports carry.
 - **`rebuild-sql.sh`:** the build's SQL steps again on the database built (then the
   search's indexes, tower numbers, Tegola, the export); refused when its
   `import_hash` isn't the current one.
+- **`site_photos.py`:** sites' aerial photos, to check them by hand (the lists in
+  `data/local/checks/`): each site's outline and those around it over the most
+  detailed offline imagery covering it (`offline_maps/inventory.py`'s list, Pillow
+  to draw), into `data/local/checks/photos/`, with numbered contact sheets of 16.
 - **`indoor.py`** (with `import-indoor.sh`, which then runs the backend's
   `src/fork/indoor`): buildings' interiors from `osm_object`'s pieces into
   `osm_indoor`; things with a floor kept where they touch an interior or stand in a
@@ -632,5 +636,7 @@ map features don't open their details. Example: My layers' tools
 
 The script tests run the setup scripts in a sandbox with fake Docker and network.
 Add `OIM_TEST_REAL_BUILD=1` to build, export and import Luxembourg for real, in a
-separate Docker project. Tests cover the fork's code where there's logic to get
+separate Docker project. The sites' SQL (`test_sites_sql.py`) runs on the project's
+database server, in a throwaway database of made-up sites (skipped without one, as in
+CI): how Postgres reads it, which string tests can't see. Tests cover the fork's code where there's logic to get
 wrong, not upstream's.
