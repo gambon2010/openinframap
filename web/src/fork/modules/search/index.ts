@@ -123,10 +123,10 @@ export function poiDescription(result: BackendSearchResult): string {
 // The same place can come from more than one provider (local database and
 // Photon), or twice from one (mapped as a point and an area). Keep the
 // best-scored result for each name within 5 km on the ground. Not points of
-// interest (two bakeries of one chain can be a street apart) nor streets (a Rue de la
+// interest (two bakeries of one chain can be a street apart) nor streets and addresses (a Rue de la
 // Gare in each of two neighbouring communes).
 const DUPLICATE_METRES = 5000
-const NEVER_DUPLICATES = new Set(['poi', 'street'])
+const NEVER_DUPLICATES = new Set(['poi', 'street', 'address'])
 
 /** search/search.ts: results sorted best first, without duplicates. */
 export function dropDuplicates(results: SearchResult[]): SearchResult[] {

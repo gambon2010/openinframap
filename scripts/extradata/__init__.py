@@ -6,6 +6,7 @@ file (a Source class). To add one: a file here, and a line in SOURCES below.
 
 from .agence_ore import FranceAgenceORE
 from .anfr import AnfrRadioSites
+from .ban import BanAddresses
 from .base import Source
 from .communes import FrenchCommunes
 from .france import FrenchSource
@@ -18,12 +19,14 @@ SOURCES: dict[str, Source] = {
         GeorisquesICPE(),
         FrenchCommunes(),
         AnfrRadioSites(),
+        BanAddresses(),
     ]
 }
 
 __all__ = [
     "SOURCES",
     "AnfrRadioSites",
+    "BanAddresses",
     "FranceAgenceORE",
     "FrenchCommunes",
     "FrenchSource",

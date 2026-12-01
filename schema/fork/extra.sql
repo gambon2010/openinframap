@@ -260,6 +260,46 @@ INSERT INTO extra.radio_service_word (service, fr, en) VALUES
     ('railway', 'gsm-r', 'gsm-r'), ('radar', 'radar', 'radar'),
     ('mobile', 'antenne relais', 'mobile mast'), ('satellite', 'station satellite', 'satellite station');
 
+-- France's addresses (the Base Adresse Nationale: scripts/extradata/ban.py), for the
+-- search box ("12 rue de la Gare Molsheim": web-backend search/addresses.py). Each
+-- street once (1.75 million in France), its addresses a number, suffix and position
+-- each (26 million: kept small, the position as two reals, about a metre).
+CREATE TABLE IF NOT EXISTS extra.address_street (
+    id serial PRIMARY KEY,
+    source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,
+    insee text NOT NULL,            -- its commune's INSEE code
+    name text NOT NULL,             -- "Rue de la Gare"
+    town text NOT NULL,             -- its commune's name, the former commune's in brackets
+    postcodes text NOT NULL,        -- "67120" (a few, space-separated, where it has several)
+    -- Its name, town and postcodes in lower case without accents, the words a query's
+    -- are matched against.
+    words text NOT NULL,
+    lon real NOT NULL,              -- its first address's position, for "the nearest first"
+    lat real NOT NULL
+);
+CREATE TABLE IF NOT EXISTS extra.address (
+    street integer NOT NULL REFERENCES extra.address_street ON DELETE CASCADE,
+    number integer NOT NULL,
+    suffix text,                    -- "bis", "b"...
+    lon real NOT NULL,
+    lat real NOT NULL
+);
+CREATE INDEX IF NOT EXISTS extra_address_street_number ON extra.address (street, number);
+CREATE INDEX IF NOT EXISTS extra_address_street_source ON extra.address_street (source);
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE EXTENSION IF NOT EXISTS unaccent;
+CREATE INDEX IF NOT EXISTS extra_address_street_words ON extra.address_street USING gin (words gin_trgm_ops);
+-- The nearest streets first, found by walking out from the map's centre.
+CREATE INDEX IF NOT EXISTS extra_address_street_position ON extra.address_street USING gist (point(lon, lat));
+-- Whether two names are the same but for case, accents, hyphens and spaces: a former
+-- commune named as the one it merged into ("Lille" in Lille, "Vrigne aux Bois" in
+-- Vrigne-aux-Bois) isn't written beside it.
+CREATE OR REPLACE FUNCTION oim_same_name(a text, b text) RETURNS boolean
+LANGUAGE sql STABLE AS $$
+    SELECT regexp_replace(lower(unaccent(a)), '[^[:alnum:]]', '', 'g')
+         = regexp_replace(lower(unaccent(b)), '[^[:alnum:]]', '', 'g')
+$$;
+
 -- French communes' postcodes (La Poste), for the search box ("67000" finds Strasbourg):
 -- a row per commune and postcode (a commune can have several, a postcode several
 -- communes).

@@ -85,7 +85,8 @@
       "neighbourhood": "Neighbourhood",
       "river": "River",
       "canal": "Canal",
-      "stream": "Stream"
+      "stream": "Stream",
+      "address": "Address"
     },
     "poi": {
       "floor": "floor {{floor}}"

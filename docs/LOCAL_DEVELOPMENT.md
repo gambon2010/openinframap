@@ -120,7 +120,9 @@ listens on this computer; it passes the same requests to the same services.
   Molsheim"). Radio sites (with the ANFR's extra data) by their ANFR number, a
   support's ("1502603") or a station's ("0670031153", as Cartoradio shows them), or
   by what they're for near a place ("relais près de Molsheim", "émetteur près de
-  Strasbourg"). The **In view** chip beside the box keeps the results to what's on
+  Strasbourg"). Addresses (with the Base Adresse Nationale's extra data): a number
+  and its street, its town or postcode if wanted ("12 rue de la gare molsheim", "12
+  bis rue de la gare 67120"), the nearest to the map first. The **In view** chip beside the box keeps the results to what's on
   screen; the empty box, clicked, lists your last ten picks.
 - **Top right, the buttons,** in three groups: first the view (zoom, **3D**, below),
   then what's on the map: **Data layers** (the
@@ -690,7 +692,9 @@ Open data published by network operators. For now that's the French distribution
 networks: every low- and medium-voltage line and street-level substation, and the
 gas distribution pipes (`--only gaz` imports just those) and biomethane injection
 points (`--only biomethane`), plus the classified installations (ICPE, Seveso
-sites among them) from Géorisques (`import fr-georisques-icpe`), the radio sites
+sites among them) from Géorisques (`import fr-georisques-icpe`), France's addresses
+for the search box (`import fr-ban`: the Base Adresse Nationale, a file per
+département, 950 MB for France), the radio sites
 (`import fr-anfr`: the ANFR's installations over 5 W, 65 MB once; 93,000
 supports in France: Data layers → Infrastructure → **Radio sites (ANFR)**, off at
 first, each mast or roof coloured by what it's for: radio networks and their

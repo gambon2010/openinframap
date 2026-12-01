@@ -45,6 +45,8 @@ function placeWhat(result: BackendSearchResult): string | undefined {
       return t('search.kind.postcode', 'Postcode {{code}}', { code: detail })
     case 'neighbourhood':
       return t('search.kind.neighbourhood', 'Neighbourhood')
+    case 'address':
+      return t('search.kind.address', 'Address')
     default:
       return undefined
   }

@@ -1221,6 +1221,18 @@ default). Counts are France's OSM data in October 2026.
   ANFR numbers), the search by support or station number (`search/radio.py`) and by
   service near a place ("relais près de Molsheim": `extra.radio_service_word`).
   Amateur radio repeaters aren't in the ANFR's files.
+- **Addresses (2026-12-01, spec 10.113, plan part C):** the Base Adresse Nationale
+  (`extradata/ban.py`, `import fr-ban`: a file per département, 874 MB for France
+  kept, 14 minutes): 25.3 million addresses on 2.16 million streets, each street once
+  (`extra.address_street`: its commune, a former commune's name when it merged, its
+  postcodes, the words searched) and its numbers, suffixes and positions as reals
+  (`extra.address`): 2.1 GB in the database. Searched as a number, a suffix and words
+  of the street, town or postcode ("12 bis rue de la gare 67120", `search/
+  addresses.py`): the 200 nearest streets with every word (a GiST index on their
+  position walks out from the map's centre: under 40 ms where sorting them all took
+  2 s for "12 rue de"), then that number on them, the suffix typed first. Ranked with
+  the codes, never merged as duplicates (a "12 Rue de la Gare" in each of two
+  neighbouring communes). Lines without a number (lieux-dits) left for part D.
 
 ## Terrain (docs/plans/terrain.md)
 

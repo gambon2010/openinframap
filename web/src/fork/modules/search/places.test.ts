@@ -34,6 +34,10 @@ describe('placeDescription', () => {
     expect(placeDescription(found('neighbourhood', { town: 'Strasbourg' }))).toBe('Neighbourhood, Strasbourg')
   })
 
+  test('an address in its postcode and town', () => {
+    expect(placeDescription(found('address', { town: '67120 Molsheim' }))).toBe('Address, 67120 Molsheim')
+  })
+
   test('anything else is not one of these', () => {
     expect(placeDescription(found('power_line'))).toBeUndefined()
   })
@@ -67,5 +71,16 @@ describe('dropDuplicates', () => {
       backend: { type: 'feature', kind: 'street' }
     })
     expect(dropDuplicates([street(7.49, 0.9), street(7.52, 0.8)])).toHaveLength(2)
+  })
+
+  test('one address in two neighbouring communes is kept twice', () => {
+    const address = (longitude: number): SearchResult => ({
+      name: '12 Rue de la Gare',
+      latitude: 48.54,
+      longitude,
+      score: 1,
+      backend: { type: 'feature', kind: 'address' }
+    })
+    expect(dropDuplicates([address(7.49), address(7.52)])).toHaveLength(2)
   })
 })

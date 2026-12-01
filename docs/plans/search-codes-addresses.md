@@ -69,7 +69,7 @@ Three parts, smallest first; each works without the others.
 New extra-data sources (`scripts/extradata/`), each offered for the regions it
 covers, each in its own table, searched by its own file in `search/`:
 
-7. **Addresses** (BAN): "12 rue de la Gare Molsheim", "12 rue de la gare 67120": a
+7. ✅ **Addresses** (BAN; done 2026-12-01, `docs/HISTORY.md`): "12 rue de la Gare Molsheim", "12 rue de la gare 67120": a
    number and its street (the street found as now), the address's point. Stored per
    street: about 2.5 GB in the database for France (an estimate: 26 million rows,
    number, suffix, street, point), about 500 MB more in an export.
