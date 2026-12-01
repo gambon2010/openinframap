@@ -1199,6 +1199,12 @@ default). Counts are France's OSM data in October 2026.
   and corridors (about 13,000 in France) searched with the points of interest, their
   building and floor shown ("Salle 204 · Room, Gare de Lyon, floor 1"); one that's also
   a point of interest found once, as it.
+- **Terra Draw and tokml looked at, not adopted (2026-12-01, specs 10.62, 10.63):**
+  Terra Draw prototyped for My layers' plain lines and areas (it works: four clicks
+  and a click on the first point make an area); it removed none of our drawing code
+  (graphics and measurements need it), added 140 lines and a second way of drawing,
+  and made six tests impossible. tokml writes no styles. Both kept ours; the reasons
+  in docs/plans/reuse-review.md.
 
 ## Terrain (docs/plans/terrain.md)
 

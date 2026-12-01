@@ -26,20 +26,27 @@ known problem with code of our own, what exists, and what was decided (looked at
   `filelock` (`offline_maps/inventory.py`) replaced our code; mypy now checks the
   scripts in CI.
 
-## Backlog
-
-- **My layers' drawing and editing on the map** (`map/tools.ts`, `tools/drawing.ts`,
-  `interactions.ts`, `geometry.ts`: about 870 lines): Terra Draw (active, a MapLibre
-  adapter: points, lines, areas, selecting, dragging points, snapping). Prototype
-  first: tactical graphics' control points and placing symbols may need its custom
-  modes; worth it only if most of ours goes (the owner: backlog, 2026-11-20).
-
-- **KML export** (`modules/userlayers/io/formats.ts`): written by hand; `@placemarkio/tokml`
-  (by togeojson's author, which the import uses; maintained) would write it,
-  keeping our ExtendedData. GPX stays ours (no maintained writer: `togpx` is
-  abandoned). Small (the owner: backlog, 2026-11-20).
-
 ## Looked at, ours kept
+
+- **My layers' drawing** (`map/tools/drawing.ts`; spec 10.62, prototyped 2026-12-01,
+  branch `terra-draw-tokml`, commit c99b5e4): Terra Draw 1.40 (active, its MapLibre
+  adapter 1.5) draws lines and areas well (closing, refusing a crossing outline,
+  taking a point back, finishing after N points). But our one drawing path also
+  draws tactical graphics by their control points (the symbol previewed) and
+  measurements (their lengths shown), which it can't; so it could only take plain
+  lines and areas: none of `drawing.ts` went (224 lines still needed), 140 lines
+  were added (a wrapper and wiring), two ways of drawing instead of one, its own
+  layers and styling beside our drafts', and the six tests of drawing lines and
+  areas impossible (it needs the real map and WebGL; ours run on a fake map).
+  Editing (dragging points) would be worse: its store kept in step with ours.
+  Taking everything through it would mean reading its in-progress geometry, not a
+  documented interface. Ours kept.
+- **KML export** (`modules/userlayers/io/formats.ts`; spec 10.63, looked at
+  2026-12-01): `@placemarkio/tokml` 0.4 writes names, descriptions and extended data
+  (folders too), but no styles at all: files would lose their colours and line widths
+  in Google Earth and other programs (they'd still come back whole into My layers).
+  Putting the styles back would mean editing its output, more code than the 75 lines
+  of ours it would replace. Ours kept; GPX stays ours too (no maintained writer).
 
 - **PMTiles reading in the backend** (`background/__init__.py` `Archive`, reused by
   `terrain/files.py`): the `pmtiles` package's `Reader` re-reads the header and
