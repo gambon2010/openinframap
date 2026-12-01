@@ -60,7 +60,9 @@ Three parts, smallest first; each works without the others.
 6. **A kind near a place:** "pharmacie près de Molsheim", "hospital near Colmar",
    "gendarmerie à Sélestat": the kind's words (the points of interest's and the
    sites' French and English words) and a place (found as the search finds one),
-   then that kind nearest the place, within 20 km, the nearest first.
+   then that kind nearest the place, the nearest first, within a distance: the
+   default set in Settings → Search (20 km at first), or typed in the query for
+   that search ("pharmacie à 5 km de Molsheim", "hospital within 50 km of Colmar").
 
 ### C. Extra data (downloaded, optional, chosen like the others)
 
@@ -80,9 +82,12 @@ covers, each in its own table, searched by its own file in `search/`:
    support and station numbers. Searched by those numbers, an operator, or "relais
    PMR Molsheim". Amateur radio repeaters aren't in it (licensed apart): the REF's
    list of French repeaters, if it can be downloaded (step 1), as a source of its own.
-9. **Companies** (SIRENE, active establishments only): a SIRET or SIREN, or a name
-   and town ("Boulangerie Paul Molsheim"), its activity (NAF code's label) and
-   address in its card; about 3 GB in the database for France (an estimate).
+9. **Companies** (SIRENE, every establishment ever registered, about 40 million): a
+   SIRET or SIREN, or a name and town ("Boulangerie Paul Molsheim"), its activity
+   (NAF code's label) and address in its card, and its state in plain words ("Open
+   since 2012", "Closed in 1995"). A closed one comes after the open ones as good a
+   match, its line saying so ("closed in 1995"); Settings → Search can hide them
+   (shown at first). About 10 GB in the database for France (an estimate).
 10. **IGN 1:25 000 sheets**: "3716 OT", "3816 ET Strasbourg": the sheet's outline
     drawn when picked (once the grid is found, step 1).
 
@@ -107,17 +112,14 @@ covers, each in its own table, searched by its own file in `search/`:
 
 ## Decided (the owner, 2026-12-01)
 
-All of part C but the cadastral parcels (dropped: 11.6 GB for France as points
+All of part C but the cadastral parcels; companies all of them, closed ones too
+(marked as such, hidden by a setting); "near" a setting (20 km at first) and typed
+in a query when wanted (dropped: 11.6 GB for France as points
 alone), and the ANFR's radio sites on the map too (with the repeaters); all of part
 D: localities and lone houses, named natural features, Lambert-93 and UTM
 coordinates, OpenStreetMap and Wikidata ids, military units by their names. Not
 railway stations by their codes (rarely typed). Airports by their codes are in part
 A.
-
-## To decide (the owner)
-
-- **Companies**: active ones only (proposed), or every one ever registered.
-- **"Near"**: 20 km at most (proposed), or the place's département.
 
 ## Size (measured 2026-12-01 on the Bas-Rhin and all of the ANFR's, scaled to France)
 
@@ -126,12 +128,12 @@ A.
 | Part A (markers, exits, crossings, codes) | about 20 MB | a few MB | none |
 | Addresses (26 million) | 3.6 GB as loaded; about 2.5 GB with streets stored once | about 0.5 GB | 0.9 GB |
 | Antennas, radio sites | 48 MB | 5 MB | 65 MB |
-| Companies (active) | about 3 to 4 GB (not measured) | about 0.6 GB | 3.8 GB |
+| Companies (all, closed ones too) | about 10 GB (not measured) | about 1.8 GB | 3.8 GB |
 | IGN sheets | under 1 MB | under 1 MB | small |
 
 Cadastral parcels, measured too, were dropped: 11.6 GB for France as points alone,
-39 GB with their outlines. All of the rest for France: about 7 GB in the database,
-about 1.2 GB more per export. Nothing held in memory: all in PostgreSQL.
+39 GB with their outlines. All of the rest for France: about 13 GB in the database,
+about 2.4 GB more per export. Nothing held in memory: all in PostgreSQL.
 
 ## Steps and time
 
@@ -139,7 +141,9 @@ about 1.2 GB more per export. Nothing held in memory: all in PostgreSQL.
    find IGN's sheet grid (half a day).
 2. Part A: the loader's markers, their search and parser, airports' codes; tests of
    the parser ("D422 PR12", "PR 12 D 422", "sortie 4 A35") (a day).
-3. Part B: recent searches, in view, a kind near a place, with tests (a day).
+3. Part B: recent searches, in view, a kind near a place (with its distance: a
+   setting, or typed), Settings → Search (its distance, closed businesses), with
+   tests (a day and a half).
 4. Part C, each source: its download and table, its search, its card, tests (half a
    day each; the radio sites' map layer half a day more).
 5. Part D: localities, lone houses and natural features with the loader (half a
@@ -148,5 +152,5 @@ about 1.2 GB more per export. Nothing held in memory: all in PostgreSQL.
 6. Docs: SPECIFICATIONS, FORK_ARCHITECTURE, LOCAL_DEVELOPMENT, HISTORY; the plan
    archived.
 
-Parts A and B about two days; part C about two and a half days (four sources and
+Parts A and B about two and a half days; part C about two and a half days (four sources and
 the radio sites' layer); part D about two and a half days.
