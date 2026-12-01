@@ -99,6 +99,7 @@ WITH s AS (
     SELECT o.id AS site_id, o.osm_id, o.geometry, o.name, o.tags,
            -- An override's 'none': not a site (site-overrides.sql).
            CASE WHEN fixed.kind = 'none' THEN NULL ELSE coalesce(fixed.kind, site_kind(o.key, o.type, o.tags)) END AS kind,
+           fixed.kind IS NOT NULL AS fixed,
            CASE WHEN ST_GeometryType(o.geometry) IN ('ST_Polygon', 'ST_MultiPolygon')
                 THEN oim_ground_area(o.geometry) ELSE 0 END AS area
       FROM site_object o LEFT JOIN site_override fixed ON fixed.osm_id = o.osm_id AND coalesce(fixed.name, '') = coalesce(o.name, '')
@@ -109,13 +110,35 @@ WITH s AS (
            SELECT 1 FROM osm_petroleum_site p
             WHERE p.osm_id = s.osm_id
                OR (p.geometry && s.geometry AND ST_Intersects(p.geometry, ST_PointOnSurface(s.geometry)))))
-), military_own AS (
+), military_named AS (
     -- The military sites, camps as what their size says.
-    SELECT site_id, area, coalesce(name, '') <> '' AS named, CASE
+    SELECT site_id, area, coalesce(name, '') <> '' AS named, fixed, tags ? 'military' AS tagged, CASE
                WHEN kind <> 'military_camp' THEN kind
                WHEN area >= oim_training_ground_area() THEN 'military_range'
                ELSE 'military_base' END AS kind
       FROM kept WHERE site_category(kind) = 'military'
+), works_in AS (
+    -- The military sites inside each fort, by their own kinds (found through
+    -- site_object's index).
+    SELECT f.site_id AS fort_id, i.kind
+      FROM military_named f
+           JOIN kept fk ON fk.site_id = f.site_id
+           JOIN site_object o ON o.geometry && fk.geometry AND o.id <> f.site_id
+                          AND ST_Contains(fk.geometry, ST_PointOnSurface(o.geometry))
+           JOIN military_named i ON i.site_id = o.id
+     WHERE f.kind = 'military_fort' AND NOT f.fixed AND NOT f.tagged
+), ruined_fort AS (
+    -- A fort known by its name alone (landuse=military "Ouvrage Fermont", no
+    -- military=* saying it's used, not set by hand) with disused works in it and none
+    -- in use: a fortification no longer used (the Maginot line's ouvrages, Mutzig).
+    SELECT fort_id AS site_id FROM works_in
+     GROUP BY fort_id
+    HAVING bool_or(kind = 'military_disused')
+       AND NOT bool_or(kind NOT IN ('military_disused', 'military_area', 'shooting_stand', 'military_fort'))
+), military_own AS (
+    SELECT m.site_id, m.area, m.named,
+           CASE WHEN r.site_id IS NOT NULL THEN 'military_disused' ELSE m.kind END AS kind
+      FROM military_named m LEFT JOIN ruined_fort r USING (site_id)
 ), military AS (
     -- Whether their own kind says more than "military area", and whether they're in use.
     SELECT site_id, kind, area, named,

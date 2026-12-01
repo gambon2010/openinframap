@@ -100,6 +100,36 @@ SITES = [
         {"landuse": "military", "wikipedia": "fr:Émetteur de Test"},
         square(600, 40000, 100),
     ),
+    # A fort known by its name alone with only disused works in it: a ruin, and its
+    # works with it; one with something in use in it stays in use.
+    (
+        "w114",
+        {"landuse": "military", "name": "Ouvrage du Test"},
+        square(10000, 10000, 300),
+    ),
+    ("w115", {"military": "bunker", "name": "Bloc 1"}, square(10100, 10100, 20)),
+    (
+        "w116",
+        {"landuse": "military", "name": "Fort de Testville"},
+        square(15000, 10000, 300),
+    ),
+    ("w117", {"military": "bunker", "name": "Bloc 2"}, square(15100, 10100, 20)),
+    (
+        "w118",
+        {"military": "barracks", "name": "Quartier du Fort"},
+        square(15200, 10200, 40),
+    ),
+    # A ruin tagged as a base.
+    (
+        "w119",
+        {
+            "military": "base",
+            "ruins": "yes",
+            "historic": "fort",
+            "name": "Batterie Test",
+        },
+        square(20000, 20000, 100),
+    ),
 ]
 # A TDF transmitter's mast in the first plot.
 MAST = (
@@ -219,3 +249,12 @@ def test_plots_sharing_an_article_are_one_site_named_after_it_with_its_towers(da
     kind, parts = found
     assert kind == "military_radio"
     assert "zone:3" in parts and "tower_communication@TDF:1" in parts
+
+
+def test_a_fort_known_by_its_name_with_only_disused_works_is_a_ruin(database):
+    assert kind_of(database, 114) == "military_disused"
+    assert kind_of(database, 116) == "military_fort"
+
+
+def test_a_ruin_is_disused_whatever_its_military_tag_says(database):
+    assert kind_of(database, 119) == "military_disused"

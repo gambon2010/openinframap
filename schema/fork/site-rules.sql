@@ -64,12 +64,13 @@ CREATE OR REPLACE VIEW military_name_rule (priority, kind, replaces_tags, langua
     (38, 'military_research', false, 'en', 'research|test (centre|center|range)|laborator'),
     -- Ranges and training grounds. A Swiss "Place d'armes de Bure" is the army's
     -- training ground; a French "Place d'armes" alone is a barracks' parade ground.
-    (40, 'military_range', false, 'fr', '\mtirs?\M|aire de feu|place d.armes (de|du|des|d.)|village de combat|c[ôo]ne de s[ée]curit|zone dangereuse|polygone|man[œo]e?uvres?|terrain d.exercice|entra[iî]nement'),
+    (40, 'military_range', false, 'fr', '\mtirs?\M|aire de feu|place d.armes (de|du|des|d.)|village de combat|c[ôo]ne de s[ée]curit|zone dangereuse|polygone|man[œo]e?uvres?|terrain d.exercice|terrain militaire|entra[iî]nement'),
     (40, 'military_range', false, 'de', '[üu]bungsplatz|schie(ß|ss)platz|bombodrom|truppen[üu]bung'),
     (40, 'military_range', false, 'en', 'training area|firing range|bombing range|\mrange\M'),
-    -- Camps: "Camp de ...", "Camp militaire ...", "Terrain militaire de ..." (a camp
-    -- named for a person is a base).
-    (45, 'military_camp', false, 'fr', '\mcamps? (de |du |des |d.|militaire)|terrain militaire'),
+    -- Camps: "Camp de ...", "Camp militaire ..." (a camp named for a person is a base);
+    -- a "Terrain militaire" (military ground) is exercise ground, a training ground
+    -- above, whatever its size.
+    (45, 'military_camp', false, 'fr', '\mcamps? (de |du |des |d.|militaire)'),
     (45, 'military_camp', false, 'es', 'campamento'),
     (45, 'military_camp', false, 'de', '\mlager\M|truppenlager'),
     (45, 'military_camp', false, 'en', '\mcamp\M'),

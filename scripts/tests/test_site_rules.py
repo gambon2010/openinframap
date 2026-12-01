@@ -98,3 +98,8 @@ def test_a_work_of_the_maginot_line_is_disused_but_a_barracks_named_after_magino
     assert disused_by_name("Ligne Maginot Casernement du Biesenberg")
     assert disused_by_name("Ligne-Maginot Bloc 3")
     assert not disused_by_name("Quartier Maginot")
+
+
+def test_a_terrain_militaire_is_a_training_ground_a_camp_is_sorted_by_size():
+    assert kind_by_name("Terrain militaire du Coudoulet") == "military_range"
+    assert kind_by_name("Camp militaire de Suippes") == "military_camp"

@@ -21,7 +21,8 @@ LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
 $$;
 
 -- A military area or site no longer in use: a fortification (a bunker, a fort...),
--- tagged disused or abandoned, named "Ancien..." or "ex-..." (former), gone ("disparu"...) or a
+-- tagged disused, abandoned or a ruin (ruins=yes: whatever military=* says, "Nz 57
+-- - Batterie Heinrich" tagged a base), named "Ancien..." or "ex-..." (former), gone ("disparu"...) or a
 -- bunker ("Bunker", "Unterstand", "Abri de combat") or a work of the Maginot line ("Ligne
 -- Maginot ...": not "Quartier Maginot", a barracks named after the minister), or
 -- historic or a disused
@@ -36,6 +37,7 @@ LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
                                          'blockhouse', 'pillbox', 'fort', 'gun_emplacement', 'shelter', 'disused'), false)
         OR coalesce(tags->'building' = 'bunker', false)
         OR tags ?| ARRAY['disused', 'abandoned', 'disused:military', 'abandoned:military', 'was:military']
+        OR coalesce(tags->'ruins' = 'yes', false)
         OR coalesce(tags->'name' ~* '^(l'')?anciens?n?e?s?\M|^ex[- ]|\m(disparue?s?|d[ée]truite?s?|d[ée]molie?s?|en ruines?)\M|\mbunker|unterstand|abri de combat|\mligne[- ]magi?n?ot\M', false)
         OR (tags ?| ARRAY['historic', 'disused:aeroway', 'abandoned:aeroway']
             AND NOT coalesce(tags->'military' IN ('barracks', 'base', 'naval_base', 'airfield', 'office', 'checkpoint',

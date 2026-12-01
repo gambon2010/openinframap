@@ -78,6 +78,18 @@ CREATE OR REPLACE VIEW site_override (osm_id, name, kind, since, why) AS VALUES
      'At Les Salins d''Hyères beside Port Pothuau, the Navy''s address there ("Marine Nationale, Port Pothuau": Pages Jaunes), the harbour of the DGA''s missile test centre on Île du Levant; the Navy at Les Salins since 1892 (postenavalemilitaire.com).'),
     (1058969132::bigint, 'Bois de Nice', 'military_range', '2026-11-21'::date,
      'The army''s ground at Courbessac, Nîmes: "La Poudrière", 100 ha of artillery manoeuvre ground since 1878 (anciens-aerodromes.com, the aero club''s history); walkers still cross military land there beside the Camp des Garrigues.'),
+    (736548387::bigint, 'Fort du Toulinguet', 'military_fort', '2026-12-01'::date,
+     'At Camaret''s Pointe du Toulinguet: the Navy''s sémaphore there is in use (the fort''s own works are disused, which would make it a ruin).'),
+    (971993641::bigint, 'Centre en-route de la Navigation Aérienne Ouest', 'government', '2026-12-01'::date,
+     'The DGAC''s western air traffic control centre at Loperhet (civil aviation), not a military office.'),
+    (130791452::bigint, 'Centre en-route de la Navigation Aérienne Ouest', 'government', '2026-12-01'::date,
+     'The same centre (another OSM object).'),
+    (666298110::bigint, 'Unité d''instruction et d''ntervention de la Sécurité civile n°5', 'military_base', '2026-12-01'::date,
+     'The Sécurité civile''s UIISC 5, a military unit (sappers) in its barracks, not an office.'),
+    (1434410687::bigint, 'Centre Equestre Militaire', 'military_base', '2026-12-01'::date,
+     'A military riding centre: stables and arenas, not a training ground.'),
+    (536508914::bigint, 'Camp Raffalli', 'military_base', '2026-12-01'::date,
+     'The 2e REP''s barracks at Calvi (the Foreign Legion''s parachute regiment): a garrison, not a training ground (its 122 ha made it one by size).'),
     -- Unnamed military areas nothing else classified (spec 10.56), judged one by one
     -- on 2026-11-30 from IGN's aerial photos, what's in and around them, and what's
     -- known of the place: NULL names, holding while they stay unnamed.
