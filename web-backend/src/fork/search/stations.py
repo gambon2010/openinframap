@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 # The country helper is upstream's (src/views/search.py).
 from ...views.search import country_alpha_2
-from .matching import match_rank, name_match, query_params
+from .matching import Bounds, match_rank, name_match, query_params, within
 
 # Per kind: its table, its own columns (SQL), what orders equally good matches
 # (the biggest first), and its own fields in a result.
@@ -38,12 +38,19 @@ STATIONS: dict[str, dict[str, Any]] = {
 
 
 async def search_stations(
-    kind: str, database: AsyncConnection, query: str, language: str, limit: Optional[int] = 10
+    kind: str,
+    database: AsyncConnection,
+    query: str,
+    language: str,
+    limit: Optional[int],
+    bounds: Optional[Bounds],
 ) -> list[dict]:
     """Substations or power plants (kind) whose name, or name in the language,
-    starts with the query or has a word that does; best match, then biggest, first."""
+    starts with the query or has a word that does; best match, then biggest, first;
+    inside the bounds when given."""
     station = STATIONS[kind]
     table = station["table"]
+    in_view, view = within(f"{table}.geometry", 3857, bounds)
     result = await database.execute(
         text(
             f"""
@@ -61,11 +68,12 @@ async def search_stations(
                 OR {name_match(f"tags->'name:{language}'")}
               )
             AND ST_Intersects({table}.geometry, country.geom)
+            AND {in_view}
         ORDER BY match_rank, {station["size"]} DESC NULLS LAST, name ASC NULLS LAST, osm_id
         LIMIT :limit
         """
         ),
-        query_params(query, limit),
+        {**query_params(query, limit), **view},
     )
     return [
         {
@@ -83,12 +91,20 @@ async def search_stations(
 
 
 async def search_substations(
-    database: AsyncConnection, query: str, language: str, limit: Optional[int] = 10
+    database: AsyncConnection,
+    query: str,
+    language: str,
+    limit: Optional[int] = 10,
+    bounds: Optional[Bounds] = None,
 ) -> list[dict]:
-    return await search_stations("substation", database, query, language, limit)
+    return await search_stations("substation", database, query, language, limit, bounds)
 
 
 async def search_plants(
-    database: AsyncConnection, query: str, language: str, limit: Optional[int] = 10
+    database: AsyncConnection,
+    query: str,
+    language: str,
+    limit: Optional[int] = 10,
+    bounds: Optional[Bounds] = None,
 ) -> list[dict]:
-    return await search_stations("plant", database, query, language, limit)
+    return await search_stations("plant", database, query, language, limit, bounds)

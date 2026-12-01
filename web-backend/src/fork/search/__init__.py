@@ -28,7 +28,7 @@ from ...util import cache_for
 # The languages are upstream's (src/views/search.py).
 from ...views.search import SEARCH_LANGUAGES
 from .features import search_features
-from .matching import plain, query_params
+from .matching import Bounds, plain, query_params
 from .places import search_places
 from .ranking import result_tier, sort_key
 from .stations import search_plants, search_substations
@@ -42,11 +42,6 @@ from .radio import search_radio_sites
 from .addresses import search_addresses
 
 __all__ = ["TOWER_QUERY", "plain", "query_params", "result_tier", "routes", "sort_key"]
-
-
-# In view only: each kind asked for this many times more results, as most fall
-# outside the map's bounds and are dropped (their order is the usual one).
-IN_VIEW_WIDENING = 5
 
 
 @cache_for(86400)
@@ -82,23 +77,24 @@ def read_request(request: Request) -> tuple[str, str, int]:
 async def everything_found(
     database: AsyncConnection, query: str, language: str, request: Request, limit: int
 ) -> list[dict]:
-    """Every kind of result, ranked together, the map's bounds kept to when asked."""
+    """Every kind of result, ranked together, the map's bounds kept to when asked: the
+    searches ranked by importance look only there; those nearest the map's centre
+    first have the ones in view first; each result's point is checked at the end."""
     near = map_centre(request)
     bounds = map_bounds(request)
-    asked = limit * IN_VIEW_WIDENING if bounds else limit
     async with asyncio.TaskGroup() as tg:
         found = [
-            tg.create_task(search_substations(database, query, language, asked)),
-            tg.create_task(search_plants(database, query, language, asked)),
-            tg.create_task(search_places(database, query, language, asked)),
-            tg.create_task(search_features(database, query, language, asked)),
-            tg.create_task(search_towers(database, query, asked)),
-            tg.create_task(search_buildings(database, query, asked, near)),
-            tg.create_task(search_pois(database, query, language, near, asked)),
-            tg.create_task(search_streets(database, query, near, asked)),
-            tg.create_task(search_communes(database, query, asked)),
-            tg.create_task(search_radio_sites(database, query, asked)),
-            tg.create_task(search_addresses(database, query, near, asked)),
+            tg.create_task(search_substations(database, query, language, limit, bounds)),
+            tg.create_task(search_plants(database, query, language, limit, bounds)),
+            tg.create_task(search_places(database, query, language, limit, bounds)),
+            tg.create_task(search_features(database, query, language, limit, bounds)),
+            tg.create_task(search_towers(database, query, limit, bounds)),
+            tg.create_task(search_buildings(database, query, limit, near)),
+            tg.create_task(search_pois(database, query, language, near, limit)),
+            tg.create_task(search_streets(database, query, near, limit)),
+            tg.create_task(search_communes(database, query, limit)),
+            tg.create_task(search_radio_sites(database, query, limit)),
+            tg.create_task(search_addresses(database, query, near, limit)),
         ]
     results = [row for task in found for row in task.result()]
     if bounds:
@@ -120,7 +116,7 @@ def distance_km(request: Request) -> float:
         return DEFAULT_KM
 
 
-def map_bounds(request: Request) -> tuple[float, float, float, float] | None:
+def map_bounds(request: Request) -> Bounds | None:
     """The map's bounds when only what's in view is asked for ("bounds=west,south,east,north")."""
     try:
         west, south, east, north = (float(v) for v in request.query_params["bounds"].split(","))
@@ -129,7 +125,7 @@ def map_bounds(request: Request) -> tuple[float, float, float, float] | None:
     return west, south, east, north
 
 
-def inside(row: dict, bounds: tuple[float, float, float, float]) -> bool:
+def inside(row: dict, bounds: Bounds) -> bool:
     """Whether a result's point is within the bounds."""
     west, south, east, north = bounds
     lon, lat = row["geometry"]["coordinates"][:2]

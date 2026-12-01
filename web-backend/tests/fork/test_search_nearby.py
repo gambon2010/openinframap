@@ -1,6 +1,15 @@
 """search/nearby.py: a kind near a place, and the search's bounds ("in view")."""
 
+import asyncio
+
+import pytest
+
 from src.fork.search import inside, nearby
+from src.fork.search.features import search_features
+from src.fork.search.matching import within
+from src.fork.search.places import search_places
+from src.fork.search.stations import search_plants, search_substations
+from src.fork.search.towers import search_towers
 from src.fork.search.nearby import NearbyQuery, parse
 
 
@@ -32,3 +41,44 @@ def test_in_view_keeps_what_is_inside_the_bounds():
     row = {"geometry": {"type": "Point", "coordinates": [7.49, 48.54]}}
     assert inside(row, (7.4, 48.5, 7.6, 48.6))
     assert not inside(row, (7.5, 48.5, 7.6, 48.6))
+
+
+class RecordingDatabase:
+    """A database that answers every table exists and finds nothing, keeping what it
+    was asked."""
+
+    def __init__(self) -> None:
+        self.asked: list[tuple[str, dict]] = []
+
+    async def execute(self, sql, params=None):
+        self.asked.append((str(sql), params or {}))
+        return self
+
+    def scalar(self):
+        return True
+
+    def __iter__(self):
+        return iter([])
+
+
+@pytest.mark.parametrize(
+    "search",
+    [
+        lambda db, bounds: search_features(db, "mairie", "fr", 10, bounds),
+        lambda db, bounds: search_places(db, "mairie", "fr", 10, bounds),
+        lambda db, bounds: search_substations(db, "mairie", "fr", 10, bounds),
+        lambda db, bounds: search_plants(db, "mairie", "fr", 10, bounds),
+        lambda db, bounds: search_towers(db, "23 marlenheim", 10, bounds),
+    ],
+)
+def test_searches_ranked_by_importance_look_only_in_view(search):
+    # Their best matches across France would leave out the one in view ("Mairie").
+    database = RecordingDatabase()
+    asyncio.run(search(database, (7.5, 48.5, 7.6, 48.56)))
+    sql, params = database.asked[-1]
+    assert "ST_MakeEnvelope(:west, :south, :east, :north, 4326)" in sql
+    assert params["west"] == 7.5 and params["north"] == 48.56
+
+
+def test_without_a_view_they_look_everywhere():
+    assert within("geometry", 3857, None) == ("TRUE", {})

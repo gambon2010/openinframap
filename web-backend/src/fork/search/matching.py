@@ -41,6 +41,22 @@ async def table_exists(database: AsyncConnection, name: str) -> bool:
     return bool(result.scalar())
 
 
+# The map's view when only what's in it is asked for: west, south, east, north (degrees).
+Bounds = tuple[float, float, float, float]
+
+
+def within(column: str, srid: int, bounds: Optional[Bounds]) -> tuple[str, dict]:
+    """SQL: the geometry in `column` (in `srid`) overlaps the view, with its parameters;
+    TRUE without a view. For the searches ranked by importance: their best matches
+    across France would leave out the one in view ("Mairie")."""
+    if bounds is None:
+        return "TRUE", {}
+    envelope = "ST_MakeEnvelope(:west, :south, :east, :north, 4326)"
+    if srid != 4326:
+        envelope = f"ST_Transform({envelope}, {srid})"
+    return f"{column} && {envelope}", dict(zip(("west", "south", "east", "north"), bounds))
+
+
 def plain(text_: str) -> str:
     """Lower case without accents, like lower(unaccent(...)) in schema/fork/search.sql."""
     text_ = text_.lower().replace("œ", "oe").replace("æ", "ae").replace("ß", "ss")

@@ -7,7 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ...views.search import country_alpha_2
-from .matching import match_rank, name_match, query_params, table_exists
+from .matching import Bounds, match_rank, name_match, query_params, table_exists, within
 from .ranking import PLACE_ORDER
 
 
@@ -17,9 +17,14 @@ DUPLICATE_DISTANCE = 0.05
 
 
 async def search_places(
-    database: AsyncConnection, query: str, language: str, limit: Optional[int] = 10
+    database: AsyncConnection,
+    query: str,
+    language: str,
+    limit: Optional[int] = 10,
+    bounds: Optional[Bounds] = None,
 ) -> list[dict]:
-    """Cities, towns, villages… from the local database (fork: replaces OpenCage)."""
+    """Cities, towns, villages… from the local database (fork: replaces OpenCage);
+    inside the bounds when given."""
     if not await table_exists(database, "osm_place"):
         return []  # database built before places were imported
     # The country is optional here, so place search also works without EEZ data.
@@ -31,6 +36,8 @@ async def search_places(
     place_order = " ".join(f"WHEN '{t}' THEN {i}" for i, t in enumerate(PLACE_ORDER))
     params = query_params(query, limit)
     params["limit"] = (limit or 10) * 3  # room for merging duplicates
+    in_view, view = within("geometry", 3857, bounds)
+    params.update(view)
     result = await database.execute(
         text(
             f"""
@@ -44,7 +51,7 @@ async def search_places(
             ST_AsGeoJSON(ST_Transform(ST_PointOnSurface(geometry), 4326)) AS geometry,
             {match_rank(language)} AS match_rank
         FROM osm_place
-        WHERE {name_match("name")} OR {name_match(f"tags->'name:{language}'")}
+        WHERE ({name_match("name")} OR {name_match(f"tags->'name:{language}'")}) AND {in_view}
         ORDER BY match_rank, CASE type {place_order} ELSE 99 END,
             convert_integer(NULLIF(population, '')) DESC NULLS LAST, name, osm_id
         LIMIT :limit

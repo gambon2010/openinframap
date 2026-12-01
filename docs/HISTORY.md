@@ -1221,6 +1221,13 @@ default). Counts are France's OSM data in October 2026.
   ANFR numbers), the search by support or station number (`search/radio.py`) and by
   service near a place ("relais près de Molsheim": `extra.radio_service_word`).
   Amateur radio repeaters aren't in the ANFR's files.
+- **In view missed what was in view (2026-12-01):** the searches ranked by importance
+  (places, sites and infrastructure, substations and plants, towers) took their best
+  matches across France, five times as many, and then kept those in view: for a common
+  name ("Mairie" around Duppigheim) the one on screen wasn't among them and the list
+  came back empty. They now look only inside the view (`matching.within`, an envelope
+  in their SQL; 173 ms where it took 413); the nearest-first ones (streets, points of
+  interest, addresses) have those in view first anyway, and the widening went.
 - **Addresses (2026-12-01, spec 10.113, plan part C):** the Base Adresse Nationale
   (`extradata/ban.py`, `import fr-ban`: a file per département, 874 MB for France
   kept, 14 minutes): 25.3 million addresses on 2.16 million streets, each street once

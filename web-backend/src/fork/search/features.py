@@ -7,14 +7,19 @@ from typing import Optional
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from .matching import plain, query_params, table_exists
+from .matching import Bounds, plain, query_params, table_exists, within
 
 
 async def search_features(
-    database: AsyncConnection, query: str, language: str, limit: Optional[int] = 10
+    database: AsyncConnection,
+    query: str,
+    language: str,
+    limit: Optional[int] = 10,
+    bounds: Optional[Bounds] = None,
 ) -> list[dict]:
     """Everything else with a name (fork: schema/fork/search.sql): critical sites, power
-    lines, telecoms, pipelines, water, and the extra data from outside OSM."""
+    lines, telecoms, pipelines, water, and the extra data from outside OSM; inside the
+    bounds when given."""
     if not await table_exists(database, "search_feature"):
         return []  # database built before search_feature existed
     # Matched without accents: "hopital" finds "Hôpital".
@@ -27,6 +32,7 @@ async def search_features(
         town_match = " AND ".join(f"name_town ~ :town_word{i}" for i in range(len(words)))
         for i, word in enumerate(words):
             params[f"town_word{i}"] = r"\m" + re.escape(word)
+    in_view, view = within("geometry", 4326, bounds)
     result = await database.execute(
         text(
             f"""
@@ -39,12 +45,13 @@ async def search_features(
                 WHEN name_plain ~ :word THEN 2
                 ELSE 3 END AS match_rank
         FROM search_feature
-        WHERE substr(name_plain, 1, 20) LIKE :query OR name_plain ~ :word OR ({town_match})
+        WHERE (substr(name_plain, 1, 20) LIKE :query OR name_plain ~ :word OR ({town_match}))
+          AND {in_view}
         ORDER BY match_rank, importance, name, source, id
         LIMIT :limit
         """
         ),
-        params,
+        {**params, **view},
     )
     return [
         {
