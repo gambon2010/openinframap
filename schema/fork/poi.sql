@@ -93,6 +93,30 @@ INSERT INTO poi_kind_word (what, fr, en) VALUES
     -- Interiors' rooms, halls and corridors (indoor.sql), searched with them.
     ('room', 'salle', 'room'), ('area', 'espace', 'hall'), ('corridor', 'couloir', 'corridor');
 
+-- The critical sites' kinds (sites.sql) in French and English, for "a kind near a
+-- place" (search/nearby.py: "pharmacie près de Molsheim", "hospital near Colmar"),
+-- read with the points of interest's (poi_kind_word). Not those no one looks for by
+-- kind (silos, sirens, disused works).
+DROP TABLE IF EXISTS site_kind_word;
+CREATE TABLE site_kind_word (kind text PRIMARY KEY, fr text NOT NULL, en text NOT NULL);
+INSERT INTO site_kind_word (kind, fr, en) VALUES
+    ('convenience', 'supérette', 'convenience store'), ('supermarket', 'supermarché', 'supermarket'),
+    ('wholesale', 'grossiste', 'wholesaler'), ('fuel', 'station-service', 'petrol station'),
+    ('townhall', 'mairie', 'town hall'), ('government', 'administration', 'government office'),
+    ('university', 'université', 'university'), ('tax', 'impôts', 'tax office'),
+    ('employment', 'france travail', 'job centre'), ('courthouse', 'tribunal', 'courthouse'),
+    ('embassy', 'ambassade', 'embassy'), ('prefecture', 'préfecture', 'prefecture'),
+    ('prison', 'prison', 'prison'), ('pharmacy', 'pharmacie', 'pharmacy'),
+    ('fire_station', 'pompiers', 'fire station'), ('clinic', 'clinique', 'clinic'),
+    ('hospital', 'hôpital', 'hospital'), ('ambulance', 'ambulances', 'ambulance station'),
+    ('military_base', 'caserne', 'barracks'), ('military_range', 'camp militaire', 'training ground'),
+    ('military_depot', 'dépôt militaire', 'military depot'), ('military_airfield', 'base aérienne', 'air base'),
+    ('military_naval_base', 'base navale', 'naval base'), ('gendarmerie', 'gendarmerie', 'gendarmerie'),
+    ('police_municipal', 'police municipale', 'municipal police'), ('police_national', 'commissariat', 'police station'),
+    ('customs', 'douane', 'customs'), ('christian', 'église', 'church'), ('muslim', 'mosquée', 'mosque'),
+    ('jewish', 'synagogue', 'synagogue'), ('airport', 'aéroport', 'airport'), ('port', 'port', 'port'),
+    ('dam', 'barrage', 'dam'), ('landfill', 'déchetterie', 'landfill');
+
 -- What the search box finds of them: one row each, not the critical sites already
 -- found as such (by their OpenStreetMap id), and the interiors' named rooms, halls and
 -- corridors ("Salle 204", "Quai 3"; spec 10.104), each with its town (the commune it's

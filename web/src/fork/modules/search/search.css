@@ -1,0 +1,26 @@
+/* Fork: the search box's additions (in-view.ts) and Settings → Search (settings.ts). */
+.oim-search-in-view {
+  margin-left: 4px;
+  white-space: nowrap;
+}
+/* Over the map: on the panels' background, to be read. */
+.oim-search-in-view .oim-chip:not(.oim-on) {
+  background: var(--oim-content-background);
+}
+.oim-search-settings-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: bold;
+}
+.oim-search-settings-row input {
+  width: 5em;
+  padding: 2px 4px;
+  border: 1px solid var(--oim-dark-grey);
+  border-radius: var(--oim-radius-small);
+}
+.oim-search-settings-note {
+  margin: 4px 0;
+  color: var(--oim-text-color-light);
+  font-size: 0.8rem;
+}

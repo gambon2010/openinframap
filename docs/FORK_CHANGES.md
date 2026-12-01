@@ -60,7 +60,7 @@ hooks upstream files call:
 | `key/key.ts` | `await forkKey(...)` once its sections are built; `data-icon` on sprites |
 | `key/svg.ts` | swatches carry `data-colour`, `data-dash` or `data-layer` |
 | `popup/infopopup.ts` | `forkPopup.hiddenKeys()`, `.renderKey()`, `.title()`, `.html()`; `forkPopup.open()` first in `popup()` (details in the side panel) |
-| `search/search.ts` | `forkSearchSelected(result)`, `forkSearchProviders(language)` (Photon, grid references) and `dropDuplicates` (all from `fork/index.ts`); results carry the backend's result (`backend`) |
+| `search/search.ts` | `forkSearchSelected(result)`, `forkSearchProviders(language)` (Photon, grid references), `forkSearchFocused(this)` on the box's focus (recent searches; the search module keeps the box to search again) and `dropDuplicates` (all from `fork/index.ts`); results carry the backend's result (`backend`) |
 | `search/openinframap.ts` | `forkSearchDescription(result)`; `backend: result`; `...forkSearchParams()` in the query (the map's centre) |
 | `index.ts` | `addForkTranslations()` |
 

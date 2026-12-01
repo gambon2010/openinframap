@@ -88,6 +88,14 @@
     },
     "poi": {
       "floor": "floor {{floor}}"
+    },
+    "in-view-short": "In view",
+    "in-view": "Search only what is in view",
+    "distance-from": "{{distance}} from {{place}}",
+    "settings": {
+      "title": "Search",
+      "near": "\"Near\" reaches (km)",
+      "near-note": "\"pharmacie près de Molsheim\", \"hospital near Colmar\": that kind within this distance. A distance typed in the search (\"pharmacie à 5 km de Molsheim\") wins."
     }
   },
   "sources": {

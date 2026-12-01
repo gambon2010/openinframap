@@ -7,6 +7,7 @@ import i18next from 'i18next'
 import { Map, MapGeoJSONFeature, MapOptions, SourceSpecification } from 'maplibre-gl'
 import { LayerGroup } from '@russss/maplibregl-layer-switcher'
 import { LayerSpecificationWithZIndex } from '../style/types.ts'
+import type OIMSearch from '../search/search.ts'
 import type { SearchResult, ISearchProvider } from '../search/search.ts'
 import { BackendSearchResult, ForkContext, ForkModule } from './types.ts'
 import { extendKey } from './ui/key/toggles.ts'
@@ -15,7 +16,7 @@ import { mapMode } from './services/map-mode.ts'
 import { tooltips } from './ui/tooltip.ts'
 import extra from './modules/extra/index.ts'
 import sites from './modules/sites/index.ts'
-import search from './modules/search/index.ts'
+import search, { withDistance } from './modules/search/index.ts'
 import layout from './modules/layout/index.ts'
 import mapSources from './modules/map-sources/index.ts'
 import userlayers from './modules/userlayers/index.ts'
@@ -153,15 +154,27 @@ export const forkPopup = {
 
 /** search/openinframap.ts: the description of a backend result. */
 export function forkSearchDescription(result: BackendSearchResult): string | undefined {
-  return first((m) => m.searchDescription?.(result))
+  return withDistance(
+    first((m) => m.searchDescription?.(result)),
+    result
+  )
 }
 
 /** search/openinframap.ts: what the backend's search is also told: where the map is
  * ("near": lon,lat), so a building number found in several places ("WIS-47") comes
- * from the nearest first. */
+ * from the nearest first; and the modules' (the search's settings, the map's bounds). */
 export function forkSearchParams(): Record<string, string> {
-  const centre = context?.map.getCenter()
-  return centre ? { near: `${centre.lng.toFixed(4)},${centre.lat.toFixed(4)}` } : {}
+  if (!context) return {}
+  const centre = context.map.getCenter()
+  const near = { near: `${centre.lng.toFixed(4)},${centre.lat.toFixed(4)}` }
+  const ctx = context
+  return Object.assign(near, ...MODULES.map((m) => m.searchParams?.(ctx) ?? {}))
+}
+
+/** search/search.ts: the search box got the focus (the search module shows its recent
+ * searches). */
+export function forkSearchFocused(search: OIMSearch) {
+  for (const m of MODULES) m.searchFocused?.(search)
 }
 
 /** search/search.ts: a result was picked. */

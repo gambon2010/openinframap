@@ -68,7 +68,9 @@ modules/   one folder per feature, each a ForkModule, listed in MODULES:
                petroleum_facility, their key row); parts.ts: a military base's
                parts (buildings, points, zones; their titles, a base's count)
   search       search descriptions (places.ts: streets, waters, communes...; the map
-               fitted to a picked one's extent), Photon
+               fitted to a picked one's extent), recent searches (recent.ts), the
+               "In view" chip (in-view.ts), Settings → Search (settings.ts: how far
+               "near" reaches), Photon
   coordinates  the cursor's position and MGRS, the ground's height and slope (ground.ts),
                the declination and distance and bearing from the last click
                (readings.ts); MGRS in search
@@ -257,7 +259,9 @@ every route but logging in needs a session):
   points of interest from `search_poi`, nearest first; `streets.py`: streets, waters,
   bridges, tunnels, peaks from `search_place_more`, nearest first, with their extent;
   `communes.py`: communes by INSEE code and postcode, neighbourhoods by name, code and
-  short codes, from the extra data), `ranking.py`;
+  short codes, from the extra data; `nearby.py`: a kind near a place, read from the
+  query, searched apart), `ranking.py`; "in view" keeps the results inside the
+  bounds the frontend sends;
   its name indexes, btree and `pg_trgm`, are made by upstream's `create_indexes.py`
   plus `indexes.py`: keep them in step with `search/`);
 - `circuits.py` (names for unnamed circuits, replacing upstream's circuit API);

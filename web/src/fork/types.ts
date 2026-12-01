@@ -7,6 +7,7 @@ import type InfoPopup from '../popup/infopopup.ts'
 import type { CircuitInspector } from '../circuit/circuitinspector.ts'
 import { ClickRouter } from '../click-router.ts'
 import { LayerSpecificationWithZIndex } from '../style/types.ts'
+import type OIMSearch from '../search/search.ts'
 import type { SearchResult, ISearchProvider } from '../search/search.ts'
 import type { HideSpec } from './ui/key/feature-hider.ts'
 
@@ -52,6 +53,8 @@ export interface BackendSearchResult {
   source?: string
   town?: string
   country?: string
+  /** A kind near a place (web-backend search/nearby.py): how far from the place asked for. */
+  distance?: { metres: number; from: string }
   /** A point of interest's (kind "poi"): what its card shows. */
   details?: PoiDetails
   /** A peak's or pass's altitude (metres, as mapped), a commune's INSEE code, a postcode,
@@ -104,6 +107,11 @@ export interface ForkModule {
   searchSelected?: (result: SearchResult, ctx: ForkContext) => void
   /** More search providers (search/search.ts), besides upstream's coordinates and the backend. */
   searchProviders?: (language: string) => ISearchProvider[]
+  /** What the backend's search is also told (search/openinframap.ts). */
+  searchParams?: (ctx: ForkContext) => Record<string, string>
+  /** The search box got the focus (search/search.ts): its recent searches shown, the
+   * box kept to search again. */
+  searchFocused?: (search: OIMSearch) => void
   /** Its keyboard shortcuts, for the list ? shows (ui/shortcuts.ts). */
   shortcuts?: () => Shortcut[]
 }

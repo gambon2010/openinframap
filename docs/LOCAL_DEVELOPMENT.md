@@ -114,7 +114,11 @@ listens on this computer; it passes the same requests to the same services.
   altitude; picked, the map fits the whole street or river. In France, with the extra
   data: communes by INSEE code ("67482") or postcode ("67000": every commune it
   covers), neighbourhoods by name ("neudorf"), code ("6748224") or the building
-  numbers' start ("STR-NES").
+  numbers' start ("STR-NES"). A kind near a place: "pharmacie près de Molsheim",
+  "hospital near Colmar", the nearest first with how far each is, within the
+  distance set in Settings → Search (20 km at first) or typed ("pharmacie à 5 km de
+  Molsheim"). The **In view** chip beside the box keeps the results to what's on
+  screen; the empty box, clicked, lists your last ten picks.
 - **Top right, the buttons,** in three groups: first the view (zoom, **3D**, below),
   then what's on the map: **Data layers** (the
   stack: what's on the map and its key: tick a category, unfold it ▸ to tick its rows),

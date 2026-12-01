@@ -8,11 +8,14 @@ and everything else with a name (schema/fork/search.sql), ranked together.
 - stations.py, places.py, features.py, towers.py, buildings.py (numbers), pois.py
   (points of interest), streets.py (streets, waters, bridges, tunnels, peaks),
   communes.py (communes by code and postcode, neighbourhoods): one search per kind;
+- nearby.py: a kind near a place ("pharmacie près de Molsheim"), searched apart;
 - ranking.py: the order of everything found together.
 """
 
 import asyncio
 import time
+
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse, Response
@@ -33,63 +36,99 @@ from .buildings import FRANCE_CENTRE, search_buildings
 from .pois import search_pois
 from .streets import search_streets
 from .communes import search_communes
+from .nearby import DEFAULT_KM, MAX_KM, search_nearby
 
 __all__ = ["TOWER_QUERY", "plain", "query_params", "result_tier", "routes", "sort_key"]
 
 
+# In view only: each kind asked for this many times more results, as most fall
+# outside the map's bounds and are dropped (their order is the usual one).
+IN_VIEW_WIDENING = 5
+
+
 @cache_for(86400)
 async def search(request: Request) -> Response:
+    """Everything the query names, best first: a kind near a place when it reads as
+    one ("pharmacie près de Molsheim", nearby.py), else every kind of result ranked
+    together, kept to the map's bounds when asked ("in view")."""
     database = get_db(request)
+    query, language, limit = read_request(request)
+    start = time.monotonic_ns()
+    results = await search_nearby(database, query, language, distance_km(request), limit)
+    if results is None:
+        results = await everything_found(database, query, language, request, limit)
+    end = time.monotonic_ns()
+    return JSONResponse({"time": (end - start) / 1e9, "results": results})
+
+
+def read_request(request: Request) -> tuple[str, str, int]:
+    """The query, its language and how many results at most."""
     query = request.query_params.get("q")
+    if not query:
+        raise HTTPException(400, "No query provided")
     language = request.query_params.get("lang", "en")
     if language not in SEARCH_LANGUAGES:
         language = "en"
-
-    limit_str = request.query_params.get("limit", "10")
     try:
-        limit = max(1, min(int(limit_str), 100))
+        limit = max(1, min(int(request.query_params.get("limit", "10")), 100))
     except ValueError:
         raise HTTPException(400, "Invalid limit")
+    return query, language, limit
 
-    if not query:
-        raise HTTPException(400, "No query provided")
 
-    start = time.monotonic_ns()
+async def everything_found(
+    database: AsyncConnection, query: str, language: str, request: Request, limit: int
+) -> list[dict]:
+    """Every kind of result, ranked together, the map's bounds kept to when asked."""
     near = map_centre(request)
+    bounds = map_bounds(request)
+    asked = limit * IN_VIEW_WIDENING if bounds else limit
     async with asyncio.TaskGroup() as tg:
-        buildings = tg.create_task(search_buildings(database, query, limit, near))
-        pois = tg.create_task(search_pois(database, query, language, near, limit))
-        substations = tg.create_task(search_substations(database, query, language, limit))
-        plants = tg.create_task(search_plants(database, query, language, limit))
-        places = tg.create_task(search_places(database, query, language, limit))
-        features = tg.create_task(search_features(database, query, language, limit))
-        towers = tg.create_task(search_towers(database, query, limit))
-        streets = tg.create_task(search_streets(database, query, near, limit))
-        communes = tg.create_task(search_communes(database, query, limit))
-
+        found = [
+            tg.create_task(search_substations(database, query, language, asked)),
+            tg.create_task(search_plants(database, query, language, asked)),
+            tg.create_task(search_places(database, query, language, asked)),
+            tg.create_task(search_features(database, query, language, asked)),
+            tg.create_task(search_towers(database, query, asked)),
+            tg.create_task(search_buildings(database, query, asked, near)),
+            tg.create_task(search_pois(database, query, language, near, asked)),
+            tg.create_task(search_streets(database, query, near, asked)),
+            tg.create_task(search_communes(database, query, asked)),
+        ]
+    results = [row for task in found for row in task.result()]
+    if bounds:
+        results = [row for row in results if inside(row, bounds)]
     # Best match first (exact, then name prefix, then word, then name + town); for
     # equally good matches big places, then infrastructure, then small places; then
     # the biggest.
-    results = sorted(
-        await substations
-        + await plants
-        + await places
-        + await features
-        + await towers
-        + await buildings
-        + await pois
-        + await streets
-        + await communes,
-        key=lambda row: (row["match_rank"], result_tier(row), -sort_key(row)),
-    )
+    results.sort(key=lambda row: (row["match_rank"], result_tier(row), -sort_key(row)))
     for row in results:
         del row["match_rank"]
-    end = time.monotonic_ns()
+    return results[:limit]
 
-    results = results[:limit]
 
-    response = {"time": (end - start) / 1e9, "results": results}
-    return JSONResponse(response)
+def distance_km(request: Request) -> float:
+    """How far "near" reaches ("near_km": Settings → Search), else nearby.py's default."""
+    try:
+        return max(0.1, min(float(request.query_params["near_km"]), MAX_KM))
+    except (KeyError, ValueError):
+        return DEFAULT_KM
+
+
+def map_bounds(request: Request) -> tuple[float, float, float, float] | None:
+    """The map's bounds when only what's in view is asked for ("bounds=west,south,east,north")."""
+    try:
+        west, south, east, north = (float(v) for v in request.query_params["bounds"].split(","))
+    except (KeyError, ValueError):
+        return None
+    return west, south, east, north
+
+
+def inside(row: dict, bounds: tuple[float, float, float, float]) -> bool:
+    """Whether a result's point is within the bounds."""
+    west, south, east, north = bounds
+    lon, lat = row["geometry"]["coordinates"][:2]
+    return west <= lon <= east and south <= lat <= north
 
 
 def map_centre(request: Request) -> tuple[float, float]:

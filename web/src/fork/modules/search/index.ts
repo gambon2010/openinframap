@@ -1,14 +1,23 @@
 // Fork: search additions. The backend also finds places (schema/fork/places.sql) and
 // everything else with a name (schema/fork/search.sql); these say what each result is.
 // Picking one leaves the layers as they are: the details panel pins it (details/).
+import { formatDistance } from '../../core/earth.ts'
 import { groundDistance } from '../../core/geo.ts'
 import { t } from '../../core/i18n.ts'
 import { ForkModule } from '../../types.ts'
+import type OIMSearch from '../../../search/search.ts'
 import type { SearchResult } from '../../../search/search.ts'
 import type { BackendSearchResult } from '../../types.ts'
+import { addSettingsSection } from '../../ui/settings.ts'
+import { boundsParam, inViewOnly, inViewToggle } from './in-view.ts'
 import PhotonSearch from './photon.ts'
 import { fitExtent, placeDescription } from './places.ts'
-import { SEARCH_INPUT } from './search.constants.ts'
+import { recentSearches, rememberSearch } from './recent.ts'
+import { SEARCH_CONTROL, SEARCH_INPUT, SETTINGS_ORDER } from './search.constants.ts'
+import { nearKm, searchSettings } from './settings.ts'
+
+// The search box, once it has had the focus (searched again when "in view" changes).
+let searchBox: OIMSearch | undefined
 
 // What the named features of schema/fork/search.sql are (critical sites: fork/sites).
 function feature_kind_label(kind: string): string {
@@ -58,7 +67,11 @@ export function focusSearchOnKey(e: KeyboardEvent) {
 }
 
 const search: ForkModule = {
-  init: () => document.addEventListener('keydown', focusSearchOnKey),
+  init: () => {
+    document.addEventListener('keydown', focusSearchOnKey)
+    document.querySelector(SEARCH_CONTROL)?.append(inViewToggle(searchAgain))
+    addSettingsSection({ ...searchSettings(), order: SETTINGS_ORDER })
+  },
   shortcuts: () => [
     {
       keys: '/  ' + t('shortcuts.or', 'or') + '  Ctrl+K',
@@ -68,7 +81,18 @@ const search: ForkModule = {
   ],
   // Addresses from a Photon server, if one is configured.
   searchProviders: (language) => [new PhotonSearch(language)],
-  searchSelected: (result, ctx) => fitExtent(result.backend, ctx.map),
+  searchSelected: (result, ctx) => {
+    rememberSearch(result)
+    fitExtent(result.backend, ctx.map)
+  },
+  searchParams: ({ map }) => ({
+    near_km: String(nearKm()),
+    ...(inViewOnly() ? { bounds: boundsParam(map) } : {})
+  }),
+  searchFocused: (box) => {
+    searchBox = box
+    showRecent(box)
+  },
 
   searchDescription: (result) => {
     if (result.type === 'feature' && result.kind === 'poi') return poiDescription(result)
@@ -121,3 +145,35 @@ export function dropDuplicates(results: SearchResult[]): SearchResult[] {
 }
 
 export default search
+
+/** The empty box focused: the recent searches in its list. */
+function showRecent(box: OIMSearch) {
+  if (box.input.value.trim()) return
+  const recent = recentSearches()
+  if (!recent.length) return
+  box.currentResults = recent
+  box.updateDropdown(recent)
+}
+
+/** "In view" changed: what's typed searched again (upstream skips a query it has
+ * already searched: forgotten first). */
+function searchAgain() {
+  if (!searchBox?.input.value.trim()) return
+  searchBox.currentQuery = ''
+  searchBox.input.dispatchEvent(new Event('input'))
+}
+
+/** A result's description, how far it is added when it was found near a place
+ * ("Pharmacy, Dorlisheim · 1.6 km from Molsheim"): fork/index.ts, after whichever
+ * module described it. */
+export function withDistance(
+  description: string | undefined,
+  result: BackendSearchResult
+): string | undefined {
+  if (!result.distance) return description
+  const away = t('search.distance-from', '{{distance}} from {{place}}', {
+    distance: formatDistance(result.distance.metres),
+    place: result.distance.from
+  })
+  return description ? `${description} · ${away}` : away
+}

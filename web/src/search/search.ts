@@ -2,7 +2,7 @@ import './search.css'
 import i18next, { t } from 'i18next'
 import { el } from 'redom'
 import { IControl, Map } from 'maplibre-gl'
-import { forkSearchSelected, forkSearchProviders, dropDuplicates } from '../fork/index.ts'
+import { forkSearchSelected, forkSearchProviders, forkSearchFocused, dropDuplicates } from '../fork/index.ts'
 import type { BackendSearchResult } from '../fork/types.ts'
 import CoordinatesSearch from './coordinates'
 import OIMSearchProvider from './openinframap'
@@ -70,6 +70,7 @@ export default class OIMSearch implements IControl {
     this.input.addEventListener('keydown', this.onKeyDown.bind(this))
     this.clearButton.addEventListener('click', this.clearSearch.bind(this))
     this.dropdown.addEventListener('click', this.onDropdownClick.bind(this))
+    this.input.addEventListener('focus', () => forkSearchFocused(this)) // fork: recent searches
   }
 
   onAdd(map: Map): HTMLElement {
