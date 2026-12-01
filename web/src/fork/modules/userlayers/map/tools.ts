@@ -28,6 +28,7 @@ import { keepResize, onWheel } from './tools/resize.ts'
 import { copyAt } from './tools/copy.ts'
 import { dragCopyBox, endCopyBox, startCopyBox } from './tools/copy-box.ts'
 import * as selecting from './tools/selection.ts'
+import { TerraInput } from './tools/terra.ts'
 
 export type { Tool } from './tools.types.ts'
 // Also used on their own (and tested): from here, as before.
@@ -55,6 +56,8 @@ export class Tools implements ToolsContext {
   cursor: [number, number] | null = null
   wheelTotal = 0
   private listeners: (() => void)[] = []
+  // Plain lines and areas: drawn by Terra Draw (tools/terra.ts).
+  private readonly terra: TerraInput
   // The last click My layers took (decided before it changes the tool).
   private captured: Event | null = null
 
@@ -68,9 +71,17 @@ export class Tools implements ToolsContext {
     this.store = store
     this.renderer = renderer
     this.primaryLayers = primaryLayers
+    this.terra = new TerraInput(
+      map,
+      (geometry) => this.finishPlain(geometry),
+      () => {
+        this.message = t('userlayers.area-crossing', "Not there: the area's outline would cross itself.")
+        this.notify()
+      }
+    )
     map.on('click', (e) => void this.click(e))
     map.on('dblclick', (e) => {
-      if (drawing(this.tool)) {
+      if (drawing(this.tool) && !plain(this.tool)) {
         e.preventDefault()
         this.finishDrawing()
       }
@@ -112,6 +123,8 @@ export class Tools implements ToolsContext {
     this.renderer.drafts.draft([], false)
     this.renderer.drafts.graphicDraft(null)
     drawGhost(this, null)
+    if (plain(tool)) this.terra.start(tool.mode)
+    else this.terra.stop()
     // A tool other than select has the map (another one, like measuring, stops);
     // when it's taken back (Esc, measuring started), select again.
     if (tool.mode === 'select') mapMode.leave(MODE)
@@ -124,7 +137,7 @@ export class Tools implements ToolsContext {
         boxZoom: tool.mode !== 'copy',
         // Its own keys (keydown below) stop the tool on Escape.
         keydown: (e) => e.key === 'Escape',
-        contextmenu: () => cancelDrawing(this),
+        contextmenu: () => (plain(this.tool) ? this.setTool({ mode: 'select' }) : cancelDrawing(this)),
         exit: () => {
           if (this.tool.mode !== 'select') this.setTool({ mode: 'select' })
         }
@@ -163,6 +176,13 @@ export class Tools implements ToolsContext {
 
   finishDrawing() {
     finishDrawing(this)
+  }
+
+  /** A plain line or area Terra Draw finished: into the active layer, selected. */
+  private finishPlain(geometry: GeoJSON.Geometry) {
+    const id = this.store.addFeature(this.activeLayer(), geometry, withNewColour({ kind: 'drawing' }))
+    this.setTool({ mode: 'select' })
+    this.select(id)
   }
 
   /** The active layer, made if there's none yet. */
@@ -210,7 +230,8 @@ export class Tools implements ToolsContext {
       case 'line':
       case 'area':
       case 'graphic':
-        addPoint(this, lngLat)
+        // Plain lines and areas: Terra Draw takes the click.
+        if (!plain(this.tool)) addPoint(this, lngLat)
         break
       case 'copy':
         await copyAt(this, e)
@@ -228,7 +249,7 @@ export class Tools implements ToolsContext {
   private mousemove(e: MapMouseEvent) {
     this.cursor = [e.lngLat.lng, e.lngLat.lat]
     if (this.tool.mode !== 'select') this.map.getCanvas().style.cursor = 'crosshair'
-    if (drawing(this.tool)) drawDraft(this, [e.lngLat.lng, e.lngLat.lat])
+    if (drawing(this.tool) && !plain(this.tool)) drawDraft(this, [e.lngLat.lng, e.lngLat.lat])
     else if (this.tool.mode === 'place') drawGhost(this, [e.lngLat.lng, e.lngLat.lat])
     // Only the Select tool moves things: another tool keeps its crosshair over the
     // selection (copying a building selects it; the cursor said "move").
@@ -244,12 +265,18 @@ export class Tools implements ToolsContext {
     if (e.key === 'Escape') {
       if (this.tool.mode !== 'select') this.setTool({ mode: 'select' })
       else this.select(null)
-    } else if (e.key === 'Enter') {
+    } else if (e.key === 'Enter' && !plain(this.tool)) {
       this.finishDrawing()
-    } else if (e.key === 'Backspace' && takeBackPoint(this)) {
+    } else if (e.key === 'Backspace' && (plain(this.tool) ? this.terra.takeBack() : takeBackPoint(this))) {
       // Took back the last point.
     } else if ((e.key === 'Delete' || e.key === 'Backspace') && this.selected) {
       this.deleteSelected()
     }
   }
+}
+
+/** A plain line or area (not a measurement, nor a line of a set number of points):
+ * drawn by Terra Draw. */
+function plain(tool: Tool): tool is Extract<Tool, { mode: 'line' | 'area' }> {
+  return (tool.mode === 'line' || tool.mode === 'area') && tool.properties?.kind !== 'measure' && !tool.max
 }
