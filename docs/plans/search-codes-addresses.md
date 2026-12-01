@@ -99,8 +99,8 @@ covers, each in its own table, searched by its own file in `search/`:
     springs, glaciers, valleys, cliffs, viewpoints; with the streets to peaks
     (`osm_named_ways.py`).
 14. **Coordinates in Lambert-93 and UTM** ("1050000 6840000", "32U 401234
-    5381234"): the French grid IGN's maps and surveyors use, and UTM (proj4, already
-    a dependency of the map's).
+    5381234"): the French grid IGN's maps and surveyors use, and UTM (proj4, a new
+    dependency, maintained; the mgrs package the map uses already reads UTM's zones).
 15. **OpenStreetMap ids and links** ("way 123456", an openstreetmap.org link) and
     Wikidata ids ("Q12345").
 16. **Railway stations by their codes** (UIC, SNCF: OSM's `uic_ref`, `ref:SNCF`).
