@@ -86,7 +86,7 @@ covers, each in its own table, searched by its own file in `search/`:
 10. **IGN 1:25 000 sheets**: "3716 OT", "3816 ET Strasbourg": the sheet's outline
     drawn when picked (once the grid is found, step 1).
 
-### D. More, proposed (the owner to choose)
+### D. More
 
 11. **Localities and lone houses** (decided) (OpenStreetMap's `place=locality`,
     `isolated_dwelling`, `farm`; and the BAN's lieux-dits with the addresses): the
@@ -94,26 +94,28 @@ covers, each in its own table, searched by its own file in `search/`:
 12. **Named natural features** (decided): forests and woods ("Forêt de Haguenau"), caves,
     springs, glaciers, valleys, cliffs, viewpoints; with the streets to peaks
     (`osm_named_ways.py`).
-13. **Coordinates in Lambert-93 and UTM** ("1050000 6840000", "32U 401234
+13. **Coordinates in Lambert-93 and UTM** (decided) ("1050000 6840000", "32U 401234
     5381234"): the French grid IGN's maps and surveyors use, and UTM (proj4, a new
     dependency, maintained; the mgrs package the map uses already reads UTM's zones).
-14. **OpenStreetMap ids and links** ("way 123456", an openstreetmap.org link) and
+14. **OpenStreetMap ids and links** (decided) ("way 123456", an openstreetmap.org link) and
     Wikidata ids ("Q12345").
-15. **Railway stations by their codes** (UIC, SNCF: OSM's `uic_ref`, `ref:SNCF`).
-16. **Military units by their names** ("2e REP" finds Camp Raffalli, "1er RPIMa"
+15. **Military units by their names** (decided; most barracks are named after a
+    person, not their unit: a list of the units and their garrisons, about 300 to
+    research, kept beside the site overrides) ("2e REP" finds Camp Raffalli, "1er RPIMa"
     the Citadelle de Bayonne): from the sites' names and an alias list kept with the
     overrides.
 
 ## Decided (the owner, 2026-12-01)
 
 All of part C but the cadastral parcels (dropped: 11.6 GB for France as points
-alone), and the ANFR's radio sites on the map too (with the repeaters); in part D,
-localities and lone houses, and named natural features.
+alone), and the ANFR's radio sites on the map too (with the repeaters); all of part
+D: localities and lone houses, named natural features, Lambert-93 and UTM
+coordinates, OpenStreetMap and Wikidata ids, military units by their names. Not
+railway stations by their codes (rarely typed). Airports by their codes are in part
+A.
 
 ## To decide (the owner)
 
-- **Part D's others**: coordinates in Lambert-93 and UTM, OpenStreetMap and Wikidata
-  ids, stations by their codes, military units by their names.
 - **Companies**: active ones only (proposed), or every one ever registered.
 - **"Near"**: 20 km at most (proposed), or the place's département.
 
@@ -140,7 +142,11 @@ about 1.2 GB more per export. Nothing held in memory: all in PostgreSQL.
 3. Part B: recent searches, in view, a kind near a place, with tests (a day).
 4. Part C, each source: its download and table, its search, its card, tests (half a
    day each; the radio sites' map layer half a day more).
-5. Docs: SPECIFICATIONS, FORK_ARCHITECTURE, LOCAL_DEVELOPMENT, HISTORY; the plan
+5. Part D: localities, lone houses and natural features with the loader (half a
+   day); Lambert-93 and UTM (proj4) and the ids, with tests (half a day); the
+   military units' list researched and searched (a day and a half).
+6. Docs: SPECIFICATIONS, FORK_ARCHITECTURE, LOCAL_DEVELOPMENT, HISTORY; the plan
    archived.
 
-Parts A and B about two days; part C half a day to a day per source.
+Parts A and B about two days; part C about two and a half days (four sources and
+the radio sites' layer); part D about two and a half days.
