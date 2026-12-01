@@ -72,8 +72,15 @@ covers, each in its own table, searched by its own file in `search/`:
    number and its street (the street found as now), the address's point. Stored per
    street: about 2.5 GB in the database for France (an estimate: 26 million rows,
    number, suffix, street, point), about 500 MB more in an export.
-8. **Antennas** (ANFR): a support's number ("1234567") or a station's, the operators
-   and bands on it in its card; about 200,000 supports (to count).
+8. **Antennas and radio sites** (ANFR): 199,290 supports (masts, roofs, towers) with
+   their 2.46 million transmitters' systems. On the map too, a layer of its own
+   ("Radio sites", Telecoms), each support coloured by its main service: mobile
+   networks; broadcasting (FM, DVB-T, DAB); **radio networks and repeaters** (PMR,
+   TETRA: 13,431 supports); railway radio (GSM-R); radio links (FH); maritime,
+   aviation, radars. Its card: the operators, systems, height, address, the ANFR
+   support and station numbers. Searched by those numbers, an operator, or "relais
+   PMR Molsheim". Amateur radio repeaters aren't in it (licensed apart): the REF's
+   list of French repeaters, if it can be downloaded (step 1), as a source of its own.
 9. **Companies** (SIRENE, active establishments only): a SIRET or SIREN, or a name
    and town ("Boulangerie Paul Molsheim"), its activity (NAF code's label) and
    address in its card; about 3 GB in the database for France (an estimate).
@@ -83,22 +90,52 @@ covers, each in its own table, searched by its own file in `search/`:
 11. **IGN 1:25 000 sheets**: "3716 OT", "3816 ET Strasbourg": the sheet's outline
     drawn when picked (once the grid is found, step 1).
 
+### D. More, proposed (the owner to choose)
+
+12. **Localities and lone houses** (OpenStreetMap's `place=locality`,
+    `isolated_dwelling`, `farm`; and the BAN's lieux-dits with the addresses): the
+    countryside's names a person gives, not kept today.
+13. **Named natural features**: forests and woods ("Forêt de Haguenau"), caves,
+    springs, glaciers, valleys, cliffs, viewpoints; with the streets to peaks
+    (`osm_named_ways.py`).
+14. **Coordinates in Lambert-93 and UTM** ("1050000 6840000", "32U 401234
+    5381234"): the French grid IGN's maps and surveyors use, and UTM (proj4, already
+    a dependency of the map's).
+15. **OpenStreetMap ids and links** ("way 123456", an openstreetmap.org link) and
+    Wikidata ids ("Q12345").
+16. **Railway stations by their codes** (UIC, SNCF: OSM's `uic_ref`, `ref:SNCF`).
+17. **Military units by their names** ("2e REP" finds Camp Raffalli, "1er RPIMa"
+    the Citadelle de Bayonne): from the sites' names and an alias list kept with the
+    overrides.
+
+## Decided (the owner, 2026-12-01)
+
+All of part C, and the ANFR's radio sites on the map too (with the repeaters).
+
 ## To decide (the owner)
 
-- **Which of part C**: addresses, antennas, companies, parcels, sheets (each costs
-  disk and a download; none holds memory).
-- **Parcels**: per département chosen (proposed), or all of France (about 14 GB to
-  download, several GB in the database).
+- **Parcels**: per département chosen (proposed), or all of France (measured below:
+  11.6 GB in the database, 2.2 GB in an export, 14 GB of downloads kept for the
+  outlines).
 - **Companies**: active ones only (proposed), or every one ever registered.
 - **"Near"**: 20 km at most (proposed), or the place's département.
 
-## Size and time (estimates, to check in step 1)
+## Size (measured 2026-12-01 on the Bas-Rhin and all of the ANFR's, scaled to France)
 
-- Part A: a few thousand rows each; the loader a minute more; nothing to speak of.
-- Part C, all of France: addresses about 2.5 GB, companies about 3 GB, antennas
-  about 100 MB, parcels per département about 300 MB each (outlines included);
-  exports grow by about a fifth of that (compressed, no indexes). Nothing held in
-  memory: all in PostgreSQL.
+| What | In the database | In an export | Downloads kept |
+|---|---|---|---|
+| Part A (markers, exits, crossings, codes) | about 20 MB | a few MB | none |
+| Addresses (26 million) | 3.6 GB as loaded; about 2.5 GB with streets stored once | about 0.5 GB | 0.9 GB |
+| Antennas, radio sites | 48 MB | 5 MB | 65 MB |
+| Companies (active) | about 3 to 4 GB (not measured) | about 0.6 GB | 3.8 GB |
+| Parcels, per département | about 180 MB (id, area, point; the outline read from the département's file when picked) | about 35 MB | about 170 MB |
+| Parcels, all of France | about 11.6 GB | about 2.2 GB | about 14 GB |
+| IGN sheets | under 1 MB | under 1 MB | small |
+
+Parcels with their outlines in the database would take 39 GB for France (614 MB
+for the Bas-Rhin): not proposed. Everything in all of France: about 18 to 20 GB in
+the database, about 3.5 GB more per export; without the parcels (one département
+instead): about 7 GB and 1.2 GB. Nothing held in memory: all in PostgreSQL.
 
 ## Steps and time
 
