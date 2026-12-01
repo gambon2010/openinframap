@@ -1271,6 +1271,16 @@ default). Counts are France's OSM data in October 2026.
   letters; earlier words are whole (26 to 950 ms). An address's street needs a word of
   3 letters ("93 56" read all 2.16 million streets: 2.7 s; pg_trgm has nothing to use
   in shorter words).
+- **A rebuild would have dropped the extra data (2026-12-01):** a rebuild saves the
+  extra schema alone and restores it before the fork's SQL runs; `extra.numbering_area`
+  called two functions made in public the day before (`oim_has_arrondissements`,
+  `oim_is_arrondissement`), so the restore failed at once (tried on a throwaway
+  database). They're in the extra schema now (`extra.has_arrondissements`,
+  `extra.is_arrondissement`, and `extra.same_name` for the addresses' import), and a
+  test fails on a view or index there calling an `oim_` function
+  (`scripts/tests/test_extra_schema.py`). With the addresses and companies, a France
+  rebuild's save now takes 52 s (2.2 GB) and its restore 13 minutes, indexes made:
+  faster than importing them again from the kept files (the companies alone, 27).
 
 ## Terrain (docs/plans/terrain.md)
 

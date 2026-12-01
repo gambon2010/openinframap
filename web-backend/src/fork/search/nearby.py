@@ -101,7 +101,7 @@ AROUND = """
            coalesce(n.town, (SELECT c.name FROM extra.commune c
                               WHERE c.geometry && ST_Transform(n.geometry, 3857)
                                 AND ST_Intersects(c.geometry, ST_Transform(n.geometry, 3857))
-                                AND NOT oim_is_arrondissement(c.code)
+                                AND NOT extra.is_arrondissement(c.code)
                               LIMIT 1)) AS town
       FROM nearest n
      ORDER BY n.metres

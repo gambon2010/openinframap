@@ -66,7 +66,7 @@ SAVE_STREETS = """
     SELECT id, %s, code_insee, nom_voie, town, postcodes,
            lower(unaccent(concat_ws(' ', nom_voie, commune, nom_ancienne_commune, postcodes))),
            lon, lat
-      FROM (SELECT *, CASE WHEN oim_same_name(nom_ancienne_commune, commune)
+      FROM (SELECT *, CASE WHEN extra.same_name(nom_ancienne_commune, commune)
                                 OR coalesce(nom_ancienne_commune, '') = '' THEN commune
                            ELSE commune || ' (' || nom_ancienne_commune || ')' END AS town
               FROM ban_street) s

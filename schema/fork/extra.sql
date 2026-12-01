@@ -294,7 +294,7 @@ CREATE INDEX IF NOT EXISTS extra_address_street_position ON extra.address_street
 -- Whether two names are the same but for case, accents, hyphens and spaces: a former
 -- commune named as the one it merged into ("Lille" in Lille, "Vrigne aux Bois" in
 -- Vrigne-aux-Bois) isn't written beside it.
-CREATE OR REPLACE FUNCTION oim_same_name(a text, b text) RETURNS boolean
+CREATE OR REPLACE FUNCTION extra.same_name(a text, b text) RETURNS boolean
 LANGUAGE sql STABLE AS $$
     SELECT regexp_replace(lower(unaccent(a)), '[^[:alnum:]]', '', 'g')
          = regexp_replace(lower(unaccent(b)), '[^[:alnum:]]', '', 'g')
@@ -377,9 +377,11 @@ CREATE INDEX IF NOT EXISTS extra_neighbourhood_geometry ON extra.neighbourhood U
 -- (75056, 69123, 13055) and as their arrondissements (75101..75120, 69381..69389,
 -- 13201..13216, which INSEE's IRIS, the neighbourhoods, belong to). Each reader keeps
 -- one: the numbering the arrondissements, the street search the whole cities.
-CREATE OR REPLACE FUNCTION oim_is_arrondissement(code text) RETURNS boolean
+-- In the extra schema, as every function its views use: a rebuild saves and restores
+-- that schema alone (lib/extra.sh), before this file runs again.
+CREATE OR REPLACE FUNCTION extra.is_arrondissement(code text) RETURNS boolean
 LANGUAGE sql IMMUTABLE AS $$ SELECT code ~ '^(751[0-9]{2}|6938[0-9]|132[0-9]{2})$' $$;
-CREATE OR REPLACE FUNCTION oim_has_arrondissements(code text) RETURNS boolean
+CREATE OR REPLACE FUNCTION extra.has_arrondissements(code text) RETURNS boolean
 LANGUAGE sql IMMUTABLE AS $$ SELECT code IN ('75056', '69123', '13055') $$;
 
 -- The areas buildings are numbered in: a commune's neighbourhoods, or the commune itself
@@ -395,4 +397,4 @@ UNION ALL
 SELECT c.code, c.abbreviation, c.name, lower(c.abbreviation), '', c.geometry
   FROM extra.commune c
  WHERE NOT EXISTS (SELECT 1 FROM extra.neighbourhood n WHERE n.commune = c.code)
-   AND NOT oim_has_arrondissements(c.code);
+   AND NOT extra.has_arrondissements(c.code);
