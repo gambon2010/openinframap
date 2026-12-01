@@ -80,9 +80,11 @@ COLUMNS = (
 COMPANY_INDEXES = [
     """CREATE INDEX extra_company_words ON extra.company
            USING gin (extra.company_words(name, legal_name, town, postcode))""",
+    """CREATE INDEX extra_company_name_words ON extra.company
+           USING gin (extra.company_name_words(name, legal_name))""",
     "CREATE INDEX extra_company_position ON extra.company USING gist (point(lon, lat))",
 ]
-INDEX_NAMES = "extra.extra_company_words, extra.extra_company_position"
+INDEX_NAMES = "extra.extra_company_words, extra.extra_company_name_words, extra.extra_company_position"
 
 
 class SireneCompanies(FrenchSource):

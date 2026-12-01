@@ -48,7 +48,7 @@ Three parts, smallest first; each works without the others.
    412", "PN 12 Molsheim", "sortie 4 A35", "exit 4 A35"; read by a small query parser
    (`search/markers.py`: a road's number, a marker's), each its own kind in the
    results ("Distance marker · D 422, PR 12").
-3. **Airports by code:** the sites' search (`search.sql`) takes their `icao` and
+3. ✅ **Airports by code** (done 2026-12-01, `search/airports.py` reading the sites' tags): the sites' search (`search.sql`) takes their `icao` and
    `iata` tags: "LFST", "SXB" find Strasbourg-Entzheim.
 
 ### B. In the search box itself (no data)

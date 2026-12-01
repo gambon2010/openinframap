@@ -1281,6 +1281,21 @@ default). Counts are France's OSM data in October 2026.
   (`scripts/tests/test_extra_schema.py`). With the addresses and companies, a France
   rebuild's save now takes 52 s (2.2 GB) and its restore 13 minutes, indexes made:
   faster than importing them again from the kept files (the companies alone, 27).
+- **Airports by code (2026-12-01, spec 10.113, plan part A):** "LFST", "sxb", "mlh"
+  find the airport or airfield from its sites' `icao` and `iata` tags (444 and 123 in
+  France; several IATA codes split: Basel-Mulhouse's "BSL;MLH;EAP"), named with its
+  codes (`search/airports.py`). OpenStreetMap has 1,300 aerodromes in France (843
+  with an ICAO code): only those that are sites are found.
+- **The companies search took minutes through the backend (2026-12-01):** two causes,
+  found with "LFST" (5 minutes) and "rennes" (6 s alone). The backend's pooled
+  connections reuse prepared statements, and PostgreSQL may then keep a "generic" plan,
+  made without the words searched: it walked all 37 million companies outward from the
+  map's centre. The search endpoint now asks for plans made with the values
+  (`plan_cache_mode = force_custom_plan`, on its connection). And a town's name alone
+  matched every company there (300,000 in Rennes, sorted by distance): one word must
+  now be in the name or the company's, through a second words index on the names
+  alone (`extra.company_name_words`, 3.6 minutes to build). Seven rounds of the same
+  searches: 47 to 570 ms, steady.
 
 ## Terrain (docs/plans/terrain.md)
 

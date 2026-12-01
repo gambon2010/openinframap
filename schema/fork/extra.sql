@@ -330,6 +330,13 @@ RETURNS tsvector LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
     SELECT to_tsvector('simple', lower(public.unaccent('public.unaccent'::regdictionary,
                        concat_ws(' ', name, legal_name, town, postcode))))
 $$;
+-- Its names' words alone: a search needs one of them ("rennes" alone isn't every
+-- company in Rennes: 300,000 sorted by distance took seconds).
+CREATE OR REPLACE FUNCTION extra.company_name_words(name text, legal_name text)
+RETURNS tsvector LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+    SELECT to_tsvector('simple', lower(public.unaccent('public.unaccent'::regdictionary,
+                       concat_ws(' ', name, legal_name))))
+$$;
 
 -- The NAF rév. 2 activities' labels ("56.10A": "Restauration traditionnelle"), for the
 -- companies' cards.

@@ -262,7 +262,8 @@ every route but logging in needs a session):
   `communes.py`: communes by INSEE code and postcode, neighbourhoods by name, code and
   short codes, from the extra data; `companies.py`: companies' establishments by
   SIRET, SIREN or words (full-text, nearest first), closed ones on request; `sheets.py`:
-  IGN's 1:25 000 sheets by number or title, with the outline the highlight draws; `addresses.py`: addresses (the BAN's), a number
+  IGN's 1:25 000 sheets by number or title, with the outline the highlight draws;
+  `airports.py`: airports by ICAO or IATA code, from the sites' tags; `addresses.py`: addresses (the BAN's), a number
   and its street, the nearest streets first; `radio.py`: the ANFR's radio sites by support or
   station number; `nearby.py`: a kind near a place (points of interest, sites, radio
   sites by service), read from the query, searched apart), `ranking.py`; "in view": the searches ranked by

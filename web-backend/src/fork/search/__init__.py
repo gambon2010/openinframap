@@ -10,6 +10,7 @@ and everything else with a name (schema/fork/search.sql), ranked together.
   communes.py (communes by code and postcode, neighbourhoods): one search per kind;
 - radio.py: radio sites by their ANFR numbers, addresses.py: addresses, companies.py:
   companies' establishments, sheets.py: IGN's 1:25 000 sheets (the extra data);
+- airports.py: airports and airfields by their ICAO and IATA codes;
 - nearby.py: a kind near a place ("pharmacie près de Molsheim"), searched apart;
 - ranking.py: the order of everything found together.
 """
@@ -17,6 +18,7 @@ and everything else with a name (schema/fork/search.sql), ranked together.
 import asyncio
 import time
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from starlette.exceptions import HTTPException
@@ -43,6 +45,7 @@ from .radio import search_radio_sites
 from .addresses import search_addresses
 from .companies import search_companies
 from .sheets import search_sheets
+from .airports import search_airports
 
 __all__ = ["TOWER_QUERY", "plain", "query_params", "result_tier", "routes", "sort_key"]
 
@@ -55,11 +58,24 @@ async def search(request: Request) -> Response:
     database = get_db(request)
     query, language, limit = read_request(request)
     start = time.monotonic_ns()
+    await plan_with_the_values(database)
     results = await search_nearby(database, query, language, distance_km(request), limit)
     if results is None:
         results = await everything_found(database, query, language, request, limit)
     end = time.monotonic_ns()
     return JSONResponse({"time": (end - start) / 1e9, "results": results})
+
+
+# Each search's SQL planned with the words searched, never a plan reused for any words:
+# after a few runs PostgreSQL may keep a "generic" plan for a prepared statement, and
+# for the companies' words (37 million rows) it walked them all from the map's centre
+# (5 minutes for "LFST" where the words' index takes 18 ms).
+PLAN_WITH_THE_VALUES = "SET plan_cache_mode = force_custom_plan"
+
+
+async def plan_with_the_values(database: AsyncConnection) -> None:
+    """This connection's statements planned with their values (it stays so: pooled)."""
+    await database.execute(text(PLAN_WITH_THE_VALUES))
 
 
 def read_request(request: Request) -> tuple[str, str, int]:
@@ -99,6 +115,7 @@ async def everything_found(
             tg.create_task(search_radio_sites(database, query, limit)),
             tg.create_task(search_addresses(database, query, near, limit)),
             tg.create_task(search_sheets(database, query, limit)),
+            tg.create_task(search_airports(database, query, limit)),
             tg.create_task(search_companies(database, query, near, limit, closed=closed_wanted(request))),
         ]
     results = [row for task in found for row in task.result()]

@@ -49,6 +49,8 @@ BY_WORDS = (
     )
     + """
      WHERE extra.company_words(c.name, c.legal_name, c.town, c.postcode) @@ to_tsquery('simple', :words)
+       -- One of the words is a name's: the town's alone matches every company there.
+       AND extra.company_name_words(c.name, c.legal_name) @@ to_tsquery('simple', :any_word)
        AND (:closed OR c.closed IS NULL)
      ORDER BY point(c.lon, c.lat) <-> point(:lon, :lat)
      LIMIT :limit
@@ -89,9 +91,9 @@ def numbers_between(number: str) -> dict:
 
 
 def query_words(query: str) -> Optional[dict]:
-    """The full-text query (the words whole, the last one still being typed a prefix:
-    "boulangerie & paul & mols:*") and the name's match patterns; None for a query too
-    short to search."""
+    """The full-text queries (the words whole, the last one still being typed a prefix:
+    all of them, "boulangerie & paul & mols:*", and one of them, for the names) and the
+    name's match patterns; None for a query too short to search."""
     plain_query = plain(query).strip()
     words = re.findall(r"\w+", plain_query)
     if sum(len(word) for word in words) < MIN_LETTERS:
@@ -100,6 +102,7 @@ def query_words(query: str) -> Optional[dict]:
     typed = f"{last}:*" if len(last) >= MIN_PREFIX else last
     return {
         "words": " & ".join([*whole, typed]),
+        "any_word": " | ".join([*whole, typed]),
         "exact": plain_query,
         "start": f"{plain_query}%",
         "word": r"\m" + re.escape(plain_query),

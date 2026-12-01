@@ -10,6 +10,11 @@ def test_the_words_whole_the_last_one_a_prefix_accents_left_out():
     assert words["words"] == "boulangerie & patisserie & molsh:*"
 
 
+def test_one_of_the_words_must_be_in_a_name():
+    words = query_words("paul molsheim")
+    assert words is not None and words["any_word"] == "paul | molsheim:*"
+
+
 def test_a_short_last_word_is_whole():
     # "56:*" or "la:*" match millions: whole words.
     words = query_words("paul 56")
