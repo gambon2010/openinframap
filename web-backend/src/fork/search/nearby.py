@@ -53,14 +53,17 @@ def parse(query: str) -> Optional[NearbyQuery]:
     return None
 
 
-# The kinds a word names: the points of interest's (search_poi's "what") and the
-# sites' (site_feature's "kind"), by their French and English words, singular or
-# plural ("pharmacies").
+# The kinds a word names: the points of interest's (search_poi's "what"), the sites'
+# (site_feature's "kind") and the radio sites' services (extra.radio_site's), by their
+# French and English words, singular or plural ("pharmacies", "relais").
 KINDS = """
     SELECT 'poi' AS source, what AS kind FROM poi_kind_word
      WHERE lower(unaccent(fr)) IN (:word, :singular) OR lower(en) IN (:word, :singular)
     UNION
     SELECT 'site', kind FROM site_kind_word
+     WHERE lower(unaccent(fr)) IN (:word, :singular) OR lower(en) IN (:word, :singular)
+    UNION
+    SELECT 'radio', service FROM extra.radio_service_word
      WHERE lower(unaccent(fr)) IN (:word, :singular) OR lower(en) IN (:word, :singular)
 """
 # Those kinds around a point (degrees), within metres, the nearest first: the
@@ -80,6 +83,14 @@ AROUND = """
               FROM site_feature s, here
              WHERE s.kind = ANY(:site_kinds)
                AND s.geometry && ST_Transform(ST_Expand(here.p, :degrees), 3857)
+            UNION ALL
+            -- A radio site: named by its operators.
+            SELECT array_to_string(r.operators, ', '), r.service, 'radio', NULL,
+                   ST_Transform(r.geometry, 4326),
+                   ST_DistanceSphere(ST_Transform(r.geometry, 4326), here.p)
+              FROM extra.radio_site r, here
+             WHERE r.services && CAST(:radio_services AS text[])
+               AND r.geometry && ST_Transform(ST_Expand(here.p, :degrees), 3857)
         ) found
          WHERE metres <= :metres
          ORDER BY metres
@@ -105,8 +116,8 @@ async def search_nearby(
     asked = parse(query)
     if asked is None or not await table_exists(database, "site_kind_word"):
         return None
-    poi_kinds, site_kinds = await kinds_named(database, asked.kind)
-    if not poi_kinds and not site_kinds:
+    kinds = await kinds_named(database, asked.kind)
+    if not any(kinds.values()):
         return None
     places = await search_places(database, asked.place, language, 1)
     if not places:
@@ -121,20 +132,24 @@ async def search_nearby(
             "lat": lat,
             "degrees": degrees_around(km, lat),
             "metres": km * 1000,
-            "poi_kinds": poi_kinds,
-            "site_kinds": site_kinds,
+            "poi_kinds": kinds["poi"],
+            "site_kinds": kinds["site"],
+            "radio_services": kinds["radio"],
             "limit": limit,
         },
     )
     return [result(row._mapping, place["name"]) for row in rows]
 
 
-async def kinds_named(database: AsyncConnection, word: str) -> tuple[list[str], list[str]]:
-    """The points of interest's and sites' kinds a word names."""
+async def kinds_named(database: AsyncConnection, word: str) -> dict[str, list[str]]:
+    """The kinds a word names, by source: points of interest ("poi"), sites ("site"),
+    radio sites' services ("radio")."""
     singular = word[:-1] if word.endswith(("s", "x")) else word
     rows = await database.execute(text(KINDS), {"word": word, "singular": singular})
-    found = [(row._mapping["source"], row._mapping["kind"]) for row in rows]
-    return [k for s, k in found if s == "poi"], [k for s, k in found if s == "site"]
+    found: dict[str, list[str]] = {"poi": [], "site": [], "radio": []}
+    for row in rows:
+        found[row._mapping["source"]].append(row._mapping["kind"])
+    return found
 
 
 def degrees_around(km: float, lat: float) -> float:
@@ -144,14 +159,20 @@ def degrees_around(km: float, lat: float) -> float:
     return km / 111.0 / shrink
 
 
+# Each source's result: its "source" and "kind" as the frontend reads them (the
+# points of interest's and radio sites' own kind is their subtype).
+RESULT_SOURCE = {"poi": ("osm", "poi"), "site": ("site", None), "radio": ("extra", "radio_site")}
+
+
 def result(row, place: str) -> dict:
     """A result in the shape the others have (features.py, pois.py), with how far it is
     from the place asked for."""
+    source, kind = RESULT_SOURCE[row["source"]]
     return {
         "type": "feature",
-        "source": "site" if row["source"] == "site" else "osm",
-        "kind": row["kind"] if row["source"] == "site" else "poi",
-        "subtype": row["kind"] if row["source"] == "poi" else None,
+        "source": source,
+        "kind": kind or row["kind"],
+        "subtype": row["kind"] if kind else None,
         "name": row["name"] or "",
         "local_name": None,
         "operator": None,

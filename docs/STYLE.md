@@ -223,6 +223,14 @@ metro (`modules/roads`), the same at every zoom over the map and imagery.
   shows; your items stay above it). What stands inside (shops,
   lifts) isn't drawn: it's listed in the details, by floor, a line each (its name,
   then what it is in grey).
+- **Radio sites** (`modules/extra/radio.ts`, Data layers → Infrastructure → Radio
+  sites (ANFR), off at first): a dot per support with a thin white ring, coloured by
+  its most telling service, each colour one no other key row uses (radio networks
+  and repeaters crimson, broadcasting purple, railway brown, maritime blue, aviation
+  teal, radars amber, satellites indigo; radio links, mobile networks and the rest
+  in greys). Those few services from zoom 8, larger and above the greys; the greys
+  (most of the 93,000) from zoom 12. From zoom 14 the rarer ones carry their
+  operators in the label style, 10 px, under the dot.
 - **Building numbers** ("WIS-47", `modules/buildings/numbers.ts`): in the map's
   label style (`text_paint`), 11 px, from zoom 16; where two would overlap, one waits
   for a closer zoom.

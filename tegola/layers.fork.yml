@@ -89,6 +89,35 @@ layers:
       geometry && !BBOX! AND (kind <> 'icpe' OR !ZOOM! >= 9
         OR details ->> 'category' IN ('seveso_high', 'seveso_low'))
 
+  # France's radio sites (the ANFR's: scripts/extradata/anfr.py), a support each: radio
+  # networks (repeaters), broadcasting and the rarer services from zoom 8; mobile
+  # networks and radio links (most of the 93,000) from zoom 12.
+  - name: extra_radio_site
+    map:
+      - extra
+    geometry_type: Point
+    min_zoom: 8
+    field_sets: [geom]
+    fields:
+      - name: source
+      - name: support
+      - name: stations
+        sql: array_to_string(stations, ', ')
+      - name: service
+      - name: services
+        sql: array_to_string(services, ',')
+      - name: systems
+        sql: array_to_string(systems, ', ')
+      - name: operators
+        sql: array_to_string(operators, ', ')
+      - name: nature
+      - name: height
+      - name: address
+    id_field: id
+    from: extra.radio_site
+    where: >
+      geometry && !BBOX! AND (!ZOOM! >= 12 OR service NOT IN ('mobile', 'link', 'other'))
+
   # Fork: critical sites (scripts/osm_object_kinds.py, schema/fork/sites.sql), as their own map.
   # Areas (military zones, ports, airports, landfills, hospitals...) from zoom 8,
   # 12 or 14 depending on how important they are, and one point per site (an

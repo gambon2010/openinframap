@@ -225,6 +225,41 @@ CREATE TABLE IF NOT EXISTS extra.commune (
 );
 CREATE INDEX IF NOT EXISTS extra_commune_geometry ON extra.commune USING gist (geometry);
 
+-- France's radio sites (the ANFR's installations over 5 W: scripts/extradata/anfr.py),
+-- a support each (93,000 in France): its ANFR numbers (the support's, its stations'), nature (a pylon, a roof, a water tower), height,
+-- address, what its transmitters are for (service: the most telling; services: all,
+-- in that order: radio_network, broadcast, railway, maritime, aviation, radar,
+-- satellite, link, mobile, other), their systems and operators. Drawn by Tegola's
+-- extra_radio_site, searched by web-backend search/radio.py.
+CREATE TABLE IF NOT EXISTS extra.radio_site (
+    id bigserial PRIMARY KEY,
+    source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,
+    support integer NOT NULL,       -- the ANFR's support number (Cartoradio's)
+    stations text[] NOT NULL,       -- its stations' ANFR numbers ("0010030350")
+    nature text,
+    height real,                    -- metres
+    address text,
+    insee text,                     -- its commune's INSEE code
+    service text NOT NULL,
+    services text[] NOT NULL,
+    systems text[] NOT NULL,        -- "PMR", "FM", "LTE 800"...
+    operators text[] NOT NULL,
+    geometry geometry(Point, 3857) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS extra_radio_site_geometry ON extra.radio_site USING gist (geometry);
+CREATE INDEX IF NOT EXISTS extra_radio_site_support ON extra.radio_site (support);
+CREATE INDEX IF NOT EXISTS extra_radio_site_stations ON extra.radio_site USING gin (stations);
+
+-- The radio sites' services in French and English, for "a kind near a place" (web-
+-- backend search/nearby.py: "relais près de Molsheim", "repeater near Colmar").
+DROP TABLE IF EXISTS extra.radio_service_word;
+CREATE TABLE extra.radio_service_word (service text NOT NULL, fr text NOT NULL, en text NOT NULL);
+INSERT INTO extra.radio_service_word (service, fr, en) VALUES
+    ('radio_network', 'relais', 'repeater'), ('radio_network', 'relais radio', 'radio network'),
+    ('broadcast', 'émetteur', 'transmitter'), ('broadcast', 'émetteur radio', 'broadcast transmitter'),
+    ('railway', 'gsm-r', 'gsm-r'), ('radar', 'radar', 'radar'),
+    ('mobile', 'antenne relais', 'mobile mast'), ('satellite', 'station satellite', 'satellite station');
+
 -- French communes' postcodes (La Poste), for the search box ("67000" finds Strasbourg):
 -- a row per commune and postcode (a commune can have several, a postcode several
 -- communes).

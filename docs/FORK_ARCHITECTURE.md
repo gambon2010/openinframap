@@ -259,8 +259,9 @@ every route but logging in needs a session):
   points of interest from `search_poi`, nearest first; `streets.py`: streets, waters,
   bridges, tunnels, peaks from `search_place_more`, nearest first, with their extent;
   `communes.py`: communes by INSEE code and postcode, neighbourhoods by name, code and
-  short codes, from the extra data; `nearby.py`: a kind near a place, read from the
-  query, searched apart), `ranking.py`; "in view" keeps the results inside the
+  short codes, from the extra data; `radio.py`: the ANFR's radio sites by support or
+  station number; `nearby.py`: a kind near a place (points of interest, sites, radio
+  sites by service), read from the query, searched apart), `ranking.py`; "in view" keeps the results inside the
   bounds the frontend sends;
   its name indexes, btree and `pg_trgm`, are made by upstream's `create_indexes.py`
   plus `indexes.py`: keep them in step with `search/`);
@@ -519,7 +520,10 @@ filter and the schema fingerprint builds and exports carry.
 - **`extra_data.py`** is the command line for `extradata/`: `base.py`, one file per
   source (`communes.py`: France's communes and their short codes, with
   `postcodes.py`: their postcodes from La Poste, and `neighbourhoods.py`: the larger
-  communes' neighbourhoods from INSEE's IRIS, for building numbers and the search; `agence_ore.py` with `agence_ore_tiles.py`: its lines and pipes
+  communes' neighbourhoods from INSEE's IRIS, for building numbers and the search;
+  `anfr.py`: the ANFR's radio sites, a row per support in `extra.radio_site` with its
+  stations, services, systems and operators, drawn by Tegola's `extra_radio_site` and
+  `modules/extra/radio.ts`; `agence_ore.py` with `agence_ore_tiles.py`: its lines and pipes
   kept out of the database, compressed per dataset in
   `data/local/extra/agence-ore/`, made into `fr-agence-ore.pmtiles` by
   tippecanoe, `tools/tippecanoe`), and `SOURCES`.

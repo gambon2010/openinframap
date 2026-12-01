@@ -52,6 +52,8 @@ export interface BackendSearchResult {
   subtype?: string
   source?: string
   town?: string
+  /** Who runs it (an infrastructure feature, a radio site). */
+  operator?: string | null
   country?: string
   /** A kind near a place (web-backend search/nearby.py): how far from the place asked for. */
   distance?: { metres: number; from: string }

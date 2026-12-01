@@ -1209,6 +1209,18 @@ default). Counts are France's OSM data in October 2026.
   keeps the results inside the map's bounds (each kind asked for five times more,
   then filtered); the empty box, focused, lists the last ten picks (this browser's
   storage). Upstream's search box got one hook (`forkSearchFocused`, on focus).
+- **Radio sites (2026-12-01, spec 10.113, plan part C):** the ANFR's installations
+  over 5 W (data.gouv.fr, monthly; `extradata/anfr.py`, `import fr-anfr`), a row per
+  support (the file lists one per station on it, up to 44 on a mast): 93,432 in
+  France of 99,073 (those with no transmitter listed left out), 55 MB. Each
+  support's services from its transmitters' systems, the most telling first: radio
+  networks (PMR, TETRA, the LTE private networks: where repeaters are; 14,051),
+  broadcasting, railway, maritime, aviation, radar, satellite, radio links, mobile
+  networks. A layer of their own under Infrastructure (Tegola's `extra_radio_site`;
+  the greys from zoom 12), a card (systems, operators, structure, height, address,
+  ANFR numbers), the search by support or station number (`search/radio.py`) and by
+  service near a place ("relais près de Molsheim": `extra.radio_service_word`).
+  Amateur radio repeaters aren't in the ANFR's files.
 
 ## Terrain (docs/plans/terrain.md)
 

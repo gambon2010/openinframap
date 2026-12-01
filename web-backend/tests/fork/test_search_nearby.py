@@ -32,3 +32,11 @@ def test_in_view_keeps_what_is_inside_the_bounds():
     row = {"geometry": {"type": "Point", "coordinates": [7.49, 48.54]}}
     assert inside(row, (7.4, 48.5, 7.6, 48.6))
     assert not inside(row, (7.5, 48.5, 7.6, 48.6))
+
+
+def test_a_radio_site_s_number_a_support_s_or_a_station_s():
+    from src.fork.search.radio import number_column
+
+    assert number_column("1502603") == "r.support"
+    assert number_column("0670031153") == "r.stations"
+    assert number_column("RESEAU PRIVE") is None

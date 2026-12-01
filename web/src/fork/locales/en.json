@@ -22,7 +22,8 @@
     "hillshade": "Hill shading",
     "contours": "Contour lines",
     "building-numbers": "Building numbers",
-    "relief": "Relief in 3D"
+    "relief": "Relief in 3D",
+    "extra-radio": "Radio sites (ANFR)"
   },
   "search": {
     "place": {
@@ -164,7 +165,26 @@
       "commune": "Commune",
       "details": "Details"
     },
-    "updated-on": "updated {{date}}"
+    "updated-on": "updated {{date}}",
+    "radio": {
+      "network": "Radio network, repeater (PMR, TETRA)",
+      "broadcast": "Broadcasting (radio, television)",
+      "railway": "Railway radio (GSM-R)",
+      "maritime": "Maritime radio",
+      "aviation": "Aviation radio, beacon",
+      "radar": "Radar",
+      "satellite": "Satellite station",
+      "link": "Radio link",
+      "mobile": "Mobile network",
+      "other": "Other radio site",
+      "services": "Used for",
+      "systems": "Systems",
+      "nature": "Structure",
+      "height": "Height",
+      "address": "Address",
+      "numbers": "ANFR numbers",
+      "numbers-value": "support {{support}}, stations {{stations}}"
+    }
   },
   "sites": {
     "category": {

@@ -73,9 +73,10 @@ covers, each in its own table, searched by its own file in `search/`:
    number and its street (the street found as now), the address's point. Stored per
    street: about 2.5 GB in the database for France (an estimate: 26 million rows,
    number, suffix, street, point), about 500 MB more in an export.
-8. **Antennas and radio sites** (ANFR): 199,290 supports (masts, roofs, towers) with
+8. ✅ **Antennas and radio sites** (ANFR; done 2026-12-01: 93,432 supports with a
+   transmitter, a layer under Infrastructure, `docs/HISTORY.md`): 199,290 supports (masts, roofs, towers) with
    their 2.46 million transmitters' systems. On the map too, a layer of its own
-   ("Radio sites", Telecoms), each support coloured by its main service: mobile
+   ("Radio sites (ANFR)", Infrastructure), each support coloured by its main service: mobile
    networks; broadcasting (FM, DVB-T, DAB); **radio networks and repeaters** (PMR,
    TETRA: 13,431 supports); railway radio (GSM-R); radio links (FH); maritime,
    aviation, radars. Its card: the operators, systems, height, address, the ANFR

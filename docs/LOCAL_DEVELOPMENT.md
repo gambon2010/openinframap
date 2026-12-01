@@ -117,7 +117,10 @@ listens on this computer; it passes the same requests to the same services.
   numbers' start ("STR-NES"). A kind near a place: "pharmacie près de Molsheim",
   "hospital near Colmar", the nearest first with how far each is, within the
   distance set in Settings → Search (20 km at first) or typed ("pharmacie à 5 km de
-  Molsheim"). The **In view** chip beside the box keeps the results to what's on
+  Molsheim"). Radio sites (with the ANFR's extra data) by their ANFR number, a
+  support's ("1502603") or a station's ("0670031153", as Cartoradio shows them), or
+  by what they're for near a place ("relais près de Molsheim", "émetteur près de
+  Strasbourg"). The **In view** chip beside the box keeps the results to what's on
   screen; the empty box, clicked, lists your last ten picks.
 - **Top right, the buttons,** in three groups: first the view (zoom, **3D**, below),
   then what's on the map: **Data layers** (the
@@ -687,7 +690,13 @@ Open data published by network operators. For now that's the French distribution
 networks: every low- and medium-voltage line and street-level substation, and the
 gas distribution pipes (`--only gaz` imports just those) and biomethane injection
 points (`--only biomethane`), plus the classified installations (ICPE, Seveso
-sites among them) from Géorisques (`import fr-georisques-icpe`), and the communes'
+sites among them) from Géorisques (`import fr-georisques-icpe`), the radio sites
+(`import fr-anfr`: the ANFR's installations over 5 W, 65 MB once; 93,000
+supports in France: Data layers → Infrastructure → **Radio sites (ANFR)**, off at
+first, each mast or roof coloured by what it's for: radio networks and their
+repeaters (PMR, TETRA), broadcasting, railway radio, maritime, aviation, radars,
+satellites, radio links, mobile networks; its card lists the systems, operators,
+structure, height, address and ANFR numbers; amateur radio isn't in it), and the communes'
 and neighbourhoods' outlines to number buildings (`import fr-communes`, 90 MB and
 IGN's IRIS once: Data layers → Background map → **Building numbers**, each building's
 number within its neighbourhood where INSEE splits the commune, "STR-NEU-12" in

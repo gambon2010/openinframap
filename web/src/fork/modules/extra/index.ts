@@ -8,10 +8,11 @@ import { Layer, LayerGroup } from '@russss/maplibregl-layer-switcher'
 import { ForkModule } from '../../types.ts'
 import { SOURCE_NOTE, detailsCard, type DetailsRow } from '../../ui/details.ts'
 import { EXTRA_LINES_TILES, OIM_TILES } from '../../config.ts'
-import { EXTRA_LINES_SOURCE } from './extra.constants.ts'
+import { EXTRA_LINES_SOURCE, RADIO_PREFIX, RADIO_SWITCHER_ID } from './extra.constants.ts'
 import { keySprite } from '../../ui/key/toggles.ts'
 import layers, { icpe_colours, icpe_category_label } from './style.ts'
 import { followCategories } from './follow.ts'
+import { radioLayers, radioRows, radioTitle, radio_colours, radio_service_label } from './radio.ts'
 
 // The sources extra_data.py can import, for the popup's attribution.
 const extra_sources: { [id: string]: { name: string; url: string; licence: string } } = {
@@ -23,6 +24,11 @@ const extra_sources: { [id: string]: { name: string; url: string; licence: strin
   'fr-georisques-icpe': {
     name: 'Géorisques',
     url: 'https://www.georisques.gouv.fr',
+    licence: 'Licence Ouverte 2.0'
+  },
+  'fr-anfr': {
+    name: 'ANFR',
+    url: 'https://www.anfr.fr',
     licence: 'Licence Ouverte 2.0'
   }
 }
@@ -37,7 +43,7 @@ const extra: ForkModule = {
       minzoom: 5,
       maxzoom: 17,
       attribution:
-        'Electricity and gas networks: <a href="https://opendata.agenceore.fr">Agence ORE</a> and network operators; classified installations: <a href="https://www.georisques.gouv.fr">Géorisques</a> (Licence Ouverte)'
+        'Electricity and gas networks: <a href="https://opendata.agenceore.fr">Agence ORE</a> and network operators; classified installations: <a href="https://www.georisques.gouv.fr">Géorisques</a>; radio sites: <a href="https://www.anfr.fr">ANFR</a> (Licence Ouverte)'
     },
     // Agence ORE's lines and pipes: too many for the tile server, from their own tile
     // file (zooms 10 to 14, drawn larger beyond). Attributed with the source above.
@@ -49,7 +55,7 @@ const extra: ForkModule = {
     }
   }),
 
-  layers,
+  layers: () => [...layers(), ...radioLayers()],
 
   switcherGroups: () => [
     // With the critical sites (groups of the same name are one: fork/index.ts). The
@@ -57,6 +63,10 @@ const extra: ForkModule = {
     // (follow.ts).
     new LayerGroup(t('layers.sites', 'Critical sites'), [
       new Layer('Z', t('layers.extra-icpe', 'Classified installations (ICPE)'), 'extra_icpe', false)
+    ]),
+    // With Power, Telecoms... (the same group as upstream's: fork/index.ts merges them).
+    new LayerGroup(t('layers.infrastructure'), [
+      new Layer(RADIO_SWITCHER_ID, t('layers.extra-radio', 'Radio sites (ANFR)'), RADIO_PREFIX, false)
     ])
   ],
 
@@ -76,6 +86,14 @@ const extra: ForkModule = {
       ]
     },
     {
+      title: t('layers.extra-radio', 'Radio sites (ANFR)'),
+      rows: Object.entries(radio_colours).map(([service, colour]) => [
+        radio_service_label(service),
+        el('span.oim-key-dot', { style: `background: ${colour}; border: 1px solid #fff` }),
+        { colour, types: ['circle'] }
+      ])
+    },
+    {
       title: t('layers.extra-icpe', 'Classified installations (ICPE)'),
       rows: Object.entries(icpe_colours).map(([category, colour]) => [
         icpe_category_label(category),
@@ -89,13 +107,22 @@ const extra: ForkModule = {
 
   popup: {
     html: (feature) => (feature.layer.id.startsWith('extra_') ? popupHtml(feature) : undefined)
-  }
+  },
+
+  // A radio site found by its ANFR number, or near a place: what it's for, whose, where.
+  searchDescription: (result) =>
+    result.type === 'feature' && result.kind === 'radio_site'
+      ? [radio_service_label(result.subtype ?? 'other'), result.operator, result.town]
+          .filter(Boolean)
+          .join(', ')
+      : undefined
 }
 
 /** A feature from outside OpenStreetMap (the extra_* layers). */
 function popupHtml(feature: MapGeoJSONFeature): HTMLElement {
   const p = feature.properties
   const id = feature.layer.id
+  if (id.startsWith(RADIO_PREFIX)) return withSource(radioTitle(p), radioRows(p), p)
   const icpe = id.startsWith('extra_icpe')
   const biomethane = id.startsWith('extra_gas_biomethane')
   let title
@@ -180,12 +207,16 @@ function popupHtml(feature: MapGeoJSONFeature): HTMLElement {
     [t('info.operator'), p.operator],
     [t('info.location'), p.location && t('location.' + p.location, p.location)]
   )
+  return withSource(title, rows, p)
+}
+
+/** A card with where its data comes from, and when it was updated: in the debug info
+ * only (ui/details.ts SOURCE_NOTE). */
+function withSource(title: string, rows: DetailsRow[], p: MapGeoJSONFeature['properties']): HTMLElement {
   const source = extra_sources[p.source]
   return detailsCard(
     title,
     rows,
-    // Where the data comes from, and when it was updated: in the debug info only
-    // (ui/details.ts SOURCE_NOTE).
     el(
       `p.${SOURCE_NOTE}`,
       t('extra.notice', 'Not from OpenStreetMap: open data from'),
