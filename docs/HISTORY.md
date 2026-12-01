@@ -1199,6 +1199,16 @@ default). Counts are France's OSM data in October 2026.
   and corridors (about 13,000 in France) searched with the points of interest, their
   building and floor shown ("Salle 204 · Room, Gare de Lyon, floor 1"); one that's also
   a point of interest found once, as it.
+- **The search box: near, in view, recent (2026-12-01, spec 10.113, plan part B):**
+  "pharmacie près de Molsheim", "hospital near Colmar", "gendarmerie à Sélestat",
+  "pharmacie à 5 km de Molsheim": the place found as the search finds places, then
+  the points of interest and sites of that kind around it, nearest first, each line
+  saying how far ("Pharmacy, Dorlisheim · 1.58 km from Molsheim"; the sites' kinds
+  now have French and English words too, `site_kind_word`); the distance a setting
+  (Settings → Search, 20 km at first) unless typed. An **In view** chip in the box
+  keeps the results inside the map's bounds (each kind asked for five times more,
+  then filtered); the empty box, focused, lists the last ten picks (this browser's
+  storage). Upstream's search box got one hook (`forkSearchFocused`, on focus).
 
 ## Terrain (docs/plans/terrain.md)
 
