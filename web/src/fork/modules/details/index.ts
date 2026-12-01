@@ -19,6 +19,7 @@ import { mapMode } from '../../services/map-mode.ts'
 import { menuJustDismissed } from '../../ui/context-menu.ts'
 import { deselectOnEmptyClicks } from './deselect.ts'
 import { circuitBelowDetails } from './circuit.ts'
+import { companyCard } from './company.ts'
 
 class Details {
   map: Map
@@ -117,14 +118,7 @@ class Details {
         void this.show(feature)
         return
       }
-      const content = backend?.details
-        ? poiCard(result.name, result.description, backend.details)
-        : el(
-            'div.oim-popup-content',
-            el('div.oim-popup-header', el('h3', result.name)),
-            ...(result.description ? [el('p', result.description)] : [])
-          )
-      this.panel.show(content, () => {
+      this.panel.show(searchResultCard(result), () => {
         this.highlight.clear()
         this.selected = null
       })
@@ -139,6 +133,19 @@ class Details {
 
 /** A point of interest's card: what it is and where, then its address, opening hours,
  * phone and website (those given; kept offline with the data). */
+/** A picked search result's card: a company's, a point of interest's, else its name
+ * and what it is. */
+function searchResultCard(result: SearchResult): HTMLElement {
+  const backend = result.backend
+  if (backend?.company) return companyCard(result.name, backend.subtype, backend.company)
+  if (backend?.details) return poiCard(result.name, result.description, backend.details)
+  return el(
+    'div.oim-popup-content',
+    el('div.oim-popup-header', el('h3', result.name)),
+    ...(result.description ? [el('p', result.description)] : [])
+  )
+}
+
 function poiCard(name: string, description: string | undefined, details: PoiDetails): HTMLElement {
   const website = details.website
     ? el('a', details.website, { href: details.website, target: '_blank', rel: 'noopener' })

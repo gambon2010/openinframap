@@ -6,12 +6,13 @@ name = "oim-scripts"
 version = "0"
 requires-python = ">=3.11"
 dependencies = [
-    "mercantile>=1.2.1",  # web Mercator tile maths (offline_maps/tiles.py)
-    "pmtiles>=3.8.1",     # PMTiles headers (offline_maps/pmtiles.py)
-    "filelock>=3.16",     # the offline maps' download lock (offline_maps/inventory.py)
-    "httpx",              # extra data's and the Wikidata cache's downloads
-    "psycopg2-binary",    # extra data and the Wikidata cache: the database
-    "pillow",             # sites' aerial photos drawn (site_photos.py)
+    "mercantile>=1.2.1", # web Mercator tile maths (offline_maps/tiles.py)
+    "pmtiles>=3.8.1", # PMTiles headers (offline_maps/pmtiles.py)
+    "filelock>=3.16", # the offline maps' download lock (offline_maps/inventory.py)
+    "httpx", # extra data's and the Wikidata cache's downloads
+    "psycopg2-binary", # extra data and the Wikidata cache: the database
+    "pillow", # sites' aerial photos drawn (site_photos.py)
+    "duckdb>=2.0.1",      # SIRENE's Parquet files read and joined (extradata/sirene.py)
 ]
 
 [dependency-groups]

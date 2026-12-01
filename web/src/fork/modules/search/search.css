@@ -13,7 +13,7 @@
   gap: 8px;
   font-weight: bold;
 }
-.oim-search-settings-row input {
+.oim-search-settings-row input[type='number'] {
   width: 5em;
   padding: 2px 4px;
   border: 1px solid var(--oim-dark-grey);

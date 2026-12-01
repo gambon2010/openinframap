@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest'
-import { nearKm, searchSettings } from './settings.ts'
-import { NEAR_KM_DEFAULT, NEAR_KM_KEY } from './search.constants.ts'
+import { closedCompaniesShown, nearKm, searchSettings } from './settings.ts'
+import { CLOSED_COMPANIES_KEY, NEAR_KM_DEFAULT, NEAR_KM_KEY } from './search.constants.ts'
 import { withDistance } from './index.ts'
 
 describe('"near": its distance', () => {
@@ -17,6 +17,24 @@ describe('"near": its distance', () => {
     input.dispatchEvent(new Event('change'))
     expect(nearKm()).toBe(5)
     expect(input.value).toBe('5')
+  })
+})
+
+describe('closed companies', () => {
+  beforeEach(() => localStorage.removeItem(CLOSED_COMPANIES_KEY))
+
+  test('found at first; hidden once unticked; found again once ticked', () => {
+    expect(closedCompaniesShown()).toBe(true)
+    const section = searchSettings()
+    section.refresh()
+    const box = section.el.querySelector<HTMLInputElement>('input[type=checkbox]')!
+    expect(box.checked).toBe(true)
+    box.checked = false
+    box.dispatchEvent(new Event('change'))
+    expect(closedCompaniesShown()).toBe(false)
+    box.checked = true
+    box.dispatchEvent(new Event('change'))
+    expect(closedCompaniesShown()).toBe(true)
   })
 })
 

@@ -300,6 +300,44 @@ LANGUAGE sql STABLE AS $$
          = regexp_replace(lower(unaccent(b)), '[^[:alnum:]]', '', 'g')
 $$;
 
+-- France's companies' establishments (INSEE's SIRENE: scripts/extradata/sirene.py), open
+-- and closed, for the search box (web-backend search/companies.py: "boulangerie paul
+-- molsheim", a SIRET or SIREN): about 38 million with a position. Their name (the
+-- sign, else the company's), the company's when it differs, activity (its NAF code),
+-- address, dates and workforce band (INSEE's codes: "11" 10 to 19 employees).
+CREATE TABLE IF NOT EXISTS extra.company (
+    siret bigint PRIMARY KEY,
+    source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,
+    name text NOT NULL,
+    legal_name text,                -- the company's, when the establishment has a name of its own
+    activity text,                  -- NAF rév. 2 code ("56.10A"), else none (older codes)
+    address text,                   -- "12 RUE DE LA GARE", as registered
+    postcode text,
+    town text,
+    opened date,
+    closed date,                    -- none while open
+    head_office boolean NOT NULL,
+    workforce text,                 -- INSEE's band ("00", "01", "11"...), none when not known
+    lon real NOT NULL,
+    lat real NOT NULL
+);
+-- Its indexes are made by the import, after loading (sirene.py: COMPANY_INDEXES).
+-- The words a search matches: the name, the company's, the town and postcode, in lower
+-- case without accents (immutable, for the index: unaccent's own function isn't).
+CREATE EXTENSION IF NOT EXISTS unaccent;
+CREATE OR REPLACE FUNCTION extra.company_words(name text, legal_name text, town text, postcode text)
+RETURNS tsvector LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+    SELECT to_tsvector('simple', lower(public.unaccent('public.unaccent'::regdictionary,
+                       concat_ws(' ', name, legal_name, town, postcode))))
+$$;
+
+-- The NAF rév. 2 activities' labels ("56.10A": "Restauration traditionnelle"), for the
+-- companies' cards.
+CREATE TABLE IF NOT EXISTS extra.activity (
+    code text PRIMARY KEY,
+    label text NOT NULL
+);
+
 -- French communes' postcodes (La Poste), for the search box ("67000" finds Strasbourg):
 -- a row per commune and postcode (a commune can have several, a postcode several
 -- communes).

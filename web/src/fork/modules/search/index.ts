@@ -14,7 +14,7 @@ import PhotonSearch from './photon.ts'
 import { fitExtent, placeDescription } from './places.ts'
 import { recentSearches, rememberSearch } from './recent.ts'
 import { SEARCH_CONTROL, SEARCH_INPUT, SETTINGS_ORDER } from './search.constants.ts'
-import { nearKm, searchSettings } from './settings.ts'
+import { closedCompaniesShown, nearKm, searchSettings } from './settings.ts'
 
 // The search box, once it has had the focus (searched again when "in view" changes).
 let searchBox: OIMSearch | undefined
@@ -87,6 +87,7 @@ const search: ForkModule = {
   },
   searchParams: ({ map }) => ({
     near_km: String(nearKm()),
+    closed: closedCompaniesShown() ? '1' : '0',
     ...(inViewOnly() ? { bounds: boundsParam(map) } : {})
   }),
   searchFocused: (box) => {

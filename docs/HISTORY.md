@@ -1240,6 +1240,22 @@ default). Counts are France's OSM data in October 2026.
   2 s for "12 rue de"), then that number on them, the suffix typed first. Ranked with
   the codes, never merged as duplicates (a "12 Rue de la Gare" in each of two
   neighbouring communes). Lines without a number (lieux-dits) left for part D.
+- **Companies (2026-12-01, spec 10.113, plan part C):** INSEE's SIRENE (`extradata/
+  sirene.py`, `import fr-sirene`: three Parquet files, 3.8 GB, monthly): 37.0 million
+  establishments with a position, 14.1 million of them open, 9.3 GB in the database,
+  27 minutes. DuckDB (a new dependency, reused rather than reading 44 million rows in
+  Python) joins the establishments, their companies and positions and keeps the
+  region's départements into one CSV for a COPY; the indexes are made after loading.
+  Named by their sign, else the company's (a sole trader's first and last name), the
+  company's beside when different; unpublished names ("[ND]") and those without a
+  position left out. Activities' labels for NAF rév. 2 codes only (older closed ones
+  have NAF 1993 or NAP codes: shown without a label). Searched by SIRET, SIREN or
+  words of name, company, town and postcode (full-text with prefixes, `search/
+  companies.py`, 13 to 150 ms), nearest first; ranked after the points of interest,
+  the closed ones after the open ones, marked "closed in 1995", hidden by Settings →
+  Search's **Find closed companies too**. A picked one's card: what it does with its
+  code, company, address, open since or closed in, head office, employees (INSEE's
+  bands), SIRET.
 
 ## Terrain (docs/plans/terrain.md)
 

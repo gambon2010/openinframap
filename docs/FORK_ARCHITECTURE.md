@@ -141,7 +141,8 @@ Examples:
 (upstream's layer list and key in one panel, `ui/data-layers.ts`: each entry's tick
 box calls the layer switcher, its key sections fold under it) and My layers, one
 open at a time (the panel element with class `visible`). A clicked feature's details
-open in the left panel (`modules/details/`, through the `forkPopup.open` hook), the
+open in the left panel (`modules/details/`, through the `forkPopup.open` hook; a
+picked company's card: `company.ts`), the
 Grid connection panel below it (`ui/left-column.ts` orders the left column). Settings,
 print and your account are buttons at the bottom of the top-right column
 (`ui/map-button.ts`); About this map is in the credits. Upstream's Background layer
@@ -259,7 +260,8 @@ every route but logging in needs a session):
   points of interest from `search_poi`, nearest first; `streets.py`: streets, waters,
   bridges, tunnels, peaks from `search_place_more`, nearest first, with their extent;
   `communes.py`: communes by INSEE code and postcode, neighbourhoods by name, code and
-  short codes, from the extra data; `addresses.py`: addresses (the BAN's), a number
+  short codes, from the extra data; `companies.py`: companies' establishments by
+  SIRET, SIREN or words (full-text, nearest first), closed ones on request; `addresses.py`: addresses (the BAN's), a number
   and its street, the nearest streets first; `radio.py`: the ANFR's radio sites by support or
   station number; `nearby.py`: a kind near a place (points of interest, sites, radio
   sites by service), read from the query, searched apart), `ranking.py`; "in view": the searches ranked by
@@ -523,7 +525,9 @@ filter and the schema fingerprint builds and exports carry.
   source (`communes.py`: France's communes and their short codes, with
   `postcodes.py`: their postcodes from La Poste, and `neighbourhoods.py`: the larger
   communes' neighbourhoods from INSEE's IRIS, for building numbers and the search;
-  `ban.py`: France's addresses from the Base Adresse Nationale, each street once in
+  `sirene.py`: France's companies' establishments from INSEE's SIRENE (three Parquet
+  files joined by DuckDB into one COPY) in `extra.company`, the activities' labels in
+  `extra.activity`; `ban.py`: France's addresses from the Base Adresse Nationale, each street once in
   `extra.address_street` and its numbers in `extra.address`, for the search;
   `anfr.py`: the ANFR's radio sites, a row per support in `extra.radio_site` with its
   stations, services, systems and operators, drawn by Tegola's `extra_radio_site` and

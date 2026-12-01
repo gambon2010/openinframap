@@ -24,3 +24,7 @@ export const NEAR_KM_DEFAULT = 20
 export const NEAR_KM_MIN = 1
 export const NEAR_KM_MAX = 200
 export const NEAR_KM_KEY = 'oim.search.near-km'
+
+/** Closed companies in the results (web-backend search/companies.py): the setting's
+ * storage key (settings.ts); shown at first. */
+export const CLOSED_COMPANIES_KEY = 'oim.search.closed-companies'

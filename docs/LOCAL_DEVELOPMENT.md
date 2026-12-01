@@ -122,7 +122,12 @@ listens on this computer; it passes the same requests to the same services.
   by what they're for near a place ("relais près de Molsheim", "émetteur près de
   Strasbourg"). Addresses (with the Base Adresse Nationale's extra data): a number
   and its street, its town or postcode if wanted ("12 rue de la gare molsheim", "12
-  bis rue de la gare 67120"), the nearest to the map first. The **In view** chip beside the box keeps the results to what's on
+  bis rue de la gare 67120"), the nearest to the map first. Companies (with SIRENE's
+  extra data), open and closed: by name and town ("boulangerie paul molsheim"), SIRET
+  or SIREN; picked, a card with what it does, its company, address, since when it's
+  open or when it closed, its employees and SIRET. Closed ones come after the open
+  ones, marked "closed in 1995"; Settings → Search → **Find closed companies too**
+  leaves them out. The **In view** chip beside the box keeps the results to what's on
   screen; the empty box, clicked, lists your last ten picks.
 - **Top right, the buttons,** in three groups: first the view (zoom, **3D**, below),
   then what's on the map: **Data layers** (the
@@ -693,7 +698,8 @@ networks: every low- and medium-voltage line and street-level substation, and th
 gas distribution pipes (`--only gaz` imports just those) and biomethane injection
 points (`--only biomethane`), plus the classified installations (ICPE, Seveso
 sites among them) from Géorisques (`import fr-georisques-icpe`), France's addresses
-for the search box (`import fr-ban`: the Base Adresse Nationale, a file per
+and companies for the search box (`import fr-sirene`: INSEE's SIRENE, 3.8 GB once,
+9.3 GB in the database for France; `import fr-ban`: the Base Adresse Nationale, a file per
 département, 950 MB for France), the radio sites
 (`import fr-anfr`: the ANFR's installations over 5 W, 65 MB once; 93,000
 supports in France: Data layers → Infrastructure → **Radio sites (ANFR)**, off at

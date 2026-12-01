@@ -97,7 +97,9 @@
     "settings": {
       "title": "Search",
       "near": "\"Near\" reaches (km)",
-      "near-note": "\"pharmacie près de Molsheim\", \"hospital near Colmar\": that kind within this distance. A distance typed in the search (\"pharmacie à 5 km de Molsheim\") wins."
+      "near-note": "\"pharmacie près de Molsheim\", \"hospital near Colmar\": that kind within this distance. A distance typed in the search (\"pharmacie à 5 km de Molsheim\") wins.",
+      "closed": "Find closed companies too",
+      "closed-note": "Companies that have closed come after the open ones, marked \"closed in\" their year."
     }
   },
   "sources": {
@@ -185,7 +187,9 @@
       "address": "Address",
       "numbers": "ANFR numbers",
       "numbers-value": "support {{support}}, stations {{stations}}"
-    }
+    },
+    "company": "Company",
+    "company-closed": "closed in {{year}}"
   },
   "sites": {
     "category": {
@@ -1010,6 +1014,19 @@
       "opening-hours": "Opening hours",
       "phone": "Phone",
       "website": "Website"
+    },
+    "company": {
+      "what": "What",
+      "company": "Company",
+      "address": "Address",
+      "state": "State",
+      "head-office": "Head office",
+      "yes": "Yes",
+      "workforce": "Employees",
+      "closed-opened": "Closed in {{closed}} (opened in {{opened}})",
+      "closed": "Closed in {{closed}}",
+      "open-since": "Open since {{opened}}",
+      "open": "Open"
     }
   }
 }

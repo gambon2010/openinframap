@@ -11,6 +11,7 @@ from .base import Source
 from .communes import FrenchCommunes
 from .france import FrenchSource
 from .georisques_icpe import GeorisquesICPE
+from .sirene import SireneCompanies
 
 SOURCES: dict[str, Source] = {
     source.id: source
@@ -20,6 +21,7 @@ SOURCES: dict[str, Source] = {
         FrenchCommunes(),
         AnfrRadioSites(),
         BanAddresses(),
+        SireneCompanies(),
     ]
 }
 
@@ -31,4 +33,5 @@ __all__ = [
     "FrenchCommunes",
     "FrenchSource",
     "GeorisquesICPE",
+    "SireneCompanies",
 ]

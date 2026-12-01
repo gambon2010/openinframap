@@ -5,13 +5,14 @@ import { t } from '../../core/i18n.ts'
 import { el } from 'redom'
 import { MapGeoJSONFeature } from 'maplibre-gl'
 import { Layer, LayerGroup } from '@russss/maplibregl-layer-switcher'
-import { ForkModule } from '../../types.ts'
+import type { BackendSearchResult, ForkModule } from '../../types.ts'
 import { SOURCE_NOTE, detailsCard, type DetailsRow } from '../../ui/details.ts'
 import { EXTRA_LINES_TILES, OIM_TILES } from '../../config.ts'
 import { EXTRA_LINES_SOURCE, RADIO_PREFIX, RADIO_SWITCHER_ID } from './extra.constants.ts'
 import { keySprite } from '../../ui/key/toggles.ts'
 import layers, { icpe_colours, icpe_category_label } from './style.ts'
 import { followCategories } from './follow.ts'
+import { companyDescription } from './company.ts'
 import { radioLayers, radioRows, radioTitle, radio_colours, radio_service_label } from './radio.ts'
 
 // The sources extra_data.py can import, for the popup's attribution.
@@ -109,13 +110,19 @@ const extra: ForkModule = {
     html: (feature) => (feature.layer.id.startsWith('extra_') ? popupHtml(feature) : undefined)
   },
 
-  // A radio site found by its ANFR number, or near a place: what it's for, whose, where.
-  searchDescription: (result) =>
-    result.type === 'feature' && result.kind === 'radio_site'
-      ? [radio_service_label(result.subtype ?? 'other'), result.operator, result.town]
-          .filter(Boolean)
-          .join(', ')
-      : undefined
+  searchDescription: (result) => {
+    if (result.type !== 'feature') return undefined
+    if (result.kind === 'radio_site') return radioDescription(result)
+    if (result.kind === 'company') return companyDescription(result)
+    return undefined
+  }
+}
+
+/** A radio site found by its ANFR number, or near a place: what it's for, whose, where. */
+function radioDescription(result: BackendSearchResult): string {
+  return [radio_service_label(result.subtype ?? 'other'), result.operator, result.town]
+    .filter(Boolean)
+    .join(', ')
 }
 
 /** A feature from outside OpenStreetMap (the extra_* layers). */

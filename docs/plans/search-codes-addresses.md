@@ -83,7 +83,7 @@ covers, each in its own table, searched by its own file in `search/`:
    support and station numbers. Searched by those numbers, an operator, or "relais
    PMR Molsheim". Amateur radio repeaters aren't in it (licensed apart): the REF's
    list of French repeaters, if it can be downloaded (step 1), as a source of its own.
-9. **Companies** (SIRENE, every establishment ever registered, about 40 million): a
+9. ✅ **Companies** (done 2026-12-01, `docs/HISTORY.md`; SIRENE, every establishment ever registered, about 40 million): a
    SIRET or SIREN, or a name and town ("Boulangerie Paul Molsheim"), its activity
    (NAF code's label) and address in its card, and its state in plain words ("Open
    since 2012", "Closed in 1995"). A closed one comes after the open ones as good a

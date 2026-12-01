@@ -59,6 +59,8 @@ export interface BackendSearchResult {
   distance?: { metres: number; from: string }
   /** A point of interest's (kind "poi"): what its card shows. */
   details?: PoiDetails
+  /** A company's establishment's (kind "company", web-backend search/companies.py). */
+  company?: CompanyDetails
   /** A peak's or pass's altitude (metres, as mapped), a commune's INSEE code, a postcode,
    * a neighbourhood's code (web-backend search/streets.py, communes.py). */
   detail?: string | null
@@ -75,6 +77,23 @@ export interface PoiDetails {
   opening_hours?: string
   phone?: string
   website?: string
+}
+
+/** A company's establishment's card (INSEE's SIRENE); each only when known. */
+export interface CompanyDetails {
+  /** 14 digits: its company's SIREN (9) and its own number (5). */
+  siret: string
+  /** Its company's name, when the establishment has a name of its own. */
+  legal_name: string | null
+  /** NAF rév. 2 code ("56.10A"); its label is the result's subtype. */
+  activity: string | null
+  address: string | null
+  /** ISO dates ("2012-03-01"). */
+  opened: string | null
+  closed: string | null
+  head_office: boolean
+  /** INSEE's workforce band ("00", "01", "11"...). */
+  workforce: string | null
 }
 
 export interface ForkModule {
