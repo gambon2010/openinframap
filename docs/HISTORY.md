@@ -1163,6 +1163,23 @@ default). Counts are France's OSM data in October 2026.
   across the Somme: no pipeline beside them, so not the NATO pipeline's stations).
   Works of the Maginot line ("Ligne Maginot ...") are disused unless a site in use
   around them says otherwise (the Casernement du Biesenberg showed as an army base).
+- **Made bases' shapes, names; one site from its plots (2026-12-01, specs 10.87,
+  10.79):** a made base is its parts widened 50 m and joined, gaps under 200 m closed
+  (a morphological closing), not their hull (the Biesenberg's long slivers across the
+  valley); one wider than 2 km is split (k-means), Montmacq's forest excepted. Works
+  whose names share a place ("Ligne Maginot Kasematte Biesenberg 5", "Ligne Maginot
+  Casernement du Biesenberg": `oim_work_place`, the words saying what a work is left
+  out in French, German and Italian, capitalised words only) within 2 km make one
+  base named after it, their unnamed bunkers with them: 209 named bases (Biesenberg,
+  Grafenweiher, Drachenbronn, Keroman); a stem found in more than two places is a
+  kind of work, not a place ("Tobrouk", "Ricovero", "Minenwerfer"). Unnamed plots
+  sharing a Wikipedia article within 2 km are one site named after it, the plots its
+  parts (the Émetteur d'Issoudun: 12 plots), and a site's radio towers are counted
+  in its details ("41 × Communication tower (TDF), 12 × Part of the site"); the
+  radio tower's test is one function now (`oim_is_radio_mast`, sites.sql). A base's
+  plots of its kind read "Part of the site", not as many radio stations or depots.
+  `site-parts.sql` runs again on its own (its drops were in an order that only
+  worked after sites.sql's cascade).
 
 ## Terrain (docs/plans/terrain.md)
 

@@ -66,6 +66,26 @@ CREATE OR REPLACE FUNCTION oim_annex_gap() RETURNS float LANGUAGE sql IMMUTABLE 
 -- ground (Mailly, Suippes, Opoul's plateau); a smaller camp a garrison.
 CREATE OR REPLACE FUNCTION oim_training_ground_area() RETURNS float LANGUAGE sql IMMUTABLE AS $$ SELECT 900000.0 $$;
 
+-- A radio, radar or signal tower (the Navy's watchtowers are its sémaphores); not a
+-- mobile phone mast standing on military land. What a tower is used for is in
+-- tower:type (man_made=tower or mast + tower:type=communication, Issoudun's
+-- transmitter); the main value only when there's none. A communication mast only with
+-- its operator named (TDF, the army): an anonymous one is most often a phone mast (a
+-- camp's would make it a radio station). Read here (a military area with one is a
+-- radio station) and by site-parts.sql (a site's towers counted in its details).
+CREATE OR REPLACE FUNCTION oim_is_phone_mast(tags hstore) RETURNS boolean
+LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
+    SELECT coalesce(tags->'communication:mobile_phone' = 'yes'
+                    OR tags->'operator' ~* 'bouygues|orange|\mSFR\M|\mfree\M', false)
+$$;
+CREATE OR REPLACE FUNCTION oim_is_radio_mast(type text, tags hstore) RETURNS boolean
+LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
+    SELECT (coalesce(tags->'tower:type', type) IN ('radar', 'communications_tower')
+            OR (coalesce(tags->'tower:type', type) = 'communication' AND (type <> 'mast' OR tags ? 'operator'))
+            OR (coalesce(tags->'tower:type', type) = 'watchtower' AND tags->'operator' ~* 'marine'))
+       AND NOT oim_is_phone_mast(tags)
+$$;
+
 CREATE TEMP TABLE site_object AS SELECT * FROM osm_site;
 CREATE INDEX ON site_object USING gist (geometry);
 CREATE INDEX ON site_object (id);
@@ -149,20 +169,10 @@ WITH s AS (
     SELECT k.site_id, k.geometry
       FROM military_final m JOIN kept k USING (site_id) WHERE m.kind = 'military_area'
 ), radio_tower AS (
-    -- Radio, radar and signal towers (the Navy's watchtowers are its sémaphores), and
-    -- antennas; not a mobile phone mast standing on military land. What a tower is
-    -- used for is in tower:type (man_made=tower or mast + tower:type=communication,
-    -- Issoudun's transmitter); the main value only when there's none. A
-    -- communication mast only with its operator named (TDF, the army): an anonymous
-    -- one is most often a phone mast (a camp's would make it a radio station).
-    SELECT geometry FROM osm_mast
-     WHERE (coalesce(tags->'tower:type', type) IN ('radar', 'communications_tower')
-            OR (coalesce(tags->'tower:type', type) = 'communication' AND (type <> 'mast' OR tags ? 'operator'))
-            OR (coalesce(tags->'tower:type', type) = 'watchtower' AND tags->'operator' ~* 'marine'))
-       AND NOT coalesce(tags->'communication:mobile_phone' = 'yes' OR tags->'operator' ~* 'bouygues|orange|\mSFR\M|\mfree\M', false)
+    -- Radio, radar and signal towers and antennas (oim_is_radio_mast).
+    SELECT geometry FROM osm_mast WHERE oim_is_radio_mast(type, tags)
     UNION ALL
-    SELECT geometry FROM osm_telecom_antenna
-     WHERE NOT coalesce(tags->'communication:mobile_phone' = 'yes' OR tags->'operator' ~* 'bouygues|orange|\mSFR\M|\mfree\M', false)
+    SELECT geometry FROM osm_telecom_antenna WHERE NOT oim_is_phone_mast(tags)
 ), by_tower AS (
     SELECT DISTINCT g.site_id, 'military_radio' AS kind
       FROM generic g JOIN radio_tower t ON t.geometry && g.geometry AND ST_Intersects(g.geometry, t.geometry)

@@ -27,3 +27,7 @@ export const PART_ZONE_WIDTH = 1
 export const PART_ZONE_DASHES = [3, 2]
 /** A part mapped as a point only (a bunker's node): a small disc. */
 export const PART_POINT_RADIUS = 3.5
+
+/** A radio tower inside a site, as a base's parts list it (site-parts.sql's
+ * site_part_count): "tower_communication@TDF". */
+export const TOWER_PART = 'tower_'

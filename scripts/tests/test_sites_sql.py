@@ -73,7 +73,39 @@ SITES = [
         square(0, 20000, 1500),
     ),
     ("w108", {"landuse": "military"}, square(1520, 20000, 60)),
+    # Two works of one place, with no military area around them.
+    (
+        "w109",
+        {"military": "bunker", "name": "Ligne Maginot Kasematte Testberg 1"},
+        square(30000, 0, 15),
+    ),
+    (
+        "w110",
+        {"military": "bunker", "name": "Ligne Maginot Casemate du Testberg"},
+        square(30300, 0, 15),
+    ),
+    # Unnamed plots sharing a Wikipedia article (Issoudun's transmitter's kind).
+    (
+        "w111",
+        {"landuse": "military", "wikipedia": "fr:Émetteur de Test"},
+        square(0, 40000, 100),
+    ),
+    (
+        "w112",
+        {"landuse": "military", "wikipedia": "fr:Émetteur de Test"},
+        square(300, 40000, 100),
+    ),
+    (
+        "w113",
+        {"landuse": "military", "wikipedia": "fr:Émetteur de Test"},
+        square(600, 40000, 100),
+    ),
 ]
+# A TDF transmitter's mast in the first plot.
+MAST = (
+    "INSERT INTO osm_mast VALUES ('mast', 'tower:type=>communication, operator=>TDF',"
+    " ST_Transform(ST_SetSRID(ST_MakePoint(%s, %s), 4326), 3857))"
+)
 
 
 @pytest.fixture(scope="module")
@@ -97,6 +129,7 @@ def database():
             run_file(cur, "distances")
             run_file(cur, "osm-objects")
             insert_sites(cur)
+            cur.execute(MAST, (LON + 50 * METRE * 1.5, LAT + 40050 * METRE))
             for name in SITE_FILES:
                 run_file(cur, name)
         yield connection
@@ -162,3 +195,27 @@ def test_the_maginot_line_s_works_are_disused_a_barracks_named_after_him_is_not(
 def test_an_unnamed_plot_along_an_air_base_s_fence_is_its_piece_not_drawn(database):
     assert kind_of(database, 107) == "military_airfield"
     assert kind_of(database, 108) is None
+
+
+def made_base(connection, name: str) -> tuple[str, str] | None:
+    """A made base's kind and its parts counted, by its name."""
+    with connection.cursor() as cur:
+        cur.execute(
+            """SELECT b.kind, c.parts FROM site_made_base b
+                 LEFT JOIN site_part_count c ON c.base_id = b.id WHERE b.name = %s""",
+            (name,),
+        )
+        return cur.fetchone()
+
+
+def test_works_of_one_place_make_one_base_named_after_it(database):
+    found = made_base(database, "Testberg")
+    assert found is not None and found[0] == "military_disused"
+
+
+def test_plots_sharing_an_article_are_one_site_named_after_it_with_its_towers(database):
+    found = made_base(database, "Émetteur de Test")
+    assert found is not None
+    kind, parts = found
+    assert kind == "military_radio"
+    assert "zone:3" in parts and "tower_communication@TDF:1" in parts

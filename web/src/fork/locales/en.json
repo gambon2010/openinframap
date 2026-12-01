@@ -247,7 +247,13 @@
       "zone": "Part of the site",
       "ammunition": "Ammunition magazine"
     },
-    "parts": "Parts"
+    "parts": "Parts",
+    "tower": {
+      "communication": "Communication tower",
+      "radar": "Radar tower",
+      "watchtower": "Watchtower",
+      "other": "Tower"
+    }
   },
   "route": {
     "title": "Grid connection",

@@ -298,7 +298,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.76 | Hill shading over imagery that doesn't look odd; 3D turns the shading on over the map. | ✅ shadows only from the photos' sun; `modules/view3d` (2026-11-21) |
 | 10.77 | Contour heights readable over imagery (the map's unchanged). | ✅ replaced by 10.82 (2026-11-21) |
 | 10.78 | No relief or contours at sea where ships were measured (Toulon). | ✅ `background_build/terrain_sea.py`: the sea flattened with the background map's land, after every terrain download (2026-11-21) |
-| 10.79 | Several plots of one site (Issoudun's transmitter: 13 fenced plots, one Wikipedia link) shown as one site with its towers counted. | 🗂 backlog (2026-11-21) |
+| 10.79 | Several plots of one site (Issoudun's transmitter: 13 fenced plots, one Wikipedia link) shown as one site with its towers counted. | ✅ done (2026-12-01): unnamed plots sharing a Wikipedia article within 2 km one site named after it, its plots its parts, its radio towers counted (the Émetteur d'Issoudun: 12 plots, 41 TDF towers) |
 | 10.80 | A base's buildings drawn as buildings even when tagged as another kind (a camp's barracks and office blocks), raised in 3D. | ✅ `site-parts.sql`, `parts.ts` (2026-11-21) |
 | 10.81 | A depot whose base isn't mapped (bunkers alone in a forest) shown as one base. | ✅ bases made for groups of buildings (`site_made_base`) (2026-11-21) |
 | 10.82 | Contour heights over imagery as over the map. | ✅ (2026-11-21) |
@@ -306,7 +306,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.84 | Landmarks for navigating: hilltops and mountaintops with their name and altitude, large radio towers, radio repeaters' positions. | 🗂 backlog (2026-11-21) |
 | 10.85 | Montmacq's ammunition depot (Forêt de Laigue) one base; disused bunker groups as bases with a grey outline. | ✅ `site_made_base_whole`, `site-parts.sql` (2026-11-21) |
 | 10.86 | The unclear military sites researched: those confirmed fixed by hand with their sources, the rest left for checking. | ✅ `site-overrides.sql` (2026-11-21) |
-| 10.87 | Made bases' shapes following their parts (not long hulls), a spread cap; Maginot works grouped by their name; "Ligne Maginot" disused unless tagged otherwise. | 🚧 (2026-11-30) "Ligne Maginot" disused done; shapes and grouping by name to do |
+| 10.87 | Made bases' shapes following their parts (not long hulls), a spread cap; Maginot works grouped by their name; "Ligne Maginot" disused unless tagged otherwise. | ✅ done (2026-12-01): made bases' parts widened and joined (no hulls), at most 2 km across (Montmacq excepted), named after the place their works' names share (the Biesenberg); "Ligne Maginot" disused |
 | 10.88 | A list of the sites whose kind is only a guess, for spot checks. | 🗂 backlog: the list made (`data/local/checks/sites-guessed.csv`), the checks to do (2026-11-21) |
 | 10.89 | Line of sight: kept in My layers, the line and what blocks it drawn on the map; its card simplified, a button opening a split screen (the chart large on the right, the line on the left, centred), hovering the chart showing the place on the map; trees and buildings counted. | ✅ `terrain/obstacles.py`, `measure/sight-panel.ts` (2026-11-21) |
 | 10.90 | The line of sight green where the line is clear, red where it's blocked; tree and building heights adjustable (15 m and 8 m at first); not counted twice outside France. | ✅ `measure/sight.ts`, `terrain/bare_ground.py` (2026-11-21) |

@@ -18,7 +18,8 @@ import {
   PART_DEFAULT_HEIGHT_M,
   PART_LEVEL_HEIGHT_M,
   PART_ZONE_DASHES,
-  PART_ZONE_WIDTH
+  PART_ZONE_WIDTH,
+  TOWER_PART
 } from './parts.constants.ts'
 import { military_colour, site_kind_label } from './style.ts'
 
@@ -129,9 +130,11 @@ export function followView3d(map: Map) {
   view3d.onChange(apply)
 }
 
-/** What a part is, as a person would say it: its military value (a bunker), else a
- * kind's label; a value not listed here, as a building or a part of the site. */
+/** What a part is, as a person would say it: its military value (a bunker), a radio
+ * tower and whose, else a kind's label; a value not listed here, as a building or a
+ * part of the site. */
 export function partLabel(what: string, part: string): string {
+  if (what.startsWith(TOWER_PART)) return towerLabel(what.slice(TOWER_PART.length))
   const listed: Record<string, string> = {
     bunker: t('sites.part.bunker', 'Bunker'),
     casemate: t('sites.part.casemate', 'Casemate'),
@@ -152,11 +155,27 @@ export function partLabel(what: string, part: string): string {
   return part === 'building' ? t('sites.part.building', 'Building') : t('sites.part.zone', 'Part of the site')
 }
 
-/** A base's parts as its details list them: "118 × Bunker, 3 × Barracks building". */
+/** A radio tower inside a site (site-parts.sql's site_part_count: "communication@TDF"):
+ * what it is, and whose when known: "Communication tower (TDF)". */
+function towerLabel(tower: string): string {
+  const [type, operator] = tower.split('@')
+  const what =
+    {
+      communication: t('sites.tower.communication', 'Communication tower'),
+      communications_tower: t('sites.tower.communication', 'Communication tower'),
+      radar: t('sites.tower.radar', 'Radar tower'),
+      watchtower: t('sites.tower.watchtower', 'Watchtower')
+    }[type] ?? t('sites.tower.other', 'Tower')
+  return operator ? `${what} (${operator})` : what
+}
+
+/** A base's parts as its details list them: "118 × Bunker, 3 × Barracks building",
+ * "41 × Communication tower (TDF)". Each entry is "what:count", the count after the
+ * last colon. */
 export function partsSummary(parts: string): string {
   return parts
     .split(',')
-    .map((entry) => entry.split(':'))
+    .map((entry) => [entry.slice(0, entry.lastIndexOf(':')), entry.slice(entry.lastIndexOf(':') + 1)])
     .filter(([what, count]) => what && count)
     .map(([what, count]) => `${count} × ${partLabel(what, '')}`)
     .join(', ')

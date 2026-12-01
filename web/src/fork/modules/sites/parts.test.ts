@@ -20,6 +20,13 @@ describe("a base's parts", () => {
     expect(partsSummary('')).toBe('')
   })
 
+  test("a site's radio towers: what and whose", () => {
+    expect(partsSummary('tower_communication@TDF:41,zone:12')).toBe(
+      '41 × Communication tower (TDF), 12 × Part of the site'
+    )
+    expect(partsSummary('tower_radar:1')).toBe('1 × Radar tower')
+  })
+
   test('building and zone parts have no icon nor fill of their own, only their own layers', () => {
     const own = JSON.stringify(['!', NOT_A_SITE_OF_ITS_OWN])
     const military = layers().filter((layer) => layer.id.startsWith('sites_military'))
