@@ -21,6 +21,9 @@ ADDRESS = re.compile(
 )
 # The most streets of a query's words looked at (the nearest), before their numbers.
 STREETS_LOOKED_AT = 200
+# A street's words need one this long: shorter ones give its index nothing to use
+# (pg_trgm's trigrams), and every street is read ("93 56": 2.7 s).
+MIN_WORD = 3
 
 FOUND = """
     WITH street AS (
@@ -52,6 +55,8 @@ def parse(query: str) -> Optional[AddressQuery]:
     if not found:
         return None
     words = found["street"].replace(",", " ").split()
+    if not any(len(word) >= MIN_WORD for word in words):
+        return None
     return AddressQuery(int(found["number"]), found["suffix"] or "", words)
 
 

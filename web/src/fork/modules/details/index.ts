@@ -123,7 +123,8 @@ class Details {
         this.selected = null
       })
       this.selected = null
-      this.highlight.showPoint(result.longitude, result.latitude)
+      if (backend?.outline) this.highlight.showShape(backend.outline)
+      else this.highlight.showPoint(result.longitude, result.latitude)
     }
     // After the flight, once the tiles there have loaded (or after a few seconds).
     this.map.once('moveend', () => this.map.once('idle', open))

@@ -10,6 +10,7 @@ import { LayerSpecificationWithZIndex } from '../style/types.ts'
 import type OIMSearch from '../search/search.ts'
 import type { SearchResult, ISearchProvider } from '../search/search.ts'
 import type { HideSpec } from './ui/key/feature-hider.ts'
+import type { Geometry } from 'geojson'
 
 /** Handed to modules once the map and its controls exist (before clicks are routed). */
 export interface ForkContext {
@@ -66,6 +67,8 @@ export interface BackendSearchResult {
   detail?: string | null
   /** A street's, river's or commune's [west, south, east, north]: the map fits it. */
   extent?: [number, number, number, number] | null
+  /** An IGN sheet's outline (web-backend search/sheets.py): highlighted when picked. */
+  outline?: Geometry
 }
 
 /** A point of interest's card (web-backend search/pois.py); each only when given. */

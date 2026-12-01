@@ -4,16 +4,24 @@ from src.fork.search.companies import numbers_between, query_words
 from src.fork.search.ranking import result_tier
 
 
-def test_each_word_a_prefix_accents_left_out():
+def test_the_words_whole_the_last_one_a_prefix_accents_left_out():
     words = query_words("Boulangerie Pâtisserie molsh")
     assert words is not None
-    assert words["words"] == "boulangerie:* & patisserie:* & molsh:*"
+    assert words["words"] == "boulangerie & patisserie & molsh:*"
+
+
+def test_a_short_last_word_is_whole():
+    # "56:*" or "la:*" match millions: whole words.
+    words = query_words("paul 56")
+    assert words is not None and words["words"] == "paul & 56"
+    words = query_words("boulangerie mol")
+    assert words is not None and words["words"] == "boulangerie & mol:*"
 
 
 def test_punctuation_splits_words_as_the_index_does():
     words = query_words("L'Épi d'or")
     assert words is not None
-    assert words["words"] == "l:* & epi:* & d:* & or:*"
+    assert words["words"] == "l & epi & d & or"
 
 
 def test_too_short_a_query_searches_nothing():

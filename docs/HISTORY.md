@@ -1256,6 +1256,21 @@ default). Counts are France's OSM data in October 2026.
   Search's **Find closed companies too**. A picked one's card: what it does with its
   code, company, address, open since or closed in, head office, employees (INSEE's
   bands), SIRET.
+- **IGN 1:25 000 sheets (2026-12-01, spec 10.113, plan part C):** from the SCAN 25's
+  mosaic graph on IGN's Géoplateforme (`extradata/ign_sheets.py`, `import
+  fr-ign-sheets`: a WFS layer, 9,057 tiles of 10 km, 20 MB), each sheet's tiles joined:
+  1,537 sheets in France, 1.4 MB. IGN's current numbers ("097_028" Molsheim,
+  "093_056" Chamonix-Mont-Blanc): the classic TOP 25 numbers ("3716 OT") aren't
+  published as open data (looked for on data.gouv.fr and in the Géoplateforme's 868
+  WFS layers). Searched by number or "carte"/"feuille"/"sheet" and title
+  (`search/sheets.py`); picked, the map fits the sheet and the highlight draws its
+  outline (`showShape`, `ui/highlight.ts`).
+- **Short words made the new searches crawl (2026-12-01):** every word of a company
+  search was a prefix: "93 56" or "sar 750" expanded to millions of rows each (29 s,
+  past a minute). Now only the last word, the one being typed, is a prefix, from 3
+  letters; earlier words are whole (26 to 950 ms). An address's street needs a word of
+  3 letters ("93 56" read all 2.16 million streets: 2.7 s; pg_trgm has nothing to use
+  in shorter words).
 
 ## Terrain (docs/plans/terrain.md)
 

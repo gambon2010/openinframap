@@ -338,6 +338,17 @@ CREATE TABLE IF NOT EXISTS extra.activity (
     label text NOT NULL
 );
 
+-- IGN's 1:25 000 sheets (the SCAN 25's mosaic graph: scripts/extradata/ign_sheets.py),
+-- each sheet's outline once, for the search box ("097_028", "carte molsheim": web-backend
+-- search/sheets.py): IGN's current numbers (row_column), its title and edition's year.
+CREATE TABLE IF NOT EXISTS extra.map_sheet (
+    number text PRIMARY KEY,        -- "097_028"
+    source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,
+    title text NOT NULL,            -- "MOLSHEIM"
+    edition integer,                -- its edition's year
+    geometry geometry(MultiPolygon, 3857) NOT NULL
+);
+
 -- French communes' postcodes (La Poste), for the search box ("67000" finds Strasbourg):
 -- a row per commune and postcode (a commune can have several, a postcode several
 -- communes).

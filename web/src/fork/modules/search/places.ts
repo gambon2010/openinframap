@@ -47,6 +47,10 @@ function placeWhat(result: BackendSearchResult): string | undefined {
       return t('search.kind.neighbourhood', 'Neighbourhood')
     case 'address':
       return t('search.kind.address', 'Address')
+    case 'map_sheet':
+      return detail
+        ? t('search.kind.map-sheet-edition', 'IGN 1:25 000 sheet · {{year}} edition', { year: detail })
+        : t('search.kind.map-sheet', 'IGN 1:25 000 sheet')
     default:
       return undefined
   }

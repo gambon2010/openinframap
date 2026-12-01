@@ -127,7 +127,10 @@ listens on this computer; it passes the same requests to the same services.
   or SIREN; picked, a card with what it does, its company, address, since when it's
   open or when it closed, its employees and SIRET. Closed ones come after the open
   ones, marked "closed in 1995"; Settings → Search → **Find closed companies too**
-  leaves them out. The **In view** chip beside the box keeps the results to what's on
+  leaves them out. IGN's 1:25 000 sheets (with their extra data): by number ("097_028",
+  "97 28") or "carte", "feuille" or "sheet" and the title ("carte molsheim"); picked,
+  the map fits the sheet and outlines it. IGN's current numbers: the classic TOP 25
+  ones ("3716 OT") aren't published as open data. The **In view** chip beside the box keeps the results to what's on
   screen; the empty box, clicked, lists your last ten picks.
 - **Top right, the buttons,** in three groups: first the view (zoom, **3D**, below),
   then what's on the map: **Data layers** (the
@@ -698,7 +701,8 @@ networks: every low- and medium-voltage line and street-level substation, and th
 gas distribution pipes (`--only gaz` imports just those) and biomethane injection
 points (`--only biomethane`), plus the classified installations (ICPE, Seveso
 sites among them) from Géorisques (`import fr-georisques-icpe`), France's addresses
-and companies for the search box (`import fr-sirene`: INSEE's SIRENE, 3.8 GB once,
+and companies, and IGN's 1:25 000 sheets, for the search box (`import fr-ign-sheets`:
+20 MB; `import fr-sirene`: INSEE's SIRENE, 3.8 GB once,
 9.3 GB in the database for France; `import fr-ban`: the Base Adresse Nationale, a file per
 département, 950 MB for France), the radio sites
 (`import fr-anfr`: the ANFR's installations over 5 W, 65 MB once; 93,000

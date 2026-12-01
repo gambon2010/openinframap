@@ -13,7 +13,7 @@ import {
   FilterSpecification,
   ExpressionSpecification
 } from 'maplibre-gl'
-import type { Feature } from 'geojson'
+import type { Feature, Geometry } from 'geojson'
 import { sourceGeometry } from '../core/map-data.ts'
 import { buildingOutline, isBuildingLayer, joinPieces } from '../core/buildings.ts'
 
@@ -264,10 +264,13 @@ export class FeatureHighlight {
 
   /** Highlight a location (a search result that isn't a map feature). */
   showPoint(longitude: number, latitude: number) {
+    this.showShape({ type: 'Point', coordinates: [longitude, latitude] })
+  }
+
+  /** Highlight a shape that isn't a map feature (a search result's outline: an IGN sheet). */
+  showShape(geometry: Geometry) {
     this._request++
-    this.setData([
-      { type: 'Feature', geometry: { type: 'Point', coordinates: [longitude, latitude] }, properties: {} }
-    ])
+    this.setData([{ type: 'Feature', geometry, properties: {} }])
   }
 
   clear() {

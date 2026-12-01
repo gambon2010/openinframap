@@ -28,3 +28,9 @@ def test_a_letter_starting_a_word_is_the_street_s():
 def test_not_an_address():
     assert parse("rue de la gare") is None
     assert parse("12") is None
+
+
+def test_a_street_of_short_words_only_is_not_searched():
+    # Its index can't help: every street would be read.
+    assert parse("93 56") is None
+    assert parse("12 r") is None

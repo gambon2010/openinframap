@@ -261,7 +261,8 @@ every route but logging in needs a session):
   bridges, tunnels, peaks from `search_place_more`, nearest first, with their extent;
   `communes.py`: communes by INSEE code and postcode, neighbourhoods by name, code and
   short codes, from the extra data; `companies.py`: companies' establishments by
-  SIRET, SIREN or words (full-text, nearest first), closed ones on request; `addresses.py`: addresses (the BAN's), a number
+  SIRET, SIREN or words (full-text, nearest first), closed ones on request; `sheets.py`:
+  IGN's 1:25 000 sheets by number or title, with the outline the highlight draws; `addresses.py`: addresses (the BAN's), a number
   and its street, the nearest streets first; `radio.py`: the ANFR's radio sites by support or
   station number; `nearby.py`: a kind near a place (points of interest, sites, radio
   sites by service), read from the query, searched apart), `ranking.py`; "in view": the searches ranked by
@@ -525,7 +526,8 @@ filter and the schema fingerprint builds and exports carry.
   source (`communes.py`: France's communes and their short codes, with
   `postcodes.py`: their postcodes from La Poste, and `neighbourhoods.py`: the larger
   communes' neighbourhoods from INSEE's IRIS, for building numbers and the search;
-  `sirene.py`: France's companies' establishments from INSEE's SIRENE (three Parquet
+  `ign_sheets.py`: IGN's 1:25 000 sheets from the SCAN 25's mosaic graph (Géoplateforme
+  WFS), each sheet's tiles joined in `extra.map_sheet`; `sirene.py`: France's companies' establishments from INSEE's SIRENE (three Parquet
   files joined by DuckDB into one COPY) in `extra.company`, the activities' labels in
   `extra.activity`; `ban.py`: France's addresses from the Base Adresse Nationale, each street once in
   `extra.address_street` and its numbers in `extra.address`, for the search;

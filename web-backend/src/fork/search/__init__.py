@@ -9,7 +9,7 @@ and everything else with a name (schema/fork/search.sql), ranked together.
   (points of interest), streets.py (streets, waters, bridges, tunnels, peaks),
   communes.py (communes by code and postcode, neighbourhoods): one search per kind;
 - radio.py: radio sites by their ANFR numbers, addresses.py: addresses, companies.py:
-  companies' establishments (the extra data);
+  companies' establishments, sheets.py: IGN's 1:25 000 sheets (the extra data);
 - nearby.py: a kind near a place ("pharmacie près de Molsheim"), searched apart;
 - ranking.py: the order of everything found together.
 """
@@ -42,6 +42,7 @@ from .nearby import DEFAULT_KM, MAX_KM, search_nearby
 from .radio import search_radio_sites
 from .addresses import search_addresses
 from .companies import search_companies
+from .sheets import search_sheets
 
 __all__ = ["TOWER_QUERY", "plain", "query_params", "result_tier", "routes", "sort_key"]
 
@@ -97,6 +98,7 @@ async def everything_found(
             tg.create_task(search_communes(database, query, limit)),
             tg.create_task(search_radio_sites(database, query, limit)),
             tg.create_task(search_addresses(database, query, near, limit)),
+            tg.create_task(search_sheets(database, query, limit)),
             tg.create_task(search_companies(database, query, near, limit, closed=closed_wanted(request))),
         ]
     results = [row for task in found for row in task.result()]

@@ -86,7 +86,9 @@
       "river": "River",
       "canal": "Canal",
       "stream": "Stream",
-      "address": "Address"
+      "address": "Address",
+      "map-sheet-edition": "IGN 1:25 000 sheet · {{year}} edition",
+      "map-sheet": "IGN 1:25 000 sheet"
     },
     "poi": {
       "floor": "floor {{floor}}"

@@ -19,6 +19,10 @@ SIREN = re.compile(r"^\d{9}$")
 ESTABLISHMENTS_PER_COMPANY = 100_000
 # The fewest letters a query by words needs: fewer match millions.
 MIN_LETTERS = 3
+# The fewest letters the last word needs to be matched as the start of a word: a
+# shorter one ("56", "la") is a whole word. Earlier words are whole words always:
+# two prefixes together ("sar 750") took over a minute (each expands to millions).
+MIN_PREFIX = 3
 
 COLUMNS = """
     SELECT c.siret, c.name, c.legal_name, c.activity, a.label AS activity_label, c.address,
@@ -85,14 +89,17 @@ def numbers_between(number: str) -> dict:
 
 
 def query_words(query: str) -> Optional[dict]:
-    """The full-text query (each word a prefix: "boul:* & paul:*") and the name's
-    match patterns; None for a query too short to search."""
+    """The full-text query (the words whole, the last one still being typed a prefix:
+    "boulangerie & paul & mols:*") and the name's match patterns; None for a query too
+    short to search."""
     plain_query = plain(query).strip()
     words = re.findall(r"\w+", plain_query)
     if sum(len(word) for word in words) < MIN_LETTERS:
         return None
+    *whole, last = words
+    typed = f"{last}:*" if len(last) >= MIN_PREFIX else last
     return {
-        "words": " & ".join(f"{word}:*" for word in words),
+        "words": " & ".join([*whole, typed]),
         "exact": plain_query,
         "start": f"{plain_query}%",
         "word": r"\m" + re.escape(plain_query),

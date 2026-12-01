@@ -89,7 +89,8 @@ covers, each in its own table, searched by its own file in `search/`:
    since 2012", "Closed in 1995"). A closed one comes after the open ones as good a
    match, its line saying so ("closed in 1995"); Settings → Search can hide them
    (shown at first). About 10 GB in the database for France (an estimate).
-10. **IGN 1:25 000 sheets**: "3716 OT", "3816 ET Strasbourg": the sheet's outline
+10. ✅ **IGN 1:25 000 sheets** (done 2026-12-01 with IGN's current numbers, "097_028";
+    the classic ones aren't published as open data, `docs/HISTORY.md`): "3716 OT", "3816 ET Strasbourg": the sheet's outline
     drawn when picked (once the grid is found, step 1).
 
 ### D. More

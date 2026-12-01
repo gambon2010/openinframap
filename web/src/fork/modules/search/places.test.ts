@@ -34,6 +34,11 @@ describe('placeDescription', () => {
     expect(placeDescription(found('neighbourhood', { town: 'Strasbourg' }))).toBe('Neighbourhood, Strasbourg')
   })
 
+  test('an IGN sheet with its edition, or without when not known', () => {
+    expect(placeDescription(found('map_sheet', { detail: '2019' }))).toBe('IGN 1:25 000 sheet · 2019 edition')
+    expect(placeDescription(found('map_sheet', { detail: null }))).toBe('IGN 1:25 000 sheet')
+  })
+
   test('an address in its postcode and town', () => {
     expect(placeDescription(found('address', { town: '67120 Molsheim' }))).toBe('Address, 67120 Molsheim')
   })

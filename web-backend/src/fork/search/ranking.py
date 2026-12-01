@@ -27,9 +27,9 @@ PLACE_ORDER = [
 MAJOR_PLACES = set(PLACE_ORDER[: PLACE_ORDER.index("island") + 1])
 
 
-# Found by a code or a number (search/communes.py, addresses.py): ranked with the big
-# places.
-CODE_KINDS = {"commune", "postcode", "address"}
+# Found by a code or a number (search/communes.py, addresses.py, sheets.py): ranked
+# with the big places.
+CODE_KINDS = {"commune", "postcode", "address", "map_sheet"}
 # Streets, streams, bridges, tunnels, passes and neighbourhoods (search/streets.py,
 # communes.py): ranked with the small places; rivers, canals and lakes with the big
 # ones (the Rhine before a building called "Rhin"), the largest first, and peaks (Mont
