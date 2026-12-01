@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Fork: buildings' interiors from OpenStreetMap (docs/plans/indoor-maps.md), into
+Fork: buildings' interiors from OpenStreetMap (docs/plans/archive/indoor-maps.md), into
 osm_indoor (schema/fork/indoor.sql), replaced whole.
 
     uv run --project scripts scripts/indoor.py [--db-url URL]

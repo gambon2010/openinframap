@@ -1,4 +1,4 @@
-// Fork: buildings' interiors from OpenStreetMap (docs/plans/indoor-maps.md; the data:
+// Fork: buildings' interiors from OpenStreetMap (docs/plans/archive/indoor-maps.md; the data:
 // scripts/import-indoor.sh). What has a floor plan is tinted violet while building
 // outlines are shown (underground places outside any building dashed, clicked for
 // their own details); a building's details offer its floors (chips: one shown at a

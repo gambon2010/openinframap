@@ -68,11 +68,11 @@ LANGUAGE sql IMMUTABLE AS $$
 $$;
 
 -- The communes cut small, for a fast point-in-commune; Paris, Lyon and Marseille whole,
--- not their arrondissements (the outlines have both, overlapping: 75101..75120,
--- 69381..69389, 13201..13216): one Rue de Rivoli, in Paris.
+-- not their arrondissements (extra.sql's oim_is_arrondissement): one Rue de Rivoli, in
+-- Paris.
 CREATE TEMP TABLE commune_part AS
 SELECT code, name, ST_Subdivide(geometry, 256) AS geometry
-  FROM extra.commune WHERE code !~ '^(751[0-9]{2}|6938[0-9]|132[0-9]{2})$';
+  FROM extra.commune WHERE NOT oim_is_arrondissement(code);
 CREATE INDEX ON commune_part USING gist (geometry);
 ANALYZE commune_part;
 

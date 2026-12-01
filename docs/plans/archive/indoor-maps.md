@@ -16,8 +16,8 @@ Asked (spec 10.104): building interiors where they're mapped, floor by floor.
   the owner chose a floor per building, in the building's details. Our own layers
   (`indoor_area`, `indoor_line`, `indoor_point`, `indoor_building`), our own floor
   chips.
-Still to do: rooms in the search (step 4); a building copied into My layers keeping
-its floors (step 5).
+**Done 2026-12-01:** rooms in the search (step 4, with the points of interest); a
+building copied into My layers keeps its floors (step 5, 2026-11-30, spec 10.122).
 
 ## What there is
 

@@ -249,8 +249,17 @@ CREATE TABLE IF NOT EXISTS extra.neighbourhood (
 );
 CREATE INDEX IF NOT EXISTS extra_neighbourhood_geometry ON extra.neighbourhood USING gist (geometry);
 
+-- Paris, Lyon and Marseille are in the communes' outlines twice, overlapping: whole
+-- (75056, 69123, 13055) and as their arrondissements (75101..75120, 69381..69389,
+-- 13201..13216, which INSEE's IRIS, the neighbourhoods, belong to). Each reader keeps
+-- one: the numbering the arrondissements, the street search the whole cities.
+CREATE OR REPLACE FUNCTION oim_is_arrondissement(code text) RETURNS boolean
+LANGUAGE sql IMMUTABLE AS $$ SELECT code ~ '^(751[0-9]{2}|6938[0-9]|132[0-9]{2})$' $$;
+CREATE OR REPLACE FUNCTION oim_has_arrondissements(code text) RETURNS boolean
+LANGUAGE sql IMMUTABLE AS $$ SELECT code IN ('75056', '69123', '13055') $$;
+
 -- The areas buildings are numbered in: a commune's neighbourhoods, or the commune itself
--- when it has none; each with its label's start ("STR-NEU", "WIS"), the place it names
+-- when it has none (not Paris, Lyon or Marseille whole: their arrondissements' are); each with its label's start ("STR-NEU", "WIS"), the place it names
 -- ("Neudorf Ouest, Strasbourg") and the codes a search by number matches ("str",
 -- "neu"). Read by the background map's build (scripts/offline_maps/basemap.py: the
 -- numbers) and the search (web-backend search/buildings.py).
@@ -261,4 +270,5 @@ SELECT n.code, c.abbreviation || '-' || n.abbreviation AS prefix, n.name || ', '
 UNION ALL
 SELECT c.code, c.abbreviation, c.name, lower(c.abbreviation), '', c.geometry
   FROM extra.commune c
- WHERE NOT EXISTS (SELECT 1 FROM extra.neighbourhood n WHERE n.commune = c.code);
+ WHERE NOT EXISTS (SELECT 1 FROM extra.neighbourhood n WHERE n.commune = c.code)
+   AND NOT oim_has_arrondissements(c.code);

@@ -1,4 +1,4 @@
-"""Fork: buildings' interiors (docs/plans/indoor-maps.md). The data: osm_indoor
+"""Fork: buildings' interiors (docs/plans/archive/indoor-maps.md). The data: osm_indoor
 (scripts/indoor.py) and indoor_building (link.py, `python -m src.fork.indoor`); the
 map draws the floor plans from Tegola's indoor map (tegola/layers.fork.yml).
 

@@ -1,4 +1,4 @@
--- Fork: buildings' interiors from OpenStreetMap (docs/plans/indoor-maps.md). Empty
+-- Fork: buildings' interiors from OpenStreetMap (docs/plans/archive/indoor-maps.md). Empty
 -- here, so Tegola's indoor map always has its tables: scripts/indoor.py fills
 -- osm_indoor from the region's whole extract (the import's filtered one keeps
 -- infrastructure only), then the backend (python -m src.fork.indoor) finds the

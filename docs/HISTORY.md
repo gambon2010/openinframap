@@ -1180,6 +1180,25 @@ default). Counts are France's OSM data in October 2026.
   plots of its kind read "Part of the site", not as many radio stations or depots.
   `site-parts.sql` runs again on its own (its drops were in an order that only
   worked after sites.sql's cascade).
+- **The guessed kinds spot-checked (2026-12-01, spec 10.88):** about 780 military sites
+  whose kind isn't their own (tags and name) looked at by method. Camps sorted by size:
+  right but for "Terrain militaire ..." (exercise ground: Coudoulet, Aglanets, tagged
+  ranges, made garrisons under 90 ha), now a training ground whatever its size, and
+  Camp Raffalli (the 2e REP's barracks at Calvi, made a training ground by its 122 ha:
+  an override). Forts known by their name alone with only disused works in them are
+  disused, and their works with them (the Maginot ouvrages of Fermont, Billig,
+  Anzeling, Hobling, the Schiesseck; Mutzig: museums or abandoned, they lent "fort in
+  use" to 71 blocks); the Fort du Toulinguet kept in use (the Navy's sémaphore; an
+  override). A ruin (ruins=yes) is disused whatever its military=* says ("Nz 57 -
+  Batterie Heinrich", tagged a base). Overrides for the CRNA Ouest (civil air traffic
+  control, not military), the Sécurité civile's UIISC 5 (a garrison, not an office) and
+  a military riding centre (not a range). Radio stations by a mast inside: 11 of 16
+  sampled right on the photos, 2 unclear, 3 too coarse to tell. Old works inside depots,
+  research sites and ranges take their kind as parts, by design.
+- **Rooms in the search (2026-12-01, spec 10.104):** the interiors' named rooms, halls
+  and corridors (about 13,000 in France) searched with the points of interest, their
+  building and floor shown ("Salle 204 · Room, Gare de Lyon, floor 1"); one that's also
+  a point of interest found once, as it.
 
 ## Terrain (docs/plans/terrain.md)
 
@@ -1632,7 +1651,7 @@ default). Counts are France's OSM data in October 2026.
   colours (`ui/identity-icons.ts`), the card's and the bulk edit's identity a
   button opening the shared menu (a dropdown's lines can't hold pictures); tower
   numbers and contour heights label layers; no tooltip on a tool group's ▾ (asked).
-  Indoor plan settled (docs/plans/indoor-maps.md); search ideas to the backlog.
+  Indoor plan settled (docs/plans/archive/indoor-maps.md); search ideas to the backlog.
 - **Search pins, picker keys** (asked, 2026-11-23): choosing a search result no
   longer switches its layer on (the cathedral turned on Places of worship): the
   details panel pins and highlights it; the results' `layer` gone from the backend
@@ -1657,7 +1676,7 @@ default). Counts are France's OSM data in October 2026.
   duplicates it (the menu says so); ← → step through the history and along a line of
   sight's profile (Shift: one sample), before the map's own arrows; ? lists every
   shortcut, each module giving its own (`shortcuts`, ui/shortcuts.ts).
-- **Building interiors** (asked, 2026-11-23; docs/plans/indoor-maps.md): read from
+- **Building interiors** (asked, 2026-11-23; docs/plans/archive/indoor-maps.md): read from
   the whole extract (`scripts/indoor.py`, osmium: 366,000 objects with an indoor,
   level or repeat_on tag in France), then matched to the background map's buildings
   by the backend (`src/fork/indoor`, reading only the tiles under interiors).

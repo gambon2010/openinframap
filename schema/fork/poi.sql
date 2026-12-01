@@ -89,11 +89,14 @@ INSERT INTO poi_kind_word (what, fr, en) VALUES
     ('art', 'galerie d''art', 'art shop'), ('seafood', 'poissonnerie', 'fishmonger'),
     ('ice_cream', 'glacier', 'ice cream'), ('lavoir', 'lavoir', 'wash house'),
     ('toilets', 'toilettes', 'toilets'), ('nightclub', 'boîte de nuit', 'nightclub'),
-    ('hostel', 'auberge de jeunesse', 'hostel'), ('swimming_pool', 'piscine', 'swimming pool');
+    ('hostel', 'auberge de jeunesse', 'hostel'), ('swimming_pool', 'piscine', 'swimming pool'),
+    -- Interiors' rooms, halls and corridors (indoor.sql), searched with them.
+    ('room', 'salle', 'room'), ('area', 'espace', 'hall'), ('corridor', 'couloir', 'corridor');
 
 -- What the search box finds of them: one row each, not the critical sites already
--- found as such (by their OpenStreetMap id), their town (the commune they're in,
--- else the nearest town), and the building and floor of those inside an interior
+-- found as such (by their OpenStreetMap id), and the interiors' named rooms, halls and
+-- corridors ("Salle 204", "Quai 3"; spec 10.104), each with its town (the commune it's
+-- in, else the nearest town) and, inside an interior, its building and floor
 -- (indoor.sql). Searched by name, name and town, and kind and town (search/pois.py).
 CREATE MATERIALIZED VIEW search_poi AS
 WITH kept AS (
@@ -103,6 +106,13 @@ WITH kept AS (
        -- An anti-join (hashed once): a condition around it would scan site_feature
        -- for each site (hours for France).
        AND NOT EXISTS (SELECT 1 FROM site_feature s WHERE s.osm_id = oim_imposm_id(o.osm_id))
+    UNION ALL
+    -- A room by its name, else its number ("204"); not one that is also a point of
+    -- interest (a shop mapped as a room: found as the shop).
+    SELECT r.osm_id, coalesce(r.name, r.ref), r.tags, ST_PointOnSurface(r.geometry), r.kind
+      FROM osm_indoor r
+     WHERE r.kind IN ('room', 'area', 'corridor') AND coalesce(r.name, r.ref, '') <> ''
+       AND NOT EXISTS (SELECT 1 FROM osm_object o WHERE o.osm_id = r.osm_id AND 'poi' = ANY(o."is"))
 ), placed AS (
     SELECT k.*, w.fr, w.en,
            coalesce((SELECT c.name FROM extra.commune c

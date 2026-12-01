@@ -57,3 +57,17 @@ def test_the_kind_words_have_no_gaps():
     # Both languages for every kind given words.
     assert ask("SELECT count(*) FROM poi_kind_word WHERE fr = '' OR en = ''") == 0
     assert ask("SELECT count(*) FROM poi_kind_word") >= 100
+
+
+def test_named_rooms_are_searched_with_their_building_and_floor():
+    # The interiors' rooms, halls and corridors (spec 10.104): "Salle 204", "Quai 3".
+    assert ask("SELECT count(*) FROM search_poi WHERE what = 'room'") > 1000
+    assert (
+        ask(
+            "SELECT count(*) FROM search_poi"
+            " WHERE what = 'room' AND building IS NOT NULL AND floor IS NOT NULL"
+        )
+        > 100
+    )
+    # A shop mapped as a room is found once, as the shop.
+    assert ask("SELECT count(*) - count(DISTINCT osm_id) FROM search_poi") == 0
