@@ -1339,6 +1339,11 @@ default). Counts are France's OSM data in October 2026.
   creates the extensions it uses (`places`, `poi`, `search-places`, `search-markers`,
   `military-units`), and a test fails on one that doesn't
   (`scripts/tests/test_schema_extensions.py`).
+- **A slow Geofabrik stopped a build that needed nothing from it (2026-12-02):**
+  `remote_size` (the region's download size, "0 if unknown") pipes curl into awk; a
+  timeout failed the pipe under the build's `pipefail`, and `set -e` ended the build
+  at "Choosing a region" (exit 28) though the extract was on disk. An answer that
+  doesn't come in time is unknown now, with a test.
 
 ## Terrain (docs/plans/terrain.md)
 

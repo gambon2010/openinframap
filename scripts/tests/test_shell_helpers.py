@@ -433,3 +433,16 @@ def test_the_build_starts_the_chosen_maps_apart_and_doesnt_wait(tmp_path):
         )
         == ""
     )
+
+
+def test_remote_size_is_0_when_the_server_doesn_t_answer_in_time(tmp_path):
+    # A slow Geofabrik once stopped a France build that needed nothing from it: the
+    # timeout failed the pipe (pipefail) and the assignment ended the script (set -e).
+    timing_out = tmp_path / "curl"
+    timing_out.write_text("#!/usr/bin/env bash\nexit 28\n")
+    timing_out.chmod(0o755)
+    size = bash(
+        'set -euo pipefail; PATH="$FAKE_BIN:$PATH"; size=$(remote_size https://example.org/x); echo "$size"',
+        FAKE_BIN=str(tmp_path),
+    )
+    assert size == "0"

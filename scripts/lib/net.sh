@@ -138,9 +138,10 @@ reachable() {
     curl -s -o /dev/null -I --connect-timeout 10 --max-time 15 "$(url_origin "$1")/"
 }
 
-# remote_size URL — the size of the file at URL in bytes (0 if unknown).
+# remote_size URL — the size of the file at URL in bytes (0 if unknown: no answer in
+# time is unknown too, never a failure, as the build's pipefail would make it).
 remote_size() {
-    curl -sIL --connect-timeout 3 --max-time 10 "$1" | tr -d '\r' \
+    { curl -sIL --connect-timeout 3 --max-time 10 "$1" || true; } | tr -d '\r' \
         | awk 'tolower($1)=="content-length:" {n=$2} END {print n+0}'
 }
 
