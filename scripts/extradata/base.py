@@ -69,13 +69,34 @@ def inside(point: list[float], rings: list[list[list[float]]]) -> bool:
     return False
 
 
+# The extra schema's tables a source's features are in (extra.sql), each row naming its
+# source. A rebuild saves the extra data only when it holds features (lib/extra.sh:
+# extra_feature_count): a table left out here would be dropped by the next rebuild.
+FEATURE_TABLES = [
+    "power_line",
+    "power_substation",
+    "pipeline",
+    "facility",
+    "commune",
+    "neighbourhood",
+    "postcode",
+    "radio_site",
+    "company",
+    "map_sheet",
+]
+# The addresses: each street's numbers (extra.address names no source, its street does).
+ADDRESS_COUNT = """(SELECT count(*) FROM extra.address a JOIN extra.address_street s ON s.id = a.street
+                    WHERE s.source = extra.source.source)"""
 # SQL: all the features of the extra.source row being updated, those kept out of the
 # database (kept_features: Agence ORE's lines and pipes, agence_ore_tiles.py) too.
-FEATURE_COUNT = """((SELECT count(*) FROM extra.power_line l WHERE l.source = extra.source.source)
-    + (SELECT count(*) FROM extra.power_substation s WHERE s.source = extra.source.source)
-    + (SELECT count(*) FROM extra.pipeline p WHERE p.source = extra.source.source)
-    + (SELECT count(*) FROM extra.facility f WHERE f.source = extra.source.source)
-    + coalesce(extra.source.kept_features, 0))"""
+FEATURE_COUNT = (
+    "("
+    + " + ".join(
+        f"(SELECT count(*) FROM extra.{table} t WHERE t.source = extra.source.source)"
+        for table in FEATURE_TABLES
+    )
+    + f" + {ADDRESS_COUNT} + coalesce(extra.source.kept_features, 0))"
+)
 
 
 def remove_osm_duplicates(

@@ -35,3 +35,17 @@ def test_the_extra_schema_s_views_and_indexes_call_no_function_of_public():
 def test_the_check_sees_a_view_calling_one():
     view = "CREATE OR REPLACE VIEW extra.v AS SELECT 1 WHERE NOT oim_x(code)"
     assert KEPT_OBJECT.match(view) and FORK_FUNCTION.search(view)
+
+
+def test_every_table_naming_its_source_is_counted():
+    # A rebuild saves the extra data only when it holds features: a table not counted
+    # (the radio sites, addresses, companies once) would be dropped with its source.
+    from extradata.base import FEATURE_TABLES
+
+    sources = re.findall(
+        r"CREATE TABLE IF NOT EXISTS extra\.(\w+) \((?:(?!\);).)*?\bsource text NOT NULL REFERENCES extra\.source",
+        EXTRA_SQL.read_text(),
+        re.S,
+    )
+    # The addresses are counted through their streets (ADDRESS_COUNT).
+    assert set(sources) - {"address_street"} == set(FEATURE_TABLES)

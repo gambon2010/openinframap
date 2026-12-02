@@ -1344,6 +1344,16 @@ default). Counts are France's OSM data in October 2026.
   timeout failed the pipe under the build's `pipefail`, and `set -e` ended the build
   at "Choosing a region" (exit 28) though the extract was on disk. An answer that
   doesn't come in time is unknown now, with a test.
+- **The newer extra data counted as none (2026-12-02):** a source's feature count read
+  Agence ORE's and Géorisques' tables only, so the radio sites, addresses, companies,
+  communes and sheets showed "0 features"; a rebuild saves the extra data only when
+  it holds features, so with only those imported it would have dropped them unsaved.
+  Every table naming its source is counted (`FEATURE_TABLES`, `extradata/base.py`; the
+  addresses through their streets), with a test that a new one isn't missed; the
+  counts were made again (Agence ORE's 38.9 million had its lines twice: 19.9 million).
+- **France built again whole (2026-12-02):** the loader's new kinds, the search tables
+  and the site rules waiting since 2026-11-30 (10.88's kinds, the rooms) are now made
+  by the build itself; 24 GB in PostgreSQL; re-exported (3.3 GB).
 
 ## Terrain (docs/plans/terrain.md)
 
