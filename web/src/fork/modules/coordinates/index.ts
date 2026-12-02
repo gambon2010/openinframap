@@ -5,11 +5,12 @@
 import { t } from '../../core/i18n.ts'
 import { ForkModule } from '../../types.ts'
 import { MgrsSearch } from './mgrs.ts'
+import { GridSearch } from './grids.ts'
 import { CoordinatesReadout } from './readout.ts'
 import './coordinates.css'
 
 const coordinates: ForkModule = {
-  searchProviders: () => [new MgrsSearch()],
+  searchProviders: () => [new MgrsSearch(), new GridSearch()],
   shortcuts: () => [
     {
       keys: 'G',

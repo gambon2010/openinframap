@@ -1,19 +1,40 @@
 """Fork: the search box (search/__init__.py): cities, towns, villages… (schema/fork/places.sql)."""
 
 import json
+import re
 from typing import Optional
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ...views.search import country_alpha_2
-from .matching import Bounds, match_rank, name_match, query_params, table_exists, within
+from .matching import Bounds, name_match, plain, query_params, table_exists, within
 from .ranking import PLACE_ORDER
 
 
 # A place mapped both as a point and as an area shows up twice; results with
 # the same name and type closer than this (degrees, ~5 km) are merged.
 DUPLICATE_DISTANCE = 0.05
+
+
+# The name without accents starts with the query or has a word that does.
+PLAIN_NAME_MATCH = "(substr(name_plain, 1, 20) LIKE :plain_start OR name_plain ~ :plain_word)"
+
+
+def plain_params(query: str) -> dict:
+    """The query without accents, as name_plain is matched."""
+    asked = plain(query).strip()
+    return {"plain_exact": asked, "plain_start": f"{asked}%", "plain_word": r"\m" + re.escape(asked)}
+
+
+def plain_match_rank(language: str) -> str:
+    """SQL: 0 = exact name, 1 = it starts with the query, 2 = a word does (the name
+    without accents, or in the language)."""
+    return f"""CASE
+            WHEN name_plain = :plain_exact OR lower(tags->'name:{language}') = :exact THEN 0
+            WHEN substr(name_plain, 1, 20) LIKE :plain_start
+                OR substr(lower(tags->'name:{language}'), 1, 20) LIKE lower(:query) THEN 1
+            ELSE 2 END"""
 
 
 async def search_places(
@@ -36,6 +57,8 @@ async def search_places(
     place_order = " ".join(f"WHEN '{t}' THEN {i}" for i, t in enumerate(PLACE_ORDER))
     params = query_params(query, limit)
     params["limit"] = (limit or 10) * 3  # room for merging duplicates
+    # The name matched without accents (name_plain); a name in the language as written.
+    params.update(plain_params(query))
     in_view, view = within("geometry", 3857, bounds)
     params.update(view)
     result = await database.execute(
@@ -49,9 +72,9 @@ async def search_places(
             convert_integer(NULLIF(population, '')) AS population,
             {country} AS country,
             ST_AsGeoJSON(ST_Transform(ST_PointOnSurface(geometry), 4326)) AS geometry,
-            {match_rank(language)} AS match_rank
+            {plain_match_rank(language)} AS match_rank
         FROM osm_place
-        WHERE ({name_match("name")} OR {name_match(f"tags->'name:{language}'")}) AND {in_view}
+        WHERE ({PLAIN_NAME_MATCH} OR {name_match(f"tags->'name:{language}'")}) AND {in_view}
         ORDER BY match_rank, CASE type {place_order} ELSE 99 END,
             convert_integer(NULLIF(population, '')) DESC NULLS LAST, name, osm_id
         LIMIT :limit

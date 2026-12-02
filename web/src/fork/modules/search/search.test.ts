@@ -48,9 +48,9 @@ describe('result descriptions', () => {
 
   test('places: their kind', () => {
     expect(search.searchDescription!({ type: 'place', place_type: 'village' })).toBe('Village')
-    expect(search.searchDescription!({ type: 'place', place_type: 'isolated_dwelling' })).toBe(
-      'Isolated_dwelling'
-    )
+    // The countryside's in words, not OpenStreetMap's value.
+    expect(search.searchDescription!({ type: 'place', place_type: 'isolated_dwelling' })).toBe('Lone house')
+    expect(search.searchDescription!({ type: 'place', place_type: 'locality' })).toBe('Locality (lieu-dit)')
   })
 
   test("others: upstream's", () => {

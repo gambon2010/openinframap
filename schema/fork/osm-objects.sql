@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS osm_object (
 CREATE INDEX IF NOT EXISTS osm_object_is ON osm_object USING gin ("is");
 CREATE INDEX IF NOT EXISTS osm_object_point ON osm_object USING gist (point);
 CREATE INDEX IF NOT EXISTS osm_object_geometry ON osm_object USING gist (geometry);
+-- Found by Wikidata id (web-backend search/ids.py: "Q12345").
+CREATE INDEX IF NOT EXISTS osm_object_wikidata ON osm_object ((tags ->> 'wikidata')) WHERE tags ? 'wikidata';
 
 -- The search's named pieces (scripts/osm_named_ways.py fills it with osm_object): streets,
 -- railways on a bridge or in a tunnel, waterways, lakes, bridges' outlines, peaks and
@@ -31,6 +33,28 @@ CREATE TABLE IF NOT EXISTS osm_named_way (
     ele text,                        -- a peak's or pass's altitude, as mapped
     geometry geometry(Geometry, 3857) NOT NULL    -- simplified (osm_named_ways.py)
 );
+
+-- What the search finds by a number on a road or a railway (scripts/osm_markers.py
+-- fills it with osm_object): road distance markers, railway kilometre points, level
+-- crossings, motorway exits; their road or line when they say it.
+CREATE TABLE IF NOT EXISTS osm_numbered_point (
+    osm_id text NOT NULL,            -- 'n123'
+    kind text NOT NULL,              -- road_marker, rail_marker, level_crossing, motorway_exit
+    road text,                       -- "D 422" (a distance marker's, when it says it)
+    number text,                     -- its PR, PK, PN or exit's number, as mapped ("12", "412.3")
+    name text,                       -- an exit's ("Porte de Goulaine")
+    geometry geometry(Point, 3857) NOT NULL
+);
+-- The numbered main roads and the railways, for those points that don't say which
+-- they're on (search-markers.sql finds the nearest).
+CREATE TABLE IF NOT EXISTS osm_ref_way (
+    osm_id text NOT NULL,            -- 'w4487769'
+    kind text NOT NULL,              -- road, railway
+    ref text,                        -- a road's number ("A 35"), a line's SNCF code ("070000")
+    name text,                       -- a line's ("Ligne de Paris-Est à Strasbourg-Ville")
+    geometry geometry(Geometry, 3857) NOT NULL    -- simplified (osm_markers.py)
+);
+CREATE INDEX IF NOT EXISTS osm_ref_way_geometry ON osm_ref_way USING gist (geometry);
 
 -- A way's or relation's id on the background map (Protomaps' FeatureId): way 4487769
 -- is 2·2^44 + 4487769, a relation 3·2^44 + its id.

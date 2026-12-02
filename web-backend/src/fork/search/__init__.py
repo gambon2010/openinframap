@@ -11,6 +11,9 @@ and everything else with a name (schema/fork/search.sql), ranked together.
 - radio.py: radio sites by their ANFR numbers, addresses.py: addresses, companies.py:
   companies' establishments, sheets.py: IGN's 1:25 000 sheets (the extra data);
 - airports.py: airports and airfields by their ICAO and IATA codes;
+- ids.py: OpenStreetMap and Wikidata ids; units.py: the Army's units at their garrisons;
+- markers.py: road distance markers, motorway exits, railway kilometre points, level
+  crossings, by their numbers;
 - nearby.py: a kind near a place ("pharmacie près de Molsheim"), searched apart;
 - ranking.py: the order of everything found together.
 """
@@ -46,6 +49,9 @@ from .addresses import search_addresses
 from .companies import search_companies
 from .sheets import search_sheets
 from .airports import search_airports
+from .markers import search_markers
+from .ids import search_ids
+from .units import search_units
 
 __all__ = ["TOWER_QUERY", "plain", "query_params", "result_tier", "routes", "sort_key"]
 
@@ -116,6 +122,9 @@ async def everything_found(
             tg.create_task(search_addresses(database, query, near, limit)),
             tg.create_task(search_sheets(database, query, limit)),
             tg.create_task(search_airports(database, query, limit)),
+            tg.create_task(search_markers(database, query, near, limit)),
+            tg.create_task(search_ids(database, query, limit)),
+            tg.create_task(search_units(database, query, limit)),
             tg.create_task(search_companies(database, query, near, limit, closed=closed_wanted(request))),
         ]
     results = [row for task in found for row in task.result()]

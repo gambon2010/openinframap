@@ -1,5 +1,5 @@
--- Fork: the streets, waterways, lakes, bridges, tunnels, peaks and passes the search box
--- finds (web-backend search/streets.py), from osm_named_way's pieces
+-- Fork: the streets, waterways, lakes, bridges, tunnels, peaks, passes and natural
+-- features (forests, glaciers, valleys, cliffs, caves, springs) the search box finds (web-backend search/streets.py), from osm_named_way's pieces
 -- (scripts/osm_named_ways.py), as Nominatim makes them: a street is the touching pieces
 -- of one name in one commune ("Rue de la Gare, Molsheim": one result, not its eight
 -- pieces; another Rue de la Gare in the same commune that doesn't touch it, another),
@@ -104,6 +104,11 @@ WITH member AS (
            lower(name) || CASE WHEN type IN ('river', 'canal') THEN '|river' ELSE '|water' END
       FROM piece WHERE kind IN ('waterway', 'water')
     UNION ALL
+    -- Forests, glaciers, valleys, cliffs: the pieces of one name together (a forest is
+    -- many woods of its name); caves and springs, points, stand alone (below).
+    SELECT name, kind, type, commune, commune_name, NULL, geometry, point, lower(name) || '|nature'
+      FROM piece WHERE kind = 'nature' AND ST_Dimension(geometry) > 0
+    UNION ALL
     -- Bridges and tunnels: their outlines, and the lines on or in them they name.
     SELECT coalesce(structure_name, name), coalesce(structure, kind), NULL, commune, commune_name, NULL,
            geometry, point, lower(coalesce(structure_name, name)) || '|' || coalesce(structure, kind)
@@ -145,7 +150,7 @@ SELECT (array_agg(name ORDER BY ST_Length(geometry) DESC))[1] AS name,
  GROUP BY partition, cluster
 UNION ALL
 SELECT name, kind, nullif(type, ''), commune, commune_name, substring(ele FROM '^-?[0-9]+'), point, NULL
-  FROM piece WHERE kind IN ('peak', 'pass');
+  FROM piece WHERE kind IN ('peak', 'pass') OR (kind = 'nature' AND ST_Dimension(geometry) = 0);
 ANALYZE place_result;
 
 -- The bridges and tunnels found, by name: a road of one's name near it is its
@@ -181,9 +186,9 @@ SELECT row_number() OVER () AS id, name, kind, subtype, commune, place AS town, 
        ST_XMin(box)::real AS west, ST_YMin(box)::real AS south, ST_XMax(box)::real AS east, ST_YMax(box)::real AS north,
        -- How large a landmark it is, the larger first among equals (search/streets.py,
        -- ranking.py): a peak's altitude (metres), a river's, canal's or lake's extent
-       -- (thousandths of a degree across); none for the rest.
+       -- or a natural feature's extent (thousandths of a degree across); none for the rest.
        CASE WHEN kind = 'peak' THEN detail::integer
-            WHEN kind = 'water' OR subtype IN ('river', 'canal')
+            WHEN kind IN ('water', 'nature') OR subtype IN ('river', 'canal')
                 THEN ((ST_XMax(box) - ST_XMin(box) + ST_YMax(box) - ST_YMin(box)) * 1000)::integer
        END AS landmark_size,
        lower(unaccent(name)) AS name_plain, oim_name_variants(name) AS name_variants,

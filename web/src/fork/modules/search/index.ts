@@ -103,12 +103,19 @@ const search: ForkModule = {
       // The town tells apart the many features with the same name ("Mairie").
       return feature_kind_label(result.kind) + (result.town ? `, ${result.town}` : '')
     }
-    if (result.type === 'place' && result.place_type) {
-      const fallback = result.place_type.charAt(0).toUpperCase() + result.place_type.slice(1)
-      return t(`search.place.${result.place_type}`, fallback)
-    }
+    if (result.type === 'place' && result.place_type) return placeTypeLabel(result.place_type)
     return undefined
   }
+}
+
+/** A place's type as a person says it: the countryside's own words, else OpenStreetMap's
+ * value capitalised ("Village"). */
+function placeTypeLabel(type: string): string {
+  if (type === 'locality') return t('search.place.locality', 'Locality (lieu-dit)')
+  if (type === 'isolated_dwelling') return t('search.place.isolated-dwelling', 'Lone house')
+  if (type === 'farm') return t('search.place.farm', 'Farm')
+  const fallback = type.charAt(0).toUpperCase() + type.slice(1)
+  return t(`search.place.${type}`, fallback)
 }
 
 /** A point of interest: what it is, and where: "Bakery, Gare Montparnasse, floor 0",

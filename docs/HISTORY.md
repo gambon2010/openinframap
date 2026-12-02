@@ -1296,6 +1296,43 @@ default). Counts are France's OSM data in October 2026.
   now be in the name or the company's, through a second words index on the names
   alone (`extra.company_name_words`, 3.6 minutes to build). Seven rounds of the same
   searches: 47 to 570 ms, steady.
+- **Numbers on roads and railways (2026-12-02, spec 10.113, plan part A):** the loader
+  (`osm_markers.py`, the same read of the extract) keeps France's 21,809 distance
+  markers (their road from their tags, or written in their reference, "D933PR6U", else
+  the nearest), 13,794 railway kilometre points, 43,374 level crossings and 5,405
+  numbered or named motorway exits (`osm_numbered_point`), and the numbered main roads
+  and railways (734,019 pieces, 138 MB, `osm_ref_way`) to find the road or line of
+  those that don't say it (`search-markers.sql`, within 40 real metres: 97% of
+  markers and 96% of kilometre points found theirs). Searched as "D422 PR12", "sortie
+  4 A35", "PK 412.3 Strasbourg", "PN 42 Molsheim" (`search/markers.py`). SNCF's line
+  reference keeps only the line's code ("142000,1,V1,..." → "142000"). The table was
+  first to be called `osm_marker`, which is upstream's (pipeline markers): stopped
+  before the load emptied it, renamed, and a test now fails on a fork table named as
+  an imported one (`scripts/tests/test_table_names.py`). A short road collapsed by its
+  simplification failed the first load (rolled back whole): kept, as the named
+  pieces are.
+- **Airport codes: all already found (2026-12-02):** a note said the airport search
+  missed half of France's ICAO codes (843 in OpenStreetMap, 444 sites). The 843 are
+  features: an aerodrome mapped as an area is exported twice, as a line and an area;
+  France has 420 distinct ICAO codes, every one on an aerodrome that is a site. Reading
+  all aerodromes in the loader was tried and taken out again (it added none).
+- **Part D (2026-12-02, spec 10.113):** localities (lieux-dits), lone houses and farms
+  are places (`osm_object_kinds.py`: 503,704, 258,647 and 11,218 in France; "Locality
+  (lieu-dit)", "Lone house" in the list); named natural features (forests and woods,
+  glaciers, valleys, cliffs, ridges, gorges, caves, springs: 25,695 pieces) are named
+  pieces grouped like lakes, caves and springs alone like peaks; Lambert-93 and UTM
+  coordinates (`modules/coordinates/grids.ts`, proj4, a new dependency); OpenStreetMap
+  and Wikidata ids (`search/ids.py`, the fork's objects and the power plants); the
+  Army's units (`military-units.sql`: 103 from French Wikipedia's list, read
+  2026-12-02, its schools and training regiments not yet; `search/units.py`). A unit
+  is shown at its camp or barracks only where that's certain (a hint by name, or the
+  town's only base: 40 of them); a town with several bases (Marseille, Haguenau)
+  names none rather than a barracks that may not be the unit's. A number with an
+  ordinal's ending ("2e REP") is no longer read as an address ("2 E Rue de la
+  République").
+- **Places matched without accents (2026-12-02):** the place search compared accents
+  ("foret de haguenau" missed the Forêt de Haguenau, a locality); `osm_place` has a
+  `name_plain` column with its indexes, matched as the other searches match.
 
 ## Terrain (docs/plans/terrain.md)
 

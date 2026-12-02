@@ -1,5 +1,5 @@
-"""Fork: osm_objects.py: the named streets, waterways, lakes, bridges, tunnels, peaks
-and passes the search box finds (docs/plans/search-places-more.md), cut from the
+"""Fork: osm_objects.py: the named streets, waterways, lakes, bridges, tunnels, peaks,
+passes and natural features the search box finds (docs/plans/search-places-more.md), cut from the
 extract with the other objects (one read) into osm_named_way, a piece each:
 schema/fork/search-places.sql groups a street's or a river's pieces into one result.
 
@@ -7,7 +7,8 @@ A piece's kind: street (a named highway: roads, paths, tracks, squares mapped as
 areas), railway (only a bridge or tunnel of one: "Viaduc de Garabit"), waterway (a
 river, canal, stream, drain or ditch), water (a lake, pond or reservoir), bridge (a
 bridge's outline, man_made=bridge), peak (a peak or volcano), pass (a saddle or a
-mountain pass). A line on a bridge or in a tunnel says so (structure), with the
+mountain pass), nature (a forest or wood, a glacier, a valley, a cliff, a ridge, a gorge,
+a cave's entrance, a spring). A line on a bridge or in a tunnel says so (structure), with the
 bridge's or tunnel's own name when it has one (bridge:name, tunnel:name).
 """
 
@@ -41,6 +42,11 @@ STREET_TYPES = {
 }
 WATERWAY_TYPES = {"river", "canal", "stream", "drain", "ditch"}
 PEAK_TYPES = {"peak", "volcano"}
+# Named natural features (spec 10.113, part D), by their shape; a valley is a line or
+# a point.
+NATURE_AREAS = {"wood", "glacier"}
+NATURE_LINES = {"valley", "cliff", "ridge", "gorge"}
+NATURE_POINTS = {"cave_entrance", "spring", "valley"}
 # What a line on one is ("bridge=viaduct", "tunnel=culvert": any value but "no").
 STRUCTURES = ("bridge", "tunnel")
 AREAS = ("Polygon", "MultiPolygon")
@@ -56,6 +62,8 @@ def expressions() -> list[str]:
         f"nwr/natural=water,saddle,{','.join(sorted(PEAK_TYPES))}",
         "n/mountain_pass=yes",
         "wr/man_made=bridge",
+        f"nwr/natural={','.join(sorted(NATURE_AREAS | NATURE_LINES | NATURE_POINTS))}",
+        "wr/landuse=forest",
     ]
 
 
@@ -82,7 +90,21 @@ def named_way_kind(tags: dict[str, str], geometry_type: str) -> str | None:
         tags.get("natural") == "saddle" or tags.get("mountain_pass") == "yes"
     ):
         return "pass"
+    if is_nature(tags, is_point, is_line, is_area):
+        return "nature"
     return None
+
+
+def is_nature(
+    tags: dict[str, str], is_point: bool, is_line: bool, is_area: bool
+) -> bool:
+    """A named natural feature of the shape its kind has."""
+    natural = tags.get("natural")
+    if is_area:
+        return natural in NATURE_AREAS or tags.get("landuse") == "forest"
+    if is_line:
+        return natural in NATURE_LINES
+    return is_point and natural in NATURE_POINTS
 
 
 def structure(tags: dict[str, str]) -> str:
@@ -124,7 +146,11 @@ def piece_type(tags: dict[str, str], kind: str) -> str:
         "bridge": "bridge:structure",
         "peak": "natural",
         "pass": "natural",
+        "nature": "natural",
     }
+    # A forest is landuse=forest, a wood natural=wood: both a forest to the search.
+    if kind == "nature" and tags.get("landuse") == "forest":
+        return "wood"
     return tags.get(keys[kind], "")
 
 
@@ -132,13 +158,17 @@ def piece_type(tags: dict[str, str], kind: str) -> str:
 # only groups pieces (within 100 m) and fits their extent; whole, France's took 1.2 GB,
 # simplified half that.
 PIECE_DETAIL = 5
+# A forest's or glacier's outline more coarsely (about 35 m): France has tens of
+# thousands, only their extent is shown.
+NATURE_DETAIL = 50
 
 # A piece's table, emptied and filled in load_objects's transaction (a tiny lake kept,
 # not simplified away: ST_Simplify's preserveCollapsed).
 LOAD_NAMED_WAYS = f"""
     INSERT INTO osm_named_way (osm_id, name, kind, type, structure, structure_name, ele, geometry)
     SELECT DISTINCT ON (osm_id) osm_id, name, kind, NULLIF(type, ''), NULLIF(structure, ''),
-           NULLIF(structure_name, ''), NULLIF(ele, ''), ST_Simplify(g, {PIECE_DETAIL}, true)
+           NULLIF(structure_name, ''), NULLIF(ele, ''),
+           ST_Simplify(g, CASE WHEN kind = 'nature' THEN {NATURE_DETAIL} ELSE {PIECE_DETAIL} END, true)
       FROM (SELECT w.*, ST_Transform(ST_MakeValid(ST_SetSRID(ST_GeomFromGeoJSON(shape), 4326)), 3857) AS g
               FROM named_way_in w) AS w
      WHERE NOT ST_IsEmpty(g)

@@ -131,7 +131,17 @@ listens on this computer; it passes the same requests to the same services.
   "97 28") or "carte", "feuille" or "sheet" and the title ("carte molsheim"); picked,
   the map fits the sheet and outlines it. IGN's current numbers: the classic TOP 25
   ones ("3716 OT") aren't published as open data. Airports and airfields by their ICAO
-  or IATA code ("LFST", "sxb"). The **In view** chip beside the box keeps the results to what's on
+  or IATA code ("LFST", "sxb"; every aerodrome with one). Numbers on roads and
+  railways: a distance marker ("D422 PR12", "PR 12 D 422"), a motorway exit ("sortie 4
+  A35", "A35 exit 4"), a railway kilometre point ("PK 412.3 Strasbourg") or a level
+  crossing ("PN 42 Molsheim"); OpenStreetMap ids ("way 4487769", an openstreetmap.org
+  link) and Wikidata ids ("Q90"); the Army's units ("2e REP", "152 RI", "régiment de
+  marche du Tchad", at their garrison: its camp or barracks where that's certain, else
+  the town); coordinates in Lambert-93 ("1050000 6840000") or UTM ("32U 401234
+  5381234"). Localities (lieux-dits), lone houses and farms are places too, and
+  natural features (forests, glaciers, valleys, cliffs, caves, springs) are found
+  like streets; place names match without their accents ("foret de haguenau"). The
+  **In view** chip beside the box keeps the results to what's on
   screen; the empty box, clicked, lists your last ten picks.
 - **Top right, the buttons,** in three groups: first the view (zoom, **3D**, below),
   then what's on the map: **Data layers** (the

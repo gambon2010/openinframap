@@ -80,3 +80,27 @@ def test_a_peak_keeps_its_altitude():
         "n1", {"natural": "peak", "name": "Mont Blanc", "ele": "4806"}, "peak", "{}"
     )
     assert row[3] == "peak" and row[6] == "4806"
+
+
+def test_natural_features_of_their_kind_s_shape():
+    assert kind({"natural": "wood", "name": "Forêt de Haguenau"}, "Polygon") == "nature"
+    assert (
+        kind({"landuse": "forest", "name": "Forêt de Haguenau"}, "MultiPolygon")
+        == "nature"
+    )
+    assert kind({"natural": "cliff", "name": "Falaise d'Étretat"}) == "nature"
+    assert (
+        kind({"natural": "spring", "name": "Source de la Seine"}, "Point") == "nature"
+    )
+    # A wood's name on a point: the area is what's searched; a nameless one nothing.
+    assert kind({"natural": "wood", "name": "Bois"}, "Point") is None
+    assert kind({"natural": "wood"}, "Polygon") is None
+
+
+def test_a_forest_is_a_wood_to_the_search():
+    forest = {"landuse": "forest", "name": "Forêt de Haguenau"}
+    assert named_way_row("w1", forest, "nature", "{}")[3] == "wood"
+    assert (
+        named_way_row("n1", {"natural": "spring", "name": "Source"}, "nature", "{}")[3]
+        == "spring"
+    )

@@ -21,20 +21,44 @@ PLACE_ORDER = [
     "islet",
     "hamlet",
     "neighbourhood",
+    "locality",
+    "farm",
+    "isolated_dwelling",
 ]
 
 
 MAJOR_PLACES = set(PLACE_ORDER[: PLACE_ORDER.index("island") + 1])
 
 
-# Found by a code or a number (search/communes.py, addresses.py, sheets.py): ranked
-# with the big places.
-CODE_KINDS = {"commune", "postcode", "address", "map_sheet"}
-# Streets, streams, bridges, tunnels, passes and neighbourhoods (search/streets.py,
+# Found by a code or a number (search/communes.py, addresses.py, sheets.py,
+# markers.py, ids.py, units.py): ranked with the big places.
+CODE_KINDS = {
+    "commune",
+    "postcode",
+    "address",
+    "map_sheet",
+    "road_marker",
+    "motorway_exit",
+    "rail_marker",
+    "level_crossing",
+    "osm_id",
+    "military_unit",
+}
+# Streets, streams, bridges, tunnels, passes, natural features and neighbourhoods (search/streets.py,
 # communes.py): ranked with the small places; rivers, canals and lakes with the big
 # ones (the Rhine before a building called "Rhin"), the largest first, and peaks (Mont
 # Blanc before a substation called "Mont Blanc"), the highest first.
-SMALL_PLACE_KINDS = {"street", "waterway", "water", "bridge", "tunnel", "peak", "pass", "neighbourhood"}
+SMALL_PLACE_KINDS = {
+    "street",
+    "waterway",
+    "water",
+    "bridge",
+    "tunnel",
+    "peak",
+    "pass",
+    "neighbourhood",
+    "nature",
+}
 MAJOR_WATERS = {"river", "canal", "lake", "reservoir"}
 
 

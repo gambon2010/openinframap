@@ -43,7 +43,10 @@
       "neighbourhood": "Neighbourhood",
       "island": "Island",
       "islet": "Islet",
-      "archipelago": "Archipelago"
+      "archipelago": "Archipelago",
+      "locality": "Locality (lieu-dit)",
+      "isolated-dwelling": "Lone house",
+      "farm": "Farm"
     },
     "kind": {
       "power-line": "Power line",
@@ -88,7 +91,23 @@
       "stream": "Stream",
       "address": "Address",
       "map-sheet-edition": "IGN 1:25 000 sheet · {{year}} edition",
-      "map-sheet": "IGN 1:25 000 sheet"
+      "map-sheet": "IGN 1:25 000 sheet",
+      "road-marker": "Distance marker",
+      "motorway-exit": "Motorway exit",
+      "rail-marker": "Railway kilometre point",
+      "level-crossing": "Level crossing",
+      "forest": "Forest, wood",
+      "glacier": "Glacier",
+      "valley": "Valley",
+      "cliff": "Cliff",
+      "ridge": "Ridge",
+      "gorge": "Gorge",
+      "cave": "Cave",
+      "spring": "Spring",
+      "nature": "Natural feature",
+      "osm-id": "OpenStreetMap {{element}}",
+      "military-unit-at": "Army unit · at {{site}}",
+      "military-unit": "Army unit"
     },
     "poi": {
       "floor": "floor {{floor}}"
@@ -102,6 +121,10 @@
       "near-note": "\"pharmacie près de Molsheim\", \"hospital near Colmar\": that kind within this distance. A distance typed in the search (\"pharmacie à 5 km de Molsheim\") wins.",
       "closed": "Find closed companies too",
       "closed-note": "Companies that have closed come after the open ones, marked \"closed in\" their year."
+    },
+    "grid": {
+      "lambert93": "Lambert-93 coordinates",
+      "utm": "UTM coordinates"
     }
   },
   "sources": {

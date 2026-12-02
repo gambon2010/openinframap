@@ -34,6 +34,34 @@ describe('placeDescription', () => {
     expect(placeDescription(found('neighbourhood', { town: 'Strasbourg' }))).toBe('Neighbourhood, Strasbourg')
   })
 
+  test('an Army unit at its garrison', () => {
+    expect(placeDescription(found('military_unit', { detail: 'Camp Raffalli', town: 'Calvi' }))).toBe(
+      'Army unit · at Camp Raffalli, Calvi'
+    )
+  })
+
+  test('found by its OpenStreetMap or Wikidata id: the id it was found by', () => {
+    expect(placeDescription(found('osm_id', { detail: 'way 4487769' }))).toBe('OpenStreetMap way 4487769')
+    expect(placeDescription(found('osm_id', { detail: 'Wikidata Q42' }))).toBe('Wikidata Q42')
+  })
+
+  test('a natural feature by its sort, a forest a wood', () => {
+    expect(placeDescription(found('nature', { subtype: 'wood', town: 'Haguenau' }))).toBe(
+      'Forest, wood, Haguenau'
+    )
+    expect(placeDescription(found('nature', { subtype: 'cave_entrance' }))).toBe('Cave')
+    expect(placeDescription(found('nature', { subtype: 'scree' }))).toBe('Natural feature')
+  })
+
+  test('a distance marker or an exit and its town; a railway point with its line', () => {
+    expect(placeDescription(found('road_marker', { town: 'Molsheim' }))).toBe('Distance marker, Molsheim')
+    expect(placeDescription(found('motorway_exit', {}))).toBe('Motorway exit')
+    expect(placeDescription(found('level_crossing', { detail: 'LGV Est', town: 'Vendenheim' }))).toBe(
+      'Level crossing · LGV Est, Vendenheim'
+    )
+    expect(placeDescription(found('rail_marker', { detail: null }))).toBe('Railway kilometre point')
+  })
+
   test('an IGN sheet with its edition, or without when not known', () => {
     expect(placeDescription(found('map_sheet', { detail: '2019' }))).toBe('IGN 1:25 000 sheet · 2019 edition')
     expect(placeDescription(found('map_sheet', { detail: null }))).toBe('IGN 1:25 000 sheet')

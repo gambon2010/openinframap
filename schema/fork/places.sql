@@ -7,6 +7,9 @@ DROP MATERIALIZED VIEW IF EXISTS osm_place CASCADE;
 CREATE MATERIALIZED VIEW osm_place AS
 SELECT oim_object_number(p.osm_id) AS id, oim_imposm_id(p.osm_id) AS osm_id, p.tags ->> 'place' AS type,
        coalesce(p.name, '') AS name, p.tags ->> 'population' AS population,
+       -- Its name in lower case without accents, which the search matches ("foret de
+       -- haguenau" finds the Forêt de Haguenau).
+       lower(unaccent(coalesce(p.name, ''))) AS name_plain,
        -- Its names in other languages, which the search reads (name:en...).
        hstore(ARRAY(SELECT key FROM jsonb_each_text(p.tags) WHERE key LIKE 'name:%'),
               ARRAY(SELECT value FROM jsonb_each_text(p.tags) WHERE key LIKE 'name:%')) AS tags,
@@ -24,4 +27,6 @@ SELECT oim_object_number(p.osm_id) AS id, oim_imposm_id(p.osm_id) AS osm_id, p.t
           AND point.tags ->> 'place' = p.tags ->> 'place' AND point.name = p.name AND point.name <> ''
           AND point.geometry && p.geometry AND ST_Intersects(p.geometry, point.geometry)));
 CREATE INDEX ON osm_place USING gist (geometry);
+CREATE INDEX ON osm_place (substr(name_plain, 1, 20) text_pattern_ops);
+CREATE INDEX ON osm_place USING gin (name_plain gin_trgm_ops);
 ANALYZE osm_place;

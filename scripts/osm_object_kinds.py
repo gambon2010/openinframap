@@ -76,4 +76,9 @@ POINT_ONLY_PLACES = [
     "county",
     "municipality",
     "archipelago",
+    # The countryside's names a person gives (spec 10.113, part D): a lieu-dit, a lone
+    # house, a farm; points (their areas, where drawn, add nothing to find them).
+    "locality",
+    "isolated_dwelling",
+    "farm",
 ]

@@ -46,6 +46,8 @@ from offline_maps.osm_extract import built_region_extract, run_osmium
 from osm_groups import GROUPS, cut_groups, group_relations, member_rows
 from osm_named_ways import LOAD_NAMED_WAYS, named_way_kind, named_way_row
 from osm_named_ways import expressions as named_way_expressions
+from osm_markers import LOAD_MARKERS, LOAD_REF_WAYS, marker_kind, marker_row
+from osm_markers import expressions as marker_expressions
 from osm_object_kinds import AREA_PLACES, POINT_ONLY_PLACES, SITES
 from stamps import is_current, stamp_of, write_stamp
 
@@ -55,12 +57,14 @@ WORK = OSM_DIR / "osm-objects"
 # made from the same extract by the same code are reused.
 OBJECTS_FILE, MEMBERS_FILE = "objects.csv.gz", "members.csv.gz"
 NAMED_WAYS_FILE = "named-ways.csv.gz"
+MARKERS_FILE = "markers.csv.gz"
 HERE = Path(__file__).resolve().parent
 CODE = [
     HERE / "osm_objects.py",
     HERE / "osm_groups.py",
     HERE / "osm_object_kinds.py",
     HERE / "osm_named_ways.py",
+    HERE / "osm_markers.py",
 ]
 
 # A point of interest: named, with one of these (docs/plans/poi-search.md).
@@ -192,7 +196,12 @@ def cut_objects(extract: Path, work: Path) -> tuple[Path, Path]:
         work / "kept.osm.pbf",
         work / "objects.geojsonseq",
     )
-    found_alone = [*[f"nwr/{key}" for key in INDOOR_KEYS], *expressions(), GROUPS]
+    found_alone = [
+        *[f"nwr/{key}" for key in INDOOR_KEYS],
+        *expressions(),
+        *marker_expressions(),
+        GROUPS,
+    ]
     # Among the named: their keys, whatever the value (a building, a shop...).
     named_ones = [
         *[f"nwr/{key}" for key in (*POI_KEYS, "building")],
@@ -213,11 +222,13 @@ def cut_objects(extract: Path, work: Path) -> tuple[Path, Path]:
 
 def write_line_rows(lines: Path, rows: Path) -> None:
     """The cut's objects as rows, in one read: those the fork uses (OBJECTS_FILE: its
-    id "w4487769", name, what it is "{building,poi}", its site's key, tags and shape)
-    and the search's named pieces (NAMED_WAYS_FILE: named_way_row's)."""
+    id "w4487769", name, what it is "{building,poi}", its site's key, tags and shape),
+    the search's named pieces (NAMED_WAYS_FILE: named_way_row's) and its markers and
+    numbered ways (MARKERS_FILE: marker_row's)."""
     with (
         row_writer(rows / OBJECTS_FILE, "wt") as objects,
         row_writer(rows / NAMED_WAYS_FILE, "wt") as named_ways,
+        row_writer(rows / MARKERS_FILE, "wt") as markers,
     ):
         for osm_id, tags, geometry in features(lines):
             found = what_it_is(tags, geometry["type"])
@@ -228,6 +239,9 @@ def write_line_rows(lines: Path, rows: Path) -> None:
                 named_ways.writerow(
                     named_way_row(osm_id, tags, kind, json.dumps(geometry))
                 )
+            marker = marker_kind(tags, geometry["type"])
+            if marker:
+                markers.writerow(marker_row(osm_id, tags, marker, json.dumps(geometry)))
 
 
 def features(lines: Path) -> Iterator[tuple[str, dict[str, str], dict]]:
@@ -294,6 +308,7 @@ def load_objects(connection, rows: Path) -> int:
         count = cur.rowcount
         cur.execute("ANALYZE osm_object")
         load_named_ways(cur, rows)
+        load_markers(cur, rows)
     return count
 
 
@@ -311,6 +326,22 @@ def load_named_ways(cur, rows: Path) -> None:
         f"{cur.rowcount:,} named streets, waters, bridges, peaks and passes (pieces)."
     )
     cur.execute("ANALYZE osm_named_way")
+
+
+def load_markers(cur, rows: Path) -> None:
+    """osm_numbered_point and osm_ref_way replaced by the markers and numbered ways in `rows`."""
+    cur.execute(
+        """CREATE TEMP TABLE marker_in (osm_id text, kind text, road text, number text,
+                                        name text, shape text)"""
+    )
+    copy_rows(cur, "marker_in", rows / MARKERS_FILE)
+    cur.execute("TRUNCATE osm_numbered_point, osm_ref_way")
+    cur.execute(LOAD_MARKERS)
+    print(f"{cur.rowcount:,} distance markers, level crossings and motorway exits.")
+    cur.execute(LOAD_REF_WAYS)
+    print(f"{cur.rowcount:,} numbered roads' and railways' pieces.")
+    cur.execute("ANALYZE osm_numbered_point")
+    cur.execute("ANALYZE osm_ref_way")
 
 
 def write_rows(file: Path, rows: Iterator[list[str]] | list[list[str]]) -> None:

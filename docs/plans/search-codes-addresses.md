@@ -38,12 +38,14 @@ Three parts, smallest first; each works without the others.
 
 ### A. From OpenStreetMap: markers, exits, codes (no new download)
 
-1. **The loader** (`scripts/osm_named_ways.py`, the same read of the extract) keeps
+1. ✅ **The loader** (done 2026-12-02 in `scripts/osm_markers.py`, the same read of the
+   extract; the numbered main roads and railways kept too, `osm_ref_way`, for the
+   points that don't name theirs) keeps
    these points too, as new kinds of piece: `road_marker` (its `ref`: the road, and
    `distance`: "D 422 PR 12"), `rail_marker` (`railway:position`: its line from the
    way it's on, "PK 412.3"), `level_crossing` (its `ref`, "PN 12", the line it's on),
    `motorway_exit` (`ref`: "Sortie 4", its `name`, the motorway's `ref`).
-2. **Grouped and searched with the streets** (`search-places.sql`,
+2. ✅ **Searched** (done 2026-12-02: `search-markers.sql`, `search/markers.py`; not grouped with the streets) (`search-places.sql`,
    `search/streets.py`): by what a person types: "D422 PR 12", "PR 12 D422", "PK
    412", "PN 12 Molsheim", "sortie 4 A35", "exit 4 A35"; read by a small query parser
    (`search/markers.py`: a road's number, a marker's), each its own kind in the
@@ -95,18 +97,18 @@ covers, each in its own table, searched by its own file in `search/`:
 
 ### D. More
 
-11. **Localities and lone houses** (decided) (OpenStreetMap's `place=locality`,
+11. ✅ **Localities and lone houses** (done 2026-12-02; BAN's lieux-dits not added: OpenStreetMap's 503,704 localities) (OpenStreetMap's `place=locality`,
     `isolated_dwelling`, `farm`; and the BAN's lieux-dits with the addresses): the
     countryside's names a person gives, not kept today.
-12. **Named natural features** (decided): forests and woods ("Forêt de Haguenau"), caves,
+12. ✅ **Named natural features** (done 2026-12-02): forests and woods ("Forêt de Haguenau"), caves,
     springs, glaciers, valleys, cliffs, viewpoints; with the streets to peaks
     (`osm_named_ways.py`).
-13. **Coordinates in Lambert-93 and UTM** (decided) ("1050000 6840000", "32U 401234
+13. ✅ **Coordinates in Lambert-93 and UTM** (done 2026-12-02, proj4 in the frontend) ("1050000 6840000", "32U 401234
     5381234"): the French grid IGN's maps and surveyors use, and UTM (proj4, a new
     dependency, maintained; the mgrs package the map uses already reads UTM's zones).
-14. **OpenStreetMap ids and links** (decided) ("way 123456", an openstreetmap.org link) and
+14. ✅ **OpenStreetMap ids and links** (done 2026-12-02) ("way 123456", an openstreetmap.org link) and
     Wikidata ids ("Q12345").
-15. **Military units by their names** (decided; most barracks are named after a
+15. ✅ **Military units by their names** (done 2026-12-02: 103 units from French Wikipedia's list, its schools not yet; most barracks are named after a
     person, not their unit: a list of the units and their garrisons, about 300 to
     research, kept beside the site overrides) ("2e REP" finds Camp Raffalli, "1er RPIMa"
     the Citadelle de Bayonne): from the sites' names and an alias list kept with the

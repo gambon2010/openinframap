@@ -30,6 +30,14 @@ def test_not_an_address():
     assert parse("12") is None
 
 
+def test_a_number_with_an_ordinal_s_ending_is_not_an_address():
+    assert parse("2e REP") is None
+    assert parse("1er RPIMa") is None
+    assert parse("3eme arrondissement") is None
+    # A suffix "e" written apart is an address's.
+    assert parse("12 e rue de la gare") == AddressQuery(12, "e", ["rue", "de", "la", "gare"])
+
+
 def test_a_street_of_short_words_only_is_not_searched():
     # Its index can't help: every street would be read.
     assert parse("93 56") is None

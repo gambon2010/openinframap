@@ -73,7 +73,8 @@ modules/   one folder per feature, each a ForkModule, listed in MODULES:
                "near" reaches), Photon
   coordinates  the cursor's position and MGRS, the ground's height and slope (ground.ts),
                the declination and distance and bearing from the last click
-               (readings.ts); MGRS in search
+               (readings.ts); MGRS in search, and Lambert-93 and UTM coordinates
+               (grids.ts, proj4)
   print        the map as a PDF with a legend (services/legend.ts: modules add to it)
   background   the satellite button (top right): the map or imagery
   satellite    the imagery (tells services/background.ts what there is)
@@ -263,7 +264,9 @@ every route but logging in needs a session):
   short codes, from the extra data; `companies.py`: companies' establishments by
   SIRET, SIREN or words (full-text, nearest first), closed ones on request; `sheets.py`:
   IGN's 1:25 000 sheets by number or title, with the outline the highlight draws;
-  `airports.py`: airports by ICAO or IATA code, from the sites' tags; `addresses.py`: addresses (the BAN's), a number
+  `airports.py`: airports by ICAO or IATA code, from the sites' tags; `markers.py`: distance markers, exits, kilometre points and level crossings by
+  number; `ids.py`: OpenStreetMap and Wikidata ids; `units.py`: the Army's units;
+  `addresses.py`: addresses (the BAN's), a number
   and its street, the nearest streets first; `radio.py`: the ANFR's radio sites by support or
   station number; `nearby.py`: a kind near a place (points of interest, sites, radio
   sites by service), read from the query, searched apart), `ranking.py`; "in view": the searches ranked by
@@ -358,8 +361,10 @@ extract → the fork's objects (`scripts/osm_objects.py` into `osm_object`: site
 places, named buildings, interiors, points of interest; what makes each:
 `osm_object_kinds.py`; the groups of pieces, `type=site` and `type=building`
 relations: `osm_groups.py`; and from the same read the search's named streets,
-waters, bridges, peaks and passes, a piece each, into `osm_named_way`:
-`osm_named_ways.py`) → the SQL steps (`osm_site`, `osm_place`... views of it)
+waters, bridges, peaks, passes and natural features, a piece each, into
+`osm_named_way`: `osm_named_ways.py`; its distance markers, railway kilometre points,
+level crossings, motorway exits and coded aerodromes into `osm_numbered_point`, and
+the numbered main roads and railways into `osm_ref_way`: `osm_markers.py`) → the SQL steps (`osm_site`, `osm_place`... views of it)
 → Tegola (vector tiles) → the frontend. Changing the mapping changes the osmium
 filter and the schema fingerprint builds and exports carry.
 
@@ -399,8 +404,12 @@ filter and the schema fingerprint builds and exports carry.
   `poi.sql` (points of interest: `oim_poi_what`, `oim_poi_left_out` shared with "What's
   inside", `poi_kind_word` the French and English words of the commonest kinds,
   `search_poi`), `search-places.sql` (`search_place_more`: `osm_named_way`'s pieces
-  grouped into streets, rivers, bridges, tunnels, with peaks and passes, each placed
-  in its commune; made again after the communes change),
+  grouped into streets, rivers, bridges, tunnels, natural features, with peaks and
+  passes, each placed in its commune; made again after the communes change),
+  `search-markers.sql` (`search_marker`: `osm_numbered_point`'s points, each with its
+  road or line, its own or the nearest `osm_ref_way`, its number as a value and its
+  commune), `military-units.sql` (`military_unit`, the Army's units and garrisons,
+  and `search_unit`, each at its garrison's site where that's certain),
   `eez.sql`, `local-stats.sql`. My layers' schema is the backend's numbered
   migrations (`userdata/migrations/`).
 - **Tegola (`tegola/`):** `config.toml` is generated from `tegola.yml`, `layers.yml`

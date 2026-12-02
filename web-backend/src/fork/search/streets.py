@@ -1,5 +1,6 @@
 """Fork: the search box (search/__init__.py): streets, rivers, canals and streams, lakes,
-bridges, tunnels, peaks and passes (schema/fork/search-places.sql: search_place_more,
+bridges, tunnels, peaks, passes and natural features (forests, glaciers, valleys, cliffs,
+caves, springs) (schema/fork/search-places.sql: search_place_more,
 a street's pieces grouped), by name ("rue de la gare") or name and town ("rue de la
 gare molsheim"); among equally good matches, the nearest to the map's centre first
 (thousands of "Rue de la Gare" in France: the one near you)."""

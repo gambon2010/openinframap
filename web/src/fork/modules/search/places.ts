@@ -47,6 +47,24 @@ function placeWhat(result: BackendSearchResult): string | undefined {
       return t('search.kind.neighbourhood', 'Neighbourhood')
     case 'address':
       return t('search.kind.address', 'Address')
+    case 'nature':
+      return natureWhat(result.subtype)
+    case 'military_unit':
+      return detail
+        ? t('search.kind.military-unit-at', 'Army unit · at {{site}}', { site: detail })
+        : t('search.kind.military-unit', 'Army unit')
+    case 'osm_id':
+      return detail.startsWith('Wikidata')
+        ? detail
+        : t('search.kind.osm-id', 'OpenStreetMap {{element}}', { element: detail })
+    case 'road_marker':
+      return t('search.kind.road-marker', 'Distance marker')
+    case 'motorway_exit':
+      return t('search.kind.motorway-exit', 'Motorway exit')
+    case 'rail_marker':
+      return onLine(t('search.kind.rail-marker', 'Railway kilometre point'), detail)
+    case 'level_crossing':
+      return onLine(t('search.kind.level-crossing', 'Level crossing'), detail)
     case 'map_sheet':
       return detail
         ? t('search.kind.map-sheet-edition', 'IGN 1:25 000 sheet · {{year}} edition', { year: detail })
@@ -63,6 +81,35 @@ function waterwayWhat(subtype: string | null | undefined): string {
 }
 
 /** "Peak · 4102 m"; the kind alone when the altitude isn't mapped. */
+/** A natural feature by its sort (OpenStreetMap's natural value; a forest is a wood). */
+function natureWhat(sort: string | undefined): string {
+  switch (sort) {
+    case 'wood':
+      return t('search.kind.forest', 'Forest, wood')
+    case 'glacier':
+      return t('search.kind.glacier', 'Glacier')
+    case 'valley':
+      return t('search.kind.valley', 'Valley')
+    case 'cliff':
+      return t('search.kind.cliff', 'Cliff')
+    case 'ridge':
+      return t('search.kind.ridge', 'Ridge')
+    case 'gorge':
+      return t('search.kind.gorge', 'Gorge')
+    case 'cave_entrance':
+      return t('search.kind.cave', 'Cave')
+    case 'spring':
+      return t('search.kind.spring', 'Spring')
+    default:
+      return t('search.kind.nature', 'Natural feature')
+  }
+}
+
+/** A railway point's kind and its line's name or code ("Level crossing · LGV Est"). */
+function onLine(what: string, line: string): string {
+  return line ? `${what} · ${line}` : what
+}
+
 function withHeight(what: string, altitude: string): string {
   return altitude ? `${what} · ${formatHeight(Number(altitude))}` : what
 }

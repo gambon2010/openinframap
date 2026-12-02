@@ -35,7 +35,7 @@ run_schema distances osm-objects places site-rules site-overrides site-kinds sit
     site-parts site-points grid tower-numbers indoor
 run_with_timer "Creating search indexes" create_search_indexes
 run_with_timer "Numbering towers along their lines" number_towers
-run_schema extra search poi search-places
+run_schema extra search poi search-places search-markers military-units
 # With the country boundaries only (import_eez: a build without them has none).
 if [[ "$(db_query "SELECT to_regclass('countries.country_eez') IS NOT NULL")" == t ]]; then
     run_schema eez
