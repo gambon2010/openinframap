@@ -346,6 +346,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.124 | Search points of interest by name, kind and town, nearest first, those inside buildings with their floor (docs/plans/poi-search.md). | ✅ done (2026-11-30): from osm_object, search_poi, cards with address, hours, phone, website |
 | 10.125 | Fewer data sources: our own background map (one OpenStreetMap date) with building numbers made at build, one read of the download, one table for the fork's OpenStreetMap objects, tower numbers each build (no register), Agence ORE as a tile file, then points of interest searched (docs/plans/archive/data-sources.md). | ✅ done (2026-11-30): the sites and places from osm_object too, the grouping relations' shapes made of their members |
 | 10.126 | Faster builds: reuse what hasn't changed (the same download), and a rebuild of the SQL only after a code change (docs/plans/archive/faster-builds.md). | ✅ done (2026-11-30): steps reused when made from the same (France with the same extract: ~2 h → ~30 min); `rebuild-sql.sh` (12½ min) |
+| 10.127 | The public, open information about the people tied to a company (presidents, managers, directors...), with the space it takes. | 📋 planned (2026-12-03): `docs/plans/company-officers.md` (INPI's RNE, an account needed; optional: elected officials, BODACC insolvencies; beneficial owners not open since 2022) |
 
 ## 11. Quality
 
