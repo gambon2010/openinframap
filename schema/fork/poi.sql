@@ -3,6 +3,9 @@
 -- list of what's inside a building (web-backend indoor/), which leave out the same
 -- things. Run after osm-objects.sql, indoor.sql and extra.sql.
 
+CREATE EXTENSION IF NOT EXISTS unaccent;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
 -- Made again from scratch: the search's table first (it reads the kinds' words).
 DROP MATERIALIZED VIEW IF EXISTS search_poi;
 

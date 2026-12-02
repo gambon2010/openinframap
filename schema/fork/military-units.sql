@@ -14,6 +14,8 @@
 --
 -- After sites.sql (the sites) and extra.sql (the communes). Safe to run more than once.
 
+CREATE EXTENSION IF NOT EXISTS unaccent;
+
 DROP TABLE IF EXISTS military_unit;
 CREATE TABLE military_unit (
     abbreviation text NOT NULL,     -- "2e REP"

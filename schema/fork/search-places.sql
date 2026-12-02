@@ -13,6 +13,9 @@
 -- by this file. After extra.sql (the communes) and places.sql (the towns); run by the
 -- build and rebuild-sql.sh after search.sql.
 
+CREATE EXTENSION IF NOT EXISTS unaccent;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
 -- How far apart (real metres) two pieces of one name may be and still be one street
 -- or river: across an unnamed roundabout or level crossing, or the two carriageways of
 -- a dual road (Molsheim's Rue de la Gare: 81 m; the Pont de Normandie's carriageways:

@@ -9,6 +9,9 @@
 -- Run after osm-objects.sql's tables are filled and extra.sql (the communes). Safe to
 -- run more than once.
 
+CREATE EXTENSION IF NOT EXISTS unaccent;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
 -- How near a road or a railway a point must be to be on it (real metres: markers
 -- stand beside the road, exits on the junction's slip road).
 CREATE OR REPLACE FUNCTION oim_marker_reach() RETURNS double precision

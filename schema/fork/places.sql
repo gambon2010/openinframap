@@ -3,6 +3,8 @@
 -- indexes are made on it (web-backend indexes.py). After osm-objects.sql and the
 -- objects' load (build/steps.sh).
 -- Made again, with what reads it (the search: search.sql, poi.sql, run after this one).
+CREATE EXTENSION IF NOT EXISTS unaccent;  -- name_plain
+CREATE EXTENSION IF NOT EXISTS pg_trgm;   -- its words' index
 DROP MATERIALIZED VIEW IF EXISTS osm_place CASCADE;
 CREATE MATERIALIZED VIEW osm_place AS
 SELECT oim_object_number(p.osm_id) AS id, oim_imposm_id(p.osm_id) AS osm_id, p.tags ->> 'place' AS type,

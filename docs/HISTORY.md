@@ -1333,6 +1333,12 @@ default). Counts are France's OSM data in October 2026.
 - **Places matched without accents (2026-12-02):** the place search compared accents
   ("foret de haguenau" missed the Forêt de Haguenau, a locality); `osm_place` has a
   `name_plain` column with its indexes, matched as the other searches match.
+- **A file counting on an earlier one stopped the France build (2026-12-02):**
+  `places.sql` used `unaccent` for `name_plain` before `site-parts.sql` made the
+  extension (the live database had it, so the manual runs passed). Each SQL file now
+  creates the extensions it uses (`places`, `poi`, `search-places`, `search-markers`,
+  `military-units`), and a test fails on one that doesn't
+  (`scripts/tests/test_schema_extensions.py`).
 
 ## Terrain (docs/plans/terrain.md)
 
