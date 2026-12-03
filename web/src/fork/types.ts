@@ -66,6 +66,8 @@ export interface BackendSearchResult {
   /** A person running a company (kind "officer", web-backend search/officers.py): their
    * company's name and activity (its card's), the month and year they were born. */
   officer?: { company_name: string; activity: string | null; born: string | null }
+  /** An elected official's mandate (kind "elected", web-backend search/elected.py). */
+  elected?: ElectedDetails
   /** A peak's or pass's altitude (metres, as mapped), a commune's INSEE code, a postcode,
    * a neighbourhood's code (web-backend search/streets.py, communes.py). */
   detail?: string | null
@@ -73,6 +75,23 @@ export interface BackendSearchResult {
   extent?: [number, number, number, number] | null
   /** An IGN sheet's outline (web-backend search/sheets.py): highlighted when picked. */
   outline?: Geometry
+}
+
+/** An elected official's mandate (the Interior's register); each only when known. */
+export interface ElectedDetails {
+  /** The register's file: "cm" a municipal councillor, "epci" a community one, "ca" a
+   * district one (Paris, Lyon, Marseille). */
+  kind: string
+  /** What it's for: the commune, the community of communes, the district. */
+  area: string | null
+  /** Their list's political label in the 2026 election ("Divers centre"), and its code. */
+  label: string | null
+  label_code: string | null
+  list_name: string | null
+  /** The list's share of the votes cast, in the round it won seats. */
+  list_votes_pct: number | null
+  /** The year they were born. */
+  born: string | null
 }
 
 /** A point of interest's card (web-backend search/pois.py); each only when given. */

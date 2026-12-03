@@ -2,7 +2,7 @@
 
 Asked (spec 10.130): the elected officials of the national register ("maire de
 Molsheim"), then (2026-12-03) their political labels, and a plan for building it all.
-Steps 1 and 2 done (2026-12-03). The other people sources stay in the backlog (spec 10.129). Builds on the
+Steps 1 to 3 done (2026-12-03). The other people sources stay in the backlog (spec 10.129). Builds on the
 companies' officers (`archive/company-officers.md`): the same shapes for a person, a
 search result and a card, the same import's pattern.
 
@@ -154,17 +154,29 @@ Tests: `scripts/tests/test_elected_lists.py` (the files read; the join on a thro
 database: accents, a namesake in another commune, namesakes on two lists, a councillor
 on no list, a community councillor).
 
-### 3. The search (half a day)
+### 3. The search ✅ (2026-12-03)
 
-`search/elected.py`, kind `elected`: an office word (maire, adjoint, conseiller,
-député, sénateur, président...) with a place, a commune's name or INSEE code read as
-`communes.py` reads it ("maire de molsheim", "maire molsheim", "adjoints molsheim"),
-ranked with the communes (tier 0: when "maire de X" is typed, the mayor is the
-answer); or a person's name (the readings and `MAX_MANDATES` of `officers.py`), ranked
-with the companies' officers. Each placed at the town hall, else the commune. The list
-line: "Maire de Molsheim · Divers centre".
-Tests (first): the query's readings, a result's shape and rank, a commune with no
-mayor in the register (a known gap) giving no result rather than a wrong one.
+`search/elected.py`, kind `elected`: an office word (maire, adjoint(s), conseil,
+conseiller(s), élu(s)) with a commune's name or INSEE code ("maire de molsheim",
+"maire du mans", "adjoints au maire de la rochelle", "conseil municipal 67300"; the
+name exact, or its start while typing), the mayor first, then the deputy mayors in
+order; else a person's name (`officers.py`'s readings and `MAX_MANDATES`), with their
+commune's name if given ("furst molsheim"). All ranked with the big places (tier 0),
+a query that is exactly the person's names an exact match (rank 0: "laurent furst"
+before four sole traders of that name). Each at their commune's town hall:
+`search_town_hall` in `search-places.sql`, OpenStreetMap's `amenity=townhall` in
+the commune (34,719 of 34,746 communes have one; else the commune's point), the
+council's picked by `oim_town_hall_rank` (a name "Hôtel de ville", then "Mairie (de
+<commune>)", annexes, merged former communes', arrondissements' and neighbourhoods'
+last: Paris, Lyon, Marseille, Strasbourg each at their Hôtel de ville). Only a
+commune's mandates (municipal, community, district councillors): deputies, senators,
+departmental and regional councillors wait for their areas (below). The list's line
+(`modules/extra/elected.ts`): "Maire, Molsheim · Divers". Picked: the town hall, its
+name and line (a person's card: step 4).
+Measured: the elected officials' query 10 ms ("jean martin": 142 mandates), the
+office's 0.1 to 0.3 s for the whole search. Checked in the app: "maire de molsheim",
+"adjoints molsheim", "furst molsheim".
+Tests: `tests/fork/test_search_elected.py`, `modules/extra/elected.test.ts`.
 
 ### 4. The cards (half a day)
 

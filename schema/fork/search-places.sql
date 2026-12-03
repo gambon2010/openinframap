@@ -7,7 +7,8 @@
 -- the pieces on or in it that it names ("Pont de Normandie", "Tunnel du Mont-Blanc":
 -- not every road over a stream), a lake its water, a peak or pass its point with its
 -- altitude. Each with where it is (its commune: France's, extra.commune; else the
--- nearest town), a point and its extent (the map fits it).
+-- nearest town), a point and its extent (the map fits it). And each commune's town
+-- hall (search_town_hall), where the search places its elected officials.
 --
 -- A table, made of temp tables (a materialized view can't read them), made again whole
 -- by this file. After extra.sql (the communes) and places.sql (the towns); run by the
@@ -208,3 +209,57 @@ ANALYZE search_place_more;
 -- The communes by INSEE code and postcode, the neighbourhoods by code (search/communes.py).
 CREATE INDEX IF NOT EXISTS extra_commune_code ON extra.commune (code);
 CREATE INDEX IF NOT EXISTS extra_neighbourhood_code ON extra.neighbourhood (code);
+
+-- Each French commune's town hall, where the search places its elected officials
+-- (search/elected.py), with the commune's name: OpenStreetMap's amenity=townhall in it
+-- (37,000 for 34,700 communes in France), else the commune's point on its surface.
+-- When there are several, the first by oim_town_hall_rank, then the nearest the
+-- commune's middle.
+--
+-- A commune's name as the search compares it ("maire de la rochelle", "maire du mans"):
+-- lower case, no accents, words only, without its article ("rochelle", "mans").
+CREATE OR REPLACE FUNCTION oim_commune_key(name text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+    SELECT regexp_replace(trim(regexp_replace(lower(unaccent(name)), '[^a-z0-9]+', ' ', 'g')),
+                          '^(le|la|les|l) ', '')
+$$;
+
+-- How likely a commune's town hall is the one its council sits in, lower first: one
+-- named "Hôtel de ville" (Paris's, Lyon's, Marseille's, Strasbourg's), then "Mairie"
+-- or "Mairie de <the commune>", then the others; an annexe's, a merged former
+-- commune's, an arrondissement's or a neighbourhood's last (townhall:type, or its
+-- name). A name that only mentions the commune isn't enough ("Centre Administratif
+-- Ville et Eurométropole de Strasbourg", "Mairie du 5e - Annexe Vieux-Lyon").
+CREATE OR REPLACE FUNCTION oim_town_hall_rank(name text, type text, commune text) RETURNS integer
+LANGUAGE sql IMMUTABLE AS $$
+    WITH plain AS (SELECT oim_commune_key(coalesce(name, '')) AS hall)
+    SELECT CASE
+        WHEN coalesce(type, '') ~* 'annex|d[ée]l[ée]gu|arrondissement|quartier'
+          OR hall ~ '\m(annexe|arrondissements?|quartier|deleguee|proximite)\M' THEN 3
+        WHEN hall ~ '^hotel de ville' THEN 0
+        WHEN hall = 'mairie'
+          OR oim_commune_key(regexp_replace(hall, '^mairie (de |du |des |d )?', ''))
+             = oim_commune_key(commune) THEN 1
+        ELSE 2 END
+      FROM plain
+$$;
+
+CREATE TEMP TABLE town_hall_found AS
+SELECT DISTINCT ON (c.code) c.code AS commune, o.point
+  FROM commune_part c
+  JOIN osm_object o ON ST_Intersects(o.point, c.geometry)
+ WHERE o.tags->>'amenity' = 'townhall'
+ ORDER BY c.code, oim_town_hall_rank(o.name, o.tags->>'townhall:type', c.name),
+          o.point <-> (SELECT ST_PointOnSurface(m.geometry) FROM extra.commune m WHERE m.code = c.code),
+          o.osm_id;
+
+DROP TABLE IF EXISTS search_town_hall;
+CREATE TABLE search_town_hall AS
+SELECT c.code AS commune, c.name, oim_commune_key(c.name) AS name_key,
+       ST_X(ST_Transform(coalesce(f.point, ST_PointOnSurface(c.geometry)), 4326)) AS lon,
+       ST_Y(ST_Transform(coalesce(f.point, ST_PointOnSurface(c.geometry)), 4326)) AS lat
+  FROM extra.commune c
+  LEFT JOIN town_hall_found f ON f.commune = c.code
+ WHERE NOT extra.is_arrondissement(c.code);
+ALTER TABLE search_town_hall ADD PRIMARY KEY (commune);
+CREATE INDEX search_town_hall_name ON search_town_hall (name_key text_pattern_ops);
+ANALYZE search_town_hall;

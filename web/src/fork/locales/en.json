@@ -216,7 +216,12 @@
     "company": "Company",
     "company-closed": "closed in {{year}}",
     "officer": "Officer",
-    "officer-of": "{{role}} of {{company}}"
+    "officer-of": "{{role}} of {{company}}",
+    "elected": {
+      "epci": "Community councillor",
+      "ca": "District councillor",
+      "cm": "Municipal councillor"
+    }
   },
   "sites": {
     "category": {

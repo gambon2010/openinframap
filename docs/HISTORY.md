@@ -2229,6 +2229,17 @@ a new file and a line in `SOURCES`.
   only 72 %. Namesakes on two lists of one commune (18 councillors) and names spelt
   otherwise on the ballot (3,107) stay unlabelled. Joined as the mandates are loaded:
   an `UPDATE` afterwards had doubled the table (228 MB, now 130).
+- **Elected officials in the search box (2026-12-03, spec 10.130, step 3).**
+  `search/elected.py`: "maire de molsheim", "adjoints au maire de la rochelle",
+  "conseil municipal 67300" (an office word and a commune's name or INSEE code; the
+  mayor, then the deputy mayors in order), or a person's name as the officers' search
+  reads it ("furst molsheim"). Each at their commune's town hall: `search_town_hall`
+  (`search-places.sql`), OpenStreetMap's town hall in the commune, the council's picked
+  by its name, since a name that merely mentions the city picked Strasbourg's
+  administrative centre, Lyon's Vieux-Lyon annexe and a Marseille district office
+  first; now each city's Hôtel de ville. Ranked with the big places; a query that is
+  exactly a person's names counts as an exact match (the mayor before four sole
+  traders called LAURENT FURST). The list's line: "Maire, Molsheim · Divers".
 
 ---
 

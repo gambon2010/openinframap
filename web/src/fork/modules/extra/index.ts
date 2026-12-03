@@ -13,6 +13,7 @@ import { keySprite } from '../../ui/key/toggles.ts'
 import layers, { icpe_colours, icpe_category_label } from './style.ts'
 import { followCategories } from './follow.ts'
 import { companyDescription, officerDescription } from './company.ts'
+import { electedDescription } from './elected.ts'
 import { radioLayers, radioRows, radioTitle, radio_colours, radio_service_label } from './radio.ts'
 
 // The sources extra_data.py can import, for the popup's attribution.
@@ -115,6 +116,7 @@ const extra: ForkModule = {
     if (result.kind === 'radio_site') return radioDescription(result)
     if (result.kind === 'company') return companyDescription(result)
     if (result.kind === 'officer') return officerDescription(result)
+    if (result.kind === 'elected') return electedDescription(result)
     return undefined
   }
 }

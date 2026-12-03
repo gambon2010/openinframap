@@ -63,11 +63,13 @@ MAJOR_WATERS = {"river", "canal", "lake", "reservoir"}
 
 
 def result_tier(row: dict) -> int:
-    """0 = big places, 1 = infrastructure, 2 = small places, 3 = points of interest and
-    open companies (and their officers), 4 = closed companies (for equally good
-    matches: the app is about infrastructure, and a million shops and restaurants
-    would drown it)."""
+    """0 = big places and elected officials, 1 = infrastructure, 2 = small places, 3 =
+    points of interest and open companies (and their officers), 4 = closed companies
+    (for equally good matches: the app is about infrastructure, and a million shops and
+    restaurants would drown it; "maire de molsheim" asks for one person)."""
     kind = row.get("kind")
+    if kind == "elected":
+        return 0
     if kind == "poi":
         return 3
     if kind in ("company", "officer"):

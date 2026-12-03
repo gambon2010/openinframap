@@ -267,7 +267,11 @@ every route but logging in needs a session):
   SIRET, SIREN or words (full-text, nearest first), closed ones on request;
   `officers.py`: the people running them by name, the query read three ways (all
   a name; the last or first word a town), each mandate at its company's head office,
-  a name matching over 20,000 mandates left unsearched; `sheets.py`:
+  a name matching over 20,000 mandates left unsearched; `elected.py`: the elected
+  officials of a commune (municipal, community, district councillors) by office and
+  commune ("maire de molsheim", "adjoints 67300"), else by name as `officers.py`
+  reads it, each at their commune's town hall (`search_town_hall`), ranked with the
+  big places; `sheets.py`:
   IGN's 1:25 000 sheets by number or title, with the outline the highlight draws;
   `airports.py`: airports by ICAO or IATA code, from the sites' tags; `markers.py`: distance markers, exits, kilometre points and level crossings by
   number; `ids.py`: OpenStreetMap and Wikidata ids; `units.py`: the Army's units;
@@ -413,7 +417,9 @@ filter and the schema fingerprint builds and exports carry.
   inside", `poi_kind_word` the French and English words of the commonest kinds,
   `search_poi`), `search-places.sql` (`search_place_more`: `osm_named_way`'s pieces
   grouped into streets, rivers, bridges, tunnels, natural features, with peaks and
-  passes, each placed in its commune; made again after the communes change),
+  passes, each placed in its commune, and `search_town_hall`: each commune's town hall
+  from OpenStreetMap, picked by `oim_town_hall_rank`, with its name's key
+  `oim_commune_key`; made again after the communes change),
   `search-markers.sql` (`search_marker`: `osm_numbered_point`'s points, each with its
   road or line, its own or the nearest `osm_ref_way`, its number as a value and its
   commune), `military-units.sql` (`military_unit`, the Army's units and garrisons,
@@ -563,7 +569,9 @@ filter and the schema fingerprint builds and exports carry.
   départements' and those with no place in France (MEPs, the French abroad's), the
   municipal and community councillors with their list in the 2026 election
   (`elected_lists.py`: the candidates' and results' files, joined by commune and names
-  as the mandates are loaded) and its political label (`extra.political_label`); `ban.py`: France's addresses from the Base Adresse Nationale, each street once in
+  as the mandates are loaded) and its political label (`extra.political_label`),
+  found by the backend's `search/elected.py`, their line in the search's list
+  `modules/extra/elected.ts`; `ban.py`: France's addresses from the Base Adresse Nationale, each street once in
   `extra.address_street` and its numbers in `extra.address`, for the search;
   `anfr.py`: the ANFR's radio sites, a row per support in `extra.radio_site` with its
   stations, services, systems and operators, drawn by Tegola's `extra_radio_site` and
