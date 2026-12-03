@@ -28,7 +28,8 @@ theirs). Who runs a company is in INPI's national business register (RNE):
     companies sorted by SIREN (20 to 38 MB each): about 27 million companies, **ceased
     ones included** (43 % of the sample). INPI's "formalités" format, v4.0.
   - `stock_RNE_comptes_annuels_NIVEAU1_20260320_1400.zip`: 4.3 GB, the annual accounts
-    (not used here).
+    since 2017 (balance sheets, income statements): downloaded with the officers' stock
+    and kept for later (the owner's wish), not imported.
   - Daily changes are only in INPI's API (a separate access); the stock is published
     again from time to time (this one dated March 2026, the file replaced in October).
 - **Where the officers are:** `formality.content.personneMorale.composition.pouvoirs[]`
@@ -42,9 +43,9 @@ theirs). Who runs a company is in INPI's national business register (RNE):
   company, so **about 13.4 million** mandates, 87 % people, 13 % companies.
 - **Roles seen most** (INPI's codes; labels from its documentation's table): 30 (8,178),
   73 (5,525), 75, 29, 99, 40, 53, 65, 71, 72...
-- **Also there, not kept:** each person's home commune and postcode
-  (`adresseDomicile`: never the street). Not needed to find a company, and more
-  personal than the rest: left out.
+- **Each person's home town:** `adresseDomicile`'s commune, postcode and INSEE code
+  (never the street). Kept: the owner wants to show it on the map later (placed at
+  the commune, `extra.commune`).
 - **Not there:** beneficial owners (closed to the public since the EU court's ruling of
   November 2022).
 
@@ -93,6 +94,9 @@ CREATE TABLE IF NOT EXISTS extra.company_officer (
     last_name text,                  -- as registered, upper case ("MARTIN")
     first_names text,                -- "Jean Paul"
     born text,                       -- "1964-03": month and year only
+    home_commune text,               -- where they live: its INSEE code ("67300")...
+    home_postcode text,              -- ...postcode and name as registered (never the street)
+    home_town text,
     -- ...or a company
     officer_siren integer,
     officer_name text,
@@ -103,6 +107,12 @@ CREATE TABLE IF NOT EXISTS extra.company_officer (
 - Current mandates only (all the stock has); ceased companies' kept too (their cards
   show who ran them; the search puts them after, as closed companies).
 - A company officer with no SIREN (a foreign company) keeps its name alone.
+- How much the zip holds that isn't kept (measured on the sample): sole traders' files
+  (45 %: SIRENE has them), the companies' establishments, addresses, identity and
+  history (35 %: SIRENE has those too), and presence flags (`"voiePresent": true` on
+  every field: 36 % of all the text). The officers are 12 % of the JSON, and the fields
+  kept 0.45 % of it: the 177 GB unzipped become about 0.8 GB of values, 2.5 to 3 GB
+  with PostgreSQL's row overhead and indexes.
 - Indexes, made after loading (as `sirene.py`'s `COMPANY_INDEXES`): `(siren)`;
   `(officer_siren)`; GIN on `extra.officer_words(last_name, first_names)`; btree on
   the person key, `(lower(unaccent(last_name)), first first name, born)`, for "this
@@ -121,7 +131,8 @@ Left: INPI's table of role codes and labels (its documentation), for
 
 ### 2. The import (a day)
 
-- The download: 15.1 GB once, resumed if cut (a few hours at INPI's speed, to be
+- The download: 15.1 GB once, and the annual accounts' 4.3 GB beside it (kept, not
+  imported), resumed if cut (a few hours at INPI's speed, to be
   seen); `offer()` gives the size.
 - `inpi_rne.py`: the zip read in place (Python's `zipfile`, no extraction: 177 GB
   unzipped), one JSON file at a time (38 MB at most, read whole: no streaming parser
@@ -156,10 +167,11 @@ Left: INPI's table of role codes and labels (its documentation), for
 
 | What | Download kept | In the database | In an export |
 |---|---|---|---|
-| RNE officers (about 13.4 million mandates) | **15.1 GB** (measured) | about 1.5 GB of rows, 1 GB of indexes: **about 2.5 GB** (estimated from the sample) | about 0.6 GB |
+| RNE officers (about 13.4 million mandates, with home towns) | **15.1 GB** (measured) | about 1.8 GB of rows, 1 GB of indexes: **about 2.8 GB** (estimated from the sample) | about 0.7 GB |
+| Annual accounts (kept for later) | **4.3 GB** (measured) | none yet | none |
 
 The download can be dropped after the import (fetched again when refreshed), keeping
-only the database's 2.5 GB; the extra data menu says so.
+only the database's 2.8 GB; the extra data menu says so.
 
 ## Looked at before writing (reuse)
 
