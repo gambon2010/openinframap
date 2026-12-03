@@ -79,6 +79,8 @@ export interface BackendSearchResult {
 
 /** An elected official's mandate (the Interior's register); each only when known. */
 export interface ElectedDetails {
+  /** The person's key: their card's (web-backend elected.py). */
+  person: string
   /** The register's file: "cm" a municipal councillor, "epci" a community one, "ca" a
    * district one (Paris, Lyon, Marseille). */
   kind: string

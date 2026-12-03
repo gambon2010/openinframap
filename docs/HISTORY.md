@@ -2240,6 +2240,20 @@ a new file and a line in `SOURCES`.
   first; now each city's Hôtel de ville. Ranked with the big places; a query that is
   exactly a person's names counts as an exact match (the mayor before four sole
   traders called LAURENT FURST). The list's line: "Maire, Molsheim · Divers".
+- **Elected officials' cards (2026-12-03, spec 10.130, step 4).** The backend's
+  `elected.py`: `/elected/council?lon=&lat=`, the council of the commune at a point
+  (its lists with the most seats first: label, share of the votes, seats; then the
+  mayor, the deputy mayors in order, the councillors, a line per person with their
+  offices together), and `/elected/person/{key}`, a person's mandates, their
+  commune's first. A person's key is `extra.elected_person` (an md5 of their names and
+  date of birth, indexed), so the date of birth never leaves the database; the search's
+  results carry it. A town's, commune's or postcode's card shows its council
+  (`details/council.ts`), a councillor's name opening their card (`details/elected.ts`:
+  born, profession, each mandate with its list). On Paris's 163 lines, the list's
+  name (90 characters) is given only for the opposition's members. The titles of the
+  register's files moved to `core/elected.ts` (the search's line and the cards share
+  them); the company card's section and link styles became the details panel's
+  (`.oim-details-section`, `.oim-details-link`, `ui/details.css`).
 
 ---
 

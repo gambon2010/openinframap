@@ -21,10 +21,15 @@ import { deselectOnEmptyClicks } from './deselect.ts'
 import { circuitBelowDetails } from './circuit.ts'
 import { companyCard } from './company.ts'
 import type { CompanyFound } from './company.types.ts'
+import { councilSection, type OpenPerson } from './council.ts'
+import { electedCard } from './elected.ts'
 
 // How close the map flies to a company opened from another's card (as the search box
 // flies to a result: search/search.ts).
 const COMPANY_ZOOM = 14
+// The places whose card shows their commune's council (web-backend elected.py): a
+// hamlet's or a neighbourhood's commune isn't what's named.
+const COMMUNE_PLACES = new Set(['city', 'town', 'village', 'municipality'])
 
 class Details {
   map: Map
@@ -124,11 +129,11 @@ class Details {
         return
       }
       this.panel.show(
-        searchResultCard(result, (found) => this.openCompany(found)),
-        () => {
-          this.highlight.clear()
-          this.selected = null
-        }
+        searchResultCard(result, {
+          openCompany: (found) => this.openCompany(found),
+          openPerson: (person, name) => this.openPerson(person, name)
+        }),
+        () => this.closeSearchResult()
       )
       this.selected = null
       if (backend?.outline) this.highlight.showShape(backend.outline)
@@ -137,6 +142,18 @@ class Details {
     // After the flight, once the tiles there have loaded (or after a few seconds).
     this.map.once('moveend', () => this.map.once('idle', open))
     setTimeout(open, 6000)
+  }
+
+  /** What closing a search result's card does: its highlight goes. */
+  closeSearchResult() {
+    this.highlight.clear()
+    this.selected = null
+  }
+
+  /** A councillor clicked on a commune's card: their card instead, the map where it
+   * is (their commune's). */
+  openPerson(person: string, name: string) {
+    this.panel.show(electedCard(name, undefined, person), () => this.closeSearchResult())
   }
 
   /** A company running the one shown, clicked on its card: its own card, the map
@@ -148,21 +165,45 @@ class Details {
   }
 }
 
+/** What a card opened from the search can open in turn. */
+interface CardLinks {
+  openCompany: (found: CompanyFound) => void
+  openPerson: OpenPerson
+}
+
 /** A picked search result's card: a company's (a person running one: the company's),
- * a point of interest's, else its name and what it is. */
-function searchResultCard(result: SearchResult, openCompany: (found: CompanyFound) => void): HTMLElement {
+ * an elected official's, a point of interest's, else its name and what it is, with
+ * its council when it's a commune or a town. */
+function searchResultCard(result: SearchResult, links: CardLinks): HTMLElement {
   const backend = result.backend
   const officer = backend?.officer
   if (backend?.company && officer) {
-    return companyCard(officer.company_name, officer.activity ?? undefined, backend.company, openCompany)
+    return companyCard(
+      officer.company_name,
+      officer.activity ?? undefined,
+      backend.company,
+      links.openCompany
+    )
   }
-  if (backend?.company) return companyCard(result.name, backend.subtype, backend.company, openCompany)
+  if (backend?.company) return companyCard(result.name, backend.subtype, backend.company, links.openCompany)
+  if (backend?.elected) return electedCard(result.name, result.description, backend.elected.person)
   if (backend?.details) return poiCard(result.name, result.description, backend.details)
+  const council = namesACommune(result)
+    ? councilSection(result.longitude, result.latitude, links.openPerson)
+    : null
   return el(
     'div.oim-popup-content',
     el('div.oim-popup-header', el('h3', result.name)),
-    ...(result.description ? [el('p', result.description)] : [])
+    ...(result.description ? [el('p', result.description)] : []),
+    ...(council ? [council] : [])
   )
+}
+
+/** A commune (by its code or a postcode: web-backend search/communes.py) or a town. */
+function namesACommune(result: SearchResult): boolean {
+  const backend = result.backend
+  if (backend?.kind === 'commune' || backend?.kind === 'postcode') return true
+  return backend?.type === 'place' && COMMUNE_PLACES.has(backend.place_type ?? '')
 }
 
 /** A point of interest's card: what it is and where, then its address, opening hours,

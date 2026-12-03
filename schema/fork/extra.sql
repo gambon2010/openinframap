@@ -382,7 +382,7 @@ CREATE TABLE IF NOT EXISTS extra.officer_role (
 );
 
 -- France's elected officials (the Ministry of the Interior's register:
--- scripts/extradata/elected.py; docs/plans/elected-officials.md): one row per mandate
+-- scripts/extradata/elected.py; docs/plans/archive/elected-officials.md): one row per mandate
 -- (about 580,000), a person holding several in each. No identifier: names and date of
 -- birth tell a person's mandates apart from a namesake's. Municipal and community
 -- mandates have their list in the 2026 election (elected_lists.py), and its political
@@ -407,6 +407,14 @@ CREATE TABLE IF NOT EXISTS extra.elected_mandate (
     elected_round smallint
 );
 -- Its indexes are made by the import, after loading (elected.py: MANDATE_INDEXES).
+-- A person's key, their mandates' in common (names and date of birth, as the register
+-- tells people apart): what the app asks a person's card by, without their date of
+-- birth (web-backend elected.py). Days since 2000 rather than the date as text: a
+-- date's text depends on the session's DateStyle, which an index can't.
+CREATE OR REPLACE FUNCTION extra.elected_person(last_name text, first_name text, born date)
+RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+    SELECT md5(last_name || '|' || first_name || '|' || coalesce((born - DATE '2000-01-01')::text, ''))
+$$;
 
 -- The election lists' political labels ("LDVC": "Divers centre"), for the cards.
 CREATE TABLE IF NOT EXISTS extra.political_label (

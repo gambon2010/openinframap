@@ -1,6 +1,6 @@
 """Fork: extra data (scripts/extra_data.py): France's elected officials, from the
 Ministry of the Interior's national register of elected officials (Répertoire national
-des élus, data.gouv.fr, refreshed quarterly; docs/plans/elected-officials.md): who holds
+des élus, data.gouv.fr, refreshed quarterly; docs/plans/archive/elected-officials.md): who holds
 which mandate (mayors, municipal, community, departmental and regional councillors,
 deputies, senators...), for the search box and the communes' cards.
 
@@ -156,10 +156,12 @@ MANDATE_INDEXES = [
     "CREATE INDEX extra_elected_mandate_area ON extra.elected_mandate (kind, area_code)",
     """CREATE INDEX extra_elected_mandate_words ON extra.elected_mandate
            USING gin (extra.officer_words(last_name, NULL, first_name))""",
+    """CREATE INDEX extra_elected_mandate_person ON extra.elected_mandate
+           (extra.elected_person(last_name, first_name, born))""",
 ]
 INDEX_NAMES = (
     "extra.extra_elected_mandate_commune, extra.extra_elected_mandate_area, "
-    "extra.extra_elected_mandate_words"
+    "extra.extra_elected_mandate_words, extra.extra_elected_mandate_person"
 )
 
 

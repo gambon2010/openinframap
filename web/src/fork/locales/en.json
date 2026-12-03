@@ -216,12 +216,7 @@
     "company": "Company",
     "company-closed": "closed in {{year}}",
     "officer": "Officer",
-    "officer-of": "{{role}} of {{company}}",
-    "elected": {
-      "epci": "Community councillor",
-      "ca": "District councillor",
-      "cm": "Municipal councillor"
-    }
+    "officer-of": "{{role}} of {{company}}"
   },
   "sites": {
     "category": {
@@ -1062,6 +1057,31 @@
       "people": "People",
       "since": "since {{year}}",
       "born": "(born {{year}})"
+    },
+    "council": {
+      "title": "Council of {{commune}}",
+      "seat": "1 seat",
+      "seats": "{{count}} seats"
+    },
+    "elected": {
+      "what": "What",
+      "born": "Born",
+      "profession": "Profession",
+      "mandates": "Mandates",
+      "since": "since {{year}}"
     }
+  },
+  "elected": {
+    "epci": "Community councillor",
+    "ca": "District councillor",
+    "cd": "Departmental councillor",
+    "cr": "Regional councillor",
+    "ma": "Member of the assembly",
+    "dep": "Deputy",
+    "sen": "Senator",
+    "rpe": "Member of the European Parliament",
+    "consfde": "Consular councillor",
+    "afe": "Member of the Assembly of French Citizens Abroad",
+    "cm": "Municipal councillor"
   }
 }

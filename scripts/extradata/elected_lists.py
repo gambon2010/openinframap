@@ -1,6 +1,6 @@
 """Fork: extra data (elected.py): the municipal councillors' lists in the March 2026
 election, from the Ministry of the Interior's files (data.gouv.fr;
-docs/plans/elected-officials.md, step 2): each councillor's list's name, its political
+docs/plans/archive/elected-officials.md, step 2): each councillor's list's name, its political
 label ("nuance": the prefecture's classification of the list, not the person's party;
 most small communes' lists have none) and its share of the votes.
 

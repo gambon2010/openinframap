@@ -5,7 +5,7 @@ by office and commune ("maire de molsheim", "adjoints la rochelle", "conseil mun
 molsheim"). A result per mandate, at its commune's town hall (search_town_hall,
 schema/fork/search-places.sql). Only a commune's mandates (municipal, district and
 community councillors): the cantons and constituencies the others are for aren't on
-the map yet (docs/plans/elected-officials.md)."""
+the map yet (docs/plans/archive/elected-officials.md)."""
 
 import re
 from typing import Optional
@@ -59,12 +59,15 @@ LINKING_WORDS = {
 # A commune's article, left out as oim_commune_key does ("la rochelle": "rochelle").
 ARTICLE = re.compile(r"^(le|la|les|l) ")
 
-# A commune's council: its mayor, its deputy mayors in order, then the others by name.
-COUNCIL_ORDER = """CASE WHEN m.office = 'Maire' THEN 0
-                        WHEN m.office ILIKE '%adjoint au maire' THEN 1 ELSE 2 END,
-                   substring(m.office FROM '^[0-9]+')::integer NULLS LAST, m.last_name, m.first_name"""
+# A commune's council: its mayor, its deputy mayors in order ("1er adjoint au Maire"),
+# then the others by name (also elected.py's, a commune's card).
+OFFICE_RANK = """CASE WHEN m.office = 'Maire' THEN 0
+                      WHEN m.office ILIKE '%adjoint au maire' THEN 1 ELSE 2 END"""
+OFFICE_NUMBER = "substring(m.office FROM '^[0-9]+')::integer"
+COUNCIL_ORDER = f"{OFFICE_RANK}, {OFFICE_NUMBER} NULLS LAST, m.last_name, m.first_name"
 MANDATE_COLUMNS = """m.kind, m.office, m.commune, m.area_name, m.last_name, m.first_name, m.born,
-                     m.label, l.label AS label_text, m.list_name, m.list_votes_pct"""
+                     m.label, l.label AS label_text, m.list_name, m.list_votes_pct,
+                     extra.elected_person(m.last_name, m.first_name, m.born) AS person"""
 # The communes asked for (by name: 0 exact, 1 starting so; by INSEE code), their
 # municipal councils' mandates the office asks for.
 BY_OFFICE = f"""
@@ -175,6 +178,7 @@ def result(row) -> dict:
         town=row["town"],
         geometry=point(row["lon"], row["lat"]),
         elected={
+            "person": row["person"],
             "kind": row["kind"],
             "area": row["area_name"],
             "label": row["label_text"],

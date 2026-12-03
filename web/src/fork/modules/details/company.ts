@@ -10,7 +10,6 @@ import { debugMode } from '../../services/debug-mode.ts'
 import type { CompanyDetails } from '../../types.ts'
 import { type DetailsRow, detailsCard } from '../../ui/details.ts'
 import type { CompanyFound, CompanyOfficer } from './company.types.ts'
-import './company.css'
 
 // A SIRET is its company's SIREN (9 digits) and the establishment's number.
 const SIREN_DIGITS = 9
@@ -41,7 +40,7 @@ export function companyCard(
   company: CompanyDetails,
   openCompany: (headOffice: CompanyFound) => void
 ): HTMLElement {
-  const people = el('section.oim-company-people')
+  const people = el('section.oim-company-people.oim-details-section')
   void officersOf(company.siret.slice(0, SIREN_DIGITS)).then((officers) =>
     showPeople(people, officers, openCompany)
   )
@@ -121,7 +120,7 @@ function showPeople(
 function officerName(officer: CompanyOfficer, openCompany: (headOffice: CompanyFound) => void): Node {
   const headOffice = officer.head_office
   if (!headOffice) return document.createTextNode(officer.name)
-  const link = el('button.oim-company-officer-link', officer.name, { type: 'button' })
+  const link = el('button.oim-details-link', officer.name, { type: 'button' })
   link.addEventListener('click', () => openCompany(headOffice))
   return link
 }

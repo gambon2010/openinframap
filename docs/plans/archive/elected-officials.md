@@ -2,7 +2,7 @@
 
 Asked (spec 10.130): the elected officials of the national register ("maire de
 Molsheim"), then (2026-12-03) their political labels, and a plan for building it all.
-Steps 1 to 3 done (2026-12-03). The other people sources stay in the backlog (spec 10.129). Builds on the
+Steps 1 to 4 done (2026-12-03): finished. The other people sources stay in the backlog (spec 10.129). Builds on the
 companies' officers (`archive/company-officers.md`): the same shapes for a person, a
 search result and a card, the same import's pattern.
 
@@ -178,10 +178,19 @@ office's 0.1 to 0.3 s for the whole search. Checked in the app: "maire de molshe
 "adjoints molsheim", "furst molsheim".
 Tests: `tests/fork/test_search_elected.py`, `modules/extra/elected.test.ts`.
 
-### 4. The cards (half a day)
+### 4. The cards ✅ (2026-12-03)
+
+Done as below, but the council is asked at the card's point (`/elected/council?lon=&lat=`:
+a town picked has no INSEE code, its point is in its commune) and a person by a key
+(`/elected/person/{key}`, `extra.elected_person`: names and date of birth hashed, so
+the date never leaves the database). A member's list is named only when it isn't the
+majority's (Paris's list name, 90 characters, on 103 lines hid the opposition).
+Checked: Molsheim (one list, 29 members), Paris (three lists, 163), "maire de paris",
+"adjoints strasbourg", a councillor's card from Molsheim's council (mayor, president of
+the community of communes, regional councillor).
 
 - **A commune's card** (a commune or postcode picked in the search; today a bare
-  panel): its council from `/commune/{code}/council`: the mayor first, the deputies
+  panel): its council: the mayor first, the deputies
   (adjoints) in order, then the councillors; each list's name, label and seats ("Molsheim
   Ensemble, divers centre: 23 seats").
 - **A person's card** (a mandate picked): their offices together (mayor, community
@@ -217,7 +226,7 @@ archived), a re-export.
 |---|---|---|---|
 | The register | 77 MB | 109 MB (measured) | step 1 ✅ |
 | Municipal candidates and results (labels, lists) | 181 MB | 21 MB more (measured: 130 MB in all) | step 2 ✅ |
-| The search, the cards | | | steps 3 and 4 |
+| The search, the cards | | | steps 3 and 4 ✅ |
 | **In all** | **258 MB** | **130 MB** | **about 2 days** |
 
 ## Looked at before writing (reuse)

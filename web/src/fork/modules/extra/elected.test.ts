@@ -8,6 +8,7 @@ const mandate = (subtype: string | undefined, more: Partial<ElectedDetails> = {}
   subtype,
   town: 'Molsheim',
   elected: {
+    person: '5f1e',
     kind: 'cm',
     area: 'Molsheim',
     label: 'Divers centre',

@@ -136,8 +136,12 @@ listens on this computer; it passes the same requests to the same services.
   "conseil municipal 67300": the mayor, then the deputy mayors in order, then the
   councillors), or by name, with their commune's name if wanted ("furst molsheim");
   each at their commune's town hall, with their list's political label ("Maire,
-  Molsheim · Divers"). Deputies, senators, departmental and regional councillors
-  aren't found yet (their constituencies aren't on the map). Closed companies come after the open ones,
+  Molsheim · Divers"); picked, their card: born (the year), profession, each of
+  their mandates with the list it was won on. A town, commune or postcode picked
+  shows its council: its lists (label, share of the votes, seats), then the mayor,
+  the deputy mayors and the councillors, the opposition's with their list; a name
+  opens that person's card. Deputies, senators, departmental and regional
+  councillors aren't found yet (their constituencies aren't on the map). Closed companies come after the open ones,
   marked "closed in 1995"; Settings → Search → **Find closed companies too** leaves
   them out. IGN's 1:25 000 sheets (with their extra data): by number ("097_028",
   "97 28") or "carte", "feuille" or "sheet" and the title ("carte molsheim"); picked,

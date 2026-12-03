@@ -37,7 +37,9 @@ core/      no UI, imported by anything: i18n.ts (t()), mgrs.ts (grid references)
            buildings.ts (the background map's buildings: their layer, a building's
            pieces joined across tiles), earth.ts (distances, bearings, circles and
            great circles on the Earth, Turf's; distances and bearings written for
-           people; geo.ts's distance and area are Turf's too),
+           people; geo.ts's distance and area are Turf's too), elected.ts (what
+           an elected official is, by the register's file; a list's share of the
+           votes),
            north.ts (true, magnetic and grid north; magnetic declination, magvar),
            terrain.ts (the terrain's map sources)
 ui/        shared building blocks you see: dock (right), left column, details
@@ -144,7 +146,10 @@ box calls the layer switcher, its key sections fold under it) and My layers, one
 open at a time (the panel element with class `visible`). A clicked feature's details
 open in the left panel (`modules/details/`, through the `forkPopup.open` hook; a
 picked company's card, or a person's company's: `company.ts`, its "People" from the
-backend's `/company/{siren}/officers`, a company running it opening its own card), the
+backend's `/company/{siren}/officers`, a company running it opening its own card; an
+elected official's: `elected.ts`, their mandates from `/elected/person/{key}`; a
+town's, commune's or postcode's council under its card: `council.ts`, from
+`/elected/council`, a member's name opening their card), the
 Grid connection panel below it (`ui/left-column.ts` orders the left column). Settings,
 print and your account are buttons at the bottom of the top-right column
 (`ui/map-button.ts`); About this map is in the credits. Upstream's Background layer
@@ -301,7 +306,10 @@ every route but logging in needs a session):
   in its outline, the same left out as the search's, `poi.sql`; `/plan`, its floor
   plan for My layers' copy to keep), `company.py` (a company's card: its officers,
   `/company/{siren}/officers`, a company running it with its head office as the
-  search finds it), `database.py`
+  search finds it), `elected.py` (elected officials' cards: a commune's council at a
+  point, `/elected/council`, and a person's mandates, `/elected/person/{key}`, the key
+  `extra.elected_person`, so only the year of birth leaves the database),
+  `database.py`
   (the database the build steps use);
 - `map_data.py` (a map feature's full geometry: from its table, or Agence ORE's
   lines joined from their tiles), `extra_lines.py` (Agence ORE's lines and pipes at

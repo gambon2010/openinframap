@@ -168,3 +168,28 @@
 .oim-info-panel .oim-popup-content > .oim-source-note {
   display: none;
 }
+
+/* A section under a card's details, filled in when it comes (a company's people, a
+   commune's council, a person's mandates): its title, then a line each. */
+.oim-details-section h3 {
+  margin: 10px 0 2px;
+  font-size: 0.95rem;
+}
+.oim-details-section ul {
+  margin: 0;
+  padding-left: 16px;
+}
+/* Two lists in a row (a council's lists, then its members): apart. */
+.oim-details-section ul + ul {
+  margin-top: 8px;
+}
+/* A name there that opens its own card (a company running another, a councillor). */
+.oim-details-link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--oim-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
