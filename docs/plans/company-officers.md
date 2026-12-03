@@ -2,11 +2,12 @@
 
 Asked (spec 10.127): add the public, open information about the people tied to a
 company (presidents, managers, directors...), with an estimate of the space it takes,
-and how it fits the code. Not started. The searches that use it (a person's other
+and how it fits the code. Step 1 done (2026-12-03: access granted, the stock measured
+and sampled); the rest not started. The searches that use it (a person's other
 companies, holding chains, filters) are planned apart: `company-search.md` (10.128).
 Other people sources and the leak databases are in the backlog, not here.
 
-## What there is (looked up 2026-12-03)
+## What there is (measured 2026-12-03)
 
 The companies' data already imported (SIRENE, `extradata/sirene.py`) names no one but
 sole traders (their business is in their own name: 14.0 million; 3.2 million more hid
@@ -17,17 +18,35 @@ theirs). Who runs a company is in INPI's national business register (RNE):
   month and year of birth (never the day: the rules forbid it), since when; or a
   company as officer of another (its SIREN, its name).
 - **Open:** yes, free, Licence Ouverte.
-- **Access:** a personal account on data.inpi.fr, then technical access asked for in it
-  ("Mes accès API / SFTP"); the stock and daily files on an SFTP server, JSON (INPI's
-  "formalités" format, v4.0, June 2025).
-- **How many:** 7.5 to 11.6 million mandates on 5 million companies (two reusers'
-  counts disagree).
-- **Not there:** home addresses; beneficial owners (closed to the public since the EU
-  court's ruling of November 2022).
-
-INPI's own pages (data.inpi.fr) refuse automated reading; what's above comes from
-INPI's technical documentation on inpi.fr, the Annuaire des entreprises' open source
-code (it imports the RNE's stock and daily files the same way) and two reusers.
+- **Access:** the owner's data.inpi.fr account, "Accès au serveur SFTP – Entreprises"
+  (granted at once). Despite the name it is **plain FTP** on `www.inpi.net` (port 21;
+  encrypted FTPS refused), one shared read-only login, kept in
+  `data/local/inpi-login.txt`. Ranges and resuming work.
+- **What's on it:** two files and a readme, no daily files:
+  - `stock_RNE_formalites_NIVEAU1_20260304_1400.zip`: **15.1 GB**, one zip of 5,470
+    JSON files (`stock_000001.json`...), 177 GB uncompressed, each a list of 5,000
+    companies sorted by SIREN (20 to 38 MB each): about 27 million companies, **ceased
+    ones included** (43 % of the sample). INPI's "formalités" format, v4.0.
+  - `stock_RNE_comptes_annuels_NIVEAU1_20260320_1400.zip`: 4.3 GB, the annual accounts
+    (not used here).
+  - Daily changes are only in INPI's API (a separate access); the stock is published
+    again from time to time (this one dated March 2026, the file replaced in October).
+- **Where the officers are:** `formality.content.personneMorale.composition.pouvoirs[]`
+  (companies only: sole traders, 62 % of records, are `personnePhysique`, already
+  named by SIRENE). Each power: `roleEntreprise` (a code), `typeDePersonne`
+  (`INDIVIDU` or `ENTREPRISE`); a person's `individu.descriptionPersonne`: `nom`,
+  `prenoms` (a list), `dateDeNaissance` ("1986-09", always month and year); a
+  company's `entreprise`: `siren`, `denomination`. Only current mandates (`actif` true,
+  or absent for company-officers; none false in the sample).
+- **How many** (12 files spread over the stock, 70,029 companies): 0.49 mandates per
+  company, so **about 13.4 million** mandates, 87 % people, 13 % companies.
+- **Roles seen most** (INPI's codes; labels from its documentation's table): 30 (8,178),
+  73 (5,525), 75, 29, 99, 40, 53, 65, 71, 72...
+- **Also there, not kept:** each person's home commune and postcode
+  (`adresseDomicile`: never the street). Not needed to find a company, and more
+  personal than the rest: left out.
+- **Not there:** beneficial owners (closed to the public since the EU court's ruling of
+  November 2022).
 
 **Why the month and year of birth are kept:** the RNE gives a person no identifier.
 "Jean MARTIN, born 1964-03" is how two mandates are known to be one person's (the
@@ -37,8 +56,8 @@ is one person.
 ## How it fits the code
 
 ```
-INPI SFTP ──(paramiko, step 2)──▶ data/downloads/extra/fr-inpi-rne/stock/*.zip, daily/*.json
-                                       │ scripts/extradata/inpi_rne.py (ijson, streaming)
+INPI FTP ──(lib/net.sh download, curl, resumed)──▶ data/downloads/extra/fr-inpi-rne/stock_RNE_formalites_*.zip
+                                       │ scripts/extradata/inpi_rne.py (zipfile: one JSON file at a time)
                                        ▼
                      officers.csv ──COPY──▶ extra.company_officer   (+ extra.officer_role)
                                                      │
@@ -50,8 +69,8 @@ Each piece follows one already there:
 
 | Piece | Follows | What's new |
 |---|---|---|
-| `scripts/extradata/inpi_rne.py` | `sirene.py` (a `FrenchSource`, its `CHOICES`, `offer()` with the download's size, a CSV loaded by one COPY, indexes made after loading) | A login (`data/local/inpi-login.txt`, gitignored, like the debug login); SFTP instead of HTTPS |
-| The SFTP download | `netsafe.py`, the one download helper | `netsafe` gains an SFTP fetch (`paramiko`, maintained), with the same retries, partial files and exit codes 75/76 (`lib/net.sh`) as its HTTPS one; nothing else downloads by SFTP |
+| `scripts/extradata/inpi_rne.py` | `sirene.py` (a `FrenchSource`, its `CHOICES`, `offer()` with the download's size, a CSV loaded by one COPY, indexes made after loading) | A login (`data/local/inpi-login.txt`, gitignored, like the debug login), given to curl as a netrc file (never in the command line); the newest stock's name read from the FTP listing |
+| The FTP download | `lib/net.sh`'s download (curl: FTP, resuming and exit codes 75/76 as for HTTPS) | A netrc option; nothing else |
 | `extra.company_officer` (in `schema/fork/extra.sql`) | `extra.company` (`source` referencing `extra.source`, so a rebuild keeps it) | Added to `FEATURE_TABLES` (`extradata/base.py`; `test_extra_schema.py` fails until it is) |
 | `extra.officer_role` | `extra.activity` (codes and labels for the cards) | INPI's role codes and labels, from its documentation's table |
 | Officers' word functions | `extra.company_words` / `company_name_words` (immutable wrappers, in `extra`, so the restore works: `test_extra_schema.py`) | `extra.officer_words(last_name, first_names)` |
@@ -81,8 +100,8 @@ CREATE TABLE IF NOT EXISTS extra.company_officer (
 );
 ```
 
-- Current mandates only (the stock has them; an ended one is dropped by the daily
-  files).
+- Current mandates only (all the stock has); ceased companies' kept too (their cards
+  show who ran them; the search puts them after, as closed companies).
 - A company officer with no SIREN (a foreign company) keeps its name alone.
 - Indexes, made after loading (as `sirene.py`'s `COMPANY_INDEXES`): `(siren)`;
   `(officer_siren)`; GIN on `extra.officer_words(last_name, first_names)`; btree on
@@ -93,27 +112,26 @@ CREATE TABLE IF NOT EXISTS extra.company_officer (
 
 ## Steps
 
-### 1. Access and measure (the owner first, then an hour)
+### 1. Access and measure ✅ (2026-12-03)
 
-The owner makes the data.inpi.fr account and asks for SFTP access (a personal account:
-it can't be made for them), and saves its login in `data/local/inpi-login.txt`. Then:
-list the stock, measure it, read a sample of the JSON against INPI's documentation
-(the officers' place in a formality, the role codes, a company-officer's fields), and
-fix the sizes and the table above where the sample says otherwise.
+Measured and sampled without downloading the stock (its zip's index read from its
+end, 14 of its files fetched by range): the findings are in "What there is" above.
+Left: INPI's table of role codes and labels (its documentation), for
+`extra.officer_role`.
 
 ### 2. The import (a day)
 
-- `netsafe`'s SFTP fetch, with a test against a local SFTP server (`paramiko`'s own
-  test server, no network).
-- `inpi_rne.py`: the stock once (one zip per day of history: hundreds of files), then
-  the daily files since the last import; each read streaming (`ijson`: the stock is
-  too big to load whole), only the officers kept, written to one CSV, one COPY, the
-  indexes made.
-- The daily files: a formality replaces the company's whole list of officers
-  (`DELETE ... WHERE siren = ANY(...)` then the new rows), so an ended mandate goes.
-- Tests: a sample formality per case (a person, a company-officer, a foreign company,
-  no birth date, an ended mandate) read into rows; the CSV's columns in the table's
-  order (as `test_sirene.py`).
+- The download: 15.1 GB once, resumed if cut (a few hours at INPI's speed, to be
+  seen); `offer()` gives the size.
+- `inpi_rne.py`: the zip read in place (Python's `zipfile`, no extraction: 177 GB
+  unzipped), one JSON file at a time (38 MB at most, read whole: no streaming parser
+  needed), only the companies' powers kept, written to one CSV, one COPY, the indexes
+  made. About 5,470 files: an hour or two, to be measured.
+- Refreshing: a newer stock on the server is offered by the extra data menu, and the
+  table is made again from it (no daily updates: they need INPI's API, later if ever).
+- Tests: a sample formality per case (a person, a company-officer, a foreign company
+  with no SIREN, no birth date, a sole trader giving no rows) read into rows; the
+  CSV's columns in the table's order (as `test_sirene.py`).
 
 ### 3. In the app (a day)
 
@@ -134,24 +152,25 @@ fix the sizes and the table above where the sample says otherwise.
 - Mayors and councillors (the register of elected officials): "maire de Molsheim".
 - BODACC's insolvency proceedings: "in receivership since 2025" on the card.
 
-## Size (estimates, to be measured in step 1)
+## Size
 
 | What | Download kept | In the database | In an export |
 |---|---|---|---|
-| RNE officers (7.5 to 11.6 million mandates) | 5 to 10 GB (compressed JSON stock; a guess: INPI gives no size before login) | 1 to 1.4 GB of rows, 0.6 to 0.8 GB of indexes: **1.6 to 2.2 GB** | 0.3 to 0.5 GB |
+| RNE officers (about 13.4 million mandates) | **15.1 GB** (measured) | about 1.5 GB of rows, 1 GB of indexes: **about 2.5 GB** (estimated from the sample) | about 0.6 GB |
 
-The download can be dropped after the import (made again from INPI's server when
-refreshed), keeping only the database's 2 GB; the extra data menu says so.
+The download can be dropped after the import (fetched again when refreshed), keeping
+only the database's 2.5 GB; the extra data menu says so.
 
 ## Looked at before writing (reuse)
 
 - The Annuaire des entreprises (open source, the State's company directory) imports
-  the same stock and daily files: its parsing of the officers is the model for
-  `inpi_rne.py`'s (where the officers are in a formality, which roles it keeps).
-- `ijson` (streaming JSON) and `paramiko` (SFTP): maintained, nothing hand-rolled.
+  the same stock: its parsing of the officers is the model for `inpi_rne.py`'s (which
+  roles it keeps, the company-officers).
+- curl already fetches FTP with resuming, and Python's `zipfile` reads one member of a
+  zip at a time: no new package (SFTP's `paramiko` and streaming `ijson`, planned
+  before measuring, aren't needed).
 
 ## To decide
 
-- Step 1 needs the owner's INPI account.
 - Personal data: these names are public by law (the register's purpose), published by
   INPI as open data; the app is for personal use and isn't published.
