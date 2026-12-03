@@ -345,6 +345,42 @@ CREATE TABLE IF NOT EXISTS extra.activity (
     label text NOT NULL
 );
 
+-- The people and companies running France's companies (INPI's national business
+-- register, RNE: scripts/extradata/inpi_rne.py; docs/plans/company-officers.md): one
+-- row per current mandate (about 13 million), ceased companies' too. A person (names,
+-- month and year of birth, home town: never the street) or a company (its SIREN, none
+-- for a foreign one, and name). The register gives people no identifier: the same
+-- names and birth month tell one person's mandates apart from a namesake's.
+CREATE TABLE IF NOT EXISTS extra.company_officer (
+    siren integer NOT NULL,         -- the company run
+    source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,
+    role text NOT NULL,             -- INPI's code (extra.officer_role): "30" gérant
+    since date,                     -- seldom given
+    last_name text,                 -- a person: as registered ("MARTIN")
+    used_name text,                 -- the name they use, when another (a married name)
+    first_names text,               -- "JEAN PAUL"
+    born text,                      -- "1964-03": month and year only
+    home_commune text,              -- where they live: the commune's INSEE code...
+    home_postcode text,
+    home_town text,                 -- ...and name (abroad: no code)
+    officer_siren integer,          -- a company: its SIREN (none if foreign)...
+    officer_name text,              -- ...and name
+    CHECK ((last_name IS NOT NULL) <> (officer_siren IS NOT NULL OR officer_name IS NOT NULL))
+);
+-- Its indexes are made by the import, after loading (inpi_rne.py: OFFICER_INDEXES).
+-- A person's names' words, as company_words (immutable, for the index).
+CREATE OR REPLACE FUNCTION extra.officer_words(last_name text, used_name text, first_names text)
+RETURNS tsvector LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+    SELECT to_tsvector('simple', lower(public.unaccent('public.unaccent'::regdictionary,
+                       concat_ws(' ', last_name, used_name, first_names))))
+$$;
+
+-- INPI's officers' roles and their labels ("30": "Gérant"), for the cards.
+CREATE TABLE IF NOT EXISTS extra.officer_role (
+    code text PRIMARY KEY,
+    label text NOT NULL
+);
+
 -- IGN's 1:25 000 sheets (the SCAN 25's mosaic graph: scripts/extradata/ign_sheets.py),
 -- each sheet's outline once, for the search box ("097_028", "carte molsheim": web-backend
 -- search/sheets.py): IGN's current numbers (row_column), its title and edition's year.

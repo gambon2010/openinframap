@@ -2184,6 +2184,17 @@ a new file and a line in `SOURCES`.
   which still works through a compatibility layer. Their new Data Fair API serves the
   same data (`/data-fair/api/v1/datasets/<id>/lines?code_departement_eq=…`); moving
   to it, keeping the old one as a fallback, is planned.
+- **Companies' officers from INPI's RNE (2026-12-03, spec 10.127).** Access to INPI's
+  server asked for and granted; its stock (`stock_RNE_formalites_*.zip`, 15.1 GB)
+  downloaded over plain FTP (FTPS refused; `netsafe.fetch_ftp_file`, resumed with
+  REST, the size checked), the annual accounts' stock (4.3 GB) beside it, kept for
+  later. `extradata/inpi_rne.py` reads the zip in place, eight processes over its
+  5,470 JSON files, and keeps each company's active powers: a person (names, month
+  of birth, home town) or a company (its SIREN, or a foreign one by name), with the
+  role and since when; a company filed twice keeps its latest record.
+  `extra.company_officer`: 14.2 million mandates of 7.5 million companies, 2.0 GB, in
+  10½ minutes; role labels from the Annuaire des Entreprises' table
+  (`extra.officer_role`). Not yet shown in the app (the plan's step 3).
 
 ---
 

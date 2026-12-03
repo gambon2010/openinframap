@@ -150,3 +150,62 @@ def test_a_rate_limit_lets_a_short_burst_through(monkeypatch):
     limit = netsafe.RateLimit(1_000_000)
     limit.take(500_000)  # half a second's worth: within the second of slack
     assert slept == []
+
+
+def test_ftp_failures_worth_retrying():
+    import ftplib
+
+    assert netsafe.worth_retrying(ftplib.error_temp("421 too many users"))
+    assert netsafe.worth_retrying(EOFError())  # ftplib: the connection closed
+    assert not netsafe.worth_retrying(ftplib.error_perm("530 login incorrect"))
+
+
+class FakeFtp:
+    """An FTP server holding one file, cutting the transfer after `cut` bytes once."""
+
+    content = b"0123456789" * 100
+    cut: int | None = None
+
+    def __init__(self, host, timeout):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def login(self, user, password):
+        assert (user, password) == ("u", "p")
+
+    def voidcmd(self, command):
+        pass
+
+    def size(self, path):
+        return len(self.content)
+
+    def retrbinary(self, command, write, blocksize, rest=None):
+        data = self.content[rest or 0 :]
+        if FakeFtp.cut is not None:
+            data, FakeFtp.cut = data[: FakeFtp.cut], None
+        write(data)
+
+
+def test_an_ftp_download_cut_short_goes_on_where_it_stopped(monkeypatch, tmp_path):
+    monkeypatch.setattr(netsafe.ftplib, "FTP", FakeFtp)
+    monkeypatch.setattr(netsafe, "reachable", lambda url: True)
+    FakeFtp.cut = 300
+    path = tmp_path / "stock.zip"
+    netsafe.fetch_ftp_file("ftp://example.org/stock.zip", path, ("u", "p"))
+    assert path.read_bytes() == FakeFtp.content
+    assert not path.with_name("stock.zip.part").exists()
+
+
+def test_an_ftp_download_finished_before_isn_t_fetched_again(monkeypatch, tmp_path):
+    monkeypatch.setattr(netsafe.ftplib, "FTP", FakeFtp)
+    part = tmp_path / "stock.zip.part"
+    part.write_bytes(FakeFtp.content)  # complete, not yet moved into place
+    netsafe.fetch_ftp_file(
+        "ftp://example.org/stock.zip", tmp_path / "stock.zip", ("u", "p")
+    )
+    assert (tmp_path / "stock.zip").read_bytes() == FakeFtp.content

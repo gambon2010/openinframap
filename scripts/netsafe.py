@@ -9,6 +9,9 @@ do the same with `download` / `safely` (scripts/lib/net.sh), with the same setti
     fetch(url)              a URL's bytes (standard library), through safely()
     fetch_file(url, path)   a big file to path, resumed where it stopped (HTTP Range),
                             at most a RateLimit's speed if given
+    fetch_ftp_file(url, path, login)  the same from an FTP server with a login
+                            (INPI's register), resumed with FTP's REST;
+                            list_ftp_folder(url, login) its folder's file names
     run_until_connected(main)  main(), exiting with CONNECTION_LOST (75) and a short
                             message instead of a traceback when the connection is lost
                             (SERVER_STOPPED, 76: only that server stopped answering)
@@ -36,8 +39,10 @@ recognised by their class names, without importing httpx.
 
 from __future__ import annotations
 
+import ftplib
 import http.client
 import os
+import socket
 import sys
 import threading
 import time
@@ -116,6 +121,10 @@ def worth_retrying(error: BaseException) -> bool:
         return status in TRY_AGAIN
     if isinstance(error, (OSError, http.client.HTTPException)):
         return True  # URLError, TimeoutError, RemoteDisconnected, ConnectionReset...
+    # FTP: a 4xx answer (the server busy, too many users) or the connection closed
+    # (ftplib's EOFError); a 5xx (a wrong login, no such file) won't go away.
+    if isinstance(error, (ftplib.error_temp, EOFError)):
+        return True
     # httpx: its network errors (ConnectError, ReadTimeout, RemoteProtocolError...)
     # all derive from TransportError.
     return any(c.__name__ == "TransportError" for c in type(error).__mro__)
@@ -136,6 +145,8 @@ def host_of(url: str) -> str:
 def reachable(url: str) -> bool:
     """Whether the server answers at all (any answer, even an error, will do)."""
     parts = urllib.parse.urlsplit(url)
+    if parts.scheme == "ftp":
+        return ftp_server_answers(parts.hostname or "", parts.port or ftplib.FTP_PORT)
     request = urllib.request.Request(
         f"{parts.scheme}://{parts.netloc}/",
         method="HEAD",
@@ -147,6 +158,15 @@ def reachable(url: str) -> bool:
     except urllib.error.HTTPError:
         return True
     except (OSError, http.client.HTTPException):
+        return False
+
+
+def ftp_server_answers(host: str, port: int) -> bool:
+    """Whether an FTP server accepts a connection (urllib's HEAD has no FTP)."""
+    try:
+        with socket.create_connection((host, port), timeout=20):
+            return True
+    except OSError:
         return False
 
 
@@ -334,6 +354,49 @@ def fetch_file(
         return
     safely(get, url, rounds_up=10)
     part.replace(path)
+
+
+def fetch_ftp_file(
+    url: str, path: Path, login: tuple[str, str], timeout: float = 60
+) -> None:
+    """A big file on an FTP server ("ftp://host/name") saved to `path` as fetch_file
+    does: through path.part, a dropped download going on from where it stopped (FTP's
+    REST), `path` only appearing once complete. login: (user, password)."""
+    parts = urllib.parse.urlsplit(url)
+    part = path.with_name(path.name + ".part")
+
+    def get() -> None:
+        with ftplib.FTP(parts.hostname or "", timeout=timeout) as ftp:
+            ftp.login(*login)
+            ftp.voidcmd("TYPE I")  # SIZE and REST count bytes in binary mode only
+            size = ftp.size(parts.path)
+            have = part.stat().st_size if part.exists() else 0
+            if size is not None and have >= size:
+                return
+            with part.open("ab") as out:
+                ftp.retrbinary(
+                    f"RETR {parts.path}", out.write, 1 << 18, rest=have or None
+                )
+            # A transfer cut without an error reads as the end: say it isn't.
+            if size is not None and part.stat().st_size < size:
+                raise EOFError(f"{part.stat().st_size} of {size} bytes")
+
+    if path.exists():
+        return
+    safely(get, url, rounds_up=10, report=True)
+    part.replace(path)
+
+
+def list_ftp_folder(url: str, login: tuple[str, str]) -> list[str]:
+    """The file names in an FTP server's folder ("ftp://host/")."""
+    parts = urllib.parse.urlsplit(url)
+
+    def names() -> list[str]:
+        with ftplib.FTP(parts.hostname or "", timeout=60) as ftp:
+            ftp.login(*login)
+            return ftp.nlst(parts.path or "/")
+
+    return safely(names, url)
 
 
 def checked(response: T) -> T:

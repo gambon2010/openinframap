@@ -126,10 +126,20 @@ CREATE TABLE IF NOT EXISTS extra.company_officer (
 
 Measured and sampled without downloading the stock (its zip's index read from its
 end, 14 of its files fetched by range): the findings are in "What there is" above.
-Left: INPI's table of role codes and labels (its documentation), for
-`extra.officer_role`.
+The role labels: the Annuaire des Entreprises' table (`roles_dirigeants.json`,
+84 codes), read at each import.
 
-### 2. The import (a day)
+### 2. The import ✅ (2026-12-03)
+
+Done: 14,160,504 mandates of 7,506,551 companies (89 % people, 10 % companies with a
+SIREN, 0.8 % foreign companies named only); 83 % with the person's home town, 88 %
+with a month of birth. Downloads: 5 MB/s, about 50 minutes for both files (FTP,
+resumed if cut). The import: 10½ minutes (eight processes over the zip's files),
+2.0 GB in the database (1.5 GB of rows, 0.5 GB of indexes: SIREN, officer's
+SIREN, names' words, a name search in about 10 ms). 15,899 mandates (0.1 %) have a
+role code the labels' table lacks (`0`, `59`, `32`, `31`, `CC`...): shown as the
+code. What was planned:
+
 
 - The download: 15.1 GB once, and the annual accounts' 4.3 GB beside it (kept, not
   imported), resumed if cut (a few hours at INPI's speed, to be
@@ -167,11 +177,11 @@ Left: INPI's table of role codes and labels (its documentation), for
 
 | What | Download kept | In the database | In an export |
 |---|---|---|---|
-| RNE officers (about 13.4 million mandates, with home towns) | **15.1 GB** (measured) | about 1.8 GB of rows, 1 GB of indexes: **about 2.8 GB** (estimated from the sample) | about 0.7 GB |
+| RNE officers (14.2 million mandates, with home towns) | **15.1 GB** (measured) | **2.0 GB** (measured: 1.5 GB of rows, 0.5 GB of indexes) | about 0.7 GB |
 | Annual accounts (kept for later) | **4.3 GB** (measured) | none yet | none |
 
 The download can be dropped after the import (fetched again when refreshed), keeping
-only the database's 2.8 GB; the extra data menu says so.
+only the database's 2.0 GB; the extra data menu says so.
 
 ## Looked at before writing (reuse)
 
