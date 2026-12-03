@@ -232,12 +232,30 @@ OFFLINE_MAPS_DIR = str(data_folders.OFFLINE_MAPS_DIR)
 
 
 def main(argv: Iterable[str] | None = None) -> None:
+    args = command_line().parse_args(list(argv) if argv is not None else None)
+    netsafe.run_until_connected(lambda: run_command(args))
+
+
+def command_line() -> argparse.ArgumentParser:
+    """The commands: the menu, one download each (the menu's jobs), and what the
+    scripts ask."""
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     sub = parser.add_subparsers(dest="command", required=True)
+    add_menu(sub)
+    add_imagery_downloads(sub)
+    add_map_layers(sub)
+    add_script_commands(sub)
+    return parser
 
-    # The menu, and what it runs without questions.
+
+# The subparsers' adder (argparse names its type privately).
+Commands = argparse._SubParsersAction
+
+
+def add_menu(sub: Commands) -> None:
+    """The menu, and what it runs without questions."""
     p = sub.add_parser("maps", help="the offline maps menu (what's there, add, remove)")
     p.add_argument("--maps-dir", default=OFFLINE_MAPS_DIR)
     p.add_argument("--index", help="Geofabrik's index (index-v1.json)")
@@ -255,7 +273,9 @@ def main(argv: Iterable[str] | None = None) -> None:
     )
     p.add_argument("--yes", action="store_true", help="start without asking")
 
-    # One download each (the menu's jobs).
+
+def add_imagery_downloads(sub: Commands) -> None:
+    """The imagery's downloads: the world overview, Sentinel-2, aerial photos."""
     p = sub.add_parser("overview", help="NASA Blue Marble, the whole world to zoom 8")
     p.add_argument("--out", required=True, help="the PMTiles file to write")
     p.add_argument("--pmtiles-image", default=PMTILES_IMAGE)
@@ -301,6 +321,9 @@ def main(argv: Iterable[str] | None = None) -> None:
     p.add_argument("--tiler-image", default=TILER_IMAGE)
     p.add_argument("--pmtiles-image", default=PMTILES_IMAGE)
 
+
+def add_map_layers(sub: Commands) -> None:
+    """An area's background map, its zoomed-out layer and its terrain."""
     p = sub.add_parser(
         "basemap",
         help="an area's background map, made from its OpenStreetMap extract (the world's: downloaded)",
@@ -334,14 +357,14 @@ def main(argv: Iterable[str] | None = None) -> None:
     p.add_argument("--outline", required=True, help="the area's outline (GeoJSON)")
     p.add_argument("--maps-dir", default=OFFLINE_MAPS_DIR)
 
-    # For the scripts.
+
+def add_script_commands(sub: Commands) -> None:
+    """For the scripts: the sources, the imagery list and its summary."""
     sub.add_parser("sources", help="the aerial photo sources (JSON)")
     p = sub.add_parser("imagery", help="write the map's imagery list (imagery.json)")
     p.add_argument("--maps-dir", default=OFFLINE_MAPS_DIR)
     p = sub.add_parser("summary", help="the imagery there is, in words")
     p.add_argument("--maps-dir", default=OFFLINE_MAPS_DIR)
-    args = parser.parse_args(list(argv) if argv is not None else None)
-    netsafe.run_until_connected(lambda: run_command(args))
 
 
 def run_command(args) -> None:
