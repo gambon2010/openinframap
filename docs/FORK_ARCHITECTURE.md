@@ -202,8 +202,9 @@ state/   store.ts (the Store the UI uses) on top of:
 kinds/   the kinds of item, one file each (symbol, graphic, image, marker,
          drawing, building, measure, copy); types.ts says what a kind defines, index.ts lists them
          and has kindOf(properties)
-map/     render.ts (the Renderer: sources, selection, handles; the measurements'
-         features in render-measures.ts, with the lines of sight's answers; the
+map/     render.ts (the Renderer: when layers are drawn, selection, handles; how
+         their sources and map layers are added, stacked and removed in
+         render-layers.ts; the measurements' features in render-measures.ts, with the lines of sight's answers; the
          graphics' in render-graphics.ts; drafts.ts what the tools draw before
          anything is put down: renderer.drafts), overlay-layers.ts (the
          selection's, drafts' and ghost's map layers), layers.ts (the map
@@ -477,7 +478,8 @@ filter and the schema fingerprint builds and exports carry.
   point there when a tool is missing (`point_to_installers`, `require_docker`).
 - **`netsafe.py`:** the same for the Python downloads (satellite imagery, extra
   data, the Wikidata cache): `safely(call, url)`, `fetch(url)`, `fetch_file(url, path)`,
-  `run_until_connected(main)`. Same settings (`NET_WAIT_SECONDS`,
+  `fetch_ftp_file(url, path, login)` and `list_ftp_folder(url, login)` (an FTP server
+  with a login, INPI's: `ftplib`, resumed with REST), `run_until_connected(main)`. Same settings (`NET_WAIT_SECONDS`,
   `NET_CHECK_EVERY`).
 - **`offline-maps.py`** is the command line for `offline_maps/`, the offline maps
   into `data/map/offline-maps/`: Blue Marble for the world, Sentinel-2 10 m for an area
@@ -540,7 +542,12 @@ filter and the schema fingerprint builds and exports carry.
   `ign_sheets.py`: IGN's 1:25 000 sheets from the SCAN 25's mosaic graph (Géoplateforme
   WFS), each sheet's tiles joined in `extra.map_sheet`; `sirene.py`: France's companies' establishments from INSEE's SIRENE (three Parquet
   files joined by DuckDB into one COPY) in `extra.company`, the activities' labels in
-  `extra.activity`; `ban.py`: France's addresses from the Base Adresse Nationale, each street once in
+  `extra.activity`; `inpi_rne.py`: the companies' officers from INPI's national
+  business register (RNE: one 15 GB zip of JSON files on INPI's FTP server, its login in
+  `data/local/inpi-login.txt`; each file read from the zip in parallel, only the current
+  mandates kept) in `extra.company_officer` (a person, with month and year of birth and
+  home town, or a company), the roles' labels in `extra.officer_role`; the annual
+  accounts' stock downloaded beside it, not imported; `ban.py`: France's addresses from the Base Adresse Nationale, each street once in
   `extra.address_street` and its numbers in `extra.address`, for the search;
   `anfr.py`: the ANFR's radio sites, a row per support in `extra.radio_site` with its
   stations, services, systems and operators, drawn by Tegola's `extra_radio_site` and

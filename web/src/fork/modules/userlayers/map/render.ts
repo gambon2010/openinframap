@@ -6,14 +6,21 @@
 // Tactical graphics (arrows, phase lines, areas...) are drawn by the C5ISR renderer
 // (graphics.ts) into a second source per layer (user_<id>_g), redrawn when the
 // zoom changes (arrow heads and teeth depend on the scale).
-import { shownFloor } from './floors.ts'
 import { GeoJSONSource, LayerSpecification, Map as MapLibreMap } from 'maplibre-gl'
-import { dotColour, zoomFactor } from './scale.ts'
+import { zoomFactor } from './scale.ts'
 import { LayerSpecificationWithZIndex } from '../../../../style/types.ts'
 import { UserFeature, UserLayer } from '../model/model.ts'
 import { kindOf } from '../kinds/index.ts'
 import { getLabelLevel } from './symbols.ts'
 import { ensureImage, iconName } from './icons.ts'
+import {
+  drawn,
+  missingImages,
+  removeLeftovers,
+  setLayerSources,
+  showMapLayers,
+  stackInOrder
+} from './render-layers.ts'
 import { measurePrefs } from '../../../services/measure-prefs.ts'
 import { MeasureDrawer, type MeasureView } from './render-measures.ts'
 import { graphicFeatures, type GraphicsView } from './render-graphics.ts'
@@ -45,37 +52,8 @@ import {
   sourceId
 } from './layers.ts'
 
-/** A layer switched to scale or back keeps its map layers: their symbols' size and
- * zooms are set again (the dots' layer comes and goes by itself). */
-function keepScale(map: MapLibreMap, spec: LayerSpecification) {
-  if (spec.type === 'symbol' && spec.layout?.['icon-size'] !== undefined)
-    map.setLayoutProperty(spec.id, 'icon-size', spec.layout['icon-size'])
-  map.setLayerZoomRange(spec.id, spec.minzoom ?? 0, spec.maxzoom ?? 24)
-}
-
-/** A feature as drawn: its properties plus what the map layers need. */
-function drawn(feature: UserFeature, conflict = false): GeoJSON.Feature {
-  const p = feature.properties
-  return {
-    type: 'Feature',
-    geometry: feature.geometry,
-    properties: {
-      ...p,
-      copy: undefined,
-      // A copied building's floor plan: shown apart (floors.ts), not sent with each drawing.
-      floors: undefined,
-      // Its floor shown: drawn without its fill, the plan under it showing.
-      ...(shownFloor(feature.id) !== undefined ? { floor_shown: true } : {}),
-      fid: feature.id,
-      icon: iconName(p),
-      // Its dot when its layer is to scale and zoomed out (scale.ts).
-      dot: dotColour(p),
-      copy_key: p.copy ? `${p.copy.source}/${p.copy.sourceLayer}` : null,
-      // In conflict with someone else's change (ui/conflicts.ts): marked.
-      ...(conflict ? { conflict: true } : {})
-    }
-  }
-}
+// How many times the images are checked for while the layers change under them.
+const IMAGE_ROUNDS = 5
 
 export class Renderer {
   private map: MapLibreMap
@@ -158,108 +136,75 @@ export class Renderer {
   /** Show these layers (and nothing else of My layers). */
   async render(layers: Map<string, UserLayer>, hidden: Set<string>) {
     this.last = { layers, hidden }
-    const map = this.map
-    if (!map.isStyleLoaded()) {
-      map.once('idle', () => {
-        if (this.last?.layers === layers) void this.render(layers, hidden)
-      })
+    if (!this.map.isStyleLoaded()) {
+      this.renderWhenLoaded(layers, hidden)
       return
     }
-    // The images the features need, added before the features are drawn. The layers
-    // can change while they load (several changes saved at once share the same
-    // map of layers), so check again until nothing is missing.
-    const missing = () => {
-      const icons = new Set<string>()
-      for (const layer of layers.values()) {
-        for (const f of layer.features.values()) {
-          const icon = iconName(f.properties)
-          if (icon && !map.hasImage(icon)) icons.add(icon)
-        }
-      }
-      return [...icons]
-    }
-    for (let round = 0, icons = missing(); icons.length && round < 5; round++, icons = missing()) {
-      await Promise.all(icons.map((icon) => ensureImage(map, icon)))
-      if (this.last?.layers !== layers) return // something newer is being drawn
-    }
+    await this.loadImages(layers)
+    // Something newer is being drawn.
     if (this.last?.layers !== layers) return
-
-    const wanted = new Set<string>()
-    const specIds = new Map<string, string[]>()
-    let added = false
-    for (const layer of layers.values()) {
-      const source = sourceId(layer.id)
-      const data: GeoJSON.FeatureCollection = {
-        type: 'FeatureCollection',
-        features: [...layer.features.values()].map((f) => drawn(f, this.conflicted.has(f.id)))
-      }
-      const existing = map.getSource(source) as GeoJSONSource | undefined
-      if (existing) existing.setData(data)
-      else map.addSource(source, { type: 'geojson', data, promoteId: 'fid' })
-
-      const empty: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
-      if (!map.getSource(graphicsSourceId(layer.id)))
-        map.addSource(graphicsSourceId(layer.id), { type: 'geojson', data: empty })
-      if (!map.getSource(measureSourceId(layer.id)))
-        map.addSource(measureSourceId(layer.id), { type: 'geojson', data: empty })
-      const ids: string[] = []
-      for (const spec of [
-        ...copyLayers(layer, this.primaryLayers),
-        ...graphicLayers(layer, this.highlighted),
-        ...measureLayers(layer, this.highlighted),
-        ...ownLayers(layer, this.symbolZoom(layer))
-      ]) {
-        wanted.add(spec.id)
-        ids.push(spec.id)
-        if (!map.getLayer(spec.id)) {
-          map.addLayer(spec, this.map.getLayer(`${SELECTION}_line`) ? `${SELECTION}_line` : undefined)
-          added = true
-        }
-        map.setLayoutProperty(spec.id, 'visibility', hidden.has(layer.id) ? 'none' : 'visible')
-        keepScale(map, spec)
-      }
-      specIds.set(layer.id, ids)
-    }
-    // Stacked in the list's order, its top layer on top (again only when it or the
-    // map's layers changed): each moved, bottom first, just under the overlays.
-    const order = this.orderOf?.() ?? []
-    const key = order.join(',')
-    if (order.length && (added || key !== this.orderKey)) {
-      this.orderKey = key
-      const under = map.getLayer(`${SELECTION}_line`) ? `${SELECTION}_line` : undefined
-      for (const id of [...order].reverse()) {
-        for (const spec of specIds.get(id) ?? []) map.moveLayer(spec, under)
-      }
-    }
-    // Remove what's no longer there (deleted layers, copies of a kind no longer in a layer).
-    for (const layer of map.getStyle().layers ?? []) {
-      if (
-        layer.id.startsWith('user_') &&
-        !layer.id.startsWith(SELECTION) &&
-        !layer.id.startsWith(DRAFT) &&
-        !wanted.has(layer.id)
-      ) {
-        map.removeLayer(layer.id)
-      }
-    }
-    for (const id of Object.keys(map.getStyle().sources ?? {})) {
-      if (
-        id.startsWith('user_') &&
-        id !== SELECTION &&
-        !id.startsWith(DRAFT) &&
-        ![...layers.keys()].some(
-          (l) => sourceId(l) === id || graphicsSourceId(l) === id || measureSourceId(l) === id
-        )
-      ) {
-        map.removeSource(id)
-      }
-    }
+    const mapLayersOf = this.drawLayers(layers, hidden)
+    removeLeftovers(this.map, layers, new Set([...mapLayersOf.values()].flat()))
     this.ensureOverlays()
     // The selection drawn again as its item is now: its layer may have been hidden or
     // shown, and a resize handle needs the image, which may only be loaded now.
     if (this.selected) this.select(this.storedVersion(this.selected))
     this.renderMeasures()
     await this.renderGraphics()
+  }
+
+  /** Drawn once the style is loaded, unless something newer is by then. */
+  private renderWhenLoaded(layers: Map<string, UserLayer>, hidden: Set<string>) {
+    this.map.once('idle', () => {
+      if (this.last?.layers === layers) void this.render(layers, hidden)
+    })
+  }
+
+  /** The images the items need, added before the items are drawn. The layers can
+   * change while they load (several changes saved at once share the same map of
+   * layers), so it checks again until nothing is missing (a few times at most); it
+   * stops if something newer is to be drawn. */
+  private async loadImages(layers: Map<string, UserLayer>) {
+    for (let round = 0; round < IMAGE_ROUNDS; round++) {
+      const icons = missingImages(this.map, layers)
+      if (!icons.length) return
+      await Promise.all(icons.map((icon) => ensureImage(this.map, icon)))
+      if (this.last?.layers !== layers) return
+    }
+  }
+
+  /** Each layer's sources and map layers, stacked in the list's order: each layer's
+   * map layers (by layer id). */
+  private drawLayers(layers: Map<string, UserLayer>, hidden: Set<string>): Map<string, string[]> {
+    const mapLayersOf = new Map<string, string[]>()
+    let added = false
+    for (const layer of layers.values()) {
+      setLayerSources(this.map, layer, this.conflicted)
+      const specs = this.mapLayers(layer)
+      if (showMapLayers(this.map, specs, !hidden.has(layer.id))) added = true
+      mapLayersOf.set(
+        layer.id,
+        specs.map((spec) => spec.id)
+      )
+    }
+    // Stacked again only when the order or the map's layers changed.
+    const order = this.orderOf?.() ?? []
+    const key = order.join(',')
+    if (order.length && (added || key !== this.orderKey)) {
+      this.orderKey = key
+      stackInOrder(this.map, order, mapLayersOf)
+    }
+    return mapLayersOf
+  }
+
+  /** A layer's map layers: its copies', graphics', measurements' and its own. */
+  private mapLayers(layer: UserLayer): LayerSpecification[] {
+    return [
+      ...copyLayers(layer, this.primaryLayers),
+      ...graphicLayers(layer, this.highlighted),
+      ...measureLayers(layer, this.highlighted),
+      ...ownLayers(layer, this.symbolZoom(layer))
+    ]
   }
 
   /** The measurements (measure/features.ts): labels, and marks for what's in view.
