@@ -5,7 +5,7 @@ import { el } from 'redom'
 import { t, tn } from '../../../core/i18n.ts'
 import { Palette } from './palette.ts'
 import { Pick, PaletteMode } from './palette.types.ts'
-import { graphicsLibrary, isAxis, pointCount } from '../graphics/graphics.ts'
+import { graphicsLibrary } from '../graphics/graphics.ts'
 import { uploadImage } from '../state/api.ts'
 import { action } from './buttons.ts'
 import { toolIcon } from './tool-icons.ts'
@@ -13,46 +13,16 @@ import { askToConfirm, tell } from '../../../ui/ask.ts'
 import { openContextMenuFor } from '../../../ui/context-menu.ts'
 import { prepareImage } from './images.ts'
 import type { Workspace } from './workspace.ts'
-import { measurePrefs } from '../../../services/measure-prefs.ts'
-import { DEFAULT_SIGHT } from '../measure/sight.ts'
-
-/** The map toolbar's tools: [id, label, key]; their icons: tool-icons.ts. */
-export const TOOLS: [string, string, string][] = [
-  ['select', 'Select and move', 'V'],
-  ['symbol', 'Symbol', 'S'],
-  ['graphic', 'Arrow or graphic', 'A'],
-  ['line', 'Line', 'L'],
-  ['area', 'Area', 'R'],
-  ['marker', 'Marker', 'M'],
-  ['image', 'Picture', 'P'],
-  ['copy', 'Copy from the map', 'C'],
-  // Measuring (kinds/measure.ts): a measurement is an item like the others.
-  ['measure-distance', 'Measure a distance', 'D'],
-  ['measure-area', 'Measure an area', 'E'],
-  ['measure-rings', 'Range rings', 'O'],
-  ['measure-sight', 'Line of sight', 'I']
-]
-
-/** The toolbar's buttons: a tool, or a group of tools sharing one button (its ▾
- * lists them). */
-interface ToolGroup {
-  id: string
-  label: string
-  tools: string[]
-}
-
-export const TOOL_GROUPS: ToolGroup[] = [
-  { id: 'select', label: 'Select', tools: ['select'] },
-  { id: 'symbol', label: 'Symbols', tools: ['symbol'] },
-  { id: 'graphic', label: 'Graphics', tools: ['graphic'] },
-  { id: 'draw', label: 'Draw: line, area, marker, picture', tools: ['line', 'area', 'marker', 'image'] },
-  { id: 'copy', label: 'Copy from the map', tools: ['copy'] },
-  {
-    id: 'measure',
-    label: 'Measure: distance, area, range rings, line of sight',
-    tools: ['measure-distance', 'measure-area', 'measure-rings', 'measure-sight']
-  }
-]
+import {
+  TOOLS,
+  TOOL_GROUPS,
+  TOOL_STARTS,
+  ToolGroup,
+  ToolStart,
+  graphicStart,
+  imageStart,
+  symbolStart
+} from './toolbar-tools.ts'
 
 export class Toolbar {
   readonly el = el('.oim-ul-toolbar', { role: 'toolbar', 'aria-label': t('userlayers.title', 'My layers') })
@@ -96,99 +66,30 @@ export class Toolbar {
     return tool.mode
   }
 
+  /** A tool chosen (its button, its key): started, or stopped if it was on. */
   chooseTool(id: string) {
     const group = TOOL_GROUPS.find((g) => g.tools.includes(id))
     if (group) this.lastInGroup.set(group.id, id)
-    const tools = this.ws.tools
     const again = this.activeToolId() === id && id !== 'select'
     this.paletteMode = null
-    tools.setTool({ mode: 'select' })
-    if (again) {
-      this.ws.update()
-      return
-    }
-    switch (id) {
-      case 'symbol':
-      case 'graphic':
-        this.paletteMode = id === 'symbol' ? 'symbols' : 'graphics'
-        void this.palette.open(this.paletteMode)
-        break
-      case 'line':
-      case 'area':
-        tools.setTool(
-          { mode: id, points: [] },
-          t(
-            'userlayers.draw-hint',
-            'Click to add points; double-click or Enter to finish. Backspace: take back a point; right-click: start again.'
-          )
-        )
-        break
-      case 'measure-distance':
-      case 'measure-area': {
-        const area = id === 'measure-area'
-        tools.setTool(
-          {
-            mode: area ? 'area' : 'line',
-            points: [],
-            properties: { kind: 'measure', measure: area ? 'area' : 'distance' }
-          },
-          t(
-            'userlayers.measure-hint',
-            'Click points; double-click or Enter to finish. Backspace: take back a point; right-click: start again.'
-          )
-        )
-        break
-      }
-      case 'measure-sight':
-        tools.setTool(
-          {
-            mode: 'line',
-            points: [],
-            max: 2,
-            properties: {
-              kind: 'measure',
-              measure: 'sight',
-              ...DEFAULT_SIGHT
-            }
-          },
-          t(
-            'userlayers.sight-hint',
-            'Click where you stand, then what you want to see. Right-click: start again.'
-          )
-        )
-        break
-      case 'measure-rings':
-        tools.setTool(
-          { mode: 'place', properties: { kind: 'measure', measure: 'rings', radii: measurePrefs.radii } },
-          t(
-            'userlayers.rings-hint',
-            'Click the centre of the rings (their distances: on its card); Shift + click: several. Right-click: stop.'
-          )
-        )
-        break
-      case 'marker':
-        tools.setTool(
-          { mode: 'place', properties: { kind: 'marker' } },
-          t(
-            'userlayers.marker-hint',
-            'Click the map to put a marker there; Shift + click: several. Shift + scroll: its size; right-click: stop.'
-          )
-        )
-        break
-      case 'image':
-        this.fileInput.click()
-        break
-      case 'copy':
-        tools.setTool(
-          { mode: 'copy' },
-          t(
-            'userlayers.copy-hint',
-            'Click lines, substations, sites, buildings... to copy them into the layer; Shift + drag a box to copy everything in it. Esc to stop.'
-          )
-        )
-        break
-    }
+    this.ws.tools.setTool({ mode: 'select' })
+    if (!again) this.startTool(id)
     this.ws.update()
+  }
+
+  private startTool(id: string) {
+    if (id === 'symbol' || id === 'graphic') {
+      this.paletteMode = id === 'symbol' ? 'symbols' : 'graphics'
+      void this.palette.open(this.paletteMode)
+    } else if (id === 'image') {
+      this.fileInput.click()
+    } else if (TOOL_STARTS[id]) {
+      this.start(TOOL_STARTS[id]())
+    }
+  }
+
+  private start({ tool, hint }: ToolStart) {
+    this.ws.tools.setTool(tool, hint)
   }
 
   /** A group's button: the tool used last in it (one click); a group of several has
@@ -230,32 +131,44 @@ export class Toolbar {
   }
 
   update() {
-    const { store, timeline } = this.ws
-    const view = store.view
-    const inPlayback = view.mode === 'playback'
+    const inPlayback = this.ws.store.view.mode === 'playback'
     this.el.classList.toggle('visible', this.ws.isOpen)
     this.picker.classList.toggle('visible', this.ws.isOpen && this.paletteMode !== null && !inPlayback)
     if (!this.ws.isOpen) return
-    const bar = this.el
-    bar.textContent = ''
     const active = this.activeToolId()
-    const tools = el(
-      '.oim-ul-toolbar-group',
-      TOOL_GROUPS.map((group) => this.groupButton(group, active, view.live))
+    const live = this.ws.store.view.live
+    this.el.textContent = ''
+    // What you do on the left; where it goes and keeping it on the right.
+    this.el.append(
+      el(
+        '.oim-ul-toolbar-group',
+        TOOL_GROUPS.map((group) => this.groupButton(group, active, live))
+      ),
+      el('.oim-ul-toolbar-group', ...this.undoRedoHistory(inPlayback)),
+      el(
+        '.oim-ul-toolbar-group.oim-ul-into',
+        { title: t('userlayers.add-to', 'New items go into this layer') },
+        toolIcon('into', 16),
+        this.layerChoice(inPlayback)
+      ),
+      el('.oim-ul-toolbar-group', ...this.keepButtons(inPlayback))
     )
-    // Where new items go.
-    const target = el(
+  }
+
+  /** Where new items go: a layer (a locked one takes nothing new), or a new one. */
+  private layerChoice(inPlayback: boolean): HTMLSelectElement {
+    const { store } = this.ws
+    const choice = el(
       'select.oim-ul-target',
       { title: t('userlayers.add-to', 'New items go into this layer'), disabled: inPlayback },
       [...store.layers.values()].map((l) =>
-        // A locked layer takes nothing new.
         el(
           'option',
           l.style.locked ? t('userlayers.locked-option', '{{name}} (locked)', { name: l.name }) : l.name,
           {
             value: l.id,
             selected: l.id === store.activeLayer,
-            disabled: !view.canEdit(l)
+            disabled: !store.view.canEdit(l)
           }
         )
       ),
@@ -264,21 +177,28 @@ export class Toolbar {
         selected: !store.layers.size
       })
     ) as HTMLSelectElement
-    target.onchange = () => {
-      if (target.value) {
-        store.setActive(target.value)
+    choice.onchange = () => {
+      if (choice.value) {
+        store.setActive(choice.value)
         return
       }
       this.ws.newLayer()
     }
+    return choice
+  }
+
+  /** Undo, redo, and the history's playback (on or off). */
+  private undoRedoHistory(inPlayback: boolean): HTMLElement[] {
+    const { store, timeline } = this.ws
+    const live = store.view.live
     const undo = action(toolIcon('undo'), () => store.undo(), {
       title: t('userlayers.undo', 'Undo (Ctrl+Z)'),
-      disabled: !store.canUndo || !view.live,
+      disabled: !store.canUndo || !live,
       className: 'oim-ul-tool-icon'
     })
     const redo = action(toolIcon('redo'), () => store.redo(), {
       title: t('userlayers.redo', 'Redo (Ctrl+Shift+Z)'),
-      disabled: !store.canRedo || !view.live,
+      disabled: !store.canRedo || !live,
       className: 'oim-ul-tool-icon'
     })
     const history = action(
@@ -292,46 +212,39 @@ export class Toolbar {
         className: 'oim-ul-tool-icon'
       }
     )
+    return [undo, redo, history]
+  }
+
+  /** Discard and Save, with how many changes are waiting. */
+  private keepButtons(inPlayback: boolean): HTMLElement[] {
+    const { store } = this.ws
     const pending = store.unsavedCount
     const busy = this.ws.busy
-    const save = action(
+    const saveLabel =
       busy ||
-        (pending
-          ? t('userlayers.save-n', 'Save ({{count}})', { count: pending })
-          : t('userlayers.saved', 'Saved')),
-      () => this.ws.save(),
-      {
-        primary: pending > 0,
-        disabled: !this.ws.canSave(),
-        title: store.conflicts.length
-          ? tn(
-              'userlayers.save-conflicts',
-              'Resolve the conflict first',
-              'Resolve the {{count}} conflicts first',
-              store.conflicts.length
-            )
-          : t(
-              'userlayers.save-title',
-              'Send your changes to the database (Ctrl+S; they can then be played back)'
-            )
-      }
-    )
+      (pending
+        ? t('userlayers.save-n', 'Save ({{count}})', { count: pending })
+        : t('userlayers.saved', 'Saved'))
+    const save = action(saveLabel, () => this.ws.save(), {
+      primary: pending > 0,
+      disabled: !this.ws.canSave(),
+      title: store.conflicts.length
+        ? tn(
+            'userlayers.save-conflicts',
+            'Resolve the conflict first',
+            'Resolve the {{count}} conflicts first',
+            store.conflicts.length
+          )
+        : t(
+            'userlayers.save-title',
+            'Send your changes to the database (Ctrl+S; they can then be played back)'
+          )
+    })
     const discard = action(t('userlayers.discard-button', 'Discard'), () => void this.discard(pending), {
       disabled: !pending || !!busy || inPlayback,
       title: t('userlayers.discard', 'Discard unsaved changes')
     })
-    // What you do on the left; where it goes and keeping it on the right.
-    bar.append(
-      tools,
-      el('.oim-ul-toolbar-group', undo, redo, history),
-      el(
-        '.oim-ul-toolbar-group.oim-ul-into',
-        { title: t('userlayers.add-to', 'New items go into this layer') },
-        toolIcon('into', 16),
-        target
-      ),
-      el('.oim-ul-toolbar-group', discard, save)
-    )
+    return [discard, save]
   }
 
   /** Forgets the unsaved changes, once the person says so (in the middle of the screen). */
@@ -351,72 +264,21 @@ export class Toolbar {
     await this.ws.run(t('userlayers.discarding', 'Discarding'), () => this.ws.store.discard())
   }
 
+  /** A symbol or graphic picked in the picker: its tool started. */
   private async picked(pick: Pick) {
-    const tools = this.ws.tools
     this.paletteMode = null
     this.ws.update()
     if (!pick.geometry) {
-      tools.setTool(
-        { mode: 'place', properties: { kind: 'symbol', sidc: pick.sidc } },
-        t(
-          'userlayers.place-hint',
-          'Click the map to put "{{name}}" there; Shift + click: several. Shift + scroll: its size; right-click: stop.',
-          {
-            name: pick.name
-          }
-        )
-      )
+      this.start(symbolStart(pick.sidc, pick.name))
       return
     }
-    const lib = await graphicsLibrary()
-    const count = pointCount(lib, pick.sidc)
-    if (!count) {
+    const start = graphicStart(await graphicsLibrary(), pick.sidc, pick.name)
+    if (!start) {
       void tell(t('userlayers.graphic-unsupported', '"{{name}}" can\'t be drawn yet.', { name: pick.name }))
       this.ws.update()
       return
     }
-    if (isAxis(lib, pick.sidc)) {
-      // Arrows: the path from tail to tip; the width has its own handle.
-      tools.setTool(
-        {
-          mode: 'graphic',
-          properties: { kind: 'graphic', sidc: pick.sidc },
-          points: [],
-          min: 2,
-          max: Infinity,
-          axis: true
-        },
-        t(
-          'userlayers.axis-hint',
-          '"{{name}}": click where the arrow starts, then along its path, and double-click (or Enter) where it points to. Backspace: take back a point; right-click: start again; Shift + scroll: its width (or drag the handle at the arrowhead’s corner afterwards).',
-          { name: pick.name }
-        )
-      )
-      return
-    }
-    const max = Number.isFinite(count.max) && count.max < 1000 ? count.max : Infinity
-    const hint =
-      count.min === max
-        ? t(
-            'userlayers.graphic-hint-fixed',
-            '"{{name}}": click {{n}} points on the map. Backspace: take back a point.',
-            {
-              name: pick.name,
-              n: count.min
-            }
-          )
-        : t(
-            'userlayers.graphic-hint',
-            '"{{name}}": click at least {{n}} points; double-click or Enter to finish. Backspace: take back a point; right-click: start again.',
-            {
-              name: pick.name,
-              n: count.min
-            }
-          )
-    tools.setTool(
-      { mode: 'graphic', properties: { kind: 'graphic', sidc: pick.sidc }, points: [], min: count.min, max },
-      hint
-    )
+    this.start(start)
   }
 
   private async pickedImage() {
@@ -427,13 +289,7 @@ export class Toolbar {
       const { mime, data } = await prepareImage(file)
       const id = await uploadImage(file.name, mime, data)
       this.paletteMode = null
-      this.ws.tools.setTool(
-        { mode: 'place', properties: { kind: 'image', image: id, name: '' } },
-        t(
-          'userlayers.image-hint',
-          'Click the map to put the picture there; Shift + click: several. Shift + scroll: its size; right-click: stop.'
-        )
-      )
+      this.start(imageStart(id))
     })
   }
 }

@@ -1,9 +1,9 @@
 // Fork: My layers' keyboard shortcuts, for the list ? shows (ui/shortcuts.ts): the
-// tools' keys (toolbar.ts TOOLS) and the rest, as the code that handles them has them
+// tools' keys (toolbar-tools.ts TOOLS) and the rest, as the code that handles them has them
 // (workspace.ts, map/interactions.ts, map/tools.ts, timeline.ts, measure/sight-chart.ts).
 import { t } from '../../core/i18n.ts'
 import type { Shortcut } from '../../types.ts'
-import { TOOLS } from './ui/toolbar.ts'
+import { TOOLS } from './ui/toolbar-tools.ts'
 
 export function userLayersShortcuts(): Shortcut[] {
   return [...toolKeys(), ...itemKeys(), ...drawingKeys(), ...elsewhereKeys()]
