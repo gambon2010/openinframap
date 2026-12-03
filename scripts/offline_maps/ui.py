@@ -5,6 +5,7 @@ go back. Everything goes to stderr (stdout stays for what scripts read)."""
 from __future__ import annotations
 
 import sys
+from typing import TypeVar
 from collections.abc import Callable, Sequence
 
 
@@ -70,7 +71,13 @@ def answer(prompt: str) -> str:
     return line.strip()
 
 
-def ask(prompt: str, check: Callable[[str], object], default: str = "") -> object:
+# What an answer is turned into (ask's check).
+Answer = TypeVar("Answer")
+
+
+def ask(
+    prompt: str, check: Callable[[str], Answer | None], default: str = ""
+) -> Answer:
     """A typed answer that `check` turns into something (None: ask again; it
     says why itself). Enter is `default`."""
     while True:
@@ -89,7 +96,7 @@ def choose(options: Sequence[str], prompt: str = ">", back: str = "back") -> int
         + f"      Enter: {back}"
     )
 
-    def check(text: str):
+    def check(text: str) -> int | None:
         if not text:
             return -1
         if text.isdigit() and 1 <= int(text) <= len(options):
@@ -98,13 +105,13 @@ def choose(options: Sequence[str], prompt: str = ">", back: str = "back") -> int
         return None
 
     picked = ask(prompt, check)
-    return None if picked == -1 else picked  # type: ignore[return-value]
+    return None if picked == -1 else picked
 
 
 def pick_row(count: int, prompt: str = ">") -> int | None:
     """One of `count` numbered rows shown just before; its index, None for Enter."""
 
-    def check(text: str):
+    def check(text: str) -> int | None:
         if not text:
             return -1
         if text.isdigit() and 1 <= int(text) <= count:
@@ -113,7 +120,7 @@ def pick_row(count: int, prompt: str = ">") -> int | None:
         return None
 
     picked = ask(prompt, check)
-    return None if picked == -1 else picked  # type: ignore[return-value]
+    return None if picked == -1 else picked
 
 
 def codes(
@@ -124,7 +131,7 @@ def codes(
 ) -> list[str]:
     """Some of the codes (Enter: all of them); `?` shows the list (listing)."""
 
-    def check(text: str):
+    def check(text: str) -> list[str] | None:
         if text == "?" and listing:
             listing()
             return None
@@ -138,7 +145,7 @@ def codes(
             return None
         return list(dict.fromkeys(words)) or list(valid)
 
-    return ask(prompt, check)  # type: ignore[return-value]
+    return ask(prompt, check)
 
 
 def confirm(prompt: str, default: bool = True) -> bool:
