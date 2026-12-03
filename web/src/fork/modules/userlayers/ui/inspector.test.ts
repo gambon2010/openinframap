@@ -76,7 +76,7 @@ function workspace(layers: UserLayer[], selected: string[]) {
   }
   const tools = {
     selection: () => selected,
-    selected: selected[0] ?? null,
+    selected: (selected[0] ?? null) as string | null,
     select: vi.fn(),
     deleteSelected: vi.fn()
   }
