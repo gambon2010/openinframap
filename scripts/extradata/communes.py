@@ -19,13 +19,13 @@ import netsafe
 
 from .base import EXTRA_DIR, downloaded_on
 from .france import FrenchSource
-from .postcodes import import_postcodes
 from .neighbourhoods import (
     commune_of,
     iris_of_department,
     neighbourhood_names,
     neighbourhoods_of,
 )
+from .postcodes import import_postcodes
 
 # Words left out of a commune's short code ("Saint-Jean-de-Luz": JEL... from Jean, Luz).
 SMALL_WORDS = {

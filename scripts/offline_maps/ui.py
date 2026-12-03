@@ -5,8 +5,8 @@ go back. Everything goes to stderr (stdout stays for what scripts read)."""
 from __future__ import annotations
 
 import sys
-from typing import TypeVar
 from collections.abc import Callable, Sequence
+from typing import TypeVar
 
 
 def say(text: str = "") -> None:

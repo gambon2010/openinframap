@@ -6,14 +6,13 @@ import re
 
 import psycopg2
 import pytest
-
 from conftest import SCRIPTS
 
 UNITS_SQL = SCRIPTS.parent / "schema" / "fork" / "military-units.sql"
 TEST_DATABASE = "oimtest_units"
 # The project's database server (docker-compose.yml: its superuser), from this computer.
 SERVER = {"host": "127.0.0.1", "port": 5432, "user": "postgres", "password": "postgres"}
-UNIT_KEY = re.compile(r"CREATE OR REPLACE FUNCTION oim_unit_key.*?\$\$;", re.S)
+UNIT_KEY = re.compile(r"CREATE OR REPLACE FUNCTION oim_unit_key.*?\$\$;", re.DOTALL)
 
 
 @pytest.fixture(scope="module")

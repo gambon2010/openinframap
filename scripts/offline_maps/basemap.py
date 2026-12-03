@@ -13,15 +13,16 @@ data/downloads/basemap/, by netsafe as every download (not by Planetiler)."""
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
-import netsafe
 import psycopg2
+
+import netsafe
+from data_folders import DATA_DIR, DOWNLOADS_DIR
 from database import DEFAULT_URL
 from stamps import is_current, stamp_of, write_stamp
-from data_folders import DATA_DIR, DOWNLOADS_DIR
 
 from . import docker, ui
 from .osm_extract import osm_extract

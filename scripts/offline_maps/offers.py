@@ -14,8 +14,8 @@ from . import coverage, extract, inventory, terrain, ui
 from .aerial import detailed_file, detailed_job, job_estimate
 from .bdortho import DOWNLOAD_BYTES_PER_SECOND
 from .inventory import Entry
-from .map_offers import MapOffers
 from .jobs import Job
+from .map_offers import MapOffers
 from .sources import BLUE_MARBLE, SENTINEL2, Source
 
 # Free space a département needs while it's converted, over its archive's size

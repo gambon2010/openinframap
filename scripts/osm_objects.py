@@ -44,10 +44,10 @@ from data_folders import OSM_DIR
 from database import DEFAULT_URL
 from offline_maps.osm_extract import built_region_extract, run_osmium
 from osm_groups import GROUPS, cut_groups, group_relations, member_rows
-from osm_named_ways import LOAD_NAMED_WAYS, named_way_kind, named_way_row
-from osm_named_ways import expressions as named_way_expressions
 from osm_markers import LOAD_MARKERS, LOAD_REF_WAYS, marker_kind, marker_row
 from osm_markers import expressions as marker_expressions
+from osm_named_ways import LOAD_NAMED_WAYS, named_way_kind, named_way_row
+from osm_named_ways import expressions as named_way_expressions
 from osm_object_kinds import AREA_PLACES, POINT_ONLY_PLACES, SITES
 from stamps import is_current, stamp_of, write_stamp
 

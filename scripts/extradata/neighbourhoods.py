@@ -12,6 +12,7 @@ import gzip
 import http.client
 import json
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 
 import httpx
@@ -107,13 +108,20 @@ def unique_in_communes(
 ) -> dict[str, str]:
     """Names made unique within each commune: a name two neighbourhoods share becomes
     their fuller one; if still shared, the neighbourhood's code's last digits added."""
-    for step in (lambda code: fuller[code], lambda code: f"{chosen[code]} {code[-2:]}"):
-        counts = Counter((code[:5], name) for code, name in chosen.items())
-        chosen = {
-            code: step(code) if counts[(code[:5], name)] > 1 else name
-            for code, name in chosen.items()
-        }
-    return chosen
+    fullest = renamed_where_shared(chosen, lambda code, name: fuller[code])
+    return renamed_where_shared(fullest, lambda code, name: f"{name} {code[-2:]}")
+
+
+def renamed_where_shared(
+    names: dict[str, str], rename: Callable[[str, str], str]
+) -> dict[str, str]:
+    """The names, those two neighbourhoods of a commune share (the code's first five
+    digits) renamed: rename(code, name)."""
+    counts = Counter((code[:5], name) for code, name in names.items())
+    return {
+        code: rename(code, name) if counts[(code[:5], name)] > 1 else name
+        for code, name in names.items()
+    }
 
 
 def shared_start(names: list[str]) -> str:

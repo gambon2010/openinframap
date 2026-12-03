@@ -7,8 +7,8 @@ import gzip
 
 import psycopg2
 import pytest
-
 from conftest import SCRIPTS
+
 from extradata.ban import COLUMNS, BanAddresses
 
 SCHEMA = SCRIPTS.parent / "schema" / "fork"

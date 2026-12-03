@@ -5,8 +5,8 @@ that come out checked. Skipped when no database server is reachable (CI)."""
 
 import psycopg2
 import pytest
-
 from conftest import SCRIPTS
+
 from extradata.georisques_icpe import GeorisquesICPE
 
 SCHEMA = SCRIPTS.parent / "schema" / "fork"

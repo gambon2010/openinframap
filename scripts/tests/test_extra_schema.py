@@ -12,7 +12,7 @@ EXTRA_SQL = SCRIPTS.parent / "schema" / "fork" / "extra.sql"
 # A statement making a view or an index of the extra schema.
 KEPT_OBJECT = re.compile(
     r"^\s*CREATE\s+(?:OR\s+REPLACE\s+)?(?:VIEW\s+extra\.|INDEX\b.*\bON\s+extra\.)",
-    re.I | re.S,
+    re.IGNORECASE | re.DOTALL,
 )
 FORK_FUNCTION = re.compile(r"\boim_\w+\s*\(")
 
@@ -45,7 +45,7 @@ def test_every_table_naming_its_source_is_counted():
     sources = re.findall(
         r"CREATE TABLE IF NOT EXISTS extra\.(\w+) \((?:(?!\);).)*?\bsource text NOT NULL REFERENCES extra\.source",
         EXTRA_SQL.read_text(),
-        re.S,
+        re.DOTALL,
     )
     # The addresses are counted through their streets (ADDRESS_COUNT).
     assert set(sources) - {"address_street"} == set(FEATURE_TABLES)

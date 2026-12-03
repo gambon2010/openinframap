@@ -12,8 +12,8 @@ import json
 
 import psycopg2
 import pytest
-
 from conftest import SCRIPTS
+
 from extradata import agence_ore_tiles
 from extradata.agence_ore import FranceAgenceORE
 

@@ -14,7 +14,9 @@ GATE = Path(__file__).resolve().parents[2] / "gate"
 def location(name: str) -> str:
     """The body of the gate's `location = <name> { ... }`."""
     config = (GATE / "nginx.conf").read_text()
-    found = re.search(r"location = " + re.escape(name) + r" \{(.*?)\}", config, re.S)
+    found = re.search(
+        r"location = " + re.escape(name) + r" \{(.*?)\}", config, re.DOTALL
+    )
     assert found, f"nginx.conf has no location for {name}"
     return found.group(1)
 

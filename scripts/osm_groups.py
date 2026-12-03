@@ -7,9 +7,9 @@ Here, their tags and their members' shapes; load_objects joins them.
 """
 
 import json
-import xml.etree.ElementTree as ElementTree
 from collections.abc import Iterator
 from pathlib import Path
+from xml.etree import ElementTree
 
 from offline_maps.osm_extract import run_osmium
 

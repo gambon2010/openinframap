@@ -27,7 +27,7 @@ def missing_extensions(sql: str) -> set[str]:
         for name, use in USES.items()
         if use.search(code)
         and not re.search(
-            rf"CREATE\s+EXTENSION\s+IF\s+NOT\s+EXISTS\s+{name}\b", code, re.I
+            rf"CREATE\s+EXTENSION\s+IF\s+NOT\s+EXISTS\s+{name}\b", code, re.IGNORECASE
         )
     }
 

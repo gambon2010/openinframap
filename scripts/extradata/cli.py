@@ -11,8 +11,6 @@ import psycopg2.extras
 from database import DEFAULT_URL
 
 from . import SOURCES
-from .communes import FrenchCommunes
-from .checked import all_checked, checked_stamp, note_checked
 from .base import (
     FEATURE_COUNT,
     REPO_ROOT,
@@ -21,6 +19,8 @@ from .base import (
     region_geometry,
     remove_osm_duplicates,
 )
+from .checked import all_checked, checked_stamp, note_checked
+from .communes import FrenchCommunes
 
 
 def ensure_schema(cur) -> None:

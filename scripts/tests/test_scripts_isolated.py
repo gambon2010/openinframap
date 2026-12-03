@@ -15,6 +15,7 @@ SCRIPTS = Path(__file__).resolve().parent.parent
 def test_starts_when_run_isolated(script):
     ran = subprocess.run(
         [sys.executable, "-I", str(SCRIPTS / script), "--help"],
+        check=False,  # the return code is what is checked
         capture_output=True,
         text=True,
     )

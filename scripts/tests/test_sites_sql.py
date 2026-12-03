@@ -9,9 +9,9 @@ import json
 
 import psycopg2
 import pytest
+from conftest import SCRIPTS
 
 import osm_objects
-from conftest import SCRIPTS
 
 SCHEMA = SCRIPTS.parent / "schema" / "fork"
 TEST_DATABASE = "oimtest_sites"

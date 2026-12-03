@@ -6,7 +6,6 @@ import argparse
 import pytest
 
 import data_folders
-
 from offline_maps import cli
 from offline_maps.bdortho import TILER_IMAGE
 from offline_maps.extract import PMTILES_IMAGE
