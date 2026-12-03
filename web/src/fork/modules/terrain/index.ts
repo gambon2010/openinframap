@@ -1,4 +1,4 @@
-// Fork: the terrain (docs/plans/terrain.md): the elevations of every area downloaded
+// Fork: the terrain (docs/plans/archive/terrain.md): the elevations of every area downloaded
 // (the backend's /terrain tiles) as map sources, for the hill shading and contour
 // lines drawn here (Data layers → Terrain: Hill shading, on at first, and Contour
 // lines, made by the backend; their looks: docs/STYLE.md), the 3D view's relief

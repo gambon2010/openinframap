@@ -1,4 +1,4 @@
-"""Fork: line of sight between two points over the terrain (docs/plans/terrain.md,
+"""Fork: line of sight between two points over the terrain (docs/plans/archive/terrain.md,
 step 6; docs/plans/archive/line-of-sight.md): the ground's profile along the line, what
 stands on it (buildings, trees: obstacles.py), which of it the observer sees, what
 first hides the target and by how much.

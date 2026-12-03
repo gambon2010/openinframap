@@ -1,4 +1,4 @@
-"""Fork: the terrain (docs/plans/terrain.md): the elevation tiles of every area
+"""Fork: the terrain (docs/plans/archive/terrain.md): the elevation tiles of every area
 downloaded, served together at /terrain/{z}/{x}/{y}.webp (Terrarium encoded,
 512-pixel, lossless WebP: the map's hill shading and 3D relief), and contour lines
 made from them at /terrain/contours/{z}/{x}/{y}.mvt (contours.py); the height at a

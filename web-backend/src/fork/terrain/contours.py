@@ -1,5 +1,5 @@
 """Fork: contour lines as vector tiles, made from the terrain's elevations as tiles are
-asked for (docs/plans/terrain.md, steps 4 and 5), drawn as on US military maps (FM
+asked for (docs/plans/archive/terrain.md, steps 4 and 5), drawn as on US military maps (FM
 3-25.26, Map Reading and Land Navigation, ch. 10): every fifth line an index contour
 (heavier, its height written on it), the four between intermediate ones, dashed
 supplementary ones at half the interval on level ground, and depressions marked

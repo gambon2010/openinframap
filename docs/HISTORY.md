@@ -1355,7 +1355,7 @@ default). Counts are France's OSM data in October 2026.
   and the site rules waiting since 2026-11-30 (10.88's kinds, the rooms) are now made
   by the build itself; 24 GB in PostgreSQL; re-exported (3.3 GB).
 
-## Terrain (docs/plans/terrain.md)
+## Terrain (docs/plans/archive/terrain.md)
 
 - **Downloaded with the background map (2026-11-20):** the area's elevations cut
   out of Mapterhorn's terrain tiles (IGN's RGE ALTI and LiDAR HD in France,

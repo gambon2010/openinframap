@@ -1,5 +1,5 @@
 """Fork: offline maps. An area's terrain (elevations, for the map's contour lines,
-hill shading and 3D relief: docs/plans/terrain.md), cut out of Mapterhorn's terrain
+hill shading and 3D relief: docs/plans/archive/terrain.md), cut out of Mapterhorn's terrain
 tiles into data/map/offline-maps/<area>.terrain.pmtiles.
 
 Mapterhorn (https://mapterhorn.com) publishes the world's terrain as PMTiles:

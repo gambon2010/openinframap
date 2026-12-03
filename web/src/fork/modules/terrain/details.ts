@@ -1,6 +1,6 @@
 // Fork: a clicked thing's height in its details ("Elevation 312 m"), from the
 // terrain (services/elevation.ts): a point's own; an area's at its middle; none for a
-// line (its heights are a profile: the line of sight planned, docs/plans/terrain.md).
+// line (its heights are a profile: the line of sight planned, docs/plans/archive/terrain.md).
 import type { MapGeoJSONFeature } from 'maplibre-gl'
 import type { Geometry, Polygon, MultiPolygon, Position } from 'geojson'
 import booleanPointInPolygon from '@turf/boolean-point-in-polygon'

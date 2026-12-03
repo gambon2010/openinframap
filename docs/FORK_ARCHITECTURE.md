@@ -338,7 +338,7 @@ every route but logging in needs a session):
   `/terrain/contours/{z}/{x}/{y}.mvt`, traced as tiles are asked for (smoothed with
   SciPy, military maps' intervals), kept in memory; `contour_marks.py`, what a line
   is: index, intermediate, supplementary on level ground, depression and its
-  downhill side; docs/plans/terrain.md);
+  downhill side; docs/plans/archive/terrain.md);
 - `wikidata_offline.py` (popups from the offline Wikidata cache, by wrapping
   upstream's functions: upstream's files stay untouched) and `paths.py` (where the
   data is: `data/map/` mounted read-only in the container, the offline maps and the
@@ -387,7 +387,7 @@ filter and the schema fingerprint builds and exports carry.
   (`offline_maps/terrain.py`: the outline cut out of Mapterhorn's terrain tiles to
   zoom 13, into `<area>.terrain.pmtiles`, its sea then flattened with the background
   map's land, the backend's `background_build/terrain_sea.py`; `offline-maps.py
-  terrain-sea --area AREA` for a terrain downloaded before; docs/plans/terrain.md);
+  terrain-sea --area AREA` for a terrain downloaded before; docs/plans/archive/terrain.md);
   `select_basemap` points `VITE_BASEMAP_URL` at the backend's `/background`). Every
   question comes before the first long step.
 - **SQL (`schema/`):** upstream's: `dev-init.sql` / `prod-init.sql` (once, when the
