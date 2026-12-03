@@ -137,61 +137,22 @@ class GeorisquesICPE(FrenchSource):
             return 0
         print("    installations classées")
         rows = self.sites(areas)
-        # Only operating sites under the two regulated regimes (authorisation,
-        # registration). Left out: closing sites, and "other regimes" / "not ICPE"
-        # records (80,000 lower-tier declarations, without details).
-        keep = [
-            r
-            for r in rows
-            if (r.get("etatActivite") or "").startswith("En exploitation")
-            and r.get("longitude") is not None
-            and r.get("latitude") is not None
-        ]
-        values = []
-        for r in keep:
-            inspections = sorted(
-                i.get("dateInspection") or "" for i in r.get("inspections") or []
-            )
-            activities = [
-                " ".join(
-                    x
-                    for x in (
-                        a.get("nature"),
-                        a.get("quantiteTotale")
-                        and f"({float(a['quantiteTotale']):g} {a.get('unite') or ''})".replace(
-                            " )", ")"
-                        ),
-                    )
-                    if x
-                )
-                for a in (r.get("rubriques") or [])[:6]
-                if a.get("nature")
-            ]
-            details = {
-                "category": self.category(r),
-                "seveso": r.get("statutSeveso"),
-                "regime": r.get("regime"),
-                "status": r.get("etatActivite"),
-                "ied": r.get("ied") or None,
-                "national_priority": r.get("prioriteNationale") or None,
-                "naf": r.get("codeNaf"),
-                "commune": r.get("commune"),
-                "activities": activities or None,
-                "inspections": len(inspections) or None,
-                "last_inspection": inspections[-1]
-                if inspections and inspections[-1]
-                else None,
-                "aiot": r.get("codeAIOT"),
-            }
-            values.append(
-                (
-                    r.get("raisonSociale"),
-                    json.dumps({k: v for k, v in details.items() if v}),
-                    (r.get("date_maj") or "")[:10] or None,
-                    r["longitude"],
-                    r["latitude"],
-                )
-            )
+        values = [site_values(row) for row in rows if is_operating(row)]
+        replaced, kept = self.replace_sites(cur, values)
+        duplicates = remove_osm_duplicates(cur, self.id, "icpe")
+        self.duplicates += duplicates
+        self.duplicates_by["icpe"] = duplicates
+        conn.commit()
+        print(
+            f"      kept {kept - duplicates} operating sites inside the region (of {len(rows)} records;"
+            f" replacing {replaced}); left out {duplicates} already in OpenStreetMap",
+            flush=True,
+        )
+        return kept - duplicates
+
+    def replace_sites(self, cur, values: list[tuple]) -> tuple[int, int]:
+        """The previous import replaced by these sites (site_values), those inside the
+        region: (how many replaced, how many kept)."""
         cur.execute(
             "CREATE TEMP TABLE IF NOT EXISTS extra_icpe (name text, details jsonb, updated date, lon float, lat float)"
         )
@@ -210,14 +171,71 @@ class GeorisquesICPE(FrenchSource):
                 WHERE EXISTS (SELECT 1 FROM extra_region r WHERE ST_Intersects(r.geom, s.g))""",
             (self.id,),
         )
-        kept = cur.rowcount
-        duplicates = remove_osm_duplicates(cur, self.id, "icpe")
-        self.duplicates += duplicates
-        self.duplicates_by["icpe"] = duplicates
-        conn.commit()
-        print(
-            f"      kept {kept - duplicates} operating sites inside the region (of {len(rows)} records;"
-            f" replacing {replaced}); left out {duplicates} already in OpenStreetMap",
-            flush=True,
-        )
-        return kept - duplicates
+        return replaced, cur.rowcount
+
+
+# How many of a site's activities its card lists.
+ACTIVITIES_SHOWN = 6
+
+
+def is_operating(row: dict) -> bool:
+    """Whether a record is an operating site with a place. The records are only of
+    the two regulated regimes (authorisation, registration); left out: closing sites
+    (and the 80,000 lower-tier declarations, which the download doesn't hold)."""
+    operating = (row.get("etatActivite") or "").startswith("En exploitation")
+    placed = row.get("longitude") is not None and row.get("latitude") is not None
+    return operating and placed
+
+
+def site_values(row: dict) -> tuple:
+    """A site as extra_icpe's row: name, details (JSON), updated, longitude, latitude."""
+    updated = (row.get("date_maj") or "")[:10] or None
+    details = json.dumps(site_details(row))
+    return (
+        row.get("raisonSociale"),
+        details,
+        updated,
+        row["longitude"],
+        row["latitude"],
+    )
+
+
+def site_details(row: dict) -> dict:
+    """What the site's card shows: those it has."""
+    inspections = sorted(
+        i.get("dateInspection") or "" for i in row.get("inspections") or []
+    )
+    last_inspection = inspections[-1] if inspections and inspections[-1] else None
+    every = {
+        "category": GeorisquesICPE.category(row),
+        "seveso": row.get("statutSeveso"),
+        "regime": row.get("regime"),
+        "status": row.get("etatActivite"),
+        "ied": row.get("ied") or None,
+        "national_priority": row.get("prioriteNationale") or None,
+        "naf": row.get("codeNaf"),
+        "commune": row.get("commune"),
+        "activities": activities(row) or None,
+        "inspections": len(inspections) or None,
+        "last_inspection": last_inspection,
+        "aiot": row.get("codeAIOT"),
+    }
+    return {name: value for name, value in every.items() if value}
+
+
+def activities(row: dict) -> list[str]:
+    """The site's first activities, each with its quantity ("Liquides inflammables
+    (1500 t)")."""
+    named = [
+        a for a in (row.get("rubriques") or [])[:ACTIVITIES_SHOWN] if a.get("nature")
+    ]
+    return [activity(a) for a in named]
+
+
+def activity(rubrique: dict) -> str:
+    """An activity and its quantity, if it has one."""
+    if not rubrique.get("quantiteTotale"):
+        return rubrique["nature"]
+    unit = rubrique.get("unite") or ""
+    quantity = f"{float(rubrique['quantiteTotale']):g} {unit}".strip()
+    return f"{rubrique['nature']} ({quantity})"
