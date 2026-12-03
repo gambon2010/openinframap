@@ -1,10 +1,8 @@
-"""Fork: the search box (search/__init__.py): the people running France's companies
+"""Fork: the search for people (people.py): the people running France's companies
 (INPI's national business register: scripts/extradata/inpi_rne.py), by name, with the
 town of the company's head office when given: "jean martin molsheim" finds Jean MARTIN,
 gérant of a company in Molsheim. A result per mandate, placed at the company's head
-office (picking it opens the company's card), the nearest to the map's centre first;
-closed companies' left out when asked (Settings → Search), after the open ones
-otherwise (ranking.py)."""
+office, the nearest to the map's centre first; closed companies' left out when asked."""
 
 import re
 from typing import Optional
@@ -21,11 +19,18 @@ from .results import feature_result, point
 # 100,000, 11 s). A last name needs a first name, unless it's a rare one.
 MAX_MANDATES = 20_000
 
+# A name's words, as the query's are read (readings), and whether they are exactly the
+# query's, in any order.
+NAME_WORDS = "string_to_array(trim(regexp_replace(lower(unaccent({})), '[^a-z]+', ' ', 'g')), ' ')"
+SAME_WORDS = f"({NAME_WORDS} <@ CAST(:words AS text[]) AND {NAME_WORDS} @> CAST(:words AS text[]))"
+# An officer as people write them: the first of their first names, the last name they use.
+USUAL_NAME = "concat_ws(' ', split_part(o.first_names, ' ', 1), coalesce(o.used_name, o.last_name))"
+
 # Each mandate the name matches (no more than MAX_MANDATES + 1: more is too common),
 # at its company's head office (SIRENE: a SIRET is the SIREN and five digits).
-# Match ranks as the others' (search/__init__.py): 1 the person's last name and first
-# first name are both words of the query, 3 otherwise.
-BY_NAME = """
+# Match ranks: 0 the query is the person's usual name, 1 their last name and first
+# first name are both words of it, 3 otherwise.
+BY_NAME = f"""
     WITH mandate AS (
         SELECT * FROM extra.company_officer o
          WHERE extra.officer_words(o.last_name, o.used_name, o.first_names) @@ to_tsquery('simple', :name)
@@ -34,7 +39,8 @@ BY_NAME = """
     SELECT o.last_name, o.used_name, o.first_names, o.born, r.label AS role_label,
            c.siret, c.name, c.legal_name, c.activity, a.label AS activity_label, c.address,
            c.postcode, c.town, c.opened, c.closed, c.head_office, c.workforce, c.lon, c.lat,
-           CASE WHEN lower(unaccent(coalesce(o.used_name, o.last_name))) = ANY(:words)
+           CASE WHEN {SAME_WORDS.format(USUAL_NAME, USUAL_NAME)} THEN 0
+                WHEN lower(unaccent(coalesce(o.used_name, o.last_name))) = ANY(:words)
                  AND lower(unaccent(split_part(o.first_names, ' ', 1))) = ANY(:words)
                 THEN 1 ELSE 3 END AS match_rank
       FROM mandate o

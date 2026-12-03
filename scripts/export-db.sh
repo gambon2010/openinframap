@@ -61,7 +61,7 @@ while read -r image; do IMAGES+=("$image"); done < <(project_images)
 if [[ -z "$SAVE_IMAGES" ]]; then
     section "Docker images"
     info "A computer without internet can't download the Docker images this project"
-    info "runs on. Saving them (~450 MB, shared by all exports) lets it start offline."
+    info "runs on. Saving them (~900 MB, shared by all exports) lets it start offline."
     SAVE_IMAGES=0
     ask_yes_no "Save the Docker images too?" y && SAVE_IMAGES=1
 fi

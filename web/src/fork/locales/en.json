@@ -214,9 +214,7 @@
       "numbers-value": "support {{support}}, stations {{stations}}"
     },
     "company": "Company",
-    "company-closed": "closed in {{year}}",
-    "officer": "Officer",
-    "officer-of": "{{role}} of {{company}}"
+    "company-closed": "closed in {{year}}"
   },
   "sites": {
     "category": {
@@ -1064,7 +1062,6 @@
       "seats": "{{count}} seats"
     },
     "elected": {
-      "what": "What",
       "born": "Born",
       "profession": "Profession",
       "mandates": "Mandates",

@@ -55,7 +55,7 @@ describe('the card', () => {
       asked.push(url)
       return { ok: true, json: async () => person }
     })
-    const card = electedCard('Laurent FURST', 'Maire, Molsheim', '5f1e')
+    const card = electedCard('Laurent FURST', '5f1e')
     await vi.waitFor(() => expect(asked).toHaveLength(1))
     await new Promise((resolve) => setTimeout(resolve))
     expect(asked[0]).toMatch(/\/elected\/person\/5f1e$/)

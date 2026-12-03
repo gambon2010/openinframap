@@ -1,10 +1,9 @@
 """search/officers.py: how a query reads as a person's name (and a town), how a person
-is written, a result's shape and where it ranks."""
+is written, a result's shape."""
 
 import datetime
 
 from src.fork.search.officers import person_name, readings, result
-from src.fork.search.ranking import result_tier
 
 
 def test_all_the_words_a_name_the_last_one_still_being_typed():
@@ -87,10 +86,3 @@ def test_a_result_the_person_at_the_head_office_with_its_card():
         "activity": "Boulangerie",
         "born": "1964-03",
     }
-
-
-def test_officers_rank_with_the_companies_they_run():
-    open_one = result(found())
-    closed_one = result(found(closed=datetime.date(1995, 6, 30)))
-    company = {"type": "feature", "kind": "company", "company": {"closed": None}}
-    assert result_tier(open_one) == result_tier(company) < result_tier(closed_one)

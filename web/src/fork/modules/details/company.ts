@@ -1,5 +1,5 @@
 // Fork: a company's establishment's card, picked in the search (web-backend
-// search/companies.py, INSEE's SIRENE; or a person running it, search/officers.py):
+// search/companies.py, INSEE's SIRENE):
 // what it does, its company, address, whether it is open, its workforce and SIRET;
 // then the people and companies running its company (INPI's register: web-backend
 // company.py), filled in when they come.

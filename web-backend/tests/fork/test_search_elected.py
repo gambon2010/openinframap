@@ -1,10 +1,8 @@
-"""search/elected.py: how a query reads as an office and a commune, a result's shape
-and where it ranks."""
+"""search/elected.py: how a query reads as an office and a commune, a result's shape."""
 
 import datetime
 
 from src.fork.search.elected import COUNCIL, DEPUTY_MAYORS, MAYOR, office_query, result
-from src.fork.search.ranking import result_tier
 
 
 def test_an_office_and_a_commune():
@@ -86,6 +84,6 @@ def test_only_the_year_of_birth_is_given():
     assert result(found(born=None))["elected"]["born"] is None
 
 
-def test_elected_officials_rank_with_the_big_places():
-    # "maire de molsheim" asks for one person: above a street or a shop of that name.
-    assert result_tier(result(found())) == 0
+def test_a_deputy_has_no_town_hall_so_no_place():
+    deputy = found(kind="dep", commune=None, town=None, lon=None, lat=None)
+    assert result(deputy)["geometry"] is None

@@ -1,5 +1,4 @@
-// Fork: an elected official's card (a mandate picked in the search, a councillor on
-// a commune's card): the year they were born, their profession, then their mandates
+// Fork: an elected official's card (a councillor clicked on a commune's card): the year they were born, their profession, then their mandates
 // together, their commune's first, each with the list it was won on (web-backend
 // elected.py: /elected/person), filled in when they come.
 import { el, setChildren } from 'redom'
@@ -11,14 +10,13 @@ import { detailsCard } from '../../ui/details.ts'
 import { labelText } from './council.ts'
 import type { ElectedList, ElectedMandate, ElectedPerson } from './elected.types.ts'
 
-/** The card: their name and what was known of them (the search's line), the rest
- * when it comes. */
-export function electedCard(name: string, description: string | undefined, person: string): HTMLElement {
+/** The card: their name, the rest when it comes. */
+export function electedCard(name: string, person: string): HTMLElement {
   const section = el('section.oim-elected.oim-details-section')
   void personOf(person).then((found) => {
     if (found) showPerson(section, found)
   })
-  return detailsCard(name, [[t('details.elected.what', 'What'), description]], section)
+  return detailsCard(name, [], section)
 }
 
 async function personOf(person: string): Promise<ElectedPerson | null> {
@@ -26,7 +24,7 @@ async function personOf(person: string): Promise<ElectedPerson | null> {
     const response = await fetch(`${BACKEND_BASE_URL}/elected/person/${person}`)
     return response.ok ? ((await response.json()) as ElectedPerson | null) : null
   } catch {
-    // Out of reach: the card as the search gave it.
+    // Out of reach: the card with their name alone.
     return null
   }
 }

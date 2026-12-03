@@ -9,8 +9,7 @@ and everything else with a name (schema/fork/search.sql), ranked together.
   (points of interest), streets.py (streets, waters, bridges, tunnels, peaks),
   communes.py (communes by code and postcode, neighbourhoods): one search per kind;
 - radio.py: radio sites by their ANFR numbers, addresses.py: addresses, companies.py:
-  companies' establishments, officers.py: the people running them, elected.py: the
-  elected officials, sheets.py: IGN's 1:25 000 sheets (the extra data);
+  companies' establishments, sheets.py: IGN's 1:25 000 sheets (the extra data);
 - airports.py: airports and airfields by their ICAO and IATA codes;
 - ids.py: OpenStreetMap and Wikidata ids; units.py: the Army's units at their garrisons;
 - markers.py: road distance markers, motorway exits, railway kilometre points, level
@@ -18,6 +17,9 @@ and everything else with a name (schema/fork/search.sql), ranked together.
 - nearby.py: a kind near a place ("pharmacie près de Molsheim"), searched apart;
 - results.py: the shape of a result every search but places and stations gives;
 - ranking.py: the order of everything found together.
+
+People aren't in the search box: people.py finds them by name (officers.py: those
+running companies; elected.py: the elected officials), at its own route.
 """
 
 import asyncio
@@ -49,8 +51,7 @@ from .nearby import DEFAULT_KM, MAX_KM, search_nearby
 from .radio import search_radio_sites
 from .addresses import search_addresses
 from .companies import search_companies
-from .officers import search_officers
-from .elected import search_elected
+from .people import search_people
 from .sheets import search_sheets
 from .airports import search_airports
 from .markers import search_markers
@@ -68,7 +69,7 @@ async def search(request: Request) -> Response:
     database = get_db(request)
     query, language, limit = read_request(request)
     start = time.monotonic_ns()
-    await plan_with_the_values(database)
+    await set_up_connection(database)
     results = await search_nearby(database, query, language, distance_km(request), limit)
     if results is None:
         results = await everything_found(database, query, language, request, limit)
@@ -76,16 +77,30 @@ async def search(request: Request) -> Response:
     return JSONResponse({"time": (end - start) / 1e9, "results": results})
 
 
+@cache_for(86400)
+async def people(request: Request) -> Response:
+    """The people the query names (people.py)."""
+    database = get_db(request)
+    query, _, limit = read_request(request)
+    await set_up_connection(database)
+    near, closed = map_centre(request), closed_wanted(request)
+    return JSONResponse({"results": await search_people(database, query, near, limit, closed=closed)})
+
+
 # Each search's SQL planned with the words searched, never a plan reused for any words:
 # after a few runs PostgreSQL may keep a "generic" plan for a prepared statement, and
 # for the companies' words (37 million rows) it walked them all from the map's centre
 # (5 minutes for "LFST" where the words' index takes 18 ms).
 PLAN_WITH_THE_VALUES = "SET plan_cache_mode = force_custom_plan"
+# Room for the full-text indexes' matches: with PostgreSQL's 4 MB a common name's ("jean
+# martin") are kept as whole pages, every row in them checked again (28 s, now 0.4 s).
+ROOM_FOR_MATCHES = "SET work_mem = '64MB'"
 
 
-async def plan_with_the_values(database: AsyncConnection) -> None:
-    """This connection's statements planned with their values (it stays so: pooled)."""
+async def set_up_connection(database: AsyncConnection) -> None:
+    """This connection's settings for the searches (they stay so: pooled)."""
     await database.execute(text(PLAN_WITH_THE_VALUES))
+    await database.execute(text(ROOM_FOR_MATCHES))
 
 
 def read_request(request: Request) -> tuple[str, str, int]:
@@ -130,8 +145,6 @@ async def everything_found(
             tg.create_task(search_ids(database, query, limit)),
             tg.create_task(search_units(database, query, limit)),
             tg.create_task(search_companies(database, query, near, limit, closed=closed_wanted(request))),
-            tg.create_task(search_officers(database, query, near, limit, closed=closed_wanted(request))),
-            tg.create_task(search_elected(database, query, near, limit)),
         ]
     results = [row for task in found for row in task.result()]
     if bounds:
@@ -183,4 +196,7 @@ def map_centre(request: Request) -> tuple[float, float]:
     return lon, lat
 
 
-routes = [Route("/search/typeahead", endpoint=search)]
+routes = [
+    Route("/search/typeahead", endpoint=search),
+    Route("/search/people", endpoint=people),
+]

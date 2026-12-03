@@ -2254,6 +2254,14 @@ a new file and a line in `SOURCES`.
   register's files moved to `core/elected.ts` (the search's line and the cards share
   them); the company card's section and link styles became the details panel's
   (`.oim-details-section`, `.oim-details-link`, `ui/details.css`).
+- **People out of the search box (2026-12-03, spec 10.131).** Companies' officers and
+  elected officials are found at their own route, `/search/people`
+  (`search/people.py`), for a screen of their own later; nothing in the app asks it
+  yet. An officer whose usual name is exactly the query now comes first, as the
+  elected officials did; deputies, senators, departmental and regional councillors are
+  found too, without a place. The searches' connections get 64 MB of `work_mem`: with
+  4 MB a common name's matches were checked page by page ("jean martin": companies
+  28 s, now 0.4 s; officers 9 s, now 0.2 s).
 
 ---
 

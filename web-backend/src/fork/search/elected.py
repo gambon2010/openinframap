@@ -1,11 +1,10 @@
-"""Fork: the search box (search/__init__.py): France's elected officials (the Ministry of
+"""Fork: the search for people (people.py): France's elected officials (the Ministry of
 the Interior's register: scripts/extradata/elected.py; their lists: elected_lists.py),
 by office and commune ("maire de molsheim", "adjoints la rochelle", "conseil municipal
 67300"), else by name, with their commune's name when given ("laurent furst", "furst
 molsheim"). A result per mandate, at its commune's town hall (search_town_hall,
-schema/fork/search-places.sql). Only a commune's mandates (municipal, district and
-community councillors): the cantons and constituencies the others are for aren't on
-the map yet (docs/plans/archive/elected-officials.md)."""
+schema/fork/search-places.sql); without a place for the others (deputies, senators,
+departmental and regional councillors...): their constituencies aren't on the map."""
 
 import re
 from typing import Optional
@@ -16,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from .communes import INSEE_CODE
 from .companies import MIN_PREFIX
 from .matching import plain, table_exists
-from .officers import MAX_MANDATES, person_name, readings
+from .officers import MAX_MANDATES, NAME_WORDS, SAME_WORDS, person_name, readings
 from .results import feature_result, point
 
 # The offices a query's first word asks for, as a condition on the mandate.
@@ -81,31 +80,27 @@ BY_OFFICE = f"""
      ORDER BY t.match_rank, t.name, {COUNCIL_ORDER}
      LIMIT :limit
 """
-# A name's words, as the query's are read (officers.py: readings).
-NAME_WORDS = "string_to_array(trim(regexp_replace(lower(unaccent({})), '[^a-z]+', ' ', 'g')), ' ')"
-# Each mandate of a commune the name matches (no more than MAX_MANDATES + 1: more is
-# too common), as officers.py's. Match ranks as the others' (search/__init__.py): 0 the
-# query is the person's names, 1 their last name and first first name are words of it,
-# 3 otherwise.
+# Each mandate the name matches (no more than MAX_MANDATES + 1: more is too common), as
+# officers.py's. Match ranks too: 0 the query is the person's names, 1 their last name
+# and first first name are words of it, 3 otherwise. A town is the commune's or, for a
+# mandate without one, the start of what it's for ("Bas-Rhin").
+FULL_NAME = "m.first_name || ' ' || m.last_name"
 BY_NAME = f"""
     WITH mandate AS (
         SELECT * FROM extra.elected_mandate m
-         WHERE m.commune IS NOT NULL
-           AND extra.officer_words(m.last_name, NULL, m.first_name) @@ to_tsquery('simple', :name)
+         WHERE extra.officer_words(m.last_name, NULL, m.first_name) @@ to_tsquery('simple', :name)
          LIMIT :max_mandates + 1
     )
     SELECT {MANDATE_COLUMNS}, t.name AS town, t.lon, t.lat,
-           CASE WHEN {NAME_WORDS.format("m.first_name || ' ' || m.last_name")} <@ CAST(:words AS text[])
-                 AND {NAME_WORDS.format("m.first_name || ' ' || m.last_name")} @> CAST(:words AS text[])
-                THEN 0
+           CASE WHEN {SAME_WORDS.format(FULL_NAME, FULL_NAME)} THEN 0
                 WHEN {NAME_WORDS.format("m.last_name")} <@ CAST(:words AS text[])
                  AND lower(unaccent(split_part(replace(m.first_name, '-', ' '), ' ', 1))) = ANY(:words)
                 THEN 1 ELSE 3 END AS match_rank
       FROM mandate m
-      JOIN search_town_hall t ON t.commune = m.commune
+      LEFT JOIN search_town_hall t ON t.commune = m.commune
       LEFT JOIN extra.political_label l ON l.code = m.label
      WHERE (SELECT count(*) FROM mandate) <= :max_mandates
-       AND (:town = '' OR lower(unaccent(t.name)) LIKE :town)
+       AND (:town = '' OR lower(unaccent(coalesce(t.name, m.area_name))) LIKE :town)
      ORDER BY match_rank, point(t.lon, t.lat) <-> point(:lon, :lat)
      LIMIT :limit
 """
@@ -168,7 +163,7 @@ def mandate_key(mandate: dict, row) -> tuple:
 
 def result(row) -> dict:
     """A result in the shape the others have (results.py): the person, their office,
-    their town hall; what their line and card say (the year they were born only)."""
+    their town hall if any; what their line and card say (the year they were born only)."""
     born = row["born"]
     return feature_result(
         source="extra",
@@ -176,7 +171,7 @@ def result(row) -> dict:
         subtype=row["office"],
         name=person_name(row["last_name"], None, row["first_name"]),
         town=row["town"],
-        geometry=point(row["lon"], row["lat"]),
+        geometry=point(row["lon"], row["lat"]) if row["lon"] is not None else None,
         elected={
             "person": row["person"],
             "kind": row["kind"],

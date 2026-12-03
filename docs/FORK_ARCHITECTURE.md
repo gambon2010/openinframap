@@ -145,9 +145,9 @@ Examples:
 box calls the layer switcher, its key sections fold under it) and My layers, one
 open at a time (the panel element with class `visible`). A clicked feature's details
 open in the left panel (`modules/details/`, through the `forkPopup.open` hook; a
-picked company's card, or a person's company's: `company.ts`, its "People" from the
+picked company's card: `company.ts`, its "People" from the
 backend's `/company/{siren}/officers`, a company running it opening its own card; an
-elected official's: `elected.ts`, their mandates from `/elected/person/{key}`; a
+elected official's, opened from a council: `elected.ts`, their mandates from `/elected/person/{key}`; a
 town's, commune's or postcode's council under its card: `council.ts`, from
 `/elected/council`, a member's name opening their card), the
 Grid connection panel below it (`ui/left-column.ts` orders the left column). Settings,
@@ -270,13 +270,14 @@ every route but logging in needs a session):
   `communes.py`: communes by INSEE code and postcode, neighbourhoods by name, code and
   short codes, from the extra data; `companies.py`: companies' establishments by
   SIRET, SIREN or words (full-text, nearest first), closed ones on request;
-  `officers.py`: the people running them by name, the query read three ways (all
-  a name; the last or first word a town), each mandate at its company's head office,
-  a name matching over 20,000 mandates left unsearched; `elected.py`: the elected
-  officials of a commune (municipal, community, district councillors) by office and
-  commune ("maire de molsheim", "adjoints 67300"), else by name as `officers.py`
-  reads it, each at their commune's town hall (`search_town_hall`), ranked with the
-  big places; `sheets.py`:
+  `people.py`: people by name, at their own route (`/search/people`, for a screen of
+  their own), not in the search box: `officers.py`, those running companies, the query
+  read three ways (all a name; the last or first word a town), each mandate at its
+  company's head office, a name matching over 20,000 mandates left unsearched, and
+  `elected.py`, the elected officials by office and commune ("maire de molsheim",
+  "adjoints 67300"), else by name as `officers.py` reads it, each at their commune's
+  town hall (`search_town_hall`), without a place for deputies, senators, departmental
+  and regional councillors; `sheets.py`:
   IGN's 1:25 000 sheets by number or title, with the outline the highlight draws;
   `airports.py`: airports by ICAO or IATA code, from the sites' tags; `markers.py`: distance markers, exits, kilometre points and level crossings by
   number; `ids.py`: OpenStreetMap and Wikidata ids; `units.py`: the Army's units;
@@ -578,8 +579,7 @@ filter and the schema fingerprint builds and exports carry.
   municipal and community councillors with their list in the 2026 election
   (`elected_lists.py`: the candidates' and results' files, joined by commune and names
   as the mandates are loaded) and its political label (`extra.political_label`),
-  found by the backend's `search/elected.py`, their line in the search's list
-  `modules/extra/elected.ts`; `ban.py`: France's addresses from the Base Adresse Nationale, each street once in
+  found by the backend's `search/elected.py`; `ban.py`: France's addresses from the Base Adresse Nationale, each street once in
   `extra.address_street` and its numbers in `extra.address`, for the search;
   `anfr.py`: the ANFR's radio sites, a row per support in `extra.radio_site` with its
   stations, services, systems and operators, drawn by Tegola's `extra_radio_site` and

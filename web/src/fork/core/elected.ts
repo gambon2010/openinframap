@@ -1,6 +1,5 @@
 // Fork: what an elected official is, by the register's file their mandate is in
-// (web-backend search/elected.py, elected.py): for the search's line (modules/extra)
-// and the cards (modules/details).
+// (web-backend elected.py), and their list's share of the votes.
 import { t } from './i18n.ts'
 
 /** What a member is ("Municipal councillor"), for a mandate whose office doesn't say

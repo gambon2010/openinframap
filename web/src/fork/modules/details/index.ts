@@ -153,7 +153,7 @@ class Details {
   /** A councillor clicked on a commune's card: their card instead, the map where it
    * is (their commune's). */
   openPerson(person: string, name: string) {
-    this.panel.show(electedCard(name, undefined, person), () => this.closeSearchResult())
+    this.panel.show(electedCard(name, person), () => this.closeSearchResult())
   }
 
   /** A company running the one shown, clicked on its card: its own card, the map
@@ -171,22 +171,11 @@ interface CardLinks {
   openPerson: OpenPerson
 }
 
-/** A picked search result's card: a company's (a person running one: the company's),
- * an elected official's, a point of interest's, else its name and what it is, with
+/** A picked search result's card: a company's, a point of interest's, else its name and what it is, with
  * its council when it's a commune or a town. */
 function searchResultCard(result: SearchResult, links: CardLinks): HTMLElement {
   const backend = result.backend
-  const officer = backend?.officer
-  if (backend?.company && officer) {
-    return companyCard(
-      officer.company_name,
-      officer.activity ?? undefined,
-      backend.company,
-      links.openCompany
-    )
-  }
   if (backend?.company) return companyCard(result.name, backend.subtype, backend.company, links.openCompany)
-  if (backend?.elected) return electedCard(result.name, result.description, backend.elected.person)
   if (backend?.details) return poiCard(result.name, result.description, backend.details)
   const council = namesACommune(result)
     ? councilSection(result.longitude, result.latitude, links.openPerson)

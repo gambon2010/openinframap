@@ -9,7 +9,7 @@ def feature_result(
     source: str,
     kind: str,
     name: str,
-    geometry: dict,
+    geometry: dict | None,
     match_rank: int,
     subtype: str | None = None,
     local_name: str | None = None,
@@ -18,8 +18,9 @@ def feature_result(
     **more: Any,
 ) -> dict:
     """A result of type "feature": what it is (source, kind, subtype), its names, who
-    runs it, its town, where it is, how well it matched (ranking.py; removed before
-    answering), and what its kind adds (`more`: detail, extent, outline, company...)."""
+    runs it, its town, where it is (None: a person without a place, people.py), how well
+    it matched (ranking.py; removed before answering), and what its kind adds (`more`:
+    detail, extent, outline, company...)."""
     return {
         "type": "feature",
         "source": source,
