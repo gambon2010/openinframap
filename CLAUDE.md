@@ -121,6 +121,7 @@ Stop: Ctrl+C in the frontend window, then `docker compose stop`.
 npm start            # Dev server on port 5173
 npm run build        # Production build
 npm run lint         # ESLint + Prettier
+npm run lint:fork    # The same on the fork's files, `any` refused (what CI runs)
 npm run test:fork    # The fork's unit tests (src/fork/**/*.test.ts, happy-dom, no network)
 npm run test         # Upstream's (Vitest + Puppeteer)
 npm run fork-strings # Add new t('key', 'text') strings to src/fork/locales/en.json

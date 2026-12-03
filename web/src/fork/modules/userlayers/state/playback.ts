@@ -4,7 +4,7 @@
 import { fieldName } from '../model/fields.ts'
 import { t } from '../../../core/i18n.ts'
 import { Map, LngLatBounds } from 'maplibre-gl'
-import { Change, SavedChange, UserFeature, UserLayer } from '../model/model.ts'
+import { Change, SavedChange, SavedState, UserFeature, UserLayer } from '../model/model.ts'
 import { applyChange } from './changes.ts'
 import { loadHistory } from './api.ts'
 import { kindOf } from '../kinds/index.ts'
@@ -26,7 +26,7 @@ function asChange(saved: SavedChange): Change {
   return change
 }
 
-function featureLabel(feature: Partial<UserFeature> | undefined): string {
+function featureLabel(feature: SavedState | null | undefined): string {
   const p = feature?.properties
   if (!p) return t('userlayers.feature', 'a feature')
   const label = p.modifiers?.['T'] || p.name
@@ -43,10 +43,7 @@ const label = (list: [string, string][], code: string) => list.find(([c]) => c =
  * What changed between two versions of a feature, in words ("status: Planned →
  * Present", "higher formation", "moved"). Empty if nothing that's shown changed.
  */
-export function changedFields(
-  before: Partial<UserFeature> | undefined,
-  after: Partial<UserFeature>
-): string[] {
+export function changedFields(before: SavedState | null | undefined, after: SavedState): string[] {
   const a = before?.properties ?? ({} as UserFeature['properties'])
   const b = after.properties ?? ({} as UserFeature['properties'])
   const out: string[] = []

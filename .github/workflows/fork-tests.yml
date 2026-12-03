@@ -25,7 +25,8 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - name: Lint (the fork's files)
-        run: npx eslint src/fork && npx prettier --check "src/fork/**/*.ts"
+        # `any` refused in the fork (upstream's config allows it): npm run lint:fork.
+        run: npm run lint:fork
       - name: Types
         # Upstream's own files have type errors of their own: only the fork's must be clean.
         run: |

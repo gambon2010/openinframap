@@ -93,7 +93,13 @@ export interface Change {
   batch?: string
 }
 
-/** A saved change, as GET /userdata/history returns it (after = state after it). */
+/** What a saved change left (web-backend userdata/changes.py): a layer's name and style,
+ * or an item's geometry and properties. */
+export type SavedState = Partial<Pick<UserLayer, 'name' | 'style'>> &
+  Partial<Pick<UserFeature, 'geometry' | 'properties'>>
+
+/** A saved change, as GET /userdata/history returns it (after = state after it: none
+ * for a deletion). */
 export interface SavedChange {
   id: number
   save_id: number
@@ -103,7 +109,7 @@ export interface SavedChange {
   op: ChangeOp
   layer_id: string
   feature_id: string | null
-  after: any
+  after: SavedState | null
   made_at: string
 }
 
