@@ -12,6 +12,7 @@ from . import (
     auth,
     background,
     building_numbers,
+    company,
     indoor,
     circuits,
     extra_lines,
@@ -54,6 +55,8 @@ routes: list[BaseRoute] = [
     # Numbers for the buildings of a commune ("WIS-47"), kept for everyone.
     *building_numbers.routes,
     *indoor.routes,
+    # A company's card: its officers (INPI's register).
+    *company.routes,
     # The terrain's elevation tiles, from every area downloaded (data/map/offline-maps/).
     *terrain.routes,
     # The satellite imagery the map shows (the list the scripts write).

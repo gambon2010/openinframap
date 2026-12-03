@@ -187,6 +187,21 @@ def test_the_gate_and_the_dev_server_pass_on_the_same_paths():
     assert "location /tegola/" in gate and "'/tegola/'" in vite
 
 
+def test_every_backend_route_is_passed_on_by_the_gate():
+    """A fork route whose path the gate (and the dev server: the test above) doesn't
+    pass on gets the map's page instead of its answer: a company's officers were
+    missing from its card so."""
+    gate = (ROOT / "gate" / "nginx.conf").read_text()
+    to_backend = re.search(r"location ~ \^/\(([^)]+)\)", gate)
+    assert to_backend, "the backend's paths weren't found"
+    passed_on = set(to_backend[1].split("|")) | {"login", "auth"}
+    first_segments = set()
+    for source in (ROOT / "web-backend" / "src" / "fork").rglob("*.py"):
+        routes = re.findall(r'(?:Route|Mount)\(\s*"/([^/"{]+)', source.read_text())
+        first_segments.update(routes)
+    assert first_segments - passed_on == set()
+
+
 def test_the_bases_parts_start_at_one_zoom():
     """A base's building and zone parts: left out of the tiles before it (SQL, Tegola),
     drawn from it (the frontend)."""

@@ -1,7 +1,7 @@
 # Searching companies and their officers (plan, 2026-12-03)
 
 Asked (spec 10.128): more complex searches for companies and the people who run them.
-Not started. The officers' data comes from `company-officers.md` (10.127): parts 1 to 3
+Not started. The officers' data comes from `archive/company-officers.md` (10.127): parts 1 to 3
 below work without it, part 4 needs it.
 
 ## What a search can ask
@@ -158,7 +158,7 @@ officers   → EXISTS (SELECT 1 FROM extra.company_officer o WHERE o.siren = c.s
 | New columns (commune, legal form, category, address count) | about 0.6 GB | about 0.2 GB |
 | Indexes on activity and commune | about 1.5 GB (to be measured) | none (made again on import) |
 | Labels (activities' levels, legal forms) | under 1 MB | under 1 MB |
-| Officers' indexes for the graph | in `company-officers.md`'s 2 GB | |
+| Officers' indexes for the graph | in `archive/company-officers.md`'s 2 GB | |
 
 ## Looked at before writing (reuse)
 

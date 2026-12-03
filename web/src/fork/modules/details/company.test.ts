@@ -1,6 +1,8 @@
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { CompanyDetails } from '../../types.ts'
-import { companyState, workforceText } from './company.ts'
+import type { CompanyFound, CompanyOfficer } from './company.types.ts'
+import { debugMode } from '../../services/debug-mode.ts'
+import { companyCard, companyState, officerDetails, workforceText } from './company.ts'
 
 const company = (opened: string | null, closed: string | null): CompanyDetails => ({
   siret: '33015351100028',
@@ -32,5 +34,97 @@ describe('workforceText', () => {
     expect(workforceText('53')).toBe('10,000+')
     expect(workforceText('99')).toBe('99')
     expect(workforceText(null)).toBeUndefined()
+  })
+})
+
+const officer = (more: Partial<CompanyOfficer> = {}): CompanyOfficer => ({
+  name: 'Paul BOEHLER',
+  role: 'Gérant',
+  role_code: '30',
+  since: '2012-05-01',
+  born: '1958-03',
+  head_office: null,
+  ...more
+})
+
+describe('officerDetails', () => {
+  afterEach(() => debugMode.set(false))
+
+  test('a person: their role, since when, the year they were born', () => {
+    expect(officerDetails(officer())).toBe(', gérant, since 2012 (born 1958)')
+  })
+
+  test('no dates: the role alone', () => {
+    expect(officerDetails(officer({ since: null, born: null }))).toBe(', gérant')
+  })
+
+  test("a role INPI's table doesn't name: nothing said of it", () => {
+    expect(officerDetails(officer({ role: null, since: null, born: null }))).toBe('')
+  })
+
+  test("debug on: INPI's role code too", () => {
+    debugMode.set(true)
+    expect(officerDetails(officer({ since: null, born: null }))).toBe(', gérant (30)')
+  })
+})
+
+describe("the card's people", () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const headOffice: CompanyFound = {
+    type: 'feature',
+    kind: 'company',
+    name: 'HOLDING B',
+    geometry: { coordinates: [7.5, 48.5] }
+  }
+
+  async function cardWith(officers: CompanyOfficer[], open = vi.fn()) {
+    const asked: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url)
+      return { ok: true, json: async () => officers }
+    })
+    const card = companyCard('BOULANGERIE', undefined, company(null, null), open)
+    await vi.waitFor(() => expect(asked).toHaveLength(1))
+    await new Promise((resolve) => setTimeout(resolve))
+    return { card, asked, open }
+  }
+
+  test("asked of its company (the SIRET's first nine digits), a line each", async () => {
+    const holding = officer({
+      name: 'HOLDING B',
+      role: 'Président',
+      since: null,
+      born: null,
+      head_office: headOffice
+    })
+    const { card, asked } = await cardWith([officer(), holding])
+    expect(asked[0]).toMatch(/\/company\/330153511\/officers$/)
+    const lines = [...card.querySelectorAll('.oim-company-people li')].map((li) => li.textContent)
+    expect(lines).toEqual(['Paul BOEHLER, gérant, since 2012 (born 1958)', 'HOLDING B, président'])
+  })
+
+  test("a company running it opens its own card; a person's name is no link", async () => {
+    const holding = officer({ name: 'HOLDING B', head_office: headOffice })
+    const { card, open } = await cardWith([officer(), holding])
+    const links = card.querySelectorAll<HTMLButtonElement>('.oim-company-people button')
+    expect([...links].map((link) => link.textContent)).toEqual(['HOLDING B'])
+    links[0].click()
+    expect(open).toHaveBeenCalledWith(headOffice)
+  })
+
+  test('none known: no section', async () => {
+    const { card } = await cardWith([])
+    expect(card.querySelector('.oim-company-people h3')).toBeNull()
+  })
+
+  test('the backend out of reach: the card as it is', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('offline')
+    })
+    const card = companyCard('BOULANGERIE', undefined, company(null, null), vi.fn())
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(card.querySelector('h3')?.textContent).toBe('BOULANGERIE')
+    expect(card.querySelector('.oim-company-people h3')).toBeNull()
   })
 })

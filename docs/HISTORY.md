@@ -2194,7 +2194,19 @@ a new file and a line in `SOURCES`.
   role and since when; a company filed twice keeps its latest record.
   `extra.company_officer`: 14.2 million mandates of 7.5 million companies, 2.0 GB, in
   10½ minutes; role labels from the Annuaire des Entreprises' table
-  (`extra.officer_role`). Not yet shown in the app (the plan's step 3).
+  (`extra.officer_role`).
+- **Companies' officers in the app (2026-12-03, spec 10.127; the plan archived).** A
+  company's card lists its people ("Paul BOEHLER, gérant, since 2012 (born 1958)";
+  INPI's role code with debug on), fetched from the backend's new
+  `/company/{siren}/officers` (`company.py`) while the card shows; a company running
+  it is a link opening its own card at its head office. The search box finds a person
+  (`search/officers.py`, kind `officer`, ranked with the companies): the query read
+  as a name, or a name and the head office's town (its last or first word); a name
+  matching over 20,000 mandates isn't searched (each is placed at its head office to
+  sort by distance: MARTIN alone took 11 s), so a common last name needs a first name.
+  0.1 to 0.4 s for "jean martin molsheim". The new path was missing from the gate's
+  and the dev server's lists (the card's people never came): added, and
+  `test_one_source.py` now checks every route's first segment is in them.
 
 ---
 

@@ -60,8 +60,12 @@ export interface BackendSearchResult {
   distance?: { metres: number; from: string }
   /** A point of interest's (kind "poi"): what its card shows. */
   details?: PoiDetails
-  /** A company's establishment's (kind "company", web-backend search/companies.py). */
+  /** A company's establishment's (kind "company", web-backend search/companies.py);
+   * an officer's company's head office (kind "officer"). */
   company?: CompanyDetails
+  /** A person running a company (kind "officer", web-backend search/officers.py): their
+   * company's name and activity (its card's), the month and year they were born. */
+  officer?: { company_name: string; activity: string | null; born: string | null }
   /** A peak's or pass's altitude (metres, as mapped), a commune's INSEE code, a postcode,
    * a neighbourhood's code (web-backend search/streets.py, communes.py). */
   detail?: string | null

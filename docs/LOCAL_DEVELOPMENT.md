@@ -125,9 +125,15 @@ listens on this computer; it passes the same requests to the same services.
   bis rue de la gare 67120"), the nearest to the map first. Companies (with SIRENE's
   extra data), open and closed: by name and town ("boulangerie paul molsheim"), SIRET
   or SIREN; picked, a card with what it does, its company, address, since when it's
-  open or when it closed, its employees and SIRET. Closed ones come after the open
-  ones, marked "closed in 1995"; Settings → Search → **Find closed companies too**
-  leaves them out. IGN's 1:25 000 sheets (with their extra data): by number ("097_028",
+  open or when it closed, its employees and SIRET, then (with INPI's extra data) the
+  people and companies running it: a company there is a link to its own card. The
+  people running companies (INPI's extra data): by first and last name, the town of
+  the company's head office if wanted ("jean martin molsheim"), each of their
+  companies a result ("Gérant of SCI CLOS MARINE, MOLSHEIM") opening that company's
+  card; a last name alone or with a town only when it's rare ("martin molsheim"
+  finds no one: too many MARTINs). Closed companies come after the open ones,
+  marked "closed in 1995"; Settings → Search → **Find closed companies too** leaves
+  them out. IGN's 1:25 000 sheets (with their extra data): by number ("097_028",
   "97 28") or "carte", "feuille" or "sheet" and the title ("carte molsheim"); picked,
   the map fits the sheet and outlines it. IGN's current numbers: the classic TOP 25
   ones ("3716 OT") aren't published as open data. Airports and airfields by their ICAO
@@ -715,8 +721,8 @@ sites among them) from Géorisques (`import fr-georisques-icpe`), France's addre
 and companies, and IGN's 1:25 000 sheets, for the search box (`import fr-ign-sheets`:
 20 MB; `import fr-sirene`: INSEE's SIRENE, 3.8 GB once,
 9.3 GB in the database for France; `import fr-inpi-rne`: the companies' officers from
-INPI's business register, 15 GB once plus 4 GB of annual accounts kept for later, about
-3 GB in the database; it needs a free data.inpi.fr account with "Accès au serveur SFTP –
+INPI's business register, 15 GB once plus 4 GB of annual accounts kept for later, 2 GB
+in the database; it needs a free data.inpi.fr account with "Accès au serveur SFTP –
 Entreprises" granted, its user and password written in `data/local/inpi-login.txt` as
 `user=...` and `password=...` lines; `import fr-ban`: the Base Adresse Nationale, a file per
 département, 950 MB for France), the radio sites

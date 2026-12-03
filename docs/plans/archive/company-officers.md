@@ -1,10 +1,11 @@
-# The people behind companies (plan, 2026-12-03)
+# The people behind companies (plan, 2026-12-03, done)
 
 Asked (spec 10.127): add the public, open information about the people tied to a
 company (presidents, managers, directors...), with an estimate of the space it takes,
-and how it fits the code. Step 1 done (2026-12-03: access granted, the stock measured
-and sampled); the rest not started. The searches that use it (a person's other
-companies, holding chains, filters) are planned apart: `company-search.md` (10.128).
+and how it fits the code. Done (2026-12-03): the register imported, a company's card
+lists its people, the search box finds a person. The searches that use it further (a
+person's other companies, holding chains, filters) are planned apart:
+`../company-search.md` (10.128).
 Other people sources and the leak databases are in the backlog, not here.
 
 ## What there is (measured 2026-12-03)
@@ -154,7 +155,18 @@ code. What was planned:
   with no SIREN, no birth date, a sole trader giving no rows) read into rows; the
   CSV's columns in the table's order (as `test_sirene.py`).
 
-### 3. In the app (a day)
+### 3. In the app ✅ (2026-12-03)
+
+Done as planned, but for the search's last name: a name matching more than 20,000
+mandates (`MAX_MANDATES`) isn't searched, so "martin molsheim" finds no officers
+(MARTIN alone: about 100,000 mandates, 11 s to place them all by distance) where
+"jean martin molsheim" (5,600, 0.1 to 0.4 s) and a rare name with a town ("bourlett
+molsheim") do. The query is read three ways: all a name, the last word a town, the
+first word a town (the head office's town or postcode). A card's officers come in a
+few milliseconds. The backend's new path, `/company/`, had to be added to the gate's
+and the dev server's lists: a test now checks every route is in them. What was
+planned:
+
 
 - **The card** (`modules/details/company.ts`): "People", one line each: "Paul
   BOEHLER, gérant, since 2012 (born 1958)"; a company-officer: its name, clickable to

@@ -1,5 +1,6 @@
 """Fork: extra data (scripts/extra_data.py): the people and companies running France's
-companies, from INPI's national business register (RNE; docs/plans/company-officers.md).
+companies, from INPI's national business register (RNE;
+docs/plans/archive/company-officers.md).
 
 INPI publishes the register's stock as one zip of JSON files on an FTP server (a login
 from data.inpi.fr, kept in data/local/inpi-login.txt): 5,470 files of 5,000 companies,

@@ -143,7 +143,8 @@ Examples:
 box calls the layer switcher, its key sections fold under it) and My layers, one
 open at a time (the panel element with class `visible`). A clicked feature's details
 open in the left panel (`modules/details/`, through the `forkPopup.open` hook; a
-picked company's card: `company.ts`), the
+picked company's card, or a person's company's: `company.ts`, its "People" from the
+backend's `/company/{siren}/officers`, a company running it opening its own card), the
 Grid connection panel below it (`ui/left-column.ts` orders the left column). Settings,
 print and your account are buttons at the bottom of the top-right column
 (`ui/map-button.ts`); About this map is in the credits. Upstream's Background layer
@@ -263,7 +264,10 @@ every route but logging in needs a session):
   bridges, tunnels, peaks from `search_place_more`, nearest first, with their extent;
   `communes.py`: communes by INSEE code and postcode, neighbourhoods by name, code and
   short codes, from the extra data; `companies.py`: companies' establishments by
-  SIRET, SIREN or words (full-text, nearest first), closed ones on request; `sheets.py`:
+  SIRET, SIREN or words (full-text, nearest first), closed ones on request;
+  `officers.py`: the people running them by name, the query read three ways (all
+  a name; the last or first word a town), each mandate at its company's head office,
+  a name matching over 20,000 mandates left unsearched; `sheets.py`:
   IGN's 1:25 000 sheets by number or title, with the outline the highlight draws;
   `airports.py`: airports by ICAO or IATA code, from the sites' tags; `markers.py`: distance markers, exits, kilometre points and level crossings by
   number; `ids.py`: OpenStreetMap and Wikidata ids; `units.py`: the Army's units;
@@ -291,7 +295,9 @@ every route but logging in needs a session):
   build step, `python -m src.fork.indoor`; `/indoor/building/{id}`, its floors and
   what's inside: the interiors' named points and `osm_object`'s points of interest
   in its outline, the same left out as the search's, `poi.sql`; `/plan`, its floor
-  plan for My layers' copy to keep), `database.py`
+  plan for My layers' copy to keep), `company.py` (a company's card: its officers,
+  `/company/{siren}/officers`, a company running it with its head office as the
+  search finds it), `database.py`
   (the database the build steps use);
 - `map_data.py` (a map feature's full geometry: from its table, or Agence ORE's
   lines joined from their tiles), `extra_lines.py` (Agence ORE's lines and pipes at
@@ -582,7 +588,7 @@ recreated). The export builds and saves it.
 Development opens Vite's dev server (http://localhost:5173, this computer only),
 which passes the gate's paths to the same services (`web/vite.config.ts`);
 `scripts/tests/test_one_source.py` checks the two lists of paths, and the ports,
-agree.
+agree, and that every fork route's first path segment is in them.
 
 The built page would install upstream's service worker, which answers page visits
 without the gate (the login page included) and keeps old builds: the gate answers
@@ -663,7 +669,9 @@ map features don't open their details. Example: My layers' tools
 (`modules/userlayers/map/tools.ts`, `setTool`).
 
 **A backend route:** a module in `web-backend/src/fork/`, with its routes added in
-`fork/__init__.py`. For My layers, check rights through `userdata/users.py`.
+`fork/__init__.py`; a path starting with a new segment added to the gate's paths
+(`gate/nginx.conf`) and the dev server's (`web/vite.config.ts`). For My layers, check
+rights through `userdata/users.py`.
 
 ## Tests
 

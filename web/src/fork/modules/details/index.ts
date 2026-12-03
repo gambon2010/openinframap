@@ -20,6 +20,11 @@ import { menuJustDismissed } from '../../ui/context-menu.ts'
 import { deselectOnEmptyClicks } from './deselect.ts'
 import { circuitBelowDetails } from './circuit.ts'
 import { companyCard } from './company.ts'
+import type { CompanyFound } from './company.types.ts'
+
+// How close the map flies to a company opened from another's card (as the search box
+// flies to a result: search/search.ts).
+const COMPANY_ZOOM = 14
 
 class Details {
   map: Map
@@ -118,10 +123,13 @@ class Details {
         void this.show(feature)
         return
       }
-      this.panel.show(searchResultCard(result), () => {
-        this.highlight.clear()
-        this.selected = null
-      })
+      this.panel.show(
+        searchResultCard(result, (found) => this.openCompany(found)),
+        () => {
+          this.highlight.clear()
+          this.selected = null
+        }
+      )
       this.selected = null
       if (backend?.outline) this.highlight.showShape(backend.outline)
       else this.highlight.showPoint(result.longitude, result.latitude)
@@ -130,15 +138,25 @@ class Details {
     this.map.once('moveend', () => this.map.once('idle', open))
     setTimeout(open, 6000)
   }
+
+  /** A company running the one shown, clicked on its card: its own card, the map
+   * flown to its head office, as if picked in the search. */
+  openCompany(found: CompanyFound) {
+    const [longitude, latitude] = found.geometry.coordinates
+    this.map.flyTo({ center: [longitude, latitude], zoom: COMPANY_ZOOM })
+    this.selectSearchResult({ latitude, longitude, name: found.name, score: 0, backend: found })
+  }
 }
 
-/** A point of interest's card: what it is and where, then its address, opening hours,
- * phone and website (those given; kept offline with the data). */
-/** A picked search result's card: a company's, a point of interest's, else its name
- * and what it is. */
-function searchResultCard(result: SearchResult): HTMLElement {
+/** A picked search result's card: a company's (a person running one: the company's),
+ * a point of interest's, else its name and what it is. */
+function searchResultCard(result: SearchResult, openCompany: (found: CompanyFound) => void): HTMLElement {
   const backend = result.backend
-  if (backend?.company) return companyCard(result.name, backend.subtype, backend.company)
+  const officer = backend?.officer
+  if (backend?.company && officer) {
+    return companyCard(officer.company_name, officer.activity ?? undefined, backend.company, openCompany)
+  }
+  if (backend?.company) return companyCard(result.name, backend.subtype, backend.company, openCompany)
   if (backend?.details) return poiCard(result.name, result.description, backend.details)
   return el(
     'div.oim-popup-content',
@@ -147,6 +165,8 @@ function searchResultCard(result: SearchResult): HTMLElement {
   )
 }
 
+/** A point of interest's card: what it is and where, then its address, opening hours,
+ * phone and website (those given; kept offline with the data). */
 function poiCard(name: string, description: string | undefined, details: PoiDetails): HTMLElement {
   const website = details.website
     ? el('a', details.website, { href: details.website, target: '_blank', rel: 'noopener' })

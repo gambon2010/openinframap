@@ -346,7 +346,7 @@ CREATE TABLE IF NOT EXISTS extra.activity (
 );
 
 -- The people and companies running France's companies (INPI's national business
--- register, RNE: scripts/extradata/inpi_rne.py; docs/plans/company-officers.md): one
+-- register, RNE: scripts/extradata/inpi_rne.py; docs/plans/archive/company-officers.md): one
 -- row per current mandate (about 13 million), ceased companies' too. A person (names,
 -- month and year of birth, home town: never the street) or a company (its SIREN, none
 -- for a foreign one, and name). The register gives people no identifier: the same

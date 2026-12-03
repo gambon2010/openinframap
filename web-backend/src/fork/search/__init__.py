@@ -9,7 +9,8 @@ and everything else with a name (schema/fork/search.sql), ranked together.
   (points of interest), streets.py (streets, waters, bridges, tunnels, peaks),
   communes.py (communes by code and postcode, neighbourhoods): one search per kind;
 - radio.py: radio sites by their ANFR numbers, addresses.py: addresses, companies.py:
-  companies' establishments, sheets.py: IGN's 1:25 000 sheets (the extra data);
+  companies' establishments, officers.py: the people running them, sheets.py: IGN's
+  1:25 000 sheets (the extra data);
 - airports.py: airports and airfields by their ICAO and IATA codes;
 - ids.py: OpenStreetMap and Wikidata ids; units.py: the Army's units at their garrisons;
 - markers.py: road distance markers, motorway exits, railway kilometre points, level
@@ -48,6 +49,7 @@ from .nearby import DEFAULT_KM, MAX_KM, search_nearby
 from .radio import search_radio_sites
 from .addresses import search_addresses
 from .companies import search_companies
+from .officers import search_officers
 from .sheets import search_sheets
 from .airports import search_airports
 from .markers import search_markers
@@ -127,6 +129,7 @@ async def everything_found(
             tg.create_task(search_ids(database, query, limit)),
             tg.create_task(search_units(database, query, limit)),
             tg.create_task(search_companies(database, query, near, limit, closed=closed_wanted(request))),
+            tg.create_task(search_officers(database, query, near, limit, closed=closed_wanted(request))),
         ]
     results = [row for task in found for row in task.result()]
     if bounds:
