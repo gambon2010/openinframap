@@ -2729,6 +2729,11 @@ export, then removes the test project (`docker compose down -v --rmi local`).
   2023 photos, but their archive's listing was a 404, and the queue stopped there.
   `bdortho.latest_edition` now takes the newest edition whose archive IGN serves (the
   2020 one for Vienne); a missing listing counts as empty (`entries`).
+- **Data layers: a group's tick box switched on only its first entry, a choice of one
+  switched all of it off (2026-12-03).** Each switch redraws the panel's tick boxes
+  (`followChanges`), the one clicked too, so the loop read it as unticked after the
+  first. The box is read before switching (`ui/data-layers.ts`); found by the panel's
+  first tests (`data-layers.test.ts`: the panel built over upstream's switcher).
 
 ## Clean-up (2026-11-12 to 2026-11-16)
 

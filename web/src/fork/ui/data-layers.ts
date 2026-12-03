@@ -162,11 +162,13 @@ export function buildDataLayers(map: Map, switcher: Switcher, keyPane: HTMLEleme
       name: entry.groupId ?? undefined
     }) as HTMLInputElement
     box.onchange = () => {
+      // Read first: each switch redraws the tick boxes (followChanges), this one too.
+      const on = box.checked
       // A radio group: the others go off (as upstream's list does).
       if (entry.groupId)
         for (const other of entries)
           if (other.groupId === entry.groupId) switcher.setVisibility(other.id, false)
-      switcher.setVisibility(entry.id, box.checked)
+      switcher.setVisibility(entry.id, on)
       refresh()
     }
     const mine = sections.filter((s) => owner[s.title] === entry.id)
@@ -193,7 +195,9 @@ export function buildDataLayers(map: Map, switcher: Switcher, keyPane: HTMLEleme
     if (group.layers.some((e) => e.groupId)) return el('h3.oim-dl-group', group.title)
     const box = el('input', { type: 'checkbox' }) as HTMLInputElement
     box.onchange = () => {
-      for (const entry of group.layers) switcher.setVisibility(entry.id, box.checked)
+      // Read first: each switch redraws the tick boxes (followChanges), this one too.
+      const on = box.checked
+      for (const entry of group.layers) switcher.setVisibility(entry.id, on)
       refresh()
     }
     groupBoxes.push([group, box])
