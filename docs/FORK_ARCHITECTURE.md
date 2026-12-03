@@ -420,9 +420,10 @@ filter and the schema fingerprint builds and exports carry.
   Tegola caches tiles in its container: recreated after the data is replaced.
 
 - **`build-region.sh`:** at the top, "what the build will do": every variable the
-  steps share, with what it means (choices are `yes` / `no` / `ask`). Then the
-  helpers for its menus, then the steps, one function each; the last lines run them
-  in order, all the questions first. A step does what its name says. A step must
+  steps share, with what it means (choices are `yes` / `no` / `ask`). The steps
+  are one function each: the questions in `build/questions.sh` (their menus'
+  helpers in `build/question-helpers.sh`), the rest in `build/steps.sh`; the last
+  lines run them in order, all the questions first. A step does what its name says. A step must
   not end with a test that can be false: under `set -e` that stops the build
   silently, and a test checks for it.
 - **`lib/common.sh`:** the paths. It sources the helpers in `lib/*.sh` by theme:

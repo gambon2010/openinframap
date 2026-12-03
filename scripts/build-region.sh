@@ -147,6 +147,8 @@ trap 'status=$?
       fi' EXIT
 
 # The questions and their helpers, then the long steps: one function each.
+# shellcheck source=build/question-helpers.sh
+source "$REPO_ROOT/scripts/build/question-helpers.sh"
 # shellcheck source=build/questions.sh
 source "$REPO_ROOT/scripts/build/questions.sh"
 # shellcheck source=build/steps.sh
