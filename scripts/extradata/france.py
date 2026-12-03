@@ -81,3 +81,8 @@ class FrenchSource(Source):
             (region,),
         )
         return [row[0] for row in cur.fetchall()]
+
+
+def commune_department(commune: str) -> str:
+    """A commune's département by its INSEE code: "67300" 67, "97411" 974, "2A004" 2A."""
+    return commune[:3] if commune.startswith(("97", "98")) else commune[:2]

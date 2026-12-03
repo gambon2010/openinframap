@@ -560,7 +560,10 @@ filter and the schema fingerprint builds and exports carry.
   élus: a CSV file per kind of mandate, their addresses read from data.gouv.fr's
   listing; `KINDS` says which columns place each kind, the mayors' file left out as
   the municipal councillors' repeats it) in `extra.elected_mandate`, the region's
-  départements' and those with no place in France (MEPs, the French abroad's); `ban.py`: France's addresses from the Base Adresse Nationale, each street once in
+  départements' and those with no place in France (MEPs, the French abroad's), the
+  municipal and community councillors with their list in the 2026 election
+  (`elected_lists.py`: the candidates' and results' files, joined by commune and names
+  as the mandates are loaded) and its political label (`extra.political_label`); `ban.py`: France's addresses from the Base Adresse Nationale, each street once in
   `extra.address_street` and its numbers in `extra.address`, for the search;
   `anfr.py`: the ANFR's radio sites, a row per support in `extra.radio_site` with its
   stations, services, systems and operators, drawn by Tegola's `extra_radio_site` and

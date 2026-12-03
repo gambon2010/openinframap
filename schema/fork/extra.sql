@@ -384,8 +384,9 @@ CREATE TABLE IF NOT EXISTS extra.officer_role (
 -- France's elected officials (the Ministry of the Interior's register:
 -- scripts/extradata/elected.py; docs/plans/elected-officials.md): one row per mandate
 -- (about 580,000), a person holding several in each. No identifier: names and date of
--- birth tell a person's mandates apart from a namesake's. Municipal mandates have their
--- list's political label from the 2026 election's results, when it had one.
+-- birth tell a person's mandates apart from a namesake's. Municipal and community
+-- mandates have their list in the 2026 election (elected_lists.py), and its political
+-- label when it had one.
 CREATE TABLE IF NOT EXISTS extra.elected_mandate (
     source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,
     kind text NOT NULL,             -- the register's file: 'cm' municipal, 'epci', 'cd', 'dep'...

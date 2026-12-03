@@ -2218,6 +2218,17 @@ a new file and a line in `SOURCES`.
   placed by name: Alsace's collectivity (6AE) in 67 and 68, Lyon's metropolis (69M) in
   69, Corsica's assembly (94 in the collectivity's column, the Val-de-Marne's code) in
   2A and 2B; the French abroad's and the MEPs are in every French region.
+- **Elected officials' lists and labels (2026-12-03, spec 10.130, step 2).**
+  `extradata/elected_lists.py`: each commune's deciding round's candidates of the lists
+  that won seats (the candidates' files: 145 MB and 21 MB), with their list's name,
+  political label and share of the votes (the results' files), joined to the
+  municipal and community mandates by commune and names: 501,267 of 504,374 municipal
+  councillors (99.4 %), 61,727 of 62,981 community councillors; 98,280 with a label
+  (most small communes' lists had none). The elected candidates' file, which has dates
+  of birth, was measured first and dropped: 97.7 % matched, and the list certain for
+  only 72 %. Namesakes on two lists of one commune (18 councillors) and names spelt
+  otherwise on the ballot (3,107) stay unlabelled. Joined as the mandates are loaded:
+  an `UPDATE` afterwards had doubled the table (228 MB, now 130).
 
 ---
 

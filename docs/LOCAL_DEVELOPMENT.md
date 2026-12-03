@@ -725,8 +725,9 @@ INPI's business register, 15 GB once plus 4 GB of annual accounts kept for later
 in the database; it needs a free data.inpi.fr account with "Accès au serveur SFTP –
 Entreprises" granted, its user and password written in `data/local/inpi-login.txt` as
 `user=...` and `password=...` lines; `import fr-elected`: the elected officials from
-the Interior's register, mayors, councillors, deputies, senators, 77 MB once, 110 MB
-in the database for France; `import fr-ban`: the Base Adresse Nationale, a file per
+the Interior's register, mayors, councillors, deputies, senators, with the municipal
+councillors' list and its political label in the 2026 election, 260 MB once, 130 MB in
+the database for France; `import fr-ban`: the Base Adresse Nationale, a file per
 département, 950 MB for France), the radio sites
 (`import fr-anfr`: the ANFR's installations over 5 W, 65 MB once; 93,000
 supports in France: Data layers → Infrastructure → **Radio sites (ANFR)**, off at

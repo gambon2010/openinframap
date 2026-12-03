@@ -22,7 +22,14 @@ from typing import ClassVar
 import netsafe
 
 from .base import EXTRA_DIR, downloaded_on
-from .france import FrenchSource
+from .elected_lists import FILES as ELECTION_FILES
+from .elected_lists import (
+    PLAIN,
+    election_candidates,
+    listed_file,
+    make_person_lists,
+)
+from .france import FrenchSource, commune_department
 
 DATASET = "https://www.data.gouv.fr/api/1/datasets/5c34c4d1634f4173183a64f1/"
 # A file's kind is the end of its title: "elus-conseillers-municipaux-cm.csv" is "cm".
@@ -129,6 +136,20 @@ COLLECTIVITIES = {**GROUPED, "94": ("2A", "2B")}
 # The French abroad's deputies' and senators' (ZZ, ZX): no place in France.
 ABROAD = {"ZZ", "ZX"}
 
+# The mandates loaded, the municipal and community ones with their commune's
+# candidate's list (elected_lists.py's person_list: same commune, same names). A
+# community councillor was elected on their commune's list.
+WITH_LISTS = f"""
+    INSERT INTO extra.elected_mandate (source, {", ".join(COLUMNS)},
+                                       label, list_name, list_votes_pct, elected_round)
+    SELECT %s, {", ".join("m." + column for column in COLUMNS)},
+           p.label, p.list_name, p.list_votes_pct, p.elected_round
+      FROM mandate_load m
+      LEFT JOIN person_list p
+             ON m.kind IN ('cm', 'epci') AND p.commune = m.commune
+            AND p.last_key = {PLAIN.format("m.last_name")}
+            AND p.first_key = {PLAIN.format("m.first_name")}
+"""
 # Made after loading (faster than kept up to date row by row); dropped before.
 MANDATE_INDEXES = [
     "CREATE INDEX extra_elected_mandate_commune ON extra.elected_mandate (commune)",
@@ -152,6 +173,7 @@ class ElectedOfficials(FrenchSource):
     url = "https://www.data.gouv.fr/datasets/repertoire-national-des-elus-1/"
     FOLDER = EXTRA_DIR / "fr-elected"
     REGISTER = FOLDER / "register"
+    ELECTION = FOLDER / "municipal-2026"
 
     CHOICES: ClassVar[dict[str, tuple[str, list[str]]]] = {
         "elected": (
@@ -164,7 +186,7 @@ class ElectedOfficials(FrenchSource):
         if not self.involved(region):
             return []
         saved = self.REGISTER / "cm.csv"
-        cost = f"downloaded {downloaded_on(saved)}" if saved.exists() else "77 MB"
+        cost = f"downloaded {downloaded_on(saved)}" if saved.exists() else "260 MB"
         return [
             (
                 "elected",
@@ -183,7 +205,14 @@ class ElectedOfficials(FrenchSource):
         for kind, path in self.download().items():
             rows += region_mandates(kind, path, areas)
         print(f"      {len(rows)} mandates", flush=True)
-        load_mandates(conn, cur, rows, self.id)
+        candidates = election_candidates(self.download_election(), areas)
+        print(
+            f"      {len(candidates)} candidates of the 2026 municipal lists",
+            flush=True,
+        )
+        load_mandates(conn, cur, rows, candidates, self.id)
+        cur.execute("SELECT count(list_name) FROM extra.elected_mandate")
+        print(f"      {cur.fetchone()[0]} mandates with their list", flush=True)
         return len(rows)
 
     def download(self) -> dict[str, Path]:
@@ -203,6 +232,23 @@ class ElectedOfficials(FrenchSource):
             if self.refresh:
                 files[kind].unlink(missing_ok=True)
             netsafe.fetch_file(url, files[kind])
+        return files
+
+    def download_election(self) -> dict[str, Path]:
+        """The 2026 municipal election's files (elected_lists.py), by name (kept;
+        downloaded again with --refresh)."""
+        self.ELECTION.mkdir(parents=True, exist_ok=True)
+        files = {name: self.ELECTION / name for name in ELECTION_FILES}
+        if all(path.exists() for path in files.values()) and not self.refresh:
+            print(
+                f"      the election's files of {downloaded_on(files['candidates-1.csv'])}"
+            )
+            return files
+        for name, (dataset, title) in ELECTION_FILES.items():
+            if self.refresh:
+                files[name].unlink(missing_ok=True)
+            if not files[name].exists():
+                netsafe.fetch_file(listed_file(self.http, dataset, title), files[name])
         return files
 
 
@@ -273,26 +319,30 @@ def covered(kind: str, row: dict) -> tuple[str, ...] | None:
     return None
 
 
-def commune_department(commune: str) -> str:
-    """A commune's département by its INSEE code: "67300" 67, "97411" 974, "2A004" 2A."""
-    return commune[:3] if commune.startswith(("97", "98")) else commune[:2]
-
-
 # --- Loading --------------------------------------------------------------------
 
 
-def load_mandates(conn, cur, rows: list[tuple], source_id: str) -> None:
-    """The mandates into extra.elected_mandate, replacing what was there (only this
-    source fills it), its indexes made again after."""
+def load_mandates(
+    conn, cur, mandates: list[tuple], candidates: list[tuple], source_id: str
+) -> None:
+    """The mandates (COLUMNS) into extra.elected_mandate, replacing what was there (only
+    this source fills it), the municipal and community ones with their list in the
+    election (the candidates: elected_lists.py), its indexes made again after. Joined
+    on the way in: updating them after would leave a dead copy of each row."""
     buffer = io.StringIO()
-    csv.writer(buffer).writerows((source_id, *row) for row in rows)
+    csv.writer(buffer).writerows(mandates)
     buffer.seek(0)
+    cur.execute(
+        f"CREATE TEMP TABLE mandate_load AS SELECT {', '.join(COLUMNS)} FROM extra.elected_mandate WITH NO DATA"
+    )
+    cur.copy_expert(
+        f"COPY mandate_load ({', '.join(COLUMNS)}) FROM STDIN WITH (FORMAT csv)", buffer
+    )
+    make_person_lists(cur, candidates)
     cur.execute(f"DROP INDEX IF EXISTS {INDEX_NAMES}")
     cur.execute("TRUNCATE extra.elected_mandate")
-    cur.copy_expert(
-        f"COPY extra.elected_mandate (source, {', '.join(COLUMNS)}) FROM STDIN WITH (FORMAT csv)",
-        buffer,
-    )
+    cur.execute(WITH_LISTS, (source_id,))
+    cur.execute("DROP TABLE mandate_load, person_list")
     conn.commit()
     for index in MANDATE_INDEXES:
         cur.execute(index)
