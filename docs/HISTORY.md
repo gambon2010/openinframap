@@ -2026,6 +2026,26 @@ default). Counts are France's OSM data in October 2026.
 - **One colour for "chosen"** (2026-11-30, spec 10.61): My layers' active layer was
   light blue, its selected items the standard's yellow; now both yellow
   (`--oim-on-background`); hovers and drop targets in the hovers' grey.
+- **Whole-project clean-up** (2026-12-03): no dead code found (an `ast`/`grep` scan;
+  `vulture` wasn't available), duplication near zero; the long functions and files
+  split, each with tests written first and run on the old code and the new:
+  - search: one result shape for every search (`search/results.py`, `feature_result`);
+  - My layers: the inspector's card and the toolbar in named parts
+    (`toolbar-tools.ts`: the tools and what each starts), the renderer's `render()`
+    as steps (`render-layers.ts`: the sources and map layers added, stacked,
+    removed); playback's saved state typed (no `any`, `npm run lint:fork` in CI);
+  - Data layers as a class of named parts (its first tests found a bug, in "Smaller
+    fixes"); the highlight's layers; print's window and legend box (every PDF
+    drawing call checked identical);
+  - scripts: Agence ORE's and the ICPE's imports as steps (tests on a throwaway
+    PostGIS; the biomethane sites in `agence_ore_biomethane.py`), the offline maps'
+    command line in groups, `map_offers.py` out of `offers.py`,
+    `build/question-helpers.sh` out of `build/questions.sh`, `ui.ask` typed (no
+    `type: ignore`); the backend's grid line endpoint as steps;
+  - 84 exports used only in their own file made local; signal propagation's plan
+    apart (`docs/plans/signal-propagation.md`), terrain's archived.
+  Checked in the real app (headless): Data layers, print (a PDF made), a clicked
+  line's highlight, My layers' toolbar, a marker's card, locked and unlocked.
 
 ## Extra data (not from OpenStreetMap)
 
