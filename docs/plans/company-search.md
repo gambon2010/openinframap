@@ -46,13 +46,18 @@ Not in the search box: it stays one line for finding one thing (typing filters t
 
 - **A "Companies" panel** (`makePanel`, `docs/STYLE.md`'s panel look; its entry in
   STYLE.md first): the filters above as a form, one row each, empty rows not used; a
-  count as the form changes ("1,284 establishments"; "more than 10,000: narrow it"
-  past the cap); Search.
+  count as the form changes ("1,284 establishments", "212,407 establishments");
+  Search.
 - **The results:** a list (name, activity, town, state), sorted by distance, name,
   opening date or size, 50 a page; each opens the company's card (`details/company.ts`)
-  and highlights it. On the map at the same time: the results as points, clustered
-  when zoomed out (MapLibre's own GeoJSON clustering), up to 5,000 (past that the list
-  only, and a note).
+  and highlights it. On the map at the same time, every result, grouped by the
+  backend for what's in view (`GET /companies/map?bounds=&zoom=`, the same filters):
+  - zoomed out (below zoom 8): a circle per département with its count;
+  - zoomed in (8 to 12): a circle per commune with its count, at the commune's middle;
+  - closer, or 2,000 results or fewer in view: the points themselves.
+  A circle's size follows its count; a click zooms to it. Only the groups in view are
+  sent, so there's no cap on the results (MapLibre's own clustering would need every
+  point sent to the browser first).
 - **From a card:** "Other companies of this person" on an officer's line, "Linked
   companies" and "Group" on the company: each opens the panel with that search.
 - **Keep the results:** a CSV file, or a GeoJSON file My layers imports
@@ -95,8 +100,8 @@ officers   → EXISTS (SELECT 1 FROM extra.company_officer o WHERE o.siren = c.s
   PostgreSQL combines them (bitmap AND). The others (legal form, workforce, dates)
   filter what those give. A search that would read too much stops at a time limit
   (`SET LOCAL statement_timeout`, 15 s) and the panel says "too broad: add a place or
-  an activity". The count is exact up to the cap (`count(*)` over a `LIMIT 10001`
-  subquery).
+  an activity". The count is the départements' counts added up (the map's first
+  grouping), so it's exact and costs one query.
 - **Officers' graph:** recursive SQL (`WITH RECURSIVE`), two steps for linked
   companies, five levels for a group; a person or company with more than 200 mandates
   (accountants, administrators of many companies) is shown but not followed, else one
@@ -160,10 +165,14 @@ officers   → EXISTS (SELECT 1 FROM extra.company_officer o WHERE o.siren = c.s
 - The Annuaire des entreprises (the State's company directory, open source) has the
   same filters (activity, legal form, workforce, area, officer's name and birth year)
   over the same files: its filter list and the codes' groupings are the model here.
-- MapLibre's GeoJSON clustering for the results on the map; PostgreSQL's recursive
-  queries for the graph: nothing to write ourselves.
+- The map's groups: MapLibre's GeoJSON clustering was looked at, but it needs every
+  point in the browser (millions for "every SAS in France"); grouping by département
+  and commune in SQL (`GROUP BY`, the commune code already on each row) sends only
+  what's in view, and the groups mean something ("142 in Molsheim"). PostgreSQL's
+  recursive queries for the graph: nothing to write ourselves.
 
 ## To decide
 
-- The cap of points on the map (5,000) and of results counted (10,000).
+- The grouping's zooms (départements below 8, communes 8 to 12) and the points'
+  threshold (2,000 in view).
 - Part 3b (domiciliation) now or later.
