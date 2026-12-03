@@ -554,7 +554,8 @@ filter and the schema fingerprint builds and exports carry.
   `modules/extra/radio.ts`; `agence_ore.py` with `agence_ore_tiles.py`: its lines and pipes
   kept out of the database, compressed per dataset in
   `data/local/extra/agence-ore/`, made into `fr-agence-ore.pmtiles` by
-  tippecanoe, `tools/tippecanoe`), and `SOURCES`.
+  tippecanoe, `tools/tippecanoe`; `agence_ore_biomethane.py`: its biomethane
+  injection points into `extra.facility`), and `SOURCES`.
 - **Exports** (`export-db.sh`, `import-db.sh`) carry the database: a `pg_dump` of
   the `public`, `countries`, `stats`, `extra` and `userdata` schemas and a manifest.
   The restore skips what a fresh database already has (PostGIS, `spatial_ref_sys`,

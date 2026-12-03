@@ -1,8 +1,6 @@
 """Fork: extra data (scripts/extra_data.py): Agence ORE: French electricity and gas distribution networks."""
 
-import csv
 import gzip
-import json
 import time
 from pathlib import Path
 from typing import ClassVar
@@ -11,7 +9,7 @@ import httpx
 
 import netsafe
 
-from . import agence_ore_tiles
+from . import agence_ore_biomethane, agence_ore_tiles
 from .base import EXTRA_DIR, downloaded_on, remove_osm_duplicates
 from .france import FrenchSource
 
@@ -204,47 +202,13 @@ class FranceAgenceORE(FrenchSource):
             print(f"      using the download from {downloaded_on(path)}", flush=True)
         elif not self.fetch(dataset, "*", None, path):
             raise RuntimeError(f"{dataset}: download failed")
-        with gzip.open(path, "rt", encoding="utf-8-sig") as f:
-            rows = list(csv.DictReader(f, delimiter=";"))
+        rows = agence_ore_biomethane.read_sites(path)
         cur.execute(
             "DELETE FROM extra.facility WHERE source = %s AND kind = 'biomethane_injection'",
             (self.id,),
         )
         replaced = cur.rowcount
-        kept = closed = 0
-        for row in rows:
-            if row.get("site_ouvert", "").lower() not in ("1", "true", "oui"):
-                closed += 1  # closed sites aren't infrastructure any more
-                continue
-            try:
-                lat, lon = (float(v) for v in row["coordonnees"].split(","))
-            except (KeyError, ValueError):
-                continue
-            details = {
-                "feedstock": row.get("site") or None,
-                "process": row.get("procede") or None,
-                "network": row.get("type_de_reseau") or None,
-                "network_operator": row.get("grx_demandeur") or None,
-                "planned_increase": row.get("augmentation_prevue") or None,
-            }
-            cur.execute(
-                """INSERT INTO extra.facility (source, kind, name, operator, capacity, capacity_unit,
-                                              opened, details, geometry)
-                   SELECT %s, 'biomethane_injection', %s, NULL, NULLIF(%s, '')::numeric, 'GWh/year',
-                          NULLIF(%s, '')::date, %s, g
-                     FROM (SELECT ST_Transform(ST_SetSRID(ST_MakePoint(%s, %s), 4326), 3857) AS g) p
-                    WHERE EXISTS (SELECT 1 FROM extra_region r WHERE ST_Intersects(r.geom, p.g))""",
-                (
-                    self.id,
-                    row.get("nom_du_projet") or None,
-                    row.get("capacite_de_production_gwh_an", ""),
-                    (row.get("date_de_mes") or "")[:10],
-                    json.dumps({k: v for k, v in details.items() if v}),
-                    lon,
-                    lat,
-                ),
-            )
-            kept += cur.rowcount
+        kept, closed = agence_ore_biomethane.insert_sites(cur, self.id, rows)
         conn.commit()
         print(
             f"      kept {kept} inside the region of {len(rows)} (replacing {replaced}; {closed} closed sites left out)",
@@ -266,8 +230,7 @@ class FranceAgenceORE(FrenchSource):
     def keep_again(self, cur, parts: list[str]) -> None:
         for part in parts:
             table, location, _ = self.DATASETS[part]
-            voltage_class = "BT" if "basse-tension" in part else "HTA"
-            keep_part(cur, self.id, part, table, location, voltage_class)
+            keep_part(cur, self.id, part, table, location, voltage_class_of(part))
         self.note_kept(cur)
         agence_ore_tiles.make_tiles()
 
@@ -286,116 +249,144 @@ class FranceAgenceORE(FrenchSource):
             """CREATE TEMP TABLE IF NOT EXISTS extra_staging
                  (department text, operator text, attribute text, updated text, geojson text)"""
         )
-        geometry = "(ST_Dump(ST_Force2D(ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(geojson), 4326), 3857)))).geom"
         national = len(areas) >= self.NATIONAL_FROM
         count = 0
         lines_changed = False
-        for dataset, (table, location, kind) in self.DATASETS.items():
+        for dataset, (table, _, _) in self.DATASETS.items():
             if only and not any(word in dataset for word in only):
                 continue
             if table == "facility":
                 count += self.import_biomethane(conn, cur, dataset)
                 continue
-            attribute = self.ATTRIBUTE[table]
-            select = f"code_departement,nom_grd,{attribute},date_maj,geometry"
-            cur.execute("TRUNCATE extra_staging")
-            print(
-                f"    {dataset} ({'all of France' if national else 'départements ' + ', '.join(areas)})"
-            )
-            started = time.monotonic()
-            self.fetched = 0
-            paths = self.files(dataset, select, areas, national)
-            fetched = time.monotonic() - started
-            started = time.monotonic()
-            for path in paths:
-                with gzip.open(path, "rb") as f:
-                    cur.copy_expert(
-                        "COPY extra_staging FROM STDIN WITH (FORMAT csv, DELIMITER ';', HEADER true)",
-                        f,
-                    )
-            if not national:
-                # A national file covers more than the region needs.
-                cur.execute(
-                    "DELETE FROM extra_staging WHERE department <> ALL(%s)", (areas,)
-                )
-            cur.execute("SELECT count(*) FROM extra_staging")
-            rows = cur.fetchone()[0]
-            if self.fetched:
-                print(f"      downloaded {rows} in {fetched:.0f} s", flush=True)
-            else:
-                oldest = min(downloaded_on(p) for p in paths)
-                print(
-                    f"      {rows} from the download of {oldest} (--refresh to download again)",
-                    flush=True,
-                )
-            started = time.monotonic()
-            # Replace this dataset's previous import (same transaction as the insert).
-            if table == "line":
-                cur.execute(
-                    "DELETE FROM extra.power_line WHERE source = %s AND location = %s AND voltage_class = %s",
-                    (self.id, location, "BT" if "basse-tension" in dataset else "HTA"),
-                )
-            elif table == "pipeline":
-                cur.execute(
-                    "DELETE FROM extra.pipeline WHERE source = %s AND substance = 'gas'",
-                    (self.id,),
-                )
-            else:
-                cur.execute(
-                    "DELETE FROM extra.power_substation WHERE source = %s", (self.id,)
-                )
-            replaced = cur.rowcount
-            if table == "line":
-                cur.execute(
-                    f"""INSERT INTO extra.power_line (source, operator, voltage_class, location, updated, geometry)
-                        SELECT %s, operator, attribute, %s, NULLIF(updated, '')::date, g
-                          FROM (SELECT *, {geometry} AS g FROM extra_staging WHERE geojson <> '') AS s
-                         WHERE GeometryType(g) = 'LINESTRING'
-                           AND EXISTS (SELECT 1 FROM extra_region r WHERE ST_Intersects(r.geom, g))""",
-                    (self.id, location),
-                )
-            elif table == "pipeline":
-                cur.execute(
-                    f"""INSERT INTO extra.pipeline (source, operator, substance, pressure, updated, geometry)
-                        SELECT %s, operator, 'gas', NULLIF(NULLIF(attribute, ''), 'Inconnu'),
-                               NULLIF(updated, '')::date, g
-                          FROM (SELECT *, {geometry} AS g FROM extra_staging WHERE geojson <> '') AS s
-                         WHERE GeometryType(g) = 'LINESTRING'
-                           AND EXISTS (SELECT 1 FROM extra_region r WHERE ST_Intersects(r.geom, g))""",
-                    (self.id,),
-                )
-            else:
-                cur.execute(
-                    f"""INSERT INTO extra.power_substation (source, operator, name, kind, updated, geometry)
-                        SELECT %s, operator, NULLIF(attribute, ''), %s, NULLIF(updated, '')::date, g
-                          FROM (SELECT *, {geometry} AS g FROM extra_staging WHERE geojson <> '') AS s
-                         WHERE GeometryType(g) = 'POINT'
-                           AND EXISTS (SELECT 1 FROM extra_region r WHERE ST_Intersects(r.geom, g))""",
-                    (self.id, kind),
-                )
-            inserted = cur.rowcount
-            voltage_class = "BT" if "basse-tension" in dataset else "HTA"
-            duplicates = remove_osm_duplicates(
-                cur, self.id, table, location, voltage_class
-            )
-            count += inserted - duplicates
-            self.duplicates += duplicates
-            self.duplicates_by[dataset] = duplicates
-            if table in ("line", "pipeline"):
-                keep_part(cur, self.id, dataset, table, location, voltage_class)
-                lines_changed = True
-            # Saved dataset by dataset: what's done survives a later failure.
-            conn.commit()
-            print(
-                f"      kept {inserted - duplicates} inside the region (replacing {replaced});"
-                f" left out {duplicates} already in OpenStreetMap; {time.monotonic() - started:.0f} s",
-                flush=True,
-            )
+            count += self.import_dataset(conn, cur, dataset, areas, national)
+            lines_changed = lines_changed or table in ("line", "pipeline")
         if lines_changed:
             self.note_kept(cur)
             conn.commit()
             agence_ore_tiles.make_tiles()
         return count
+
+    def import_dataset(
+        self, conn, cur, dataset: str, areas: list[str], national: bool
+    ) -> int:
+        """A dataset of lines, pipes or substations in place of its previous import,
+        less what OpenStreetMap has; lines and pipes then kept out of the database
+        (keep_part). Committed: what's done survives a later failure. How many kept."""
+        table, location, _ = self.DATASETS[dataset]
+        self.stage(cur, dataset, areas, national)
+        started = time.monotonic()
+        replaced = self.delete_previous(cur, dataset)
+        inserted = self.insert_staged(cur, dataset)
+        voltage_class = voltage_class_of(dataset)
+        duplicates = remove_osm_duplicates(cur, self.id, table, location, voltage_class)
+        self.duplicates += duplicates
+        self.duplicates_by[dataset] = duplicates
+        if table in ("line", "pipeline"):
+            keep_part(cur, self.id, dataset, table, location, voltage_class)
+        conn.commit()
+        print(
+            f"      kept {inserted - duplicates} inside the region (replacing {replaced});"
+            f" left out {duplicates} already in OpenStreetMap; {time.monotonic() - started:.0f} s",
+            flush=True,
+        )
+        return inserted - duplicates
+
+    def stage(self, cur, dataset: str, areas: list[str], national: bool) -> None:
+        """The dataset's downloads (made if missing) into extra_staging, kept to the
+        areas' départements."""
+        table = self.DATASETS[dataset][0]
+        select = f"code_departement,nom_grd,{self.ATTRIBUTE[table]},date_maj,geometry"
+        cur.execute("TRUNCATE extra_staging")
+        where = "all of France" if national else "départements " + ", ".join(areas)
+        print(f"    {dataset} ({where})")
+        started = time.monotonic()
+        self.fetched = 0
+        paths = self.files(dataset, select, areas, national)
+        fetched = time.monotonic() - started
+        for path in paths:
+            with gzip.open(path, "rb") as f:
+                cur.copy_expert(
+                    "COPY extra_staging FROM STDIN WITH (FORMAT csv, DELIMITER ';', HEADER true)",
+                    f,
+                )
+        if not national:
+            # A national file covers more than the region needs.
+            cur.execute(
+                "DELETE FROM extra_staging WHERE department <> ALL(%s)", (areas,)
+            )
+        cur.execute("SELECT count(*) FROM extra_staging")
+        rows = cur.fetchone()[0]
+        if self.fetched:
+            print(f"      downloaded {rows} in {fetched:.0f} s", flush=True)
+        else:
+            oldest = min(downloaded_on(p) for p in paths)
+            print(
+                f"      {rows} from the download of {oldest} (--refresh to download again)",
+                flush=True,
+            )
+
+    def delete_previous(self, cur, dataset: str) -> int:
+        """The dataset's previous import deleted (in the same transaction as the
+        insert): how many rows."""
+        table, location, _ = self.DATASETS[dataset]
+        if table == "line":
+            cur.execute(
+                "DELETE FROM extra.power_line WHERE source = %s AND location = %s AND voltage_class = %s",
+                (self.id, location, voltage_class_of(dataset)),
+            )
+        elif table == "pipeline":
+            cur.execute(
+                "DELETE FROM extra.pipeline WHERE source = %s AND substance = 'gas'",
+                (self.id,),
+            )
+        else:
+            cur.execute(
+                "DELETE FROM extra.power_substation WHERE source = %s", (self.id,)
+            )
+        return cur.rowcount
+
+    def insert_staged(self, cur, dataset: str) -> int:
+        """The staged rows inside the region into the dataset's table, each part of a
+        multi-line apart: how many."""
+        table, location, kind = self.DATASETS[dataset]
+        if table == "line":
+            cur.execute(
+                f"""INSERT INTO extra.power_line (source, operator, voltage_class, location, updated, geometry)
+                    SELECT %s, operator, attribute, %s, NULLIF(updated, '')::date, g
+                      {STAGED_IN_REGION.format(shape="LINESTRING")}""",
+                (self.id, location),
+            )
+        elif table == "pipeline":
+            cur.execute(
+                f"""INSERT INTO extra.pipeline (source, operator, substance, pressure, updated, geometry)
+                    SELECT %s, operator, 'gas', NULLIF(NULLIF(attribute, ''), 'Inconnu'),
+                           NULLIF(updated, '')::date, g
+                      {STAGED_IN_REGION.format(shape="LINESTRING")}""",
+                (self.id,),
+            )
+        else:
+            cur.execute(
+                f"""INSERT INTO extra.power_substation (source, operator, name, kind, updated, geometry)
+                    SELECT %s, operator, NULLIF(attribute, ''), %s, NULLIF(updated, '')::date, g
+                      {STAGED_IN_REGION.format(shape="POINT")}""",
+                (self.id, kind),
+            )
+        return cur.rowcount
+
+
+# The staged rows' shapes (each part of a multi-shape apart) of one type inside the
+# region, as `g`.
+STAGED_IN_REGION = """
+    FROM (SELECT *, (ST_Dump(ST_Force2D(ST_Transform(
+                     ST_SetSRID(ST_GeomFromGeoJSON(geojson), 4326), 3857)))).geom AS g
+            FROM extra_staging WHERE geojson <> '') AS s
+   WHERE GeometryType(g) = '{shape}'
+     AND EXISTS (SELECT 1 FROM extra_region r WHERE ST_Intersects(r.geom, g))"""
+
+
+def voltage_class_of(dataset: str) -> str:
+    """A line dataset's voltage: low (BT) or medium (HTA)."""
+    return "BT" if "basse-tension" in dataset else "HTA"
 
 
 def keep_part(
