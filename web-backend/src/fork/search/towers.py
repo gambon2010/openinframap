@@ -8,6 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from .matching import Bounds, plain, table_exists, within
+from .results import feature_result
 
 
 # "23 marlenheim", "tower 23a marlenheim", "pylône n°23 reichstett": a tower's number
@@ -46,17 +47,12 @@ async def search_towers(
         r = row._mapping
         line = r["name"] or " – ".join(n for n in (r["start_name"], r["end_name"]) if n)
         found.append(
-            {
-                "type": "feature",
-                "source": "osm",
-                "kind": "power_tower",
-                "subtype": None,
-                "name": f"{r['number']}/{r['total']} · {line} ({r['voltage'] // 1000} kV)",
-                "local_name": None,
-                "operator": None,
-                "town": None,
-                "geometry": json.loads(r["geometry"]),
-                "match_rank": 0,
-            }
+            feature_result(
+                source="osm",
+                kind="power_tower",
+                name=f"{r['number']}/{r['total']} · {line} ({r['voltage'] // 1000} kV)",
+                geometry=json.loads(r["geometry"]),
+                match_rank=0,
+            )
         )
     return found

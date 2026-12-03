@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from .matching import table_exists
+from .results import feature_result
 
 SUPPORT_NUMBER = re.compile(r"^\d{1,7}$")
 STATION_NUMBER = re.compile(r"^\d{10}$")
@@ -49,17 +50,15 @@ def number_column(query: str) -> Optional[str]:
 
 
 def result(row) -> dict:
-    """A result in the shape the others have (features.py): named by its support's
+    """A result in the shape the others have (results.py): named by its support's
     number, described by what it's for (the extra module: its service's words)."""
-    return {
-        "type": "feature",
-        "source": "extra",
-        "kind": "radio_site",
-        "subtype": row["service"],
-        "name": f"ANFR {row['support']}",
-        "local_name": None,
-        "operator": row["operators"] or None,
-        "town": row["town"],
-        "geometry": json.loads(row["geometry"]),
-        "match_rank": 0,
-    }
+    return feature_result(
+        source="extra",
+        kind="radio_site",
+        subtype=row["service"],
+        name=f"ANFR {row['support']}",
+        operator=row["operators"] or None,
+        town=row["town"],
+        geometry=json.loads(row["geometry"]),
+        match_rank=0,
+    )

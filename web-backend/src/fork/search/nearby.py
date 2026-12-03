@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from .matching import plain, table_exists
 from .places import search_places
+from .results import feature_result
 
 # The distance when none is given (km): the frontend's setting's first value.
 DEFAULT_KM = 20.0
@@ -165,19 +166,16 @@ RESULT_SOURCE = {"poi": ("osm", "poi"), "site": ("site", None), "radio": ("extra
 
 
 def result(row, place: str) -> dict:
-    """A result in the shape the others have (features.py, pois.py), with how far it is
+    """A result in the shape the others have (results.py), with how far it is
     from the place asked for."""
     source, kind = RESULT_SOURCE[row["source"]]
-    return {
-        "type": "feature",
-        "source": source,
-        "kind": kind or row["kind"],
-        "subtype": row["kind"] if kind else None,
-        "name": row["name"] or "",
-        "local_name": None,
-        "operator": None,
-        "town": row["town"],
-        "geometry": json.loads(row["geometry"]),
-        "distance": {"metres": round(row["metres"]), "from": place},
-        "match_rank": 0,
-    }
+    return feature_result(
+        source=source,
+        kind=kind or row["kind"],
+        subtype=row["kind"] if kind else None,
+        name=row["name"] or "",
+        town=row["town"],
+        geometry=json.loads(row["geometry"]),
+        distance={"metres": round(row["metres"]), "from": place},
+        match_rank=0,
+    )

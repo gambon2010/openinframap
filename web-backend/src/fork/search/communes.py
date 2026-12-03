@@ -13,6 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from .matching import plain, query_params, table_exists
+from .results import feature_result
 
 INSEE_CODE = re.compile(r"^(\d{5}|2[AB]\d{3})$", re.IGNORECASE)
 POSTCODE = re.compile(r"^\d{5}$")
@@ -94,19 +95,15 @@ def lookups(query: str, limit: Optional[int]) -> list[tuple[str, dict]]:
 
 
 def result(row) -> dict:
-    """A search result in the shape the others have (features.py), with its code
+    """A search result in the shape the others have (results.py), with its code
     (detail) and the extent the map fits."""
-    return {
-        "type": "feature",
-        "source": "extra",
-        "kind": row["kind"],
-        "subtype": None,
-        "name": row["name"],
-        "local_name": None,
-        "operator": None,
-        "town": row["town"],
-        "detail": row["detail"],
-        "geometry": json.loads(row["geometry"]),
-        "extent": [row["west"], row["south"], row["east"], row["north"]],
-        "match_rank": row["match_rank"],
-    }
+    return feature_result(
+        source="extra",
+        kind=row["kind"],
+        name=row["name"],
+        town=row["town"],
+        detail=row["detail"],
+        geometry=json.loads(row["geometry"]),
+        extent=[row["west"], row["south"], row["east"], row["north"]],
+        match_rank=row["match_rank"],
+    )

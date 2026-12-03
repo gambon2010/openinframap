@@ -12,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from .matching import table_exists
+from .results import feature_result
 
 # "way 4487769", "w4487769", "node/123", ".../relation/6#map=..." (the element's kind's
 # first letter is osm_object's id prefix).
@@ -65,18 +66,13 @@ def element(id_: str) -> str:
 
 
 def result(row, said: str) -> dict:
-    """A result in the shape the others have (features.py), the id it was found by its
+    """A result in the shape the others have (results.py), the id it was found by its
     detail (named by it when the object has no name)."""
-    return {
-        "type": "feature",
-        "source": "osm",
-        "kind": "osm_id",
-        "subtype": None,
-        "name": row["name"] or said,
-        "local_name": None,
-        "operator": None,
-        "town": None,
-        "detail": said,
-        "geometry": json.loads(row["geometry"]),
-        "match_rank": 0,
-    }
+    return feature_result(
+        source="osm",
+        kind="osm_id",
+        name=row["name"] or said,
+        detail=said,
+        geometry=json.loads(row["geometry"]),
+        match_rank=0,
+    )

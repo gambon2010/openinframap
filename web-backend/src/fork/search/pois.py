@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from .matching import plain, query_params, table_exists
+from .results import feature_result
 
 # Their match ranks: as search_features' (0 exact, 1 starts with it, 2 a word does,
 # 3 name and town), then a kind and its town.
@@ -67,21 +68,18 @@ def all_words_in(column: str, words: list[str]) -> str:
 
 
 def result(row) -> dict:
-    """A search result in the shape the others have (features.py), with its card's
+    """A search result in the shape the others have (results.py), with its card's
     details."""
-    return {
-        "type": "feature",
-        "source": "osm",
-        "kind": "poi",
-        "subtype": row["kind_word"] or row["what"],
-        "name": row["name"],
-        "local_name": None,
-        "operator": None,
-        "town": row["town"],
-        "geometry": json.loads(row["geometry"]),
-        "match_rank": row["match_rank"],
-        "details": details(row),
-    }
+    return feature_result(
+        source="osm",
+        kind="poi",
+        subtype=row["kind_word"] or row["what"],
+        name=row["name"],
+        town=row["town"],
+        geometry=json.loads(row["geometry"]),
+        match_rank=row["match_rank"],
+        details=details(row),
+    )
 
 
 def details(row) -> dict:

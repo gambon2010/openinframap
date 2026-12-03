@@ -13,6 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from .matching import plain, table_exists
+from .results import feature_result, point
 
 # A number, a suffix ("bis", "ter", "quater", or a letter on its own: "12b", "12 b"),
 # then the street. A letter followed by others is the street's ("12 rue").
@@ -91,18 +92,14 @@ def all_words(words: list[str]) -> str:
 
 
 def result(row) -> dict:
-    """A result in the shape the others have (features.py): "12 bis Rue de la Gare",
+    """A result in the shape the others have (results.py): "12 bis Rue de la Gare",
     in "67120 Molsheim"."""
     number = " ".join(part for part in (str(row["number"]), row["suffix"]) if part)
-    return {
-        "type": "feature",
-        "source": "extra",
-        "kind": "address",
-        "subtype": None,
-        "name": f"{number} {row['name']}",
-        "local_name": None,
-        "operator": None,
-        "town": f"{row['postcode']} {row['town']}",
-        "geometry": {"type": "Point", "coordinates": [row["lon"], row["lat"]]},
-        "match_rank": 0,
-    }
+    return feature_result(
+        source="extra",
+        kind="address",
+        name=f"{number} {row['name']}",
+        town=f"{row['postcode']} {row['town']}",
+        geometry=point(row["lon"], row["lat"]),
+        match_rank=0,
+    )

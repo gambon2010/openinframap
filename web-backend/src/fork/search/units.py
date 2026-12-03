@@ -9,6 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from .matching import plain, query_params, table_exists
+from .results import feature_result
 
 FOUND = """
     SELECT abbreviation, name, town, site, ST_AsGeoJSON(geometry) AS geometry,
@@ -34,17 +35,13 @@ async def search_units(database: AsyncConnection, query: str, limit: Optional[in
 
 
 def result(row) -> dict:
-    """A result in the shape the others have (features.py): the unit, at its site."""
-    return {
-        "type": "feature",
-        "source": "osm",
-        "kind": "military_unit",
-        "subtype": None,
-        "name": f"{row['abbreviation']} · {row['name']}",
-        "local_name": None,
-        "operator": None,
-        "town": row["town"],
-        "detail": row["site"],
-        "geometry": json.loads(row["geometry"]),
-        "match_rank": row["match_rank"],
-    }
+    """A result in the shape the others have (results.py): the unit, at its site."""
+    return feature_result(
+        source="osm",
+        kind="military_unit",
+        name=f"{row['abbreviation']} · {row['name']}",
+        town=row["town"],
+        detail=row["site"],
+        geometry=json.loads(row["geometry"]),
+        match_rank=row["match_rank"],
+    )

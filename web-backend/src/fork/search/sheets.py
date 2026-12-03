@@ -12,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from .matching import plain, table_exists
+from .results import feature_result
 
 # IGN's numbers: a row and a column ("097_028"; "975_0102" overseas), written with
 # or without their zeros, joined by an underscore, a space, a dot or a dash.
@@ -65,19 +66,14 @@ async def search_sheets(database: AsyncConnection, query: str, limit: Optional[i
 
 
 def result(row) -> dict:
-    """A result in the shape the others have (communes.py), with its outline to draw."""
-    return {
-        "type": "feature",
-        "source": "extra",
-        "kind": "map_sheet",
-        "subtype": None,
-        "name": f"{row['number']} {row['title']}",
-        "local_name": None,
-        "operator": None,
-        "town": None,
-        "detail": str(row["edition"]) if row["edition"] else None,
-        "geometry": json.loads(row["point"]),
-        "outline": json.loads(row["outline"]),
-        "extent": [row["west"], row["south"], row["east"], row["north"]],
-        "match_rank": 0,
-    }
+    """A result in the shape the others have (results.py), with its outline to draw."""
+    return feature_result(
+        source="extra",
+        kind="map_sheet",
+        name=f"{row['number']} {row['title']}",
+        detail=str(row["edition"]) if row["edition"] else None,
+        geometry=json.loads(row["point"]),
+        outline=json.loads(row["outline"]),
+        extent=[row["west"], row["south"], row["east"], row["north"]],
+        match_rank=0,
+    )

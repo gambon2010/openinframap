@@ -8,6 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from .matching import Bounds, plain, query_params, table_exists, within
+from .results import feature_result
 
 
 async def search_features(
@@ -54,17 +55,16 @@ async def search_features(
         {**params, **view},
     )
     return [
-        {
-            "type": "feature",
-            "source": row._mapping["source"],
-            "kind": row._mapping["kind"],
-            "subtype": row._mapping["subtype"],
-            "name": row._mapping["loc_name"] or row._mapping["name"],
-            "local_name": row._mapping["name"],
-            "operator": row._mapping["detail"],
-            "town": row._mapping["town"],
-            "geometry": json.loads(row._mapping["geometry"]),
-            "match_rank": row._mapping["match_rank"],
-        }
+        feature_result(
+            source=row._mapping["source"],
+            kind=row._mapping["kind"],
+            subtype=row._mapping["subtype"],
+            name=row._mapping["loc_name"] or row._mapping["name"],
+            local_name=row._mapping["name"],
+            operator=row._mapping["detail"],
+            town=row._mapping["town"],
+            geometry=json.loads(row._mapping["geometry"]),
+            match_rank=row._mapping["match_rank"],
+        )
         for row in result
     ]

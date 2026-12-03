@@ -18,6 +18,7 @@ from starlette.concurrency import run_in_threadpool
 
 from ..building_numbers.tiles import building_numbered
 from .matching import plain, table_exists
+from .results import feature_result
 
 # "str-neu-451", "wis 47": a commune's code, a neighbourhood's (if any), the number.
 BUILDING_QUERY = re.compile(r"^([a-z]{3})[\s-]+(?:([a-z]{3})[\s-]+)?(\d{1,6})$")
@@ -67,16 +68,5 @@ async def search_buildings(
 
 
 def result(name: str, geometry: dict) -> dict:
-    """A search result in the shape the others have (towers.py)."""
-    return {
-        "type": "feature",
-        "source": "osm",
-        "kind": "building",
-        "subtype": None,
-        "name": name,
-        "local_name": None,
-        "operator": None,
-        "town": None,
-        "geometry": geometry,
-        "match_rank": 0,
-    }
+    """A search result in the shape the others have (results.py)."""
+    return feature_result(source="osm", kind="building", name=name, geometry=geometry, match_rank=0)

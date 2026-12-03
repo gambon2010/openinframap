@@ -14,6 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from .matching import plain, table_exists
+from .results import feature_result
 
 # A road's number as typed ("D422", "D 422", "RN 4", "A35"); the database makes it a key
 # (oim_road_key).
@@ -104,21 +105,17 @@ def kilometre_reach(number: str) -> float:
 
 
 def result(row) -> dict:
-    """A result in the shape the others have (features.py): named by its road or line
+    """A result in the shape the others have (results.py): named by its road or line
     and number, its line's name the detail."""
-    return {
-        "type": "feature",
-        "source": "osm",
-        "kind": row["kind"],
-        "subtype": None,
-        "name": label(row),
-        "local_name": None,
-        "operator": None,
-        "town": row["town"],
-        "detail": row["line_name"] or row["line_code"],
-        "geometry": json.loads(row["geometry"]),
-        "match_rank": 0,
-    }
+    return feature_result(
+        source="osm",
+        kind=row["kind"],
+        name=label(row),
+        town=row["town"],
+        detail=row["line_name"] or row["line_code"],
+        geometry=json.loads(row["geometry"]),
+        match_rank=0,
+    )
 
 
 def label(row) -> str:

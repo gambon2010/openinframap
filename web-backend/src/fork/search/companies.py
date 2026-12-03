@@ -12,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from .matching import plain, table_exists
+from .results import feature_result, point
 
 SIRET = re.compile(r"^\d{14}$")
 SIREN = re.compile(r"^\d{9}$")
@@ -110,20 +111,17 @@ def query_words(query: str) -> Optional[dict]:
 
 
 def result(row) -> dict:
-    """A result in the shape the others have (features.py), with its card's details."""
-    return {
-        "type": "feature",
-        "source": "extra",
-        "kind": "company",
-        "subtype": row["activity_label"],
-        "name": row["name"],
-        "local_name": None,
-        "operator": None,
-        "town": row["town"],
-        "geometry": {"type": "Point", "coordinates": [row["lon"], row["lat"]]},
-        "company": company_details(row),
-        "match_rank": row["match_rank"],
-    }
+    """A result in the shape the others have (results.py), with its card's details."""
+    return feature_result(
+        source="extra",
+        kind="company",
+        subtype=row["activity_label"],
+        name=row["name"],
+        town=row["town"],
+        geometry=point(row["lon"], row["lat"]),
+        company=company_details(row),
+        match_rank=row["match_rank"],
+    )
 
 
 def company_details(row) -> dict:

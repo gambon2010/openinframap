@@ -15,6 +15,7 @@ and everything else with a name (schema/fork/search.sql), ranked together.
 - markers.py: road distance markers, motorway exits, railway kilometre points, level
   crossings, by their numbers;
 - nearby.py: a kind near a place ("pharmacie près de Molsheim"), searched apart;
+- results.py: the shape of a result every search but places and stations gives;
 - ranking.py: the order of everything found together.
 """
 

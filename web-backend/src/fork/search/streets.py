@@ -13,6 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from .matching import plain, query_params, table_exists
+from .results import feature_result
 
 # Their match ranks: as search_features' (0 exact, 1 starts with it, 2 a word does,
 # 3 name and town); exact also a part or the name without its article ("rhin": "Le
@@ -66,23 +67,20 @@ def all_words_in_town(words: list[str]) -> str:
 
 
 def result(row) -> dict:
-    """A search result in the shape the others have (features.py), with the extent the
+    """A search result in the shape the others have (results.py), with the extent the
     map fits ([west, south, east, north]; none for a peak or pass, a point)."""
-    return {
-        "type": "feature",
-        "source": "osm",
-        "kind": row["kind"],
-        "subtype": row["subtype"],
-        "name": row["name"],
-        "local_name": None,
-        "operator": None,
-        "town": row["town"],
-        "detail": row["detail"],
-        "landmark_size": row["landmark_size"],
-        "geometry": json.loads(row["geometry"]),
-        "extent": extent(row),
-        "match_rank": row["match_rank"],
-    }
+    return feature_result(
+        source="osm",
+        kind=row["kind"],
+        subtype=row["subtype"],
+        name=row["name"],
+        town=row["town"],
+        detail=row["detail"],
+        landmark_size=row["landmark_size"],
+        geometry=json.loads(row["geometry"]),
+        extent=extent(row),
+        match_rank=row["match_rank"],
+    )
 
 
 def extent(row) -> Optional[list[float]]:

@@ -269,7 +269,8 @@ every route but logging in needs a session):
   `addresses.py`: addresses (the BAN's), a number
   and its street, the nearest streets first; `radio.py`: the ANFR's radio sites by support or
   station number; `nearby.py`: a kind near a place (points of interest, sites, radio
-  sites by service), read from the query, searched apart), `ranking.py`; "in view": the searches ranked by
+  sites by service), read from the query, searched apart), `results.py` (the one
+  shape of a result, `feature_result`), `ranking.py`; "in view": the searches ranked by
   importance look only inside the bounds the frontend sends (`matching.within`), the
   nearest-first ones have those in view first, and every result's point is checked;
   its name indexes, btree and `pg_trgm`, are made by upstream's `create_indexes.py`

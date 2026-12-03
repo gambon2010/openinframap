@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from .matching import table_exists
+from .results import feature_result
 
 CODE = re.compile(r"^[A-Za-z]{3,4}$")
 
@@ -37,18 +38,13 @@ def result(row) -> dict:
     """A site result (features.py's shape), named with its codes: "Aéroport
     International Strasbourg-Entzheim · LFST, SXB"."""
     codes = ", ".join(codes_of(row["icao"], row["iata"]))
-    return {
-        "type": "feature",
-        "source": "site",
-        "kind": row["kind"],
-        "subtype": None,
-        "name": f"{row['name']} · {codes}" if row["name"] else codes,
-        "local_name": None,
-        "operator": None,
-        "town": None,
-        "geometry": json.loads(row["geometry"]),
-        "match_rank": 0,
-    }
+    return feature_result(
+        source="site",
+        kind=row["kind"],
+        name=f"{row['name']} · {codes}" if row["name"] else codes,
+        geometry=json.loads(row["geometry"]),
+        match_rank=0,
+    )
 
 
 def codes_of(icao: Optional[str], iata: Optional[str]) -> list[str]:
