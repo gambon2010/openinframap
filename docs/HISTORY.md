@@ -2207,6 +2207,17 @@ a new file and a line in `SOURCES`.
   0.1 to 0.4 s for "jean martin molsheim". The new path was missing from the gate's
   and the dev server's lists (the card's people never came): added, and
   `test_one_source.py` now checks every route's first segment is in them.
+- **Elected officials imported (2026-12-03, spec 10.130, step 1).**
+  `extradata/elected.py` reads the Interior's register's files (data.gouv.fr, their
+  addresses from the dataset's listing) into `extra.elected_mandate`: 575,674 mandates
+  for France (504,374 municipal councillors, 62,981 community councillors, 3,929
+  departmental, 1,666 regional...), 109 MB, in 40 s. The mayors' file isn't read: the
+  municipal councillors' file has the same 34,845 mayors with the same dates, which
+  would have found each twice. A mayor who is also "maire délégué" of a merged former
+  commune has two rows (two offices; 712). Codes that aren't a département's are
+  placed by name: Alsace's collectivity (6AE) in 67 and 68, Lyon's metropolis (69M) in
+  69, Corsica's assembly (94 in the collectivity's column, the Val-de-Marne's code) in
+  2A and 2B; the French abroad's and the MEPs are in every French region.
 
 ---
 

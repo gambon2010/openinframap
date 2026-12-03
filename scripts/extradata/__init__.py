@@ -9,6 +9,7 @@ from .anfr import AnfrRadioSites
 from .ban import BanAddresses
 from .base import Source
 from .communes import FrenchCommunes
+from .elected import ElectedOfficials
 from .france import FrenchSource
 from .georisques_icpe import GeorisquesICPE
 from .ign_sheets import IgnMapSheets
@@ -25,6 +26,7 @@ SOURCES: dict[str, Source] = {
         BanAddresses(),
         SireneCompanies(),
         InpiOfficers(),
+        ElectedOfficials(),
         IgnMapSheets(),
     ]
 }
@@ -33,6 +35,7 @@ __all__ = [
     "SOURCES",
     "AnfrRadioSites",
     "BanAddresses",
+    "ElectedOfficials",
     "FranceAgenceORE",
     "FrenchCommunes",
     "FrenchSource",

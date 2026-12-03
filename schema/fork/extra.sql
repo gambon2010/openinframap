@@ -381,6 +381,38 @@ CREATE TABLE IF NOT EXISTS extra.officer_role (
     label text NOT NULL
 );
 
+-- France's elected officials (the Ministry of the Interior's register:
+-- scripts/extradata/elected.py; docs/plans/elected-officials.md): one row per mandate
+-- (about 580,000), a person holding several in each. No identifier: names and date of
+-- birth tell a person's mandates apart from a namesake's. Municipal mandates have their
+-- list's political label from the 2026 election's results, when it had one.
+CREATE TABLE IF NOT EXISTS extra.elected_mandate (
+    source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,
+    kind text NOT NULL,             -- the register's file: 'cm' municipal, 'epci', 'cd', 'dep'...
+    office text,                    -- "Maire", "1er adjoint au Maire", none for a councillor
+    commune text,                   -- the commune's INSEE code, when the mandate has one
+    area_code text,                 -- what it's for: the commune, EPCI's SIREN, canton...
+    area_name text,                 -- "Molsheim", "Cc De La Région De Molsheim-Mutzig"
+    last_name text NOT NULL,        -- "MARTIN"
+    first_name text NOT NULL,       -- "Jean-Paul"
+    sex text,                       -- 'M', 'F'
+    born date,                      -- in full, as published (the cards show the year)
+    profession text,                -- the socio-professional category's label
+    mandate_since date,
+    office_since date,
+    label text,                     -- the list's label (extra.political_label), none if none
+    list_name text,                 -- "Molsheim Ensemble"
+    list_votes_pct real,            -- its share of the votes cast in the round it won seats
+    elected_round smallint
+);
+-- Its indexes are made by the import, after loading (elected.py: MANDATE_INDEXES).
+
+-- The election lists' political labels ("LDVC": "Divers centre"), for the cards.
+CREATE TABLE IF NOT EXISTS extra.political_label (
+    code text PRIMARY KEY,
+    label text NOT NULL
+);
+
 -- IGN's 1:25 000 sheets (the SCAN 25's mosaic graph: scripts/extradata/ign_sheets.py),
 -- each sheet's outline once, for the search box ("097_028", "carte molsheim": web-backend
 -- search/sheets.py): IGN's current numbers (row_column), its title and edition's year.

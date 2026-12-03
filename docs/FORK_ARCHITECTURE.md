@@ -555,7 +555,12 @@ filter and the schema fingerprint builds and exports carry.
   `data/local/inpi-login.txt`; each file read from the zip in parallel, only the current
   mandates kept) in `extra.company_officer` (a person, with month and year of birth and
   home town, or a company), the roles' labels in `extra.officer_role`; the annual
-  accounts' stock downloaded beside it, not imported; `ban.py`: France's addresses from the Base Adresse Nationale, each street once in
+  accounts' stock downloaded beside it, not imported; `elected.py`: France's elected
+  officials from the Ministry of the Interior's register (Répertoire national des
+  élus: a CSV file per kind of mandate, their addresses read from data.gouv.fr's
+  listing; `KINDS` says which columns place each kind, the mayors' file left out as
+  the municipal councillors' repeats it) in `extra.elected_mandate`, the region's
+  départements' and those with no place in France (MEPs, the French abroad's); `ban.py`: France's addresses from the Base Adresse Nationale, each street once in
   `extra.address_street` and its numbers in `extra.address`, for the search;
   `anfr.py`: the ANFR's radio sites, a row per support in `extra.radio_site` with its
   stations, services, systems and operators, drawn by Tegola's `extra_radio_site` and

@@ -2,7 +2,7 @@
 
 Asked (spec 10.130): the elected officials of the national register ("maire de
 Molsheim"), then (2026-12-03) their political labels, and a plan for building it all.
-Not started. The other people sources stay in the backlog (spec 10.129). Builds on the
+Step 1 done (2026-12-03). The other people sources stay in the backlog (spec 10.129). Builds on the
 companies' officers (`archive/company-officers.md`): the same shapes for a person, a
 search result and a card, the same import's pattern.
 
@@ -20,7 +20,7 @@ of mandate (`;`-separated, UTF-8, a header row), **81 MB in all**:
 |---|---|---|---|
 | Municipal councillors (`cm`) | 65.2 MB | 470,000 | commune (INSEE code) |
 | Community councillors (`epci`) | 10.3 MB | 70,000 | the EPCI's SIREN, and their commune |
-| Mayors (`mai`) | 4.3 MB | 35,000 | commune |
+| Mayors (`mai`) | 4.3 MB | 35,000 | commune (not read: the municipal councillors' file has them, office's date included) |
 | Departmental councillors (`cd`) | 0.5 MB | 4,000 | canton (code and name) |
 | Regional councillors (`cr`), Corsica's and overseas assemblies (`ma`) | 0.3 MB | 2,500 | region, collectivity |
 | District councillors of Paris, Lyon, Marseille (`ca`) | 0.2 MB | 1,000 | arrondissement |
@@ -88,7 +88,7 @@ data.gouv.fr ──(netsafe download)──▶ data/downloads/extra/fr-elected/ 
 ## The tables
 
 ```sql
--- One row per mandate (about 600,000).
+-- One row per mandate (575,674 for France).
 CREATE TABLE IF NOT EXISTS extra.elected_mandate (
     source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,
     kind text NOT NULL,             -- the register's file: 'mai', 'cm', 'epci', 'cd', 'dep'...
@@ -115,22 +115,24 @@ CREATE TABLE IF NOT EXISTS extra.political_label (
 );
 ```
 
-Indexes after loading: `(commune)`, `(kind, area_code)`, GIN on the names' words. About
-150 MB with the indexes (estimated from the officers' 2.0 GB for 14 million rows); an
-export grows by about 50 MB. Downloads: 81 MB + 53 MB of results, kept (a refresh
-fetches only what changed).
+Indexes after loading: `(commune)`, `(kind, area_code)`, GIN on the names' words
+(`extra.officer_words`). 109 MB with the indexes. Downloads: 77 MB + 53 MB of results,
+kept (`--refresh` downloads them again).
 
 ## Steps
 
-### 1. The register imported (half a day)
+### 1. The register imported ✅ (2026-12-03)
 
-`extradata/elected.py`, the table, the extra data menu's choice "Elected officials (the
-Interior's register)", `extra_data.py import fr-elected`; the files' URLs from
-data.gouv.fr's API. Measured then: rows per kind, the time, the space.
-Tests (first): a row of each kind read (a mayor, a councillor with an office, an EPCI
-councillor, a departmental councillor, a deputy), rows outside the region left out, an
-empty office kept empty, the CSV's columns in the table's order; the API's answer
-read into the files' URLs (a saved sample).
+`extradata/elected.py` (`KINDS`: which columns place each kind), the table, the extra
+data menu's choice "Elected officials", `extra_data.py import fr-elected`; the files'
+URLs from data.gouv.fr's listing. Measured: 575,674 mandates for France (cm 504,374,
+epci 62,981, cd 3,929, cr 1,666, ca 1,027, dep 548, consfde 441, sen 327, ma 211, afe
+89, rpe 81), 109 MB, 40 s; "jean martin" in the names' index: 87 mandates, 0.7 ms.
+Found on the way: the mayors' file repeats the councillors' "Maire" rows (left out); a
+mayor who is also "maire délégué" of a merged former commune has two rows (712);
+Alsace's 6AE, Lyon's 69M and Corsica's assembly (94, the Val-de-Marne's code, in the
+collectivity's column) placed in their départements; the French abroad's and the MEPs
+kept in every French region. Tests: `scripts/tests/test_elected.py`.
 
 ### 2. The labels joined (half a day)
 
@@ -193,10 +195,10 @@ archived), a re-export.
 
 | What | Download | In the database | Work |
 |---|---|---|---|
-| The register | 81 MB | about 120 MB | step 1 |
+| The register | 77 MB | 109 MB (measured) | step 1 ✅ |
 | Municipal results (labels, lists) | 53 MB | about 30 MB more in the mandates' rows | step 2 |
 | The search, the cards | | | steps 3 and 4 |
-| **In all** | **134 MB** | **about 150 MB** (export: +50 MB) | **about 2 days** |
+| **In all** | **130 MB** | **about 140 MB** | **about 2 days** |
 
 ## Looked at before writing (reuse)
 
@@ -210,6 +212,5 @@ archived), a re-export.
 
 - **Dates of birth:** published in full; **kept in full** (they make the match with
   the results sure), shown as the year only, as the officers'.
-- **Which files:** **all twelve** of the register (the others than the communes' add
-  11 MB, and every mandate becomes searchable), the labels for municipal mandates
-  first.
+- **Which files:** **all of the register's**, but the mayors' (it repeats the
+  municipal councillors'), the labels for municipal mandates first.

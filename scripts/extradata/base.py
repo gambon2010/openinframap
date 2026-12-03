@@ -83,6 +83,7 @@ FEATURE_TABLES = [
     "radio_site",
     "company",
     "company_officer",
+    "elected_mandate",
     "map_sheet",
 ]
 # The addresses: each street's numbers (extra.address names no source, its street does).

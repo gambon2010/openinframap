@@ -724,7 +724,9 @@ and companies, and IGN's 1:25 000 sheets, for the search box (`import fr-ign-she
 INPI's business register, 15 GB once plus 4 GB of annual accounts kept for later, 2 GB
 in the database; it needs a free data.inpi.fr account with "Accès au serveur SFTP –
 Entreprises" granted, its user and password written in `data/local/inpi-login.txt` as
-`user=...` and `password=...` lines; `import fr-ban`: the Base Adresse Nationale, a file per
+`user=...` and `password=...` lines; `import fr-elected`: the elected officials from
+the Interior's register, mayors, councillors, deputies, senators, 77 MB once, 110 MB
+in the database for France; `import fr-ban`: the Base Adresse Nationale, a file per
 département, 950 MB for France), the radio sites
 (`import fr-anfr`: the ANFR's installations over 5 W, 65 MB once; 93,000
 supports in France: Data layers → Infrastructure → **Radio sites (ANFR)**, off at
