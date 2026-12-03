@@ -20,68 +20,77 @@ export class Inspector {
     this.ws = ws
   }
 
+  /** The card for what's selected now: one item's, several items' together, or none. */
   async sync() {
     const { store, tools } = this.ws
-    const view = store.view
-    const panel = leftColumn.details
-    // Several items: one card for all of them.
-    const ids = view.live ? tools.selection() : []
+    const live = store.view.live
+    const ids = live ? tools.selection() : []
     if (ids.length > 1) {
-      const items = ids
-        .map((i) => {
-          const layer = store.layerOf(i)
-          const feature = layer?.features.get(i)
-          return layer && feature ? { layer, feature } : null
-        })
-        .filter((x): x is { layer: UserLayer; feature: UserFeature } => x !== null)
-      const key = `bulk:${JSON.stringify(items.map((i) => [i.layer.id, i.feature]))}`
-      if (key === this.editorKey) return
-      this.editorKey = key
-      const card = buildBulkCard(items, [...store.layers.values()], {
-        updateEach: (change) =>
-          store.updateFeatures(
-            items
-              .filter((i) => view.canEditItem(i.layer, i.feature))
-              .map((i) => ({
-                layerId: i.layer.id,
-                feature: { ...i.feature, properties: change(i.feature.properties) }
-              }))
-              .filter((c): c is { layerId: string; feature: UserFeature } => c.feature.properties !== null)
-          ),
-        moveTo: (layerId) =>
-          store.moveFeatures(
-            items
-              .filter((i) => view.canEditItem(i.layer, i.feature) && i.layer.id !== layerId)
-              .map((i) => i.feature.id),
-            layerId
-          ),
-        remove: () =>
-          void askToConfirm(
-            t('userlayers.delete-items', 'Delete items'),
-            t('userlayers.delete-n', 'Delete these {{count}} items?', { count: items.length }),
-            t('userlayers.delete', 'Delete')
-          ).then((yes) => yes && tools.deleteSelected()),
-        clear: () => tools.select(null),
-        canEdit: (l) => view.canEdit(l)
-      })
-      panel.show(card, () => {
-        if (this.editorKey === key) {
-          this.editorKey = null
-          tools.select(null)
-        }
-      })
+      this.showSeveral(ids)
       return
     }
-    const id = view.live ? tools.selected : null
+    const id = live ? tools.selected : null
     const layer = id ? store.layerOf(id) : undefined
     const feature = id ? layer?.features.get(id) : undefined
-    if (!id || !layer || !feature) {
-      if (this.editorKey) {
-        this.editorKey = null
-        panel.close()
-      }
-      return
+    if (id && layer && feature) this.showOne(id, layer, feature)
+    else this.closeCard()
+  }
+
+  /** One card for several selected items: changed, moved or deleted together. */
+  private showSeveral(ids: string[]) {
+    const { store, tools } = this.ws
+    const view = store.view
+    const items = this.itemsOf(ids)
+    const key = `bulk:${JSON.stringify(items.map((i) => [i.layer.id, i.feature]))}`
+    if (key === this.editorKey) return
+    this.editorKey = key
+    // Asked at each action: a layer may be locked while the card is open.
+    const editable = () => items.filter((i) => view.canEditItem(i.layer, i.feature))
+    const card = buildBulkCard(items, [...store.layers.values()], {
+      updateEach: (change) =>
+        store.updateFeatures(
+          editable()
+            .map((i) => ({
+              layerId: i.layer.id,
+              feature: { ...i.feature, properties: change(i.feature.properties) }
+            }))
+            .filter((c): c is { layerId: string; feature: UserFeature } => c.feature.properties !== null)
+        ),
+      moveTo: (layerId) =>
+        store.moveFeatures(
+          editable()
+            .filter((i) => i.layer.id !== layerId)
+            .map((i) => i.feature.id),
+          layerId
+        ),
+      remove: () =>
+        void askToConfirm(
+          t('userlayers.delete-items', 'Delete items'),
+          t('userlayers.delete-n', 'Delete these {{count}} items?', { count: items.length }),
+          t('userlayers.delete', 'Delete')
+        ).then((yes) => yes && tools.deleteSelected()),
+      clear: () => tools.select(null),
+      canEdit: (l) => view.canEdit(l)
+    })
+    this.showCard(card, key)
+  }
+
+  /** The selected items with their layers (those still there). */
+  private itemsOf(ids: string[]): { layer: UserLayer; feature: UserFeature }[] {
+    const { store } = this.ws
+    const items: { layer: UserLayer; feature: UserFeature }[] = []
+    for (const id of ids) {
+      const layer = store.layerOf(id)
+      const feature = layer?.features.get(id)
+      if (layer && feature) items.push({ layer, feature })
     }
+    return items
+  }
+
+  /** One item's card: read-only in a locked layer, or for a locked item. */
+  private showOne(id: string, layer: UserLayer, feature: UserFeature) {
+    const { store, tools } = this.ws
+    const view = store.view
     const key = `${id}:${layer.id}:${JSON.stringify(feature)}`
     if (key === this.editorKey) return
     this.editorKey = key
@@ -96,55 +105,55 @@ export class Inspector {
       done: () => tools.select(null),
       canEdit: (l) => view.canEdit(l)
     })
-    const itemLocked = Boolean(feature.properties.locked)
-    if (!view.canEditItem(layer, feature)) {
-      // A locked layer's items, or a locked item, can be looked at, not changed.
-      editor
-        .querySelectorAll<HTMLButtonElement | HTMLInputElement>('input, select, textarea, button')
-        .forEach((c) => {
-          if (!c.classList.contains('primary')) c.disabled = true
-        })
-      editor.insertBefore(
-        el(
-          'p.oim-ul-locked-note',
-          view.canEdit(layer) && itemLocked
-            ? t('userlayers.item-locked-note', 'Locked: unlock it to change, move or delete it.')
-            : t('userlayers.locked-note', 'In a locked layer: unlock it in the list to change this.')
-        ),
-        editor.children[1] ?? null
-      )
-    }
+    if (!view.canEditItem(layer, feature)) makeReadOnly(editor, view.canEdit(layer) && isLocked(feature))
     if (view.canEdit(layer)) {
-      // Lock or unlock this one item (any item, e.g. a measurement to keep as it is):
-      // a padlock in the title bar, before minimise and close.
-      const title = itemLocked
-        ? t('userlayers.unlock-item-title', 'Allow changes to this item again')
-        : t('userlayers.lock-item-title', 'Keep this item from being changed, moved or deleted')
-      const lock = el(
-        'button.oim-side-panel-button.oim-ul-item-lock',
-        toolIcon(itemLocked ? 'lock' : 'unlock', 16),
-        {
-          type: 'button',
-          title,
-          'aria-label': title,
-          'aria-pressed': String(itemLocked)
-        }
-      ) as HTMLButtonElement
-      lock.onclick = () =>
-        store.updateFeature(layer.id, {
-          ...feature,
-          properties: { ...feature.properties, locked: itemLocked ? undefined : true }
-        })
-      editor.querySelector('.oim-popup-header')?.append(lock)
+      editor.querySelector('.oim-popup-header')?.append(this.lockButton(layer, feature))
     }
-    panel.show(editor, () => {
-      // Closed (×, Esc) or replaced by another feature's details: deselect.
+    this.showCard(editor, key)
+    if (focused) editor.querySelector<HTMLElement>(`[data-field="${CSS.escape(focused)}"]`)?.focus()
+  }
+
+  /** A padlock in the title bar, before minimise and close, locking or unlocking this
+   * one item (any item, e.g. a measurement to keep as it is). */
+  private lockButton(layer: UserLayer, feature: UserFeature): HTMLButtonElement {
+    const locked = isLocked(feature)
+    const title = locked
+      ? t('userlayers.unlock-item-title', 'Allow changes to this item again')
+      : t('userlayers.lock-item-title', 'Keep this item from being changed, moved or deleted')
+    const lock = el(
+      'button.oim-side-panel-button.oim-ul-item-lock',
+      toolIcon(locked ? 'lock' : 'unlock', 16),
+      {
+        type: 'button',
+        title,
+        'aria-label': title,
+        'aria-pressed': String(locked)
+      }
+    ) as HTMLButtonElement
+    lock.onclick = () =>
+      this.ws.store.updateFeature(layer.id, {
+        ...feature,
+        properties: { ...feature.properties, locked: locked ? undefined : true }
+      })
+    return lock
+  }
+
+  /** A card in the details panel; closed (×, Esc) or replaced by another feature's
+   * details, it deselects. */
+  private showCard(card: HTMLElement, key: string) {
+    leftColumn.details.show(card, () => {
       if (this.editorKey === key) {
         this.editorKey = null
-        tools.select(null)
+        this.ws.tools.select(null)
       }
     })
-    if (focused) editor.querySelector<HTMLElement>(`[data-field="${CSS.escape(focused)}"]`)?.focus()
+  }
+
+  /** Nothing selected: the card shown, if any, closed. */
+  private closeCard() {
+    if (!this.editorKey) return
+    this.editorKey = null
+    leftColumn.details.close()
   }
 
   /** A copy of an item, a little to the side, selected. */
@@ -158,4 +167,22 @@ export class Inspector {
     const id = store.addFeature(layerId, geometry, structuredClone(feature.properties))
     tools.select(id)
   }
+}
+
+function isLocked(feature: UserFeature): boolean {
+  return Boolean(feature.properties.locked)
+}
+
+/** A card that can be looked at, not changed: its controls off (but Done), and a note
+ * saying why (the item locked, or its layer). */
+function makeReadOnly(editor: HTMLElement, itemLocked: boolean) {
+  editor
+    .querySelectorAll<HTMLButtonElement | HTMLInputElement>('input, select, textarea, button')
+    .forEach((c) => {
+      if (!c.classList.contains('primary')) c.disabled = true
+    })
+  const note = itemLocked
+    ? t('userlayers.item-locked-note', 'Locked: unlock it to change, move or delete it.')
+    : t('userlayers.locked-note', 'In a locked layer: unlock it in the list to change this.')
+  editor.insertBefore(el('p.oim-ul-locked-note', note), editor.children[1] ?? null)
 }
