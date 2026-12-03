@@ -30,7 +30,7 @@ export interface Conflict {
 export function featureKey(id: string) {
   return `feature:${id}`
 }
-export function layerKey(id: string) {
+function layerKey(id: string) {
   return `layer:${id}`
 }
 

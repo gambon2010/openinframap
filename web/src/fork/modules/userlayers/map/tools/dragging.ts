@@ -12,7 +12,7 @@ import type { ToolsContext } from '../tools.types.ts'
 import type { UserFeature } from '../../model/model.ts'
 
 /** A selection handle (resize or point) under the pointer, if any. */
-export function handleAt(c: ToolsContext, point: { x: number; y: number }, layer: string) {
+function handleAt(c: ToolsContext, point: { x: number; y: number }, layer: string) {
   if (!c.map.getLayer(layer)) return undefined
   return c.map.queryRenderedFeatures(
     [

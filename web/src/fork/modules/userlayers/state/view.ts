@@ -7,7 +7,7 @@
 import { UserFeature, UserLayer } from '../model/model.ts'
 import { Situation } from './api.types.ts'
 
-export type ViewMode = 'live' | 'situation' | 'playback'
+type ViewMode = 'live' | 'situation' | 'playback'
 
 export class View {
   mode: ViewMode = 'live'

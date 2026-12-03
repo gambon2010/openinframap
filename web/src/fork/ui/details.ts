@@ -16,7 +16,7 @@ import './details.css'
  * What a module adds to a map feature's details (buttons, more information),
  * given the feature and the details' content once shown. May finish later.
  */
-export type DetailsExtra = (feature: MapGeoJSONFeature, content: HTMLElement) => void
+type DetailsExtra = (feature: MapGeoJSONFeature, content: HTMLElement) => void
 
 const extras: DetailsExtra[] = []
 

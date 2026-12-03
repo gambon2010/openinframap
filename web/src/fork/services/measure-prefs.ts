@@ -7,7 +7,7 @@ import { North } from '../core/north.ts'
 /** The distances new range rings get at first (metres). */
 export const DEFAULT_RADII = [1000, 5000, 10000]
 
-export interface MeasurePrefs {
+interface MeasurePrefs {
   north: North
   radii: number[]
 }

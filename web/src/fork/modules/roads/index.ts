@@ -26,7 +26,7 @@ const ROADS = roadLayers()
 
 /** The Data layers entries (letters no entry has used: they're in map addresses),
  * by the prefix of the layers each switches. */
-export const ROADS_SWITCHER_ID = 'J'
+const ROADS_SWITCHER_ID = 'J'
 export const RAILWAYS_SWITCHER_ID = 'Y'
 export const TRANSIT_SWITCHER_ID = 'X'
 const ENTRIES: [prefix: string, entry: string][] = [

@@ -22,7 +22,7 @@ export interface ZoomRangedLayer {
 }
 
 /** A layer's new zoom range (the side that moves). */
-export type ZoomRange = { minzoom?: number; maxzoom?: number }
+type ZoomRange = { minzoom?: number; maxzoom?: number }
 
 const isWhole = (zoom: number | undefined): zoom is number => zoom !== undefined && Number.isInteger(zoom)
 

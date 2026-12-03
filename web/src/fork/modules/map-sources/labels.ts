@@ -9,7 +9,7 @@
 import { FilterSpecification, Map } from 'maplibre-gl'
 
 /** Towns, villages and hamlets; not field names. */
-export const LOCALITY_FILTER = [
+const LOCALITY_FILTER = [
   'all',
   ['==', ['get', 'kind'], 'locality'],
   ['!=', ['get', 'kind_detail'], 'locality']

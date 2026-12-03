@@ -7,9 +7,9 @@ import turfArea from '@turf/area'
 import turfDistance from '@turf/distance'
 
 /** The Earth's circumference at the equator, metres (web Mercator's sphere). */
-export const EARTH_CIRCUMFERENCE_M = 40075016.686
+const EARTH_CIRCUMFERENCE_M = 40075016.686
 /** Pixels across a tile at zoom 0 (MapLibre's 512). */
-export const TILE_PIXELS = 512
+const TILE_PIXELS = 512
 
 export const toRadians = (degrees: number) => (degrees * Math.PI) / 180
 export const toDegrees = (radians: number) => (radians * 180) / Math.PI

@@ -5,7 +5,7 @@ import { el, setChildren } from 'redom'
 import { t } from '../../core/i18n.ts'
 import type { Me } from './index.ts'
 
-export interface Account {
+interface Account {
   id: number
   name: string
   is_admin: boolean

@@ -11,7 +11,7 @@ const URL = '/userdata/settings/userlayers'
 const KEY = 'oim-userlayers-personal'
 const MAX_RECENT = 12
 
-export interface Personal {
+interface Personal {
   /** A layer's folder for you (null or absent: in none). */
   folders: Record<string, string | null>
   hidden: string[]

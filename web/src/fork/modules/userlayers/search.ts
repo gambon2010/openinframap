@@ -16,7 +16,7 @@ const SCORE_STEP = 0.001
 const MOST = 5
 
 /** An item found: the result the box shows, and the item it is. */
-export interface ItemFound {
+interface ItemFound {
   result: SearchResult
   itemId: string
 }

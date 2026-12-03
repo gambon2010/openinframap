@@ -19,7 +19,7 @@ export const GEOMETRY_ICONS: Record<string, string> = {
   M: 'graphic'
 }
 
-export const GRAPHIC_GROUPS = [
+const GRAPHIC_GROUPS = [
   'Tasks',
   'Command, control and manoeuvre',
   'Mobility and survivability',
@@ -28,7 +28,7 @@ export const GRAPHIC_GROUPS = [
   'Other graphics'
 ]
 
-export const ARROW = /attack|axis|direction|advance|counterattack/i
+const ARROW = /attack|axis|direction|advance|counterattack/i
 
 export const CATEGORIES: Category[] = [
   { mode: 'symbols', label: 'Units', groups: ['Ground units', 'Special operations forces'] },

@@ -8,7 +8,7 @@ import type { Map, MapMouseEvent } from 'maplibre-gl'
 // double-click, which zooms and keeps the selection.
 export const DOUBLE_CLICK_MS = 300
 
-export interface Selection {
+interface Selection {
   isOpen(): boolean
   close(): void
 }

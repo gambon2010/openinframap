@@ -28,7 +28,7 @@ export type RoutePath = {
 
 // A station not on the ≥110 kV grid is first connected to it over lower
 // voltages (e.g. a wind farm's 65 kV line to the nearest 220 kV substation).
-export type AccessLeg = RoutePath & { end: 'from' | 'to' }
+type AccessLeg = RoutePath & { end: 'from' | 'to' }
 
 // What's drawn and listed: a whole route (connection legs included).
 export type Route = RoutePath

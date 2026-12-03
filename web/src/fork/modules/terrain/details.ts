@@ -8,7 +8,7 @@ import { el } from 'redom'
 import { t } from '../../core/i18n.ts'
 import { formatHeight, groundAt } from '../../services/elevation.ts'
 
-export type HeightPlace = { lng: number; lat: number; middle: boolean }
+type HeightPlace = { lng: number; lat: number; middle: boolean }
 
 /** Where a thing's height is read: a point itself; an area the middle of its box when
  * that's inside it (not in a ring's hole, nor beside a crescent); otherwise none. */

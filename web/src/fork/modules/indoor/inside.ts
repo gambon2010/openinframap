@@ -4,14 +4,14 @@
 import type { InsideItem } from './indoor.types.ts'
 
 /** A floor's things: its level (null: not given) and its lines, in name order. */
-export interface FloorGroup {
+interface FloorGroup {
   level: number | null
   lines: InsideLine[]
 }
 
 /** A line of the list: things alike on one floor (the same name and kind: a station's
  * four "Gares" signs) as one, how many, the first's place. */
-export interface InsideLine {
+interface InsideLine {
   item: InsideItem
   count: number
 }
@@ -58,7 +58,7 @@ export function itemLabel(item: InsideItem): string {
 }
 
 /** What a thing is, as OpenStreetMap writes it, for reading: "fast food". */
-export function whatName(what: string): string {
+function whatName(what: string): string {
   return what.replaceAll('_', ' ')
 }
 

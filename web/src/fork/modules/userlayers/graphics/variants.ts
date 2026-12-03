@@ -11,7 +11,7 @@
 import { t } from '../../../core/i18n.ts'
 import { graphicKey } from './labels.ts'
 
-export interface Variants {
+interface Variants {
   /** The two versions' keys (graphicKey): the first is the one in the picker. */
   keys: [string, string]
   /** What each is called on the card's switch. */

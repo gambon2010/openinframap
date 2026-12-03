@@ -19,7 +19,7 @@ import type { Station, RoutePath, Route, RouteResponse } from './grid-route.type
 
 const SOURCE = 'grid_route'
 
-export const PATH_COLOURS = ['#e6007e', '#0072ce', '#ff8c00', '#2e9e44', '#8e44ad']
+const PATH_COLOURS = ['#e6007e', '#0072ce', '#ff8c00', '#2e9e44', '#8e44ad']
 
 // Hash format: s<osm_id> for substations, p<osm_id> for plants, joined by "_".
 export function encodeStation(s: Station): string {

@@ -12,7 +12,7 @@ export function geometryIs(...types: string[]): ExpressionSpecification {
 }
 
 /** Where an area's or a line's features come from (a vector source's layer). */
-export interface FeatureSource {
+interface FeatureSource {
   source: string
   sourceLayer: string
   filter?: FilterSpecification

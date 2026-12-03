@@ -20,7 +20,7 @@ import { capture, maxCanvasSide } from './images.ts'
 import { drawInfo, drawMap } from './parts.ts'
 import { addFonts } from './fonts.ts'
 
-export interface PrintOptions {
+interface PrintOptions {
   title: string
   paper: Paper
   orientation: Orientation

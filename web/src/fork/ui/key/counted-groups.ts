@@ -8,7 +8,7 @@ import type { ExpressionSpecification } from 'maplibre-gl'
 
 /** A layer's metadata key: its kinds' key icons (kind → icon). */
 export const COUNTS = 'oim:counts'
-export type Counts = Record<string, string>
+type Counts = Record<string, string>
 
 /** The fields a group layer's style reads: the count (as given, for every kind), and
  * as shown ("1.2k"). Replaced by the count of the kinds shown. */

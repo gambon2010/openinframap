@@ -10,7 +10,7 @@ import type { UserFeature } from '../model/model.ts'
 
 // Not "user_": the renderer (render.ts) takes every user_ layer and source for an
 // item's, and removes those it didn't make.
-export const FLOORS_SOURCE = 'copied_floors'
+const FLOORS_SOURCE = 'copied_floors'
 const IDS = {
   cover: 'copied_floor_cover',
   area: 'copied_floor_area',

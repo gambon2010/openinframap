@@ -12,7 +12,7 @@ export type KindFilter = 'units' | 'graphics' | 'pictures'
 export type SymbolRender = (sidc: string, size?: number) => string
 
 /** An image for the map, and its resolution. */
-export interface IconImage {
+interface IconImage {
   data: ImageData | HTMLImageElement
   pixelRatio: number
 }

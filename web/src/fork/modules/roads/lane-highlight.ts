@@ -21,7 +21,7 @@ const GLOW_REACH = 5
 const NOTHING: FilterSpecification = ['==', ['get', 'ref'], '']
 /** The tiles' layer of stops: each with its name and the lines calling there
  * (",A,D,"; line_stops.py's). */
-export const STOPS_LAYER = 'stops'
+const STOPS_LAYER = 'stops'
 const STOPS_ID = 'lane_highlight_stops'
 const STOP_NAMES_ID = 'lane_highlight_stop_names'
 /** A stop's name: smaller zoomed out, where the stops are close together. */

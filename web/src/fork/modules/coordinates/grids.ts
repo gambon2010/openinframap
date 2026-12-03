@@ -6,7 +6,7 @@ import type { SearchResult, ISearchProvider } from '../../../search/search.ts'
 import { t } from '../../core/i18n.ts'
 import { LAMBERT_93, LAMBERT_93_X, LAMBERT_93_Y, UTM_EASTING, UTM_NORTHING } from './grids.constants.ts'
 
-export interface GridPoint {
+interface GridPoint {
   latitude: number
   longitude: number
   grid: 'lambert93' | 'utm'

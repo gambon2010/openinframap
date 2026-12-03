@@ -44,7 +44,7 @@ export type ProfilePoint = [
   apparent: number | null
 ]
 
-export type Blocker = 'ground' | 'building' | 'trees'
+type Blocker = 'ground' | 'building' | 'trees'
 
 export interface SightResult {
   /** null: no terrain under one of the ends. */
@@ -95,11 +95,7 @@ export function pointAlong(from: LngLat, to: LngLat, distance: number, length: n
 }
 
 /** The line of sight from the backend; null if it can't be had (offline). */
-export async function fetchSight(
-  from: LngLat,
-  to: LngLat,
-  settings: SightSettings
-): Promise<SightResult | null> {
+async function fetchSight(from: LngLat, to: LngLat, settings: SightSettings): Promise<SightResult | null> {
   const query = new URLSearchParams({
     from: `${from[0].toFixed(6)},${from[1].toFixed(6)}`,
     to: `${to[0].toFixed(6)},${to[1].toFixed(6)}`,
@@ -127,7 +123,7 @@ export function lineHeightAt(result: SightResult, distance: number): number | nu
 /** Along a line of sight, where the eye's line passes: over everything ("clear"),
  * through trees only ("trees": a signal may get through, a gap may show the target),
  * or under the ground or a building ("blocked"). */
-export type LineState = 'clear' | 'trees' | 'blocked'
+type LineState = 'clear' | 'trees' | 'blocked'
 
 /** The colours each is drawn in (as on its profile: the fork's success, caution and
  * error colours, ui/panel.css). */
@@ -148,7 +144,7 @@ export function lineStateAt(result: SightResult, point: ProfilePoint): LineState
 }
 
 /** A stretch of the line in one state, in metres from the observer. */
-export interface SightRun {
+interface SightRun {
   state: LineState
   start: number
   end: number

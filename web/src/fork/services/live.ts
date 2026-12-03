@@ -3,7 +3,7 @@
 // browser reconnects by itself after a disconnection, and the backend then says
 // what was missed. Kinds: "changes" (My layers you can see were saved), "access"
 // (what you can see changed).
-export type LiveKind = 'changes' | 'access'
+type LiveKind = 'changes' | 'access'
 
 const listeners = new Map<LiveKind, (() => void)[]>()
 let source: EventSource | undefined

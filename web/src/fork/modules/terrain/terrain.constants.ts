@@ -7,7 +7,7 @@ export const TERRAIN_MAX_ZOOM = 13
 export const TERRAIN_TILE_SIZE = 512
 
 /** Every terrain layer's id starts with this (the layer switcher's prefixes too). */
-export const TERRAIN_PREFIX = 'terrain_'
+const TERRAIN_PREFIX = 'terrain_'
 export const HILLSHADE_LAYER = `${TERRAIN_PREFIX}hillshade`
 /** Every contour layer's id starts with this. */
 export const CONTOURS_PREFIX = `${TERRAIN_PREFIX}contours`

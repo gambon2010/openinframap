@@ -2,7 +2,7 @@
 import { SymbolKind } from './sidc.ts'
 import type { Field } from './fields.types.ts'
 
-export const ALL_SYMBOLS: SymbolKind[] = ['unit', 'equipment', 'installation', 'activity', 'other']
+const ALL_SYMBOLS: SymbolKind[] = ['unit', 'equipment', 'installation', 'activity', 'other']
 
 export const FIELDS: Field[] = [
   // Labels

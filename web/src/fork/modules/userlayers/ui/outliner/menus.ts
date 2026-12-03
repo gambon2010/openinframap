@@ -38,7 +38,7 @@ export function moveToFolder(c: OutlinerContext, layer: UserLayer, folder: strin
 }
 
 /** "Move to folder": the folders there are, a new one, or out of its folder. */
-export function folderEntries(c: OutlinerContext, layer: UserLayer): MenuEntry[] {
+function folderEntries(c: OutlinerContext, layer: UserLayer): MenuEntry[] {
   const current = c.folderOf(layer)
   return [
     ...folderNames(c)

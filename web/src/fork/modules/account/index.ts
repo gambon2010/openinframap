@@ -17,7 +17,7 @@ export interface Me {
   is_admin: boolean
 }
 
-export function loginUrl(): string {
+function loginUrl(): string {
   return `/login?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`
 }
 

@@ -12,7 +12,7 @@
 import type { Map, MapMouseEvent } from 'maplibre-gl'
 import type { ForkContext } from '../types.ts'
 
-export interface MapMode {
+interface MapMode {
   name: string
   /** The cursor over the map meanwhile ("crosshair"). */
   cursor?: string

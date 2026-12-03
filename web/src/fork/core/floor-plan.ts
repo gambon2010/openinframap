@@ -11,13 +11,13 @@ import { t } from './i18n.ts'
 
 /** Where a part of the plan comes from: a tile layer of the source (none for a
  * GeoJSON source), and which of its features. */
-export interface PlanPart {
+interface PlanPart {
   sourceLayer?: string
   filter: FilterSpecification
 }
 
 /** The layers' ids. */
-export interface PlanIds {
+interface PlanIds {
   cover: string
   area: string
   areaOutline: string

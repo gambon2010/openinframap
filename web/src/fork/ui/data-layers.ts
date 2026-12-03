@@ -28,13 +28,13 @@ export interface Switcher {
   /** Redraws its own list (after reading the address; not after setVisibility). */
   _updateList(): void
 }
-export interface SwitcherLayer {
+interface SwitcherLayer {
   id: string
   title: string
   prefix: string
   groupId?: string
 }
-export interface SwitcherGroup {
+interface SwitcherGroup {
   title: string
   layers: SwitcherLayer[]
 }

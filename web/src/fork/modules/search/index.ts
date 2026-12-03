@@ -120,7 +120,7 @@ function placeTypeLabel(type: string): string {
 
 /** A point of interest: what it is, and where: "Bakery, Gare Montparnasse, floor 0",
  * else "Bakery, Molsheim". */
-export function poiDescription(result: BackendSearchResult): string {
+function poiDescription(result: BackendSearchResult): string {
   const what = result.subtype ? result.subtype.charAt(0).toUpperCase() + result.subtype.slice(1) : ''
   const details = result.details ?? {}
   const floor = details.floor ? t('search.poi.floor', 'floor {{floor}}', { floor: details.floor }) : undefined

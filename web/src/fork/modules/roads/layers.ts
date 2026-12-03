@@ -29,7 +29,7 @@ export const ROADS_PREFIX = 'roads_'
 export const BORDERS_PREFIX = 'boundaries_'
 
 /** A kind of road, from the smallest to motorways (drawn in that order). */
-export interface RoadKind {
+interface RoadKind {
   name: string
   /** Which roads, tunnels or not. */
   filter: ExpressionSpecification

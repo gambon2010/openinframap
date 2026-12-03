@@ -3,7 +3,7 @@
 import type { Map, MapGeoJSONFeature } from 'maplibre-gl'
 import { OGC_PIXEL_M, metresPerPixel } from '../../core/geo.ts'
 
-export interface DebugInfo {
+interface DebugInfo {
   zoom: string
   centre: string
   scale: string

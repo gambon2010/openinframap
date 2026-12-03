@@ -29,7 +29,7 @@ export function newFolder(c: OutlinerContext) {
   startEditing(c, 'folder', name)
 }
 
-export function finishEditing(c: OutlinerContext, keep: boolean) {
+function finishEditing(c: OutlinerContext, keep: boolean) {
   const editing = c.editing
   if (!editing) return
   c.editing = null

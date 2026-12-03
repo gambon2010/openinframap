@@ -9,7 +9,7 @@ import { HideSpec, StyleLayer, specConditions } from './feature-hider.ts'
 import { swatchSpec } from './toggles.ts'
 
 /** One row of the Key panel: its heading, label, swatch and what it draws. */
-export interface KeyRowInfo {
+interface KeyRowInfo {
   section: string
   label: string
   swatch: Element | null
@@ -38,7 +38,7 @@ export function keyRows(pane: ParentNode | null): KeyRowInfo[] {
 }
 
 /** The query filter for a row's features in a layer: its "keep if" turned round. */
-export function drawnFilter(condition: ExpressionSpecification | false): FilterSpecification | undefined {
+function drawnFilter(condition: ExpressionSpecification | false): FilterSpecification | undefined {
   if (condition === false) return undefined
   // Conditions are ['!=', expr, value]: the row's features are where it's equal.
   const [op, expr, value] = condition as unknown as [string, unknown, unknown]

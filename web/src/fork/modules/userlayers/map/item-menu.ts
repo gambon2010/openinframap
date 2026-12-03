@@ -30,7 +30,7 @@ function sightEntries(
 }
 
 /** What the menu's entries do beyond changing the item (interactions.ts has them). */
-export interface ItemMenuActions {
+interface ItemMenuActions {
   store: Store
   /** Opens its card with the name ready to type. */
   rename: (id: string) => void

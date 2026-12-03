@@ -81,7 +81,7 @@ export function layerRow(
 }
 
 /** A layer's name (a text box while it's renamed). */
-export function layerLabel(
+function layerLabel(
   c: OutlinerContext,
   layer: UserLayer,
   open: boolean,
@@ -102,7 +102,7 @@ export function layerLabel(
 }
 
 /** Someone else's layer: whose it is, and whether you may change it. */
-export function sharedTag(layer: UserLayer): HTMLElement {
+function sharedTag(layer: UserLayer): HTMLElement {
   return el('span.oim-ul-shared-tag', layer.access === 'view' ? '👁' : '👥', {
     title:
       layer.access === 'view'
@@ -117,7 +117,7 @@ export function sharedTag(layer: UserLayer): HTMLElement {
 
 /** A layer's items by group (groups.ts), each group folding; the first
  * ITEMS_SHOWN of a long layer, then "Show the other…". */
-export function layerItems(
+function layerItems(
   c: OutlinerContext,
   layer: UserLayer,
   items: UserFeature[],
@@ -166,7 +166,7 @@ export function layerItems(
 }
 
 /** A group's heading in a layer: its name and count; a click folds it (yours). */
-export function groupRow(
+function groupRow(
   c: OutlinerContext,
   key: string,
   group: ItemGroup,

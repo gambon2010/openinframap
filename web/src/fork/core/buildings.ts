@@ -41,7 +41,7 @@ export const PART_FILTER: ExpressionSpecification = [
   ['!=', ['get', 'kind_detail'], 'no']
 ]
 /** Every building is in the tiles from this zoom. */
-export const BUILDINGS_MINZOOM = 15
+const BUILDINGS_MINZOOM = 15
 /** Where the zoomed out buildings hand over to every building: where those tiles
  * start showing (tile-zooms.ts). */
 export const BUILDINGS_SHOWN_FROM = tilesShownFrom(BUILDINGS_MINZOOM)

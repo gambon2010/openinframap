@@ -41,7 +41,7 @@ export function colour(shade: Shade): ExpressionSpecification {
 }
 
 /** A colour by the feature's kind (others: `fallback`), by zoom. */
-export function colourByKind(kinds: Record<string, Shade>, fallback: Shade): ExpressionSpecification {
+function colourByKind(kinds: Record<string, Shade>, fallback: Shade): ExpressionSpecification {
   const at = (darker: number): ExpressionSpecification =>
     [
       'match',
@@ -93,7 +93,7 @@ export function paletteLayers(): [
 
 /** Buildings: upstream's warm pinkish beige, a little darker than upstream's so they
  * stand out of the towns they're in (housing 89%), more so closer in. */
-export const BUILDINGS: ExpressionSpecification = [
+const BUILDINGS: ExpressionSpecification = [
   'interpolate-lab',
   ['linear'],
   ['zoom'],

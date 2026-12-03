@@ -91,7 +91,7 @@ export function layerFields(state: LayerState): Record<string, unknown> {
   return fields
 }
 
-export function layerFromFields(fields: Record<string, unknown>): LayerState {
+function layerFromFields(fields: Record<string, unknown>): LayerState {
   const style: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(fields)) {
     if (key.startsWith('style.') && value !== undefined) style[key.slice(6)] = value
@@ -100,7 +100,7 @@ export function layerFromFields(fields: Record<string, unknown>): LayerState {
 }
 
 /** Merge the fields of base, yours and theirs (all present). */
-export function mergeFields(
+function mergeFields(
   base: Record<string, unknown>,
   mine: Record<string, unknown>,
   theirs: Record<string, unknown>

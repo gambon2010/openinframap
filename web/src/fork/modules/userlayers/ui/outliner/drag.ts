@@ -7,7 +7,7 @@ import { moveToFolder } from './menus.ts'
 import type { OutlinerContext } from './types.ts'
 
 /** Put a layer just above or below another (and in its folder). */
-export function placeLayer(c: OutlinerContext, id: string, target: UserLayer, before: boolean) {
+function placeLayer(c: OutlinerContext, id: string, target: UserLayer, before: boolean) {
   const layer = c.store.layers.get(id)
   if (!layer || id === target.id) return
   const order = layerOrder([...c.store.layers.values()], c.personal)

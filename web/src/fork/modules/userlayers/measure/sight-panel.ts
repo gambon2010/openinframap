@@ -25,7 +25,7 @@ const HOVER_SOURCE = 'oim-ul-sight-hover'
 const FIT_PADDING = 60
 
 /** My layers' items, as the panel needs them to follow its line (index.ts). */
-export interface SightItems {
+interface SightItems {
   item(id: string): UserFeature | undefined
   onChange(listener: () => void): void
 }

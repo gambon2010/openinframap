@@ -9,7 +9,7 @@ import { lineHeightAt, lineStateAt, type ProfilePoint, type SightResult } from '
 /** The profile's heights are rounded to 0.1 m: two of them in one figure. */
 export const ROUNDING = 0.2
 
-export interface SightCheck {
+interface SightCheck {
   samples: number
   /** Metres between samples. */
   spacing: number

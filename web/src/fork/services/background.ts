@@ -6,7 +6,7 @@
 import type { Map } from 'maplibre-gl'
 import { readText, writeText } from '../core/storage.ts'
 
-export type BackgroundMode = 'map' | 'satellite'
+type BackgroundMode = 'map' | 'satellite'
 
 export type Bounds = [west: number, south: number, east: number, north: number]
 
@@ -56,7 +56,7 @@ type PaintProperty = Parameters<Map['setPaintProperty']>[1]
 type PaintValue = Parameters<Map['setPaintProperty']>[2]
 
 /** A paint value over the map, and over imagery. */
-export interface BackgroundValues {
+interface BackgroundValues {
   map: PaintValue
   imagery: PaintValue
 }

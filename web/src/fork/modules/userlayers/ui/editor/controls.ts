@@ -97,7 +97,7 @@ export function promptSelect(
 }
 
 /** A datetime-local input value (local time) for a DTG. */
-export function dtgToInput(dtg: string | undefined): string {
+function dtgToInput(dtg: string | undefined): string {
   const date = dtg ? fromDtg(dtg) : null
   if (!date) return ''
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000)

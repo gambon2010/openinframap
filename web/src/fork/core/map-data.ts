@@ -29,7 +29,7 @@ export async function sourceGeometry(
 }
 
 /** A geometry's first position, null for an empty one. */
-export function firstPosition(g: GeoJSON.Geometry): GeoJSON.Position | null {
+function firstPosition(g: GeoJSON.Geometry): GeoJSON.Position | null {
   switch (g.type) {
     case 'Point':
       return g.coordinates

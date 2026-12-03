@@ -190,7 +190,7 @@ export function renderGraphic(lib: C5Ren, input: GraphicInput): GeoJSON.Feature[
 }
 
 // The renderer's modifier keys for the 2525C letters we store.
-export function modifierKeys(lib: C5Ren): Record<string, string> {
+function modifierKeys(lib: C5Ren): Record<string, string> {
   const m = lib.Modifiers
   return {
     T: m.T_UNIQUE_DESIGNATION_1,

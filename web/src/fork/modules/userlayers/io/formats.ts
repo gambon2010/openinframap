@@ -21,13 +21,13 @@ export const MIME: Record<Format, string> = {
 }
 
 /** An item to make on import. */
-export interface Imported {
+interface Imported {
   geometry: GeoJSON.Geometry
   properties: FeatureProps
 }
 
 /** One GeoJSON file of the layers: each item with its layer's name. */
-export function toGeoJSON(layers: UserLayer[]): string {
+function toGeoJSON(layers: UserLayer[]): string {
   const features = layers.flatMap((layer) =>
     [...layer.features.values()].map((f) => ({
       type: 'Feature',
@@ -87,7 +87,7 @@ function description(p: FeatureProps): string {
 }
 
 /** One KML file: a folder per layer, each item with its colour. */
-export function toKML(layers: UserLayer[], title = 'My layers'): string {
+function toKML(layers: UserLayer[], title = 'My layers'): string {
   const folders = layers.map((layer) => {
     const placemarks = [...layer.features.values()].map((f) => {
       const p = f.properties
@@ -123,7 +123,7 @@ export function toKML(layers: UserLayer[], title = 'My layers'): string {
 
 /** One GPX file: points as waypoints, lines and area outlines as tracks. GPX has no
  * areas, symbols or colours: those are lost. */
-export function toGPX(layers: UserLayer[]): string {
+function toGPX(layers: UserLayer[]): string {
   const waypoints: string[] = []
   const tracks: string[] = []
   for (const layer of layers) {

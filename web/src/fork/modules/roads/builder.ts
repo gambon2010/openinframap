@@ -16,11 +16,11 @@ const ZORDER = -11
 type LinePaint = NonNullable<LineLayerSpecification['paint']>
 type PaintProperty = keyof LinePaint
 /** A value over the map, and over imagery. */
-export type OverEach<T> = { map: T; imagery: T }
+type OverEach<T> = { map: T; imagery: T }
 /** A value in each look, over the map and imagery alike or not. */
 type Varies<T> = Looks<T | OverEach<T>> | OverEach<T>
 /** A line's paint, where a value may differ with the look or the background. */
-export type Paint = { [P in PaintProperty]?: LinePaint[P] | Varies<LinePaint[P]> }
+type Paint = { [P in PaintProperty]?: LinePaint[P] | Varies<LinePaint[P]> }
 
 /** A paint value that differs with the look or the background. */
 export interface Varying {

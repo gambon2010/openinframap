@@ -18,7 +18,7 @@ import { LANES_FROM, LANES_SHOWN_FROM } from './roads.constants.ts'
 
 export const LANES_SOURCE = 'transit'
 /** The last zoom of LOOM's tiles (loom_tiles.py's ZOOMS); further in, enlarged. */
-export const LANES_TO = 18
+const LANES_TO = 18
 /** A lane's width at each zoom's own tiles (pixels): LOOM's line width, 1.5 of its
  * pixels (256 to a tile; scripts/offline_maps/transit.py), 3 of the map's (512). */
 export const LANE_WIDTH = 3

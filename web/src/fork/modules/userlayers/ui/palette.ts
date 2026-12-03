@@ -60,7 +60,7 @@ export function symbolName(sidc: string): string | undefined {
  * variants.ts: Block as a task or an obstacle, an arrow as an axis or a direction)
  * is one row, its first version; the card switches between them.
  */
-export function offeredAs(entry: Entry): Entry {
+function offeredAs(entry: Entry): Entry {
   const versions = entry[3] ? variantsOf(entry[0]) : null
   if (!versions || versions.index === 0) return entry
   return BY_KEY.get(versions.variants.keys[0]) ?? entry
