@@ -4,6 +4,7 @@
 // it. The PDF: the map filling the page, a box over its corner with the legend, the
 // scale, north and the centre's grid reference (pdf.ts). What the legend lists,
 // modules say (ui/legend.ts).
+import type { Map } from 'maplibre-gl'
 import { el } from 'redom'
 import { addMapButton } from '../../ui/map-button.ts'
 import { printerIcon } from '../../ui/icons.ts'
@@ -28,25 +29,76 @@ const print: ForkModule = {
   init: ({ map }) => {
     // The legend starts with the key's rows of what's in the printed area.
     addLegend((map, area) => keyLegend(map, area))
-    const title = el('input', {
-      type: 'text',
-      value: remembered() || t('print.default-title', 'Open Infrastructure Map')
-    }) as HTMLInputElement
-    const paper = el(
-      'select',
-      el('option', 'A4', { value: 'a4' }),
-      el('option', 'A3', { value: 'a3' })
-    ) as HTMLSelectElement
-    const orientation = el(
-      'select',
-      el('option', t('print.landscape', 'Landscape'), { value: 'landscape' }),
-      el('option', t('print.portrait', 'Portrait'), { value: 'portrait' })
-    ) as HTMLSelectElement
-    const legend = el('input', { type: 'checkbox', checked: true }) as HTMLInputElement
-    const status = el('p.oim-print-status')
-    const make = el('button.oim-print-make', t('print.make', 'Make the PDF'), {
-      type: 'button'
-    }) as HTMLButtonElement
+    const printWindow = new PrintWindow(map)
+    // Among the map's buttons, top right.
+    addMapButton(map, {
+      content: printerIcon(),
+      title: t('print.button', 'Print the map (PDF)'),
+      className: 'oim-print-button',
+      onclick: () => printWindow.open()
+    })
+  }
+}
+
+/** The print window: title, paper, orientation, legend; the frame on the map while
+ * it's open; Make the PDF. */
+class PrintWindow {
+  private readonly title = el('input', {
+    type: 'text',
+    value: remembered() || t('print.default-title', 'Open Infrastructure Map')
+  }) as HTMLInputElement
+  private readonly paper = el(
+    'select',
+    el('option', 'A4', { value: 'a4' }),
+    el('option', 'A3', { value: 'a3' })
+  ) as HTMLSelectElement
+  private readonly orientation = el(
+    'select',
+    el('option', t('print.landscape', 'Landscape'), { value: 'landscape' }),
+    el('option', t('print.portrait', 'Portrait'), { value: 'portrait' })
+  ) as HTMLSelectElement
+  private readonly legend = el('input', { type: 'checkbox', checked: true }) as HTMLInputElement
+  private readonly status = el('p.oim-print-status')
+  private readonly make = el('button.oim-print-make', t('print.make', 'Make the PDF'), {
+    type: 'button'
+  }) as HTMLButtonElement
+  private readonly panel: HTMLElement
+  private readonly frame: PrintFrame
+  /** The account's name, signing the page (none until known). */
+  private author = ''
+
+  constructor(private readonly map: Map) {
+    this.panel = this.form()
+    document.body.append(this.panel)
+    this.frame = new PrintFrame(map, (width, height) => printedArea(width, height, mapBox(this.page())))
+    this.paper.onchange = () => this.frame.update()
+    this.orientation.onchange = () => this.frame.update()
+    this.make.onclick = () => void this.makePdf()
+    // Closed (its × or Escape): no frame.
+    new MutationObserver(() => {
+      if (!this.panel.classList.contains('visible')) this.frame.hide()
+    }).observe(this.panel, { attributes: true, attributeFilter: ['class'] })
+    this.panel.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') this.close()
+    })
+  }
+
+  open() {
+    // A page is printed flat: its scale and grid reference hold only seen from above
+    // (the 3D view stays on; tilt it again after).
+    if (this.map.getPitch() !== 0) this.map.jumpTo({ pitch: 0 })
+    this.status.textContent = ''
+    this.panel.classList.add('visible')
+    this.frame.show()
+    this.title.select()
+    void this.findAuthor()
+  }
+
+  private close() {
+    this.panel.classList.remove('visible')
+  }
+
+  private form(): HTMLElement {
     const { panel } = makePanel(
       'oim-print-panel',
       t('print.title', 'Print the map'),
@@ -57,72 +109,57 @@ const print: ForkModule = {
           'What is inside the frame on the map is printed, filling the page. Move or zoom the map to change it. The legend goes in a box over its bottom-right corner.'
         )
       ),
-      el('label.oim-print-field', el('span', t('print.title-field', 'Title')), title),
-      el('label.oim-print-field', el('span', t('print.paper', 'Paper')), paper),
-      el('label.oim-print-field', el('span', t('print.orientation', 'Orientation')), orientation),
-      el('label.oim-print-check', legend, t('print.with-legend', 'With a legend')),
-      make,
-      status
+      el('label.oim-print-field', el('span', t('print.title-field', 'Title')), this.title),
+      el('label.oim-print-field', el('span', t('print.paper', 'Paper')), this.paper),
+      el('label.oim-print-field', el('span', t('print.orientation', 'Orientation')), this.orientation),
+      el('label.oim-print-check', this.legend, t('print.with-legend', 'With a legend')),
+      this.make,
+      this.status
     )
-    document.body.append(panel)
-    const frame = new PrintFrame(map, (width, height) =>
-      printedArea(width, height, mapBox(pageSize(paper.value as Paper, orientation.value as Orientation)))
-    )
-    paper.onchange = () => frame.update()
-    orientation.onchange = () => frame.update()
-    const close = () => panel.classList.remove('visible')
-    // Closed (its × or Escape): no frame.
-    new MutationObserver(() => {
-      if (!panel.classList.contains('visible')) frame.hide()
-    }).observe(panel, { attributes: true, attributeFilter: ['class'] })
-    panel.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') close()
-    })
-    let me = ''
-    make.onclick = async () => {
-      make.disabled = true
-      status.textContent = t('print.making', 'Making the PDF…')
-      writeText(TITLE_KEY, title.value.trim())
-      try {
-        await printMap(map, {
-          title: title.value.trim() || t('print.default-title', 'Open Infrastructure Map'),
-          paper: paper.value as Paper,
-          orientation: orientation.value as Orientation,
-          legend: legend.checked,
-          author: me
-        })
-        status.textContent = ''
-        close()
-      } catch (e) {
-        console.error('Printing the map failed', e)
-        status.textContent = t('print.failed', "The PDF couldn't be made: {{error}}", {
-          error: (e as Error).message ?? String(e)
-        })
-      } finally {
-        make.disabled = false
-      }
+    return panel
+  }
+
+  /** The page chosen. */
+  private page() {
+    return pageSize(this.paper.value as Paper, this.orientation.value as Orientation)
+  }
+
+  /** The PDF made and downloaded; the window closed, or what went wrong said in it. */
+  private async makePdf() {
+    this.make.disabled = true
+    this.status.textContent = t('print.making', 'Making the PDF…')
+    const title = this.title.value.trim()
+    writeText(TITLE_KEY, title)
+    try {
+      await printMap(this.map, {
+        title: title || t('print.default-title', 'Open Infrastructure Map'),
+        paper: this.paper.value as Paper,
+        orientation: this.orientation.value as Orientation,
+        legend: this.legend.checked,
+        author: this.author
+      })
+      this.status.textContent = ''
+      this.close()
+    } catch (e) {
+      // Shown in the window: the person can try again (a smaller paper, fewer layers).
+      console.error('Printing the map failed', e)
+      this.status.textContent = t('print.failed', "The PDF couldn't be made: {{error}}", {
+        error: (e as Error).message ?? String(e)
+      })
+    } finally {
+      this.make.disabled = false
     }
-    const open = () => {
-      // A page is printed flat: its scale and grid reference hold only seen from above
-      // (the 3D view stays on; tilt it again after).
-      if (map.getPitch() !== 0) map.jumpTo({ pitch: 0 })
-      status.textContent = ''
-      panel.classList.add('visible')
-      frame.show()
-      title.select()
-      // Signed with your account's name if there's no other.
-      void fetch('/auth/me')
-        .then(async (r) => (r.ok ? ((await r.json()) as { name: string }).name : ''))
-        .then((name) => (me = name))
-        .catch(() => undefined)
+  }
+
+  /** Signed with your account's name if there's no other (unsigned if it can't be
+   * asked). */
+  private async findAuthor() {
+    try {
+      const answer = await fetch('/auth/me')
+      if (answer.ok) this.author = ((await answer.json()) as { name: string }).name
+    } catch {
+      // Not signed: the page says only when.
     }
-    // Among the map's buttons, top right.
-    addMapButton(map, {
-      content: printerIcon(),
-      title: t('print.button', 'Print the map (PDF)'),
-      className: 'oim-print-button',
-      onclick: open
-    })
   }
 }
 
