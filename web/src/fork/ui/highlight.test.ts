@@ -43,3 +43,68 @@ describe('a highlighted area cut by the tiles', () => {
     expect(pieces[0].geometry.type).toBe('Polygon')
   })
 })
+
+describe('the highlight on the map', () => {
+  /** A map whose style is loaded (or not): the layers and sources added to it. */
+  const fakeMap = (loaded: boolean) => {
+    const added: { id: string; type: string; before?: string; paint: Record<string, unknown> }[] = []
+    const sources: string[] = []
+    let onLoad: () => void = () => {}
+    const map = {
+      isStyleLoaded: () => loaded,
+      once: (_event: string, run: () => void) => (onLoad = run),
+      getSource: (id: string) => (sources.includes(id) ? {} : undefined),
+      addSource: (id: string) => sources.push(id),
+      addLayer: (layer: { id: string; type: string; paint: Record<string, unknown> }, before?: string) =>
+        added.push({ ...layer, before }),
+      getStyle: () => ({
+        layers: [
+          { id: 'basemap_labels', type: 'symbol', source: 'basemap' },
+          { id: 'power_line', type: 'line', source: 'power' },
+          { id: 'power_labels', type: 'symbol', source: 'power' }
+        ]
+      })
+    } as unknown as Map
+    return { map, added, sources, load: () => onLoad() }
+  }
+
+  it('an area filled, lines glowing and outlined, points ringed: under the first infrastructure label', () => {
+    const { map, added, sources } = fakeMap(true)
+    new FeatureHighlight(map)
+    expect(sources).toEqual(['feature_highlight'])
+    expect(added.map((l) => [l.id, l.type, l.before])).toEqual([
+      ['feature_highlight_fill', 'fill', 'power_labels'],
+      ['feature_highlight_glow', 'line', 'power_labels'],
+      ['feature_highlight_line', 'line', 'power_labels'],
+      ['feature_highlight_point', 'circle', 'power_labels']
+    ])
+  })
+
+  it("a line on one of a way's parallel voltages: offset as upstream draws them", () => {
+    const { map, added } = fakeMap(true)
+    new FeatureHighlight(map)
+    const glow = added.find((l) => l.id === 'feature_highlight_glow')!
+    const line = added.find((l) => l.id === 'feature_highlight_line')!
+    expect(glow.paint['line-offset']).toEqual(line.paint['line-offset'])
+    expect(glow.paint['line-offset']).toEqual([
+      'interpolate',
+      ['linear'],
+      ['zoom'],
+      9.999,
+      0,
+      10,
+      ['*', 0.3, expect.anything()],
+      21,
+      expect.anything()
+    ])
+  })
+
+  it('the style not loaded yet: added once it is, and only once', () => {
+    const { map, added, load } = fakeMap(false)
+    new FeatureHighlight(map)
+    expect(added).toHaveLength(0)
+    load()
+    load()
+    expect(added).toHaveLength(4)
+  })
+})

@@ -8,6 +8,7 @@
 import {
   Map,
   GeoJSONSource,
+  LayerSpecification,
   LngLatBounds,
   MapGeoJSONFeature,
   FilterSpecification,
@@ -38,94 +39,8 @@ export class FeatureHighlight {
     const addLayers = () => {
       if (map.getSource(SOURCE)) return
       map.addSource(SOURCE, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
-      // Above the whole background map (its labels come early in the stack, below
-      // its water and roads), but below the first infrastructure label/icon, so
-      // names and icons stay readable on top.
-      const before = map
-        .getStyle()
-        .layers.find(
-          (layer) => layer.type === 'symbol' && 'source' in layer && layer.source !== 'basemap'
-        )?.id
-      const polygon: FilterSpecification = ['==', ['geometry-type'], 'Polygon']
-      map.addLayer(
-        {
-          id: 'feature_highlight_fill',
-          type: 'fill',
-          source: SOURCE,
-          filter: polygon,
-          paint: { 'fill-color': YELLOW, 'fill-opacity': 0.25 }
-        },
-        before
-      )
-      // A way carrying several voltages is drawn as parallel lines, one per voltage
-      // (upstream's voltage_offset, style_oim_power.ts: 14 px apart, from zoom 10,
-      // closer below zoom 21): a highlight with `vindex` / `vcount` sits on one of them.
-      const count: ExpressionSpecification = ['coalesce', ['get', 'vcount'], 1]
-      const index: ExpressionSpecification = ['coalesce', ['get', 'vindex'], 1]
-      const spread: ExpressionSpecification = [
-        'case',
-        ['>=', count, 3],
-        ['*', ['-', index, 2], PARALLEL_SPACING],
-        ['==', count, 2],
-        ['-', ['*', ['-', index, 1], PARALLEL_SPACING], PARALLEL_SPACING / 2],
-        0
-      ]
-      const offset: ExpressionSpecification = [
-        'interpolate',
-        ['linear'],
-        ['zoom'],
-        PARALLEL_MIN_ZOOM - 0.001,
-        0,
-        PARALLEL_MIN_ZOOM,
-        ['*', 0.3, spread],
-        21,
-        spread
-      ]
-      map.addLayer(
-        {
-          id: 'feature_highlight_glow',
-          type: 'line',
-          source: SOURCE,
-          filter: ['!=', ['geometry-type'], 'Point'],
-          layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: {
-            'line-color': YELLOW,
-            'line-width': 12,
-            'line-blur': 3,
-            'line-opacity': 0.75,
-            'line-offset': offset
-          }
-        },
-        before
-      )
-      map.addLayer(
-        {
-          id: 'feature_highlight_line',
-          type: 'line',
-          source: SOURCE,
-          filter: ['!=', ['geometry-type'], 'Point'],
-          layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': DARK_YELLOW, 'line-width': 2, 'line-offset': offset }
-        },
-        before
-      )
-      map.addLayer(
-        {
-          id: 'feature_highlight_point',
-          type: 'circle',
-          source: SOURCE,
-          filter: ['==', ['geometry-type'], 'Point'],
-          // Bigger than the plant/substation icons (~26 px), so the ring shows around them.
-          paint: {
-            'circle-radius': 22,
-            'circle-color': YELLOW,
-            'circle-opacity': 0.45,
-            'circle-stroke-color': DARK_YELLOW,
-            'circle-stroke-width': 3
-          }
-        },
-        before
-      )
+      const before = firstInfrastructureLabel(map)
+      for (const layer of highlightLayers()) map.addLayer(layer, before)
     }
     if (map.isStyleLoaded()) addLayers()
     else map.once('load', addLayers)
@@ -289,4 +204,92 @@ export class FeatureHighlight {
     const source = this._map.getSource(SOURCE) as GeoJSONSource | undefined
     source?.setData({ type: 'FeatureCollection', features })
   }
+}
+
+/** Where the highlight goes in the map's layers: above the whole background map (its
+ * labels come early in the stack, below its water and roads), but below the first
+ * infrastructure label or icon, so names and icons stay readable on top. */
+function firstInfrastructureLabel(map: Map): string | undefined {
+  return map
+    .getStyle()
+    .layers.find((layer) => layer.type === 'symbol' && 'source' in layer && layer.source !== 'basemap')?.id
+}
+
+/** An area's light fill; a line's glow and its darker middle; a point's ring. */
+function highlightLayers(): LayerSpecification[] {
+  const offset = parallelOffset()
+  const notPoints: FilterSpecification = ['!=', ['geometry-type'], 'Point']
+  const lineLayout = { 'line-cap': 'round', 'line-join': 'round' } as const
+  return [
+    {
+      id: 'feature_highlight_fill',
+      type: 'fill',
+      source: SOURCE,
+      filter: ['==', ['geometry-type'], 'Polygon'],
+      paint: { 'fill-color': YELLOW, 'fill-opacity': 0.25 }
+    },
+    {
+      id: 'feature_highlight_glow',
+      type: 'line',
+      source: SOURCE,
+      filter: notPoints,
+      layout: lineLayout,
+      paint: {
+        'line-color': YELLOW,
+        'line-width': 12,
+        'line-blur': 3,
+        'line-opacity': 0.75,
+        'line-offset': offset
+      }
+    },
+    {
+      id: 'feature_highlight_line',
+      type: 'line',
+      source: SOURCE,
+      filter: notPoints,
+      layout: lineLayout,
+      paint: { 'line-color': DARK_YELLOW, 'line-width': 2, 'line-offset': offset }
+    },
+    {
+      id: 'feature_highlight_point',
+      type: 'circle',
+      source: SOURCE,
+      filter: ['==', ['geometry-type'], 'Point'],
+      // Bigger than the plant/substation icons (~26 px), so the ring shows around them.
+      paint: {
+        'circle-radius': 22,
+        'circle-color': YELLOW,
+        'circle-opacity': 0.45,
+        'circle-stroke-color': DARK_YELLOW,
+        'circle-stroke-width': 3
+      }
+    }
+  ]
+}
+
+/** A way carrying several voltages is drawn as parallel lines, one per voltage
+ * (upstream's voltage_offset, style_oim_power.ts: 14 px apart, from zoom 10, closer
+ * below zoom 21): a highlight with `vindex` / `vcount` sits on one of them. */
+function parallelOffset(): ExpressionSpecification {
+  const count: ExpressionSpecification = ['coalesce', ['get', 'vcount'], 1]
+  const index: ExpressionSpecification = ['coalesce', ['get', 'vindex'], 1]
+  const spread: ExpressionSpecification = [
+    'case',
+    ['>=', count, 3],
+    ['*', ['-', index, 2], PARALLEL_SPACING],
+    ['==', count, 2],
+    ['-', ['*', ['-', index, 1], PARALLEL_SPACING], PARALLEL_SPACING / 2],
+    0
+  ]
+  return [
+    'interpolate',
+    ['linear'],
+    ['zoom'],
+    PARALLEL_MIN_ZOOM - 0.001,
+    0,
+    PARALLEL_MIN_ZOOM,
+    ['*', 0.3, spread],
+    21,
+    spread
+  ]
 }
