@@ -504,7 +504,8 @@ filter and the schema fingerprint builds and exports carry.
   - `coverage.py`: what's worth offering (zooms another source takes over, areas
     inside areas, what could be freed);
   - `maps.py`: the offline maps menu (`offline-maps.py maps`), its screens through
-    `ui.py`; `offers.py`: what each source offers and the downloads it makes;
+    `ui.py`; `offers.py`: what each source offers and the downloads it makes (the background
+    maps', zoomed-out layers' and terrain's in `map_offers.py`);
     `jobs.py`: a download and the queue (Resume);
   - `regions.py` (Geofabrik's index), `aerial.py` (tile-server photos),
     `pmtiles.py` (a file's header), `extract.py` (background maps);
