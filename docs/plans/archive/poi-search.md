@@ -2,7 +2,7 @@
 
 Asked (spec 10.124): find shops, restaurants, offices... by name in the search box,
 those inside buildings with their floor ("Paul · bakery, Gare Montparnasse, floor 0")
-and every other one ("Paul · bakery, Molsheim"). Not started.
+and every other one ("Paul · bakery, Molsheim"). Done (2026-11-30, `docs/HISTORY.md`).
 
 ## What there is (measured 2026-11-24, France extract of 2026-10-15)
 

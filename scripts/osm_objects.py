@@ -67,7 +67,7 @@ CODE = [
     HERE / "osm_markers.py",
 ]
 
-# A point of interest: named, with one of these (docs/plans/poi-search.md).
+# A point of interest: named, with one of these (docs/plans/archive/poi-search.md).
 POI_KEYS = ("shop", "amenity", "office", "craft", "tourism", "leisure", "healthcare")
 # A piece of a building's interior (indoor.py says which kind).
 INDOOR_KEYS = ("indoor", "level", "repeat_on")

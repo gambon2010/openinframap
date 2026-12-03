@@ -1,4 +1,4 @@
--- Fork: points of interest (docs/plans/poi-search.md): the named shops, restaurants,
+-- Fork: points of interest (docs/plans/archive/poi-search.md): the named shops, restaurants,
 -- offices... of osm_object (osm-objects.sql), for the search box (search_poi) and the
 -- list of what's inside a building (web-backend indoor/), which leave out the same
 -- things. Run after osm-objects.sql, indoor.sql and extra.sql.

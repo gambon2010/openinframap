@@ -1,5 +1,5 @@
 """Fork: osm_objects.py: what the search finds by a number on a road or a railway
-(docs/plans/search-codes-addresses.md, part A), cut from the extract with the other
+(docs/plans/archive/search-codes-addresses.md, part A), cut from the extract with the other
 objects (one read), named or not: road distance markers ("D 422, PR 12"), railway
 kilometre points ("PK 412.3"), level crossings ("PN 12") and motorway exits ("A 35,
 exit 4"), into osm_numbered_point; and the numbered main roads and the railways, into

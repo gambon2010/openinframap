@@ -26,17 +26,27 @@ def missing_extensions(sql: str) -> set[str]:
         name
         for name, use in USES.items()
         if use.search(code)
-        and not re.search(rf"CREATE\s+EXTENSION\s+IF\s+NOT\s+EXISTS\s+{name}\b", code, re.I)
+        and not re.search(
+            rf"CREATE\s+EXTENSION\s+IF\s+NOT\s+EXISTS\s+{name}\b", code, re.I
+        )
     }
 
 
 def test_each_file_creates_the_extensions_it_uses():
-    missing = {path.name: missing_extensions(path.read_text()) for path in sorted(SCHEMA.glob("*.sql"))}
+    missing = {
+        path.name: missing_extensions(path.read_text())
+        for path in sorted(SCHEMA.glob("*.sql"))
+    }
     assert {name: found for name, found in missing.items() if found} == {}
 
 
 def test_the_check_sees_a_use_without_its_extension():
     assert missing_extensions("SELECT lower(unaccent(name)) FROM t;") == {"unaccent"}
-    assert missing_extensions("CREATE EXTENSION IF NOT EXISTS unaccent;\nSELECT unaccent(n);") == set()
+    assert (
+        missing_extensions(
+            "CREATE EXTENSION IF NOT EXISTS unaccent;\nSELECT unaccent(n);"
+        )
+        == set()
+    )
     # A comment naming it isn't a use.
     assert missing_extensions("-- unaccent(name) later\nSELECT 1;") == set()

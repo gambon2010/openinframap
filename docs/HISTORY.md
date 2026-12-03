@@ -1902,7 +1902,7 @@ default). Counts are France's OSM data in October 2026.
   Eiffel Tower's rule.
 - **No unnamed things in "What's inside"** (asked, 2026-11-24): toilets were the
   one exception; gone too. A plan for searching points of interest
-  (docs/plans/poi-search.md): 1,323,168 named ones in France, measured.
+  (docs/plans/archive/poi-search.md): 1,323,168 named ones in France, measured.
 - **Our own background map** (refactor step 1, docs/plans/archive/data-sources.md, 2026-11-30):
   an area's background map made from its OpenStreetMap extract with Planetiler and
   Protomaps' own profile (protomaps/basemaps at ca93fc0: 4.15.2, the version of the

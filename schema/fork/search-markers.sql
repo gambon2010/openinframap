@@ -1,5 +1,5 @@
 -- Fork: what the search box finds by a number on a road or a railway
--- (docs/plans/search-codes-addresses.md, part A; web-backend search/markers.py): road
+-- (docs/plans/archive/search-codes-addresses.md, part A; web-backend search/markers.py): road
 -- distance markers ("D 422 PR 12"), railway kilometre points ("PK 412.3"), level
 -- crossings ("PN 42") and motorway exits ("A 35 sortie 4"), from osm_numbered_point
 -- (scripts/osm_markers.py). Each with its road or line: its own when it says it, else

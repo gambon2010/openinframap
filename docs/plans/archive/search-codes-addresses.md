@@ -4,7 +4,9 @@ Asked (spec 10.113, the rest; the first part, streets to peaks, done 2026-11-30)
 in the search box addresses; road distance markers; railway
 kilometre points and level crossings; motorway exits; airports by ICAO/IATA code;
 antennas by their ANFR number; IGN 1:25 000 sheets; companies (SIRENE); and search
-"a kind near a place", only what's in view, and the recent searches. Not started.
+"a kind near a place", only what's in view, and the recent searches. Done
+(2026-12-01 to 2026-12-02); the cadastral parcels dropped (below), the Army's schools
+not added.
 
 ## What there is (measured 2026-12-01)
 
@@ -55,11 +57,11 @@ Three parts, smallest first; each works without the others.
 
 ### B. In the search box itself (no data)
 
-4. **Recent searches:** the last 10 picked, shown when the empty box gets the focus
+4. ✅ **Recent searches** (done 2026-12-01): the last 10 picked, shown when the empty box gets the focus
    (kept per browser: `localStorage`, a convenience).
-5. **Only what's in view:** a toggle beside the box; the backend gets the map's
+5. ✅ **Only what's in view** (done 2026-12-01): a toggle beside the box; the backend gets the map's
    bounds and keeps what's inside (each search's SQL takes an optional box).
-6. **A kind near a place:** "pharmacie près de Molsheim", "hospital near Colmar",
+6. ✅ **A kind near a place** (done 2026-12-01): "pharmacie près de Molsheim", "hospital near Colmar",
    "gendarmerie à Sélestat": the kind's words (the points of interest's and the
    sites' French and English words) and a place (found as the search finds one),
    then that kind nearest the place, the nearest first, within a distance: the
