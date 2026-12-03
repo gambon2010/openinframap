@@ -107,137 +107,182 @@ function keySections(pane: HTMLElement): Section[] {
 }
 
 export function buildDataLayers(map: Map, switcher: Switcher, keyPane: HTMLElement) {
-  const { panel, body } = makePanel('oim-data-layers', t('data-layers.title', 'Data layers'))
-  // The key's look and the printed legend's place to read the rows from.
-  body.classList.add('oim-key-body')
-  // The key's "Show all" (it unticks nothing, so it works wherever the rows are).
-  const showAll = keyPane.parentElement?.querySelector('.oim-key-show-all')
-  const header = panel.querySelector('.oim-panel-header')
-  if (showAll && header) header.insertBefore(showAll, header.querySelector('.oim-panel-button'))
+  const built = new DataLayersPanel(map, switcher, keyPane)
+  return { panel: built.panel, refresh: () => built.refresh() }
+}
 
-  const groups = switcher._layers.map((item) =>
-    'layers' in item ? item : ({ title: '', layers: [item] } as SwitcherGroup)
-  )
-  const entries = groups.flatMap((g) => g.layers)
-  const sections = keySections(keyPane)
-  const rows = keyRows(keyPane)
-  const styleLayers = (map.getStyle()?.layers ?? []) as unknown as StyleLayer[]
-  const owner = assignSections(
-    sections.map((s) => ({
-      title: s.title,
-      specs: rows.filter((r) => r.section === s.title).map((r) => r.spec)
-    })),
-    entries,
-    styleLayers
-  )
-  const open = new Set(readJson<string[]>(OPEN_KEY, []))
+/** The panel: its groups and entries, each entry's key sections under it, the
+ * sections no entry draws under Other; its tick boxes drawn from the switcher. */
+class DataLayersPanel {
+  readonly panel: HTMLElement
+  private readonly entries: SwitcherLayer[]
+  private readonly sections: Section[]
+  /** Each key section's entry (its id), none for those under Other. */
+  private readonly owner: Record<string, string | null>
+  /** The rows unfolded (remembered in this browser). */
+  private readonly open = new Set(readJson<string[]>(OPEN_KEY, []))
   /** Each entry, its tick box and its key sections' tables (their rows' tick boxes). */
-  const boxes: [SwitcherLayer, HTMLInputElement, HTMLElement[]][] = []
+  private readonly boxes: [SwitcherLayer, HTMLInputElement, HTMLElement[]][] = []
+  private readonly groupBoxes: [SwitcherGroup, HTMLInputElement][] = []
 
-  /** A row that unfolds (its caret) to what's under it. */
-  const foldable = (key: string, head: HTMLElement, inside: HTMLElement[]) => {
-    const row = el('.oim-dl-entry')
-    const caret = el('button.oim-dl-caret', { type: 'button', 'aria-expanded': 'false' })
-    const under = el('.oim-dl-sections', inside)
-    const draw = () => {
-      const on = open.has(key)
-      caret.textContent = on ? '▾' : '▸'
-      caret.setAttribute('aria-expanded', String(on))
-      under.hidden = !on
-    }
-    caret.onclick = () => {
-      if (open.has(key)) open.delete(key)
-      else open.add(key)
-      writeJson(OPEN_KEY, [...open])
-      draw()
-    }
-    draw()
-    row.append(el('.oim-dl-head', inside.length ? caret : el('span.oim-dl-caret'), head), under)
-    return row
-  }
-
-  const entryRow = (entry: SwitcherLayer) => {
-    const box = el('input', {
-      type: entry.groupId ? 'radio' : 'checkbox',
-      name: entry.groupId ?? undefined
-    }) as HTMLInputElement
-    box.onchange = () => {
-      // Read first: each switch redraws the tick boxes (followChanges), this one too.
-      const on = box.checked
-      // A radio group: the others go off (as upstream's list does).
-      if (entry.groupId)
-        for (const other of entries)
-          if (other.groupId === entry.groupId) switcher.setVisibility(other.id, false)
-      switcher.setVisibility(entry.id, on)
-      refresh()
-    }
-    const mine = sections.filter((s) => owner[s.title] === entry.id)
-    const tables = mine.map((s) => s.table)
-    boxes.push([entry, box, tables])
-    // A key row ticked under an entry that's off: it's to be seen, so the entry on.
-    for (const table of tables)
-      table.addEventListener('change', (event) => {
-        const row = event.target as HTMLInputElement
-        if (row.checked && !switcher._visible.includes(entry.id)) switcher.setVisibility(entry.id, true)
-        refresh()
-      })
-    return foldable(
-      entry.id,
-      el('label.oim-dl-label', box, ` ${entry.title}`),
-      mine.flatMap((s) => [s.heading, s.table])
+  constructor(
+    map: Map,
+    private readonly switcher: Switcher,
+    keyPane: HTMLElement
+  ) {
+    const { panel, body } = makePanel('oim-data-layers', t('data-layers.title', 'Data layers'))
+    this.panel = panel
+    const groups = switcher._layers.map((item) =>
+      'layers' in item ? item : ({ title: '', layers: [item] } as SwitcherGroup)
     )
-  }
-
-  const groupBoxes: [SwitcherGroup, HTMLInputElement][] = []
-  /** A group's heading, with a tick box for all its entries (not for radio buttons:
-   * only one of them can be on). */
-  const groupHeading = (group: SwitcherGroup) => {
-    if (group.layers.some((e) => e.groupId)) return el('h3.oim-dl-group', group.title)
-    const box = el('input', { type: 'checkbox' }) as HTMLInputElement
-    box.onchange = () => {
-      // Read first: each switch redraws the tick boxes (followChanges), this one too.
-      const on = box.checked
-      for (const entry of group.layers) switcher.setVisibility(entry.id, on)
-      refresh()
+    this.entries = groups.flatMap((g) => g.layers)
+    this.sections = keySections(keyPane)
+    this.owner = sectionOwners(map, keyPane, this.sections, this.entries)
+    // The key's look and the printed legend's place to read the rows from.
+    body.classList.add('oim-key-body')
+    moveShowAll(keyPane, panel)
+    for (const group of groups) {
+      body.append(
+        ...(group.title ? [this.groupHeading(group)] : []),
+        ...group.layers.map((e) => this.entryRow(e))
+      )
     }
-    groupBoxes.push([group, box])
-    return el('h3.oim-dl-group', el('label.oim-dl-label', box, ` ${group.title}`))
+    body.append(...this.otherSections())
+    // The old key pane is empty now: the legend reads this one.
+    keyPane.classList.remove('oim-key-body')
+    this.refresh()
+    followChanges(switcher, () => this.refresh())
   }
-
-  for (const group of groups) {
-    body.append(...(group.title ? [groupHeading(group)] : []), ...group.layers.map(entryRow))
-  }
-  // Key sections no entry draws.
-  const loose = sections.filter((s) => !owner[s.title])
-  if (loose.length) {
-    body.append(
-      el('h3.oim-dl-group', t('data-layers.other', 'Other')),
-      ...loose.map((s) => foldable(`key:${s.title}`, el('span.oim-dl-label', s.title), [s.heading, s.table]))
-    )
-  }
-
-  // The old key pane is empty now: the legend reads this one.
-  keyPane.classList.remove('oim-key-body')
 
   /** The tick boxes from upstream's switcher (the address may have changed it). */
-  const refresh = () => {
-    for (const [entry, box, tables] of boxes) {
+  refresh() {
+    const visible = this.switcher._visible
+    for (const [entry, box, tables] of this.boxes) {
       const rows = tables.flatMap((table) => [
         ...table.querySelectorAll<HTMLInputElement>('input.oim-key-toggle')
       ])
       Object.assign(
         box,
         entryTick(
-          switcher._visible.includes(entry.id),
+          visible.includes(entry.id),
           rows.map((row) => row.checked)
         )
       )
     }
-    for (const [group, box] of groupBoxes) Object.assign(box, groupTick(group.layers, switcher._visible))
+    for (const [group, box] of this.groupBoxes) Object.assign(box, groupTick(group.layers, visible))
   }
-  refresh()
-  followChanges(switcher, refresh)
-  return { panel, refresh }
+
+  /** A group's heading, with a tick box for all its entries (not for radio buttons:
+   * only one of them can be on). */
+  private groupHeading(group: SwitcherGroup): HTMLElement {
+    if (group.layers.some((e) => e.groupId)) return el('h3.oim-dl-group', group.title)
+    const box = el('input', { type: 'checkbox' }) as HTMLInputElement
+    box.onchange = () => {
+      // Read first: each switch redraws the tick boxes (followChanges), this one too.
+      const on = box.checked
+      for (const entry of group.layers) this.switcher.setVisibility(entry.id, on)
+      this.refresh()
+    }
+    this.groupBoxes.push([group, box])
+    return el('h3.oim-dl-group', el('label.oim-dl-label', box, ` ${group.title}`))
+  }
+
+  /** An entry: its tick box (a radio button in a choice of one), unfolding to its key
+   * sections. */
+  private entryRow(entry: SwitcherLayer): HTMLElement {
+    const box = el('input', {
+      type: entry.groupId ? 'radio' : 'checkbox',
+      name: entry.groupId ?? undefined
+    }) as HTMLInputElement
+    box.onchange = () => this.switchEntry(entry, box.checked)
+    const mine = this.sections.filter((s) => this.owner[s.title] === entry.id)
+    const tables = mine.map((s) => s.table)
+    this.boxes.push([entry, box, tables])
+    for (const table of tables) table.addEventListener('change', (event) => this.keyRowChanged(entry, event))
+    return this.foldable(
+      entry.id,
+      el('label.oim-dl-label', box, ` ${entry.title}`),
+      mine.flatMap((s) => [s.heading, s.table])
+    )
+  }
+
+  /** An entry ticked or unticked; in a choice of one, the others off first (as
+   * upstream's list does). `on` read before: each switch redraws the tick boxes. */
+  private switchEntry(entry: SwitcherLayer, on: boolean) {
+    if (entry.groupId)
+      for (const other of this.entries)
+        if (other.groupId === entry.groupId) this.switcher.setVisibility(other.id, false)
+    this.switcher.setVisibility(entry.id, on)
+    this.refresh()
+  }
+
+  /** A key row ticked under an entry that's off: it's to be seen, so the entry on. */
+  private keyRowChanged(entry: SwitcherLayer, event: Event) {
+    const row = event.target as HTMLInputElement
+    if (row.checked && !this.switcher._visible.includes(entry.id)) this.switcher.setVisibility(entry.id, true)
+    this.refresh()
+  }
+
+  /** The key sections no entry draws, under "Other" (nothing if none). */
+  private otherSections(): HTMLElement[] {
+    const loose = this.sections.filter((s) => !this.owner[s.title])
+    if (!loose.length) return []
+    return [
+      el('h3.oim-dl-group', t('data-layers.other', 'Other')),
+      ...loose.map((s) =>
+        this.foldable(`key:${s.title}`, el('span.oim-dl-label', s.title), [s.heading, s.table])
+      )
+    ]
+  }
+
+  /** A row that unfolds (its caret) to what's under it. */
+  private foldable(key: string, head: HTMLElement, inside: HTMLElement[]): HTMLElement {
+    const caret = el('button.oim-dl-caret', { type: 'button', 'aria-expanded': 'false' })
+    const under = el('.oim-dl-sections', inside)
+    const draw = () => {
+      const on = this.open.has(key)
+      caret.textContent = on ? '▾' : '▸'
+      caret.setAttribute('aria-expanded', String(on))
+      under.hidden = !on
+    }
+    caret.onclick = () => {
+      if (this.open.has(key)) this.open.delete(key)
+      else this.open.add(key)
+      writeJson(OPEN_KEY, [...this.open])
+      draw()
+    }
+    draw()
+    return el(
+      '.oim-dl-entry',
+      el('.oim-dl-head', inside.length ? caret : el('span.oim-dl-caret'), head),
+      under
+    )
+  }
+}
+
+/** Which entry each of the key's sections goes under (assignSections), from the map
+ * layers its rows draw. */
+function sectionOwners(
+  map: Map,
+  keyPane: HTMLElement,
+  sections: Section[],
+  entries: SwitcherLayer[]
+): Record<string, string | null> {
+  const rows = keyRows(keyPane)
+  const styleLayers = (map.getStyle()?.layers ?? []) as unknown as StyleLayer[]
+  const specs = sections.map((s) => ({
+    title: s.title,
+    specs: rows.filter((r) => r.section === s.title).map((r) => r.spec)
+  }))
+  return assignSections(specs, entries, styleLayers)
+}
+
+/** The key's "Show all" into the panel's title bar (it unticks nothing, so it works
+ * wherever the rows are). */
+function moveShowAll(keyPane: HTMLElement, panel: HTMLElement) {
+  const showAll = keyPane.parentElement?.querySelector('.oim-key-show-all')
+  const header = panel.querySelector('.oim-panel-header')
+  if (showAll && header) header.insertBefore(showAll, header.querySelector('.oim-panel-button'))
 }
 
 /** Calls `changed` after every change of the switcher's entries, whoever made it (the
