@@ -345,29 +345,37 @@ CREATE TABLE IF NOT EXISTS extra.activity (
     label text NOT NULL
 );
 
--- The people and companies running France's companies (INPI's national business
--- register, RNE: scripts/extradata/inpi_rne.py; docs/plans/archive/company-officers.md): one
--- row per current mandate (about 13 million), ceased companies' too. A person (names,
--- month and year of birth, home town: never the street) or a company (its SIREN, none
--- for a foreign one, and name). The register gives people no identifier: the same
--- names and birth month tell one person's mandates apart from a namesake's.
+-- The people running France's companies (INPI's national business register, RNE:
+-- scripts/extradata/inpi_rne.py; docs/plans/archive/company-officers.md), each once
+-- (about 10 million), whatever the number of companies they run. The register gives
+-- people no identifier: one person is the mandates whose fields here are all exactly
+-- the same (someone who moved between two filings is there twice). Without a birth date
+-- or first name, a person is one company's only.
+CREATE TABLE IF NOT EXISTS extra.person (
+    id integer PRIMARY KEY,         -- numbered by the import: another one after the next
+    source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,
+    last_name text NOT NULL,        -- as registered ("MARTIN")
+    used_name text,                 -- the name they use, when another (a married name)
+    first_names text,               -- "JEAN PAUL"
+    born text,                      -- "1964-03": month and year only
+    home_commune text,              -- where they live (never the street): the commune's INSEE code...
+    home_postcode text,
+    home_town text                  -- ...and name (abroad: no code)
+);
+-- Who runs each company: one row per current mandate (about 14 million), ceased
+-- companies' too, held by a person or by a company (its SIREN, none for a foreign one,
+-- and name).
 CREATE TABLE IF NOT EXISTS extra.company_officer (
     siren integer NOT NULL,         -- the company run
     source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,
     role text NOT NULL,             -- INPI's code (extra.officer_role): "30" gérant
     since date,                     -- seldom given
-    last_name text,                 -- a person: as registered ("MARTIN")
-    used_name text,                 -- the name they use, when another (a married name)
-    first_names text,               -- "JEAN PAUL"
-    born text,                      -- "1964-03": month and year only
-    home_commune text,              -- where they live: the commune's INSEE code...
-    home_postcode text,
-    home_town text,                 -- ...and name (abroad: no code)
+    person integer REFERENCES extra.person ON DELETE CASCADE,
     officer_siren integer,          -- a company: its SIREN (none if foreign)...
     officer_name text,              -- ...and name
-    CHECK ((last_name IS NOT NULL) <> (officer_siren IS NOT NULL OR officer_name IS NOT NULL))
+    CHECK ((person IS NOT NULL) <> (officer_siren IS NOT NULL OR officer_name IS NOT NULL))
 );
--- Its indexes are made by the import, after loading (inpi_rne.py: OFFICER_INDEXES).
+-- Both tables' indexes are made by the import, after loading (inpi_rne_load.py: OFFICER_INDEXES).
 -- A person's names' words, as company_words (immutable, for the index).
 CREATE OR REPLACE FUNCTION extra.officer_words(last_name text, used_name text, first_names text)
 RETURNS tsvector LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$

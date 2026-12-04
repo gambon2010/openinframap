@@ -1,0 +1,162 @@
+"""scripts/extradata/inpi_rne_load.py's SQL, run on a real PostGIS: a throwaway database
+("oimtest_inpi", on the project's database server, made and dropped here), made-up
+mandates loaded; the people that come out and their companies checked. Skipped when no
+database server is reachable (CI)."""
+
+import csv
+
+import psycopg2
+import pytest
+from conftest import SCRIPTS
+
+from extradata.inpi_rne import InpiOfficers
+from extradata.inpi_rne_load import COLUMNS, load_officers
+
+SCHEMA = SCRIPTS.parent / "schema" / "fork"
+TEST_DATABASE = "oimtest_inpi"
+# The project's database server (docker-compose.yml: its superuser), from this computer.
+SERVER = {"host": "127.0.0.1", "port": 5432, "user": "postgres", "password": "postgres"}
+FILED = "2025-09-30T10:16:01+02:00"
+FILED_BEFORE = "2024-01-15T08:00:00+01:00"
+
+
+@pytest.fixture
+def connection():
+    """The throwaway database, extra.sql run and the source's row made."""
+    try:
+        admin = psycopg2.connect(**SERVER, dbname="postgres", connect_timeout=3)
+    except psycopg2.OperationalError:
+        pytest.skip("no database server (bash scripts/start.sh)")
+    admin.autocommit = True
+    with admin.cursor() as cur:
+        cur.execute(f"DROP DATABASE IF EXISTS {TEST_DATABASE}")
+        cur.execute(f"CREATE DATABASE {TEST_DATABASE} TEMPLATE template_postgis")
+    connection = psycopg2.connect(**SERVER, dbname=TEST_DATABASE)
+    try:
+        with connection, connection.cursor() as cur:
+            cur.execute("CREATE EXTENSION IF NOT EXISTS unaccent")
+            for name in ("distances", "extra"):
+                cur.execute((SCHEMA / f"{name}.sql").read_text())
+            cur.execute(
+                "INSERT INTO extra.source (source, name, licence, attribution) VALUES (%s, '', '', '')",
+                (InpiOfficers.id,),
+            )
+        yield connection
+    finally:
+        connection.close()
+        with admin.cursor() as cur:
+            cur.execute(f"DROP DATABASE IF EXISTS {TEST_DATABASE}")
+        admin.close()
+
+
+def person(siren: int, filed: str = FILED, **more) -> dict:
+    """A person's mandate in a company, as the CSV file has it."""
+    return {
+        "siren": siren,
+        "role": "30",
+        "last_name": "MARTIN",
+        "first_names": "JEAN PAUL",
+        "born": "1964-03",
+        "home_commune": "67300",
+        "home_postcode": "67120",
+        "home_town": "Molsheim",
+        "updated": filed,
+    } | more
+
+
+def load(connection, tmp_path, *mandates: dict) -> None:
+    path = tmp_path / "officers.csv"
+    with path.open("w", newline="") as out:
+        csv.DictWriter(out, [*COLUMNS, "updated"]).writerows(mandates)
+    with connection.cursor() as cur:
+        load_officers(connection, cur, path, InpiOfficers.id)
+
+
+def companies_by_person(connection) -> list[list[int]]:
+    """Each person's companies."""
+    with connection.cursor() as cur:
+        cur.execute(
+            """SELECT array_agg(o.siren ORDER BY o.siren) AS companies
+                 FROM extra.person p JOIN extra.company_officer o ON o.person = p.id
+                GROUP BY p.id ORDER BY companies"""
+        )
+        return [companies for (companies,) in cur.fetchall()]
+
+
+def test_a_person_running_two_companies_is_there_once(connection, tmp_path):
+    load(connection, tmp_path, person(1), person(2))
+    assert companies_by_person(connection) == [[1, 2]]
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        {"last_name": "MARTINE"},
+        {"used_name": "DUPONT"},
+        {"first_names": "JEAN"},
+        {"born": "1964-04"},
+        {"home_commune": "67301"},
+        {"home_postcode": "67190"},
+        {"home_town": "Mutzig"},
+    ],
+)
+def test_one_field_that_differs_makes_another_person(connection, tmp_path, other):
+    load(connection, tmp_path, person(1), person(2, **other))
+    assert companies_by_person(connection) == [[1], [2]]
+
+
+@pytest.mark.parametrize("missing", ["born", "first_names"])
+def test_without_a_birth_date_or_first_name_a_person_is_one_company_s(
+    connection, tmp_path, missing
+):
+    unknown = {missing: None}
+    load(
+        connection,
+        tmp_path,
+        person(1, **unknown),
+        person(1, role="73", **unknown),
+        person(2, **unknown),
+    )
+    assert companies_by_person(connection) == [[1, 1], [2]]
+
+
+def test_the_same_mandate_twice_is_one(connection, tmp_path):
+    load(connection, tmp_path, person(1), person(1))
+    assert companies_by_person(connection) == [[1]]
+
+
+def test_a_company_filed_twice_keeps_its_latest_mandates(connection, tmp_path):
+    load(
+        connection,
+        tmp_path,
+        person(1, filed=FILED_BEFORE, last_name="DURAND"),
+        person(1),
+    )
+    with connection.cursor() as cur:
+        cur.execute("SELECT last_name FROM extra.person")
+        assert cur.fetchall() == [("MARTIN",)]
+
+
+def test_a_company_as_officer_is_no_person(connection, tmp_path):
+    officer = {"siren": 1, "role": "71", "officer_siren": 784824153, "updated": FILED}
+    load(connection, tmp_path, officer)
+    with connection.cursor() as cur:
+        cur.execute("SELECT person, officer_siren FROM extra.company_officer")
+        assert cur.fetchall() == [(None, 784824153)]
+        cur.execute("SELECT count(*) FROM extra.person")
+        assert cur.fetchone() == (0,)
+
+
+def test_loading_again_replaces_what_was_loaded(connection, tmp_path):
+    load(connection, tmp_path, person(1), person(2))
+    load(connection, tmp_path, person(3))
+    assert companies_by_person(connection) == [[3]]
+
+
+def test_removing_the_source_removes_its_people_and_mandates(connection, tmp_path):
+    load(connection, tmp_path, person(1), person(2))
+    with connection.cursor() as cur:
+        cur.execute("DELETE FROM extra.source")
+        cur.execute("SELECT count(*) FROM extra.person")
+        assert cur.fetchone() == (0,)
+    assert companies_by_person(connection) == []

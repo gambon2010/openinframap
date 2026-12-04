@@ -30,6 +30,7 @@ import netsafe
 
 from .base import EXTRA_DIR, downloaded_on
 from .france import FrenchSource
+from .inpi_rne_load import load_officers
 
 SERVER = "ftp://www.inpi.net/"
 LOGIN_FILE = data_folders.LOCAL_DIR / "inpi-login.txt"
@@ -45,33 +46,8 @@ COMPANY_KINDS = ("personneMorale", "exploitation")
 # Python objects).
 WORKERS = max(1, min(8, (os.cpu_count() or 2) - 1))
 
-COLUMNS = [
-    "siren",
-    "role",
-    "since",
-    "last_name",
-    "used_name",
-    "first_names",
-    "born",
-    "home_commune",
-    "home_postcode",
-    "home_town",
-    "officer_siren",
-    "officer_name",
-]
 # A record without its date of update: older than any other of its company's.
 NEVER_UPDATED = "1970-01-01T00:00:00Z"
-# Made after loading (faster than kept up to date row by row); dropped before.
-OFFICER_INDEXES = [
-    "CREATE INDEX extra_company_officer_siren ON extra.company_officer (siren)",
-    "CREATE INDEX extra_company_officer_officer ON extra.company_officer (officer_siren)",
-    """CREATE INDEX extra_company_officer_words ON extra.company_officer
-           USING gin (extra.officer_words(last_name, used_name, first_names))""",
-]
-INDEX_NAMES = (
-    "extra.extra_company_officer_siren, extra.extra_company_officer_officer, "
-    "extra.extra_company_officer_words"
-)
 
 
 class InpiOfficers(FrenchSource):
@@ -314,39 +290,3 @@ def month_of_birth(date: str | None) -> str | None:
     if date and re.match(r"^\d{4}-\d{2}", date):
         return date[:7]
     return None
-
-
-# --- Loading --------------------------------------------------------------------
-
-
-def load_officers(conn, cur, csv_path: Path, source_id: str) -> None:
-    """The CSV file into extra.company_officer, replacing what was there (only this
-    source fills it), its indexes made again after. A company filed twice in the stock
-    (a few in ten thousand) keeps its latest record's mandates."""
-    cur.execute(
-        f"""CREATE TEMP TABLE officer_load AS
-            SELECT {", ".join(COLUMNS)}, now() AS updated
-              FROM extra.company_officer WITH NO DATA"""
-    )
-    with csv_path.open("rb") as f:
-        cur.copy_expert(
-            f"COPY officer_load ({', '.join(COLUMNS)}, updated) FROM STDIN WITH (FORMAT csv)",
-            f,
-        )
-    cur.execute(f"DROP INDEX IF EXISTS {INDEX_NAMES}")
-    cur.execute("TRUNCATE extra.company_officer")
-    cur.execute(
-        f"""INSERT INTO extra.company_officer (source, {", ".join(COLUMNS)})
-            SELECT %s, {", ".join("o." + column for column in COLUMNS)}
-              FROM officer_load o
-              JOIN (SELECT siren, max(updated) AS updated FROM officer_load GROUP BY siren) latest
-                   USING (siren, updated)""",
-        (source_id,),
-    )
-    cur.execute("DROP TABLE officer_load")
-    conn.commit()
-    print("      loaded; indexing", flush=True)
-    for index in OFFICER_INDEXES:
-        cur.execute(index)
-    cur.execute("ANALYZE extra.company_officer")
-    conn.commit()

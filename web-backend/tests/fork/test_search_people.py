@@ -4,7 +4,8 @@ from src.fork.search.people import people_order
 
 
 def officer(match_rank: int, closed: str | None = None) -> dict:
-    return {"kind": "officer", "match_rank": match_rank, "company": {"closed": closed}}
+    company = {"head_office": {"company": {"closed": closed}}}
+    return {"kind": "officer", "match_rank": match_rank, "officer": {"companies": [company]}}
 
 
 def elected(match_rank: int) -> dict:

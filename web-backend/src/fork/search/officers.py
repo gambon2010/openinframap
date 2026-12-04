@@ -1,62 +1,98 @@
 """Fork: the search for people (people.py): the people running France's companies
-(INPI's national business register: scripts/extradata/inpi_rne.py), by name, with the
-town of the company's head office when given: "jean martin molsheim" finds Jean MARTIN,
-gérant of a company in Molsheim. A result per mandate, placed at the company's head
-office, the nearest to the map's centre first; closed companies' left out when asked."""
+(INPI's national business register: scripts/extradata/inpi_rne.py), by name, with their
+home town or their company's head office's when given: "jean martin molsheim". A result
+per person (extra.person), the one living nearest to the map's centre first, with the
+companies they run; people whose companies are all closed left out when asked."""
 
 import re
-from typing import Optional
+from typing import Any, Optional
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from .companies import MIN_LETTERS, MIN_PREFIX, company_details
+from .companies import MIN_LETTERS, MIN_PREFIX
+from .companies import result as company_result
 from .matching import plain, table_exists
-from .results import feature_result, point
+from .results import feature_result
 
-# A name more common than this isn't searched: its mandates are each looked up at their
-# head office to sort them by distance ("jean martin": 5,600, 0.1 s; "martin" alone:
-# 100,000, 11 s). A last name needs a first name, unless it's a rare one.
-MAX_MANDATES = 20_000
+# A name more common than this isn't searched: each person's match is ranked ("martin":
+# 55,000 people). A first name alone ("jean": 800,000) needs a last name.
+MAX_PEOPLE = 100_000
+# A name more common than this is only looked for by home town, not by company's: each
+# person's companies would be looked up.
+MAX_COMPANY_TOWNS = 10_000
+# The companies listed with a person, open ones first (some people run thousands).
+MAX_COMPANIES = 10
 
 # A name's words, as the query's are read (readings), and whether they are exactly the
 # query's, in any order.
 NAME_WORDS = "string_to_array(trim(regexp_replace(lower(unaccent({})), '[^a-z]+', ' ', 'g')), ' ')"
 SAME_WORDS = f"({NAME_WORDS} <@ CAST(:words AS text[]) AND {NAME_WORDS} @> CAST(:words AS text[]))"
 # An officer as people write them: the first of their first names, the last name they use.
-USUAL_NAME = "concat_ws(' ', split_part(o.first_names, ' ', 1), coalesce(o.used_name, o.last_name))"
+USUAL_NAME = "concat_ws(' ', split_part(p.first_names, ' ', 1), coalesce(p.used_name, p.last_name))"
 
-# Each mandate the name matches (no more than MAX_MANDATES + 1: more is too common),
-# at its company's head office (SIRENE: a SIRET is the SIREN and five digits).
-# Match ranks: 0 the query is the person's usual name, 1 their last name and first
-# first name are both words of it, 3 otherwise.
+# The head office of a mandate's company (SIRENE: a SIRET is the SIREN and five digits).
+# LIMIT 1 has it looked up by number: without, the planner reads all the companies.
+HEAD_OFFICE = """LATERAL (
+              SELECT * FROM extra.company c
+               WHERE c.siret BETWEEN o.siren::bigint * 100000 AND o.siren::bigint * 100000 + 99999
+                 AND c.head_office
+               LIMIT 1
+          )"""
+# The town hall of a person's commune: Paris, Lyon and Marseille have one for all their
+# arrondissements.
+TOWN_HALL = """t.commune = CASE WHEN p.home_commune LIKE '751%' THEN '75056'
+                                  WHEN p.home_commune LIKE '6938%' THEN '69123'
+                                  WHEN p.home_commune LIKE '132%' THEN '13055'
+                                  ELSE p.home_commune END"""
+# The people the name matches (no more than MAX_PEOPLE + 1: more is too common), in order.
+# Match ranks: 0 the query is the person's usual name, 1 their last name and first first
+# name are both words of it, 3 otherwise. Their companies are looked up in that order,
+# until there are enough people (OFFSET 0: the planner would look them all up first).
 BY_NAME = f"""
-    WITH mandate AS (
-        SELECT * FROM extra.company_officer o
-         WHERE extra.officer_words(o.last_name, o.used_name, o.first_names) @@ to_tsquery('simple', :name)
-         LIMIT :max_mandates + 1
+    WITH named AS MATERIALIZED (
+        SELECT * FROM extra.person p
+         WHERE extra.officer_words(p.last_name, p.used_name, p.first_names) @@ to_tsquery('simple', :name)
+         LIMIT :max_people + 1
+    ), ranked AS (
+        SELECT p.*, point(t.lon, t.lat) <-> point(:lon, :lat) AS distance,
+               CASE WHEN {SAME_WORDS.format(USUAL_NAME, USUAL_NAME)} THEN 0
+                    WHEN lower(unaccent(coalesce(p.used_name, p.last_name))) = ANY(:words)
+                     AND lower(unaccent(split_part(p.first_names, ' ', 1))) = ANY(:words)
+                    THEN 1 ELSE 3 END AS match_rank
+          FROM named p LEFT JOIN search_town_hall t ON {TOWN_HALL}
+         WHERE (SELECT count(*) FROM named) <= :max_people
+           AND (:town = '' OR lower(unaccent(p.home_town)) LIKE :town OR p.home_postcode LIKE :town
+                OR ((SELECT count(*) FROM named) <= :max_company_towns AND EXISTS (
+                    SELECT 1 FROM extra.company_officer o
+                      JOIN {HEAD_OFFICE} c ON true
+                     WHERE o.person = p.id
+                       AND (lower(unaccent(c.town)) LIKE :town OR c.postcode LIKE :town))))
+         ORDER BY match_rank, distance, p.id
+        OFFSET 0
     )
-    SELECT o.last_name, o.used_name, o.first_names, o.born, r.label AS role_label,
-           c.siret, c.name, c.legal_name, c.activity, a.label AS activity_label, c.address,
-           c.postcode, c.town, c.opened, c.closed, c.head_office, c.workforce, c.lon, c.lat,
-           CASE WHEN {SAME_WORDS.format(USUAL_NAME, USUAL_NAME)} THEN 0
-                WHEN lower(unaccent(coalesce(o.used_name, o.last_name))) = ANY(:words)
-                 AND lower(unaccent(split_part(o.first_names, ' ', 1))) = ANY(:words)
-                THEN 1 ELSE 3 END AS match_rank
-      FROM mandate o
-      JOIN LATERAL (
-          SELECT * FROM extra.company c
-           WHERE c.siret BETWEEN o.siren::bigint * 100000 AND o.siren::bigint * 100000 + 99999
-             AND c.head_office
-           LIMIT 1
-      ) c ON true
-      LEFT JOIN extra.activity a ON a.code = c.activity
-      LEFT JOIN extra.officer_role r ON r.code = o.role
-     WHERE (SELECT count(*) FROM mandate) <= :max_mandates
-       AND (:town = '' OR lower(unaccent(c.town)) LIKE :town OR c.postcode LIKE :town)
-       AND (:closed OR c.closed IS NULL)
-     ORDER BY match_rank, point(c.lon, c.lat) <-> point(:lon, :lat)
+    SELECT * FROM ranked r
+     WHERE EXISTS (
+         SELECT 1 FROM extra.company_officer o JOIN {HEAD_OFFICE} c ON true
+          WHERE o.person = r.id AND (:closed OR c.closed IS NULL))
+     ORDER BY r.match_rank, r.distance, r.id
      LIMIT :limit
+"""
+# The companies these people run, at their head offices, as the companies' search has them.
+COMPANIES = f"""
+    SELECT p.id AS person, p.companies_count, c.*
+      FROM (SELECT person AS id, count(DISTINCT siren) AS companies_count
+              FROM extra.company_officer WHERE person = ANY(:people) GROUP BY person) p
+      JOIN LATERAL (
+          SELECT r.label AS role_label, a.label AS activity_label, 0 AS match_rank, company.*
+            FROM extra.company_officer o
+            JOIN {HEAD_OFFICE} company ON true
+            LEFT JOIN extra.activity a ON a.code = company.activity
+            LEFT JOIN extra.officer_role r ON r.code = o.role
+           WHERE o.person = p.id
+           ORDER BY company.closed DESC NULLS FIRST, company.opened DESC NULLS LAST, company.siret
+           LIMIT :max_companies
+      ) c ON true
 """
 
 
@@ -68,18 +104,29 @@ async def search_officers(
     *,
     closed: bool = True,
 ) -> list[dict]:
-    """The mandates of the people the query names, each way it reads (readings), the
-    nearest `near` first; closed companies' too unless `closed` is False."""
-    if not await table_exists(database, "extra.company_officer"):
+    """The people the query names, each way it reads (readings), the nearest `near`
+    first; those with no open company too unless `closed` is False."""
+    if not await table_exists(database, "extra.person"):
         return []
-    found: dict[tuple, dict] = {}
+    if not await table_exists(database, "search_town_hall"):
+        return []
+    limits = {"limit": limit, "max_people": MAX_PEOPLE, "max_company_towns": MAX_COMPANY_TOWNS}
+    found: dict[int, Any] = {}
     for reading in readings(query):
-        params = {**reading, "lon": near[0], "lat": near[1], "closed": closed, "limit": limit}
-        rows = await database.execute(text(BY_NAME), {**params, "max_mandates": MAX_MANDATES})
-        for row in rows:
-            mandate = result(row._mapping)
-            found.setdefault(mandate_key(mandate), mandate)
-    return list(found.values())
+        params = {**reading, **limits, "lon": near[0], "lat": near[1], "closed": closed}
+        for row in await database.execute(text(BY_NAME), params):
+            found.setdefault(row.id, row._mapping)
+    companies = await companies_of(database, list(found))
+    return [result(person, companies[number]) for number, person in found.items()]
+
+
+async def companies_of(database: AsyncConnection, people: list[int]) -> dict[int, list]:
+    """Each person's companies (COMPANIES' rows), open ones first."""
+    companies: dict[int, list] = {person: [] for person in people}
+    params = {"people": people, "max_companies": MAX_COMPANIES}
+    for row in await database.execute(text(COMPANIES), params):
+        companies[row.person].append(row._mapping)
+    return companies
 
 
 def readings(query: str) -> list[dict]:
@@ -91,6 +138,9 @@ def readings(query: str) -> list[dict]:
     if not words:
         return []
     found = [name_and_town(words, None)]
+    if len(words) == 1 and found[0] is not None:
+        # "martin" whole too: with the names it starts ("martinez"...) it's too common.
+        found.append({**found[0], "name": words[0]})
     if len(words) > 1:
         found += [name_and_town(words[:-1], words[-1]), name_and_town(words[1:], words[0])]
     return [reading for reading in found if reading is not None]
@@ -112,25 +162,30 @@ def name_and_town(name: list[str], town: Optional[str]) -> Optional[dict]:
     }
 
 
-def mandate_key(mandate: dict) -> tuple:
-    """A mandate found by two readings is one: the person, the role, the company."""
-    return (mandate["name"], mandate["subtype"], mandate["company"]["siret"])
-
-
-def result(row) -> dict:
-    """A result in the shape the others have (results.py): the person, their role, the
-    company's head office and its card's details."""
+def result(person, companies: list) -> dict:
+    """A result in the shape the others have (results.py): the person, at their first
+    company's head office, with the companies they run and their role in each."""
+    run = [{"role": row["role_label"], "head_office": head_office(row)} for row in companies]
     return feature_result(
         source="extra",
         kind="officer",
-        subtype=row["role_label"],
-        name=person_name(row["last_name"], row["used_name"], row["first_names"]),
-        town=row["town"],
-        geometry=point(row["lon"], row["lat"]),
-        company=company_details(row),
-        officer={"company_name": row["name"], "activity": row["activity_label"], "born": row["born"]},
-        match_rank=row["match_rank"],
+        name=person_name(person["last_name"], person["used_name"], person["first_names"]),
+        town=person["home_town"],
+        geometry=run[0]["head_office"]["geometry"],
+        officer={
+            "born": person["born"],
+            "companies_count": companies[0]["companies_count"],
+            "companies": run,
+        },
+        match_rank=person["match_rank"],
     )
+
+
+def head_office(row) -> dict:
+    """A company's head office as the search finds it, so its card opens from it."""
+    found = company_result(row)
+    del found["match_rank"]
+    return found
 
 
 def person_name(last_name: str, used_name: Optional[str], first_names: Optional[str]) -> str:

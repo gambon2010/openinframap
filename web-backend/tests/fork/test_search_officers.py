@@ -19,8 +19,9 @@ def test_the_last_or_the_first_word_may_be_the_town():
     ]
 
 
-def test_a_name_alone_has_no_town_reading():
-    assert [reading["town"] for reading in readings("bourlett")] == [""]
+def test_a_name_alone_is_read_still_being_typed_and_whole_without_a_town():
+    found = [(reading["name"], reading["town"]) for reading in readings("martin")]
+    assert found == [("martin:*", ""), ("martin", "")]
 
 
 def test_accents_and_punctuation_as_the_index_reads_them():
@@ -46,15 +47,23 @@ def test_no_first_name_the_last_name_alone():
     assert person_name("MARTIN", None, None) == "MARTIN"
 
 
-def found(closed=None) -> dict:
+PERSON = {
+    "last_name": "MARTIN",
+    "used_name": None,
+    "first_names": "JEAN",
+    "born": "1964-03",
+    "home_town": "Mutzig",
+    "match_rank": 1,
+}
+
+
+def company(name: str, role: str) -> dict:
+    """A company the person runs, as the query gives it."""
     return {
-        "last_name": "MARTIN",
-        "used_name": None,
-        "first_names": "JEAN",
-        "born": "1964-03",
-        "role_label": "Gérant",
+        "companies_count": 12,
+        "role_label": role,
         "siret": 33015351100028,
-        "name": "BOULANGERIE MARTIN",
+        "name": name,
         "legal_name": None,
         "activity": "10.71C",
         "activity_label": "Boulangerie",
@@ -62,27 +71,23 @@ def found(closed=None) -> dict:
         "postcode": "67120",
         "town": "MOLSHEIM",
         "opened": datetime.date(2012, 3, 1),
-        "closed": closed,
+        "closed": None,
         "head_office": True,
         "workforce": "01",
         "lon": 7.49,
         "lat": 48.54,
-        "match_rank": 1,
+        "match_rank": 0,
     }
 
 
-def test_a_result_the_person_at_the_head_office_with_its_card():
-    row = result(found())
-    assert (row["kind"], row["name"], row["subtype"], row["town"]) == (
-        "officer",
-        "Jean MARTIN",
-        "Gérant",
-        "MOLSHEIM",
-    )
-    assert row["geometry"]["coordinates"] == [7.49, 48.54]
-    assert row["company"]["siret"] == "33015351100028"
-    assert row["officer"] == {
-        "company_name": "BOULANGERIE MARTIN",
-        "activity": "Boulangerie",
-        "born": "1964-03",
-    }
+def test_a_person_once_with_the_companies_they_run():
+    found = result(PERSON, [company("BOULANGERIE MARTIN", "Gérant"), company("SCI MARTIN", "Associé")])
+    assert (found["kind"], found["name"], found["town"]) == ("officer", "Jean MARTIN", "Mutzig")
+    assert (found["officer"]["born"], found["officer"]["companies_count"]) == ("1964-03", 12)
+    run = [(one["role"], one["head_office"]["name"]) for one in found["officer"]["companies"]]
+    assert run == [("Gérant", "BOULANGERIE MARTIN"), ("Associé", "SCI MARTIN")]
+
+
+def test_a_person_is_placed_at_their_first_company():
+    found = result(PERSON, [company("BOULANGERIE MARTIN", "Gérant")])
+    assert found["geometry"]["coordinates"] == [7.49, 48.54]

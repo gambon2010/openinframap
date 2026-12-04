@@ -96,11 +96,16 @@ PLAN_WITH_THE_VALUES = "SET plan_cache_mode = force_custom_plan"
 # martin") are kept as whole pages, every row in them checked again (28 s, now 0.4 s).
 ROOM_FOR_MATCHES = "SET work_mem = '64MB'"
 
+# PostgreSQL compiles the queries it expects to be long: 0.3 s lost on searches that take
+# less ("jean martin": 0.4 s, 0.06 s without).
+NO_COMPILING = "SET jit = off"
+
 
 async def set_up_connection(database: AsyncConnection) -> None:
     """This connection's settings for the searches (they stay so: pooled)."""
     await database.execute(text(PLAN_WITH_THE_VALUES))
     await database.execute(text(ROOM_FOR_MATCHES))
+    await database.execute(text(NO_COMPILING))
 
 
 def read_request(request: Request) -> tuple[str, str, int]:

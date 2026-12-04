@@ -7,13 +7,13 @@ import re
 import zipfile
 
 from extradata.inpi_rne import (
-    COLUMNS,
     OFFICERS_STOCK,
     in_areas,
     newest_name,
     officers_of,
     write_officers,
 )
+from extradata.inpi_rne_load import COLUMNS
 
 
 def person(

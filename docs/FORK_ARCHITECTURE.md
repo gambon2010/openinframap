@@ -272,8 +272,9 @@ every route but logging in needs a session):
   SIRET, SIREN or words (full-text, nearest first), closed ones on request;
   `people.py`: people by name, at their own route (`/search/people`, for a screen of
   their own), not in the search box: `officers.py`, those running companies, the query
-  read three ways (all a name; the last or first word a town), each mandate at its
-  company's head office, a name matching over 20,000 mandates left unsearched, and
+  read three ways (all a name; the last or first word a town), a result per person with
+  the companies they run, the nearest home first, a name over 100,000 people have left
+  unsearched, and
   `elected.py`, the elected officials by office and commune ("maire de molsheim",
   "adjoints 67300"), else by name as `officers.py` reads it, each at their commune's
   town hall (`search_town_hall`), without a place for deputies, senators, departmental
@@ -568,8 +569,10 @@ filter and the schema fingerprint builds and exports carry.
   `extra.activity`; `inpi_rne.py`: the companies' officers from INPI's national
   business register (RNE: one 15 GB zip of JSON files on INPI's FTP server, its login in
   `data/local/inpi-login.txt`; each file read from the zip in parallel, only the current
-  mandates kept) in `extra.company_officer` (a person, with month and year of birth and
-  home town, or a company), the roles' labels in `extra.officer_role`; the annual
+  mandates kept): the people each once in `extra.person` (month and year of birth, home town; one
+  person is the mandates whose personal fields are all exactly the same), linked to the
+  companies they run by `extra.company_officer` (a person's mandate, or a company's;
+  `inpi_rne_load.py` loads both), the roles' labels in `extra.officer_role`; the annual
   accounts' stock downloaded beside it, not imported; `elected.py`: France's elected
   officials from the Ministry of the Interior's register (Répertoire national des
   élus: a CSV file per kind of mandate, their addresses read from data.gouv.fr's

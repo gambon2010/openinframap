@@ -15,8 +15,11 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from .communes import INSEE_CODE
 from .companies import MIN_PREFIX
 from .matching import plain, table_exists
-from .officers import MAX_MANDATES, NAME_WORDS, SAME_WORDS, person_name, readings
+from .officers import NAME_WORDS, SAME_WORDS, person_name, readings
 from .results import feature_result, point
+
+# A name more common than this isn't searched: a last name needs a first name.
+MAX_MANDATES = 20_000
 
 # The offices a query's first word asks for, as a condition on the mandate.
 MAYOR = "m.office = 'Maire'"

@@ -47,5 +47,6 @@ def test_every_table_naming_its_source_is_counted():
         EXTRA_SQL.read_text(),
         re.DOTALL,
     )
-    # The addresses are counted through their streets (ADDRESS_COUNT).
-    assert set(sources) - {"address_street"} == set(FEATURE_TABLES)
+    # The addresses are counted through their streets (ADDRESS_COUNT), the people
+    # through their companies (company_officer).
+    assert set(sources) - {"address_street", "person"} == set(FEATURE_TABLES)

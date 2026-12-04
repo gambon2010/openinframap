@@ -15,8 +15,8 @@ from .officers import search_officers
 async def search_people(
     database: AsyncConnection, query: str, near: tuple[float, float], limit: int, *, closed: bool
 ) -> list[dict]:
-    """The people the query names, best match first; closed companies' officers too
-    unless `closed` is False."""
+    """The people the query names, best match first; those with no open
+    company too unless `closed` is False."""
     async with asyncio.TaskGroup() as tg:
         elected = tg.create_task(search_elected(database, query, near, limit))
         officers = tg.create_task(search_officers(database, query, near, limit, closed=closed))
@@ -27,8 +27,9 @@ async def search_people(
 
 
 def people_order(person: dict) -> tuple[int, int]:
-    """The best match first; for equally good ones the elected officials, then the open
-    companies' officers, then the closed ones'."""
+    """The best match first; for equally good ones the elected officials, then the people
+    running an open company (listed first), then the others."""
     if person["kind"] == "elected":
         return person["match_rank"], 0
-    return person["match_rank"], 2 if person["company"]["closed"] else 1
+    first = person["officer"]["companies"][0]["head_office"]
+    return person["match_rank"], 2 if first["company"]["closed"] else 1

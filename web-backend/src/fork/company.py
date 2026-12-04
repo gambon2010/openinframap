@@ -23,11 +23,13 @@ from .search.matching import table_exists
 from .search.officers import person_name
 
 OFFICERS = """
-    SELECT o.role, r.label AS role_label, o.since, o.last_name, o.used_name, o.first_names,
-           o.born, o.officer_siren, o.officer_name
-      FROM extra.company_officer o LEFT JOIN extra.officer_role r ON r.code = o.role
+    SELECT o.role, r.label AS role_label, o.since, p.last_name, p.used_name, p.first_names,
+           p.born, o.officer_siren, o.officer_name
+      FROM extra.company_officer o
+      LEFT JOIN extra.person p ON p.id = o.person
+      LEFT JOIN extra.officer_role r ON r.code = o.role
      WHERE o.siren = :siren
-     ORDER BY o.last_name IS NULL, coalesce(o.used_name, o.last_name, o.officer_name), o.first_names
+     ORDER BY p.id IS NULL, coalesce(p.used_name, p.last_name, o.officer_name), p.first_names
 """
 HEAD_OFFICE = (
     COLUMNS.format(match_rank="0")
@@ -43,7 +45,7 @@ async def company_officers(request: Request) -> Response:
     """A company's officers (the module's docstring)."""
     database = get_db(request)
     siren = request.path_params["siren"]
-    if not await table_exists(database, "extra.company_officer"):
+    if not await table_exists(database, "extra.person"):
         return JSONResponse([])
     rows = await database.execute(text(OFFICERS), {"siren": siren})
     officers = []
