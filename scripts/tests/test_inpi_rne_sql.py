@@ -10,6 +10,7 @@ import pytest
 from conftest import SCRIPTS
 
 from extradata.inpi_rne import InpiOfficers
+from extradata import inpi_rne_load
 from extradata.inpi_rne_load import COLUMNS, load_officers
 
 SCHEMA = SCRIPTS.parent / "schema" / "fork"
@@ -98,7 +99,6 @@ def test_a_person_running_two_companies_is_there_once(connection, tmp_path):
         {"born": "1964-04"},
         {"home_commune": "67301"},
         {"home_postcode": "67190"},
-        {"home_town": "Mutzig"},
     ],
 )
 def test_one_field_that_differs_makes_another_person(connection, tmp_path, other):
@@ -114,6 +114,48 @@ def test_capitals_make_no_other_person(connection, tmp_path):
         person(2, last_name="Martin", first_names="Jean Paul", home_town="MOLSHEIM"),
     )
     assert companies_by_person(connection) == [[1, 2]]
+
+
+def test_a_town_s_name_counts_only_without_a_commune_code_or_postcode(
+    connection, tmp_path
+):
+    abroad = {"home_commune": None, "home_postcode": None}
+    load(
+        connection,
+        tmp_path,
+        person(1),
+        person(2, home_town="Molsheím"),
+        person(3, **abroad, home_town="Genève"),
+        person(4, **abroad, home_town="Geneve"),
+    )
+    assert companies_by_person(connection) == [[1, 2], [3], [4]]
+
+
+def numbers(connection) -> dict[str, int]:
+    """Each person's number, by their first names."""
+    with connection.cursor() as cur:
+        cur.execute("SELECT first_names, id FROM extra.person")
+        return dict(cur.fetchall())
+
+
+def test_a_person_keeps_their_number_when_loaded_again(connection, tmp_path):
+    load(connection, tmp_path, person(1), person(2, first_names="MARIE"))
+    first = numbers(connection)
+    load(
+        connection,
+        tmp_path,
+        person(3, first_names="ANNE"),
+        person(2, first_names="MARIE"),
+        person(1),
+    )
+    again = numbers(connection)
+    assert (again["JEAN PAUL"], again["MARIE"]) == (first["JEAN PAUL"], first["MARIE"])
+
+
+def test_two_people_with_one_number_stop_the_import(connection, tmp_path, monkeypatch):
+    monkeypatch.setattr(inpi_rne_load, "PERSON_NUMBER", "1")
+    with pytest.raises(SystemExit, match="same number"):
+        load(connection, tmp_path, person(1), person(2, first_names="MARIE"))
 
 
 @pytest.mark.parametrize("missing", ["born", "first_names"])

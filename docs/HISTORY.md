@@ -2268,7 +2268,11 @@ a new file and a line in `SOURCES`.
   million mandates). INPI gives people no identifier: one person is the mandates whose
   names, birth month and home are all the same, capitals aside (the owner's rule:
   someone who moved is there twice; accents count, as communes differ by one:
-  Abbécourt and Abbecourt). 2.8 GB, 2.0 GB
+  Abbécourt and Abbecourt; the town's name only when there's no commune code or
+  postcode, which tell towns apart). A person's number is 64 bits of the md5 of those,
+  so it stays the same from one import to the next (numbered 1, 2, 3... as they were
+  loaded at first, a saved link would have pointed at someone else after a re-import);
+  the import stops if two people ever share one. 2.8 GB, 2.0 GB
   before: the people's own indexes. The search (`search/officers.py`) gives a result per
   person and looks up only the companies of those shown: "jean martin" 0.3 s (0.5 s
   before), "martin" found (too common before). PostgreSQL's query compiling is off for

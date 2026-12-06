@@ -163,8 +163,9 @@ def name_and_town(name: list[str], town: Optional[str]) -> Optional[dict]:
 
 
 def result(person, companies: list) -> dict:
-    """A result in the shape the others have (results.py): the person, at their first
-    company's head office, with the companies they run and their role in each."""
+    """A result in the shape the others have (results.py): the person (their number,
+    the same after another import), at their first company's head office, with the
+    companies they run and their role in each."""
     run = [{"role": row["role_label"], "head_office": head_office(row)} for row in companies]
     return feature_result(
         source="extra",
@@ -173,6 +174,8 @@ def result(person, companies: list) -> dict:
         town=person["home_town"],
         geometry=run[0]["head_office"]["geometry"],
         officer={
+            # As text: JavaScript's numbers can't hold 64 bits exactly.
+            "person": str(person["id"]),
             "born": person["born"],
             "companies_count": companies[0]["companies_count"],
             "companies": run,

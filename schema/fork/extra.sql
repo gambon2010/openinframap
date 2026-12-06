@@ -349,10 +349,11 @@ CREATE TABLE IF NOT EXISTS extra.activity (
 -- scripts/extradata/inpi_rne.py; docs/plans/archive/company-officers.md), each once
 -- (about 10 million), whatever the number of companies they run. The register gives
 -- people no identifier: one person is the mandates whose fields here are all the same,
--- capitals aside (someone who moved between two filings is there twice). Without a birth date
+-- capitals aside, the town's name only without a commune code or postcode (someone who
+-- moved between two filings is there twice). Without a birth date
 -- or first name, a person is one company's only.
 CREATE TABLE IF NOT EXISTS extra.person (
-    id integer PRIMARY KEY,         -- numbered by the import: another one after the next
+    id bigint PRIMARY KEY,          -- made from what tells them apart: the same from one import to the next
     source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,
     last_name text NOT NULL,        -- as registered ("MARTIN")
     used_name text,                 -- the name they use, when another (a married name)
@@ -370,7 +371,7 @@ CREATE TABLE IF NOT EXISTS extra.company_officer (
     source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,
     role text NOT NULL,             -- INPI's code (extra.officer_role): "30" gérant
     since date,                     -- seldom given
-    person integer REFERENCES extra.person ON DELETE CASCADE,
+    person bigint REFERENCES extra.person ON DELETE CASCADE,
     officer_siren integer,          -- a company: its SIREN (none if foreign)...
     officer_name text,              -- ...and name
     CHECK ((person IS NOT NULL) <> (officer_siren IS NOT NULL OR officer_name IS NOT NULL))

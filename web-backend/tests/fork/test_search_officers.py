@@ -48,6 +48,7 @@ def test_no_first_name_the_last_name_alone():
 
 
 PERSON = {
+    "id": -4425418209438147371,
     "last_name": "MARTIN",
     "used_name": None,
     "first_names": "JEAN",
@@ -84,6 +85,7 @@ def test_a_person_once_with_the_companies_they_run():
     found = result(PERSON, [company("BOULANGERIE MARTIN", "Gérant"), company("SCI MARTIN", "Associé")])
     assert (found["kind"], found["name"], found["town"]) == ("officer", "Jean MARTIN", "Mutzig")
     assert (found["officer"]["born"], found["officer"]["companies_count"]) == ("1964-03", 12)
+    assert found["officer"]["person"] == "-4425418209438147371"
     run = [(one["role"], one["head_office"]["name"]) for one in found["officer"]["companies"]]
     assert run == [("Gérant", "BOULANGERIE MARTIN"), ("Associé", "SCI MARTIN")]
 
