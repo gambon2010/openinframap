@@ -2266,8 +2266,9 @@ a new file and a line in `SOURCES`.
   mandate, the person's details repeated on each. Now `extra.person` has the people
   (10.4 million), and `extra.company_officer` links them to the companies they run (14.1
   million mandates). INPI gives people no identifier: one person is the mandates whose
-  names, birth month and home are all exactly the same (the owner's rule; someone who
-  moved is there twice). Ignoring capitals would join 0.4 million more. 2.8 GB, 2.0 GB
+  names, birth month and home are all the same, capitals aside (the owner's rule:
+  someone who moved is there twice; accents count, as communes differ by one:
+  Abbécourt and Abbecourt). 2.8 GB, 2.0 GB
   before: the people's own indexes. The search (`search/officers.py`) gives a result per
   person and looks up only the companies of those shown: "jean martin" 0.3 s (0.5 s
   before), "martin" found (too common before). PostgreSQL's query compiling is off for

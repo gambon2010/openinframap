@@ -21,7 +21,7 @@ COLUMNS = [
     "officer_siren",
     "officer_name",
 ]
-# What tells people apart (extra.person's columns): the same person has them all the same.
+# A person's columns (extra.person).
 PERSON_COLUMNS = [
     "last_name",
     "used_name",
@@ -30,6 +30,17 @@ PERSON_COLUMNS = [
     "home_commune",
     "home_postcode",
     "home_town",
+]
+# What tells people apart: the same person has them all the same, capitals aside
+# ("Molsheim", "MOLSHEIM"). Accents count: communes differ by one (Abbécourt, Abbecourt).
+SAME_PERSON = [
+    "upper(last_name)",
+    "upper(used_name)",
+    "upper(first_names)",
+    "born",
+    "home_commune",
+    "home_postcode",
+    "upper(home_town)",
 ]
 # Made after loading (faster than kept up to date row by row); dropped before.
 OFFICER_INDEXES = {
@@ -78,10 +89,12 @@ def replace_officers(conn, cur, source_id: str) -> None:
     )
     cur.execute("TRUNCATE extra.company_officer, extra.person")
     person_columns = ", ".join(PERSON_COLUMNS)
+    # Each person written as the first of their spellings (capitals) in alphabetical order.
     cur.execute(
         f"""INSERT INTO extra.person (id, source, {person_columns})
             SELECT DISTINCT ON (person) person, %s, {person_columns}
-              FROM officer_numbered WHERE person IS NOT NULL ORDER BY person""",
+              FROM officer_numbered WHERE person IS NOT NULL
+             ORDER BY person, {person_columns}""",
         (source_id,),
     )
     cur.execute(
@@ -114,7 +127,7 @@ def number_people(cur) -> None:
             SELECT o.*, CASE WHEN last_name IS NOT NULL THEN
                        dense_rank() OVER (
                            PARTITION BY last_name IS NULL
-                           ORDER BY {", ".join(PERSON_COLUMNS)},
+                           ORDER BY {", ".join(SAME_PERSON)},
                                     CASE WHEN born IS NULL OR first_names IS NULL THEN siren END)
                    END AS person
               FROM officer_load o

@@ -92,6 +92,7 @@ def test_a_person_running_two_companies_is_there_once(connection, tmp_path):
     "other",
     [
         {"last_name": "MARTINE"},
+        {"last_name": "MARTÍN"},
         {"used_name": "DUPONT"},
         {"first_names": "JEAN"},
         {"born": "1964-04"},
@@ -103,6 +104,16 @@ def test_a_person_running_two_companies_is_there_once(connection, tmp_path):
 def test_one_field_that_differs_makes_another_person(connection, tmp_path, other):
     load(connection, tmp_path, person(1), person(2, **other))
     assert companies_by_person(connection) == [[1], [2]]
+
+
+def test_capitals_make_no_other_person(connection, tmp_path):
+    load(
+        connection,
+        tmp_path,
+        person(1),
+        person(2, last_name="Martin", first_names="Jean Paul", home_town="MOLSHEIM"),
+    )
+    assert companies_by_person(connection) == [[1, 2]]
 
 
 @pytest.mark.parametrize("missing", ["born", "first_names"])

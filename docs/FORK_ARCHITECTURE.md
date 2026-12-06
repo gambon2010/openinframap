@@ -570,7 +570,7 @@ filter and the schema fingerprint builds and exports carry.
   business register (RNE: one 15 GB zip of JSON files on INPI's FTP server, its login in
   `data/local/inpi-login.txt`; each file read from the zip in parallel, only the current
   mandates kept): the people each once in `extra.person` (month and year of birth, home town; one
-  person is the mandates whose personal fields are all exactly the same), linked to the
+  person is the mandates whose personal fields are all the same, capitals aside), linked to the
   companies they run by `extra.company_officer` (a person's mandate, or a company's;
   `inpi_rne_load.py` loads both), the roles' labels in `extra.officer_role`; the annual
   accounts' stock downloaded beside it, not imported; `elected.py`: France's elected

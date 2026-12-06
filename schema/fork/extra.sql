@@ -348,8 +348,8 @@ CREATE TABLE IF NOT EXISTS extra.activity (
 -- The people running France's companies (INPI's national business register, RNE:
 -- scripts/extradata/inpi_rne.py; docs/plans/archive/company-officers.md), each once
 -- (about 10 million), whatever the number of companies they run. The register gives
--- people no identifier: one person is the mandates whose fields here are all exactly
--- the same (someone who moved between two filings is there twice). Without a birth date
+-- people no identifier: one person is the mandates whose fields here are all the same,
+-- capitals aside (someone who moved between two filings is there twice). Without a birth date
 -- or first name, a person is one company's only.
 CREATE TABLE IF NOT EXISTS extra.person (
     id integer PRIMARY KEY,         -- numbered by the import: another one after the next
