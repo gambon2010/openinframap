@@ -29,7 +29,7 @@ known problem with code of our own, what exists, and what was decided (looked at
 ## Looked at, ours kept
 
 - **My layers' drawing** (`map/tools/drawing.ts`; spec 10.62, prototyped 2026-12-01,
-  branch `terra-draw-tokml`, commit c99b5e4): Terra Draw 1.40 (active, its MapLibre
+  the prototype not kept): Terra Draw 1.40 (active, its MapLibre
   adapter 1.5) draws lines and areas well (closing, refusing a crossing outline,
   taking a point back, finishing after N points). But our one drawing path also
   draws tactical graphics by their control points (the symbol previewed) and

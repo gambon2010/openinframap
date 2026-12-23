@@ -2403,8 +2403,8 @@ be played back step by step. The "My layers" button (top right) opens the panel.
   removing points of an existing line (they can be moved); ODIN's SKKM signs.
 
 - **Terra Draw and tokml looked at, not adopted (2026-12-01, specs 10.62, 10.63):**
-  Terra Draw prototyped for My layers' plain lines and areas (branch
-  `terra-draw-tokml`): it removed none of our drawing code (graphics and measurements
+  Terra Draw prototyped for My layers' plain lines and areas (the
+  prototype not kept): it removed none of our drawing code (graphics and measurements
   need it), added 140 lines and a second way of drawing, and made six tests impossible.
   tokml writes no styles. Both kept ours; the reasons in `docs/plans/reuse-review.md`.
 
