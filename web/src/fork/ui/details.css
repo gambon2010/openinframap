@@ -36,11 +36,6 @@
   padding: 0 10px 10px;
 }
 
-/* Leave room for the Grid connection panel below when it's open. */
-.oim-info-panel:has(~ .oim-route-panel.visible) .oim-side-panel-body {
-  max-height: 45vh;
-}
-
 /* The title bar: the shared one's (ui/panel.css .oim-panel-header), not upstream's
    green popup header; room on the right for the minimise and close buttons. */
 .oim-side-panel.oim-info-panel .oim-popup-header {

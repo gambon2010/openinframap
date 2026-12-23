@@ -1,9 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { type Buildings, buildingLayers, followLook, raisedFilter } from './look.ts'
-import { BUILDINGS_LAYER, PARTS_LAYER, ZOOMED_OUT_LAYER } from '../../core/buildings.ts'
+import {
+  BUILDINGS_LAYER,
+  DEFAULT_BUILDING_HEIGHT_M,
+  PARTS_LAYER,
+  ZOOMED_OUT_LAYER
+} from '../../core/buildings.ts'
 import { background } from '../../services/background.ts'
 import { view3d } from '../../services/view3d.ts'
-import { DEFAULT_HEIGHT_M, OUTLINE_OPACITY, ROOF_OPACITY, SHADOW_OPACITY } from './buildings.constants.ts'
+import { OUTLINE_OPACITY, ROOF_OPACITY, SHADOW_OPACITY } from './buildings.constants.ts'
 
 const layers = buildingLayers()
 const layer = (id: string) => layers.find((l) => l.id === id)!
@@ -13,7 +18,7 @@ describe('buildings raised in the 3D view', () => {
     const raised = layer(`${BUILDINGS_LAYER}_3d`)
     expect(raised.type).toBe('fill-extrusion')
     expect(raised.paint).toMatchObject({
-      'fill-extrusion-height': ['coalesce', ['get', 'height'], DEFAULT_HEIGHT_M],
+      'fill-extrusion-height': ['coalesce', ['get', 'height'], DEFAULT_BUILDING_HEIGHT_M],
       'fill-extrusion-base': ['coalesce', ['get', 'min_height'], 0]
     })
     expect(layer(`${ZOOMED_OUT_LAYER}_3d`).type).toBe('fill-extrusion')

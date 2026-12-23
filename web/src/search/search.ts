@@ -2,7 +2,14 @@ import './search.css'
 import i18next, { t } from 'i18next'
 import { el } from 'redom'
 import { IControl, Map } from 'maplibre-gl'
-import { forkSearchSelected, forkSearchProviders, forkSearchFocused, dropDuplicates } from '../fork/index.ts'
+import {
+  forkSearchSelected,
+  forkSearchProviders,
+  forkSearchFocused,
+  dropDuplicates,
+  foundByProviders,
+  searchFailedText
+} from '../fork/index.ts'
 import type { BackendSearchResult } from '../fork/types.ts'
 import CoordinatesSearch from './coordinates'
 import OIMSearchProvider from './openinframap'
@@ -128,8 +135,10 @@ export default class OIMSearch implements IControl {
           this.highlightSelected()
         }
       } catch (error) {
+        if (this.currentQuery !== query) return // fork: a newer search is running
         this.isLoading = false
         this.currentResults = []
+        this.dropdown.replaceChildren(el('div.oim-search-empty', searchFailedText())) // fork
         console.error('Search error:', error)
       }
     }, 300)
@@ -249,8 +258,7 @@ export default class OIMSearch implements IControl {
     const settled = await Promise.allSettled(
       this.searchProviders.map((provider) => provider.search(query, 5))
     )
-    const results = settled.map((result) => (result.status === 'fulfilled' ? result.value : []))
 
-    return dropDuplicates(results.flat().sort((a, b) => b.score - a.score)).slice(0, 10)
+    return dropDuplicates(foundByProviders(settled).sort((a, b) => b.score - a.score)).slice(0, 10)
   }
 }

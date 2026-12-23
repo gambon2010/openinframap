@@ -141,3 +141,10 @@ def test_not_a_line_id(monkeypatch):
     with pytest.raises(HTTPException) as error:
         answer(monkeypatch, "ten", FakeDatabase())
     assert error.value.status_code == 400
+
+
+def test_which_circuit_of_a_way_a_line_is():
+    assert line_module.circuit_of("63000;20000", 63000) == {"index": 1, "count": 2}
+    assert line_module.circuit_of("400000;225000", 225000) == {"index": 2, "count": 2}
+    assert line_module.circuit_of("225000", 225000) == {"index": 1, "count": 1}
+    assert line_module.circuit_of(None, 225000) == {"index": 1, "count": 1}

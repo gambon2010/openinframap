@@ -7,12 +7,12 @@
 //   leftColumn.details / .highlight      show something in the details panel
 //
 // Places: 10 My layers' sidebar, 20 the details panel, 22 the features picked with
-// Shift-click, 25 the selected circuit, 30 the grid route.
+// Shift-click, 25 the selected circuit.
 import { IControl, Map } from 'maplibre-gl'
 import { DetailsPanel } from './details.ts'
 import { FeatureHighlight } from './highlight.ts'
 
-export const LEFT_ORDER = { sidebar: 10, details: 20, selection: 22, circuit: 25, route: 30 } as const
+export const LEFT_ORDER = { sidebar: 10, details: 20, selection: 22, circuit: 25 } as const
 
 class LeftColumn {
   private map?: Map
@@ -38,7 +38,7 @@ class LeftColumn {
   }
 
   /** A map control (IControl) in the column, at its place. */
-  addControl(control: IControl, order: number) {
+  private addControl(control: IControl, order: number) {
     this.map!.addControl(control, 'top-left')
     const container = (control as unknown as { _container?: HTMLElement })._container
     if (container) this.add(container, order)

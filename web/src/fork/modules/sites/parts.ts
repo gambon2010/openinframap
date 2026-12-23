@@ -4,6 +4,7 @@
 // details count them. A part of another kind is drawn as any site (style.ts). The
 // details say what a part is and whose part it is.
 import type { ExpressionSpecification, FilterSpecification, Map } from 'maplibre-gl'
+import { DEFAULT_BUILDING_HEIGHT_M } from '../../core/buildings.ts'
 import { t } from '../../core/i18n.ts'
 import { view3d } from '../../services/view3d.ts'
 import { LayerSpecificationWithZIndex } from '../../../style/types.ts'
@@ -15,7 +16,6 @@ import {
   PART_POINT_RADIUS,
   PART_ROOF_COLOUR,
   PART_ROOF_OPACITY,
-  PART_DEFAULT_HEIGHT_M,
   PART_LEVEL_HEIGHT_M,
   PART_ZONE_DASHES,
   PART_ZONE_WIDTH,
@@ -35,10 +35,10 @@ const NOTHING: FilterSpecification = ['boolean', false]
 const PART_HEIGHT: ExpressionSpecification = [
   'case',
   ['has', 'height'],
-  ['to-number', ['get', 'height'], PART_DEFAULT_HEIGHT_M],
+  ['to-number', ['get', 'height'], DEFAULT_BUILDING_HEIGHT_M],
   ['has', 'levels'],
   ['*', ['to-number', ['get', 'levels'], 1], PART_LEVEL_HEIGHT_M],
-  PART_DEFAULT_HEIGHT_M
+  DEFAULT_BUILDING_HEIGHT_M
 ]
 
 export function partLayers(): LayerSpecificationWithZIndex[] {

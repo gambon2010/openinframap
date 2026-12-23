@@ -56,11 +56,11 @@ hooks upstream files call:
 | Upstream file | Hook |
 |---|---|
 | `style/style.ts` | `...forkSources()` in the sources, `...forkLayers()` in `getPrimaryLayers` |
-| `openinframap.ts` | `...forkMapOptions()` in the map's options (tiles enlarged past their last zoom, not cut: MapLibre 6's cut lost point layers); `...forkSwitcherGroups()` before the Validation group; `forkInit(...)` before clicks are routed (with the URL hash, the info popup kept in a variable, and the circuit inspector) |
+| `openinframap.ts` | `...forkMapOptions()` in the map's options (tiles enlarged past their last zoom, not cut: MapLibre 6's cut lost point layers); `...forkSwitcherGroups()` before the Validation group; `forkInit(...)` before clicks are routed (with the info popup kept in a variable, and the circuit inspector) |
 | `key/key.ts` | `await forkKey(...)` once its sections are built; `data-icon` on sprites |
 | `key/svg.ts` | swatches carry `data-colour`, `data-dash` or `data-layer` |
 | `popup/infopopup.ts` | `forkPopup.hiddenKeys()`, `.renderKey()`, `.title()`, `.html()`; `forkPopup.open()` first in `popup()` (details in the side panel) |
-| `search/search.ts` | `forkSearchSelected(result)`, `forkSearchProviders(language)` (Photon, grid references), `forkSearchFocused(this)` on the box's focus (recent searches; the search module keeps the box to search again) and `dropDuplicates` (all from `fork/index.ts`); results carry the backend's result (`backend`) |
+| `search/search.ts` | `forkSearchSelected(result)`, `forkSearchProviders(language)` (Photon, grid references), `forkSearchFocused(this)` on the box's focus (recent searches; the search module keeps the box to search again), `dropDuplicates`, and `foundByProviders` / `searchFailedText` (a search that failed says so instead of "no results") (all from `fork/index.ts`); results carry the backend's result (`backend`) |
 | `search/openinframap.ts` | `forkSearchDescription(result)`; `backend: result`; `...forkSearchParams()` in the query (the map's centre) |
 | `index.ts` | `addForkTranslations()` |
 
@@ -88,17 +88,17 @@ Modules:
 - `search` (place and feature descriptions, switching a result's layer on, Photon);
 - `details` (a clicked feature's details in the left panel, highlighted; a second
   click closes them; search results open the same way);
-- `grid` (routes between stations, "Route from / to here" and where a power line
-  goes, both added to the details with `addDetailsExtra`);
+- `grid` (where a power line goes and the towers' numbers, added to the details with
+  `addDetailsExtra`);
 - `satellite` (imagery as the background);
 - `map-sources` (its Settings section);
 - `layout` (the dock for the layer list and key, the Settings link, the search box
   in the top bar).
 
 Shared: `ui/left-column.ts` (the left-hand panels in a fixed order, whichever
-module adds them: My layers' sidebar 10, the details panel 20, the grid route 30;
+module adds them: My layers' sidebar 10, the details panel 20, a selected circuit 25;
 it also holds the one details panel and highlight), `ui/details.ts` (the details
-panel; `onShow` listeners, e.g. the route folds itself; `addDetailsExtra` for what
+panel; `onShow` listeners; `addDetailsExtra` for what
 modules add to a feature's details), `ui/highlight.ts`, `ui/dock.ts`, `ui/panel.ts`
 and `panel.css` (one look for panels),
 `ui/settings.ts` (modules add sections with `addSettingsSection`, placed by
@@ -159,7 +159,7 @@ errors in upstream's own files as before.
 | `tegola/generate_tegola_config.py`, `Dockerfile` | More than one layers file |
 | `web-backend/create_indexes.py` | Appends the fork's indexes |
 | `web-backend/src/main.py` | `pool_pre_ping`; the fork's routes first; the fork's middleware (login) after the database's; the database middleware skips the fork's streams (`streaming_paths`) |
-| `web-backend/pyproject.toml`, `uv.lock` | `networkx` (grid routes), `types-networkx`; `osmium` (reading railways for the zoomed out tiles) |
+| `web-backend/pyproject.toml`, `uv.lock` | `osmium` (reading railways for the zoomed out tiles) |
 | `web-backend/Dockerfile` | Installs `libexpat1`, which the `osmium` package needs |
 | `web/src/index.ts`, `openinframap.ts`, `style/style.ts`, `key/key.ts`, `key/svg.ts`, `popup/infopopup.ts`, `search/search.ts`, `search/openinframap.ts` | Fork hooks (above); backend and tile URLs configurable; background switch hidden; the night lights' source removed (`style.ts`; on a merge, keep it out) |
 | `openinframap.ts` (the `GeolocateControl` removed) | The "find my location" button removed (2026-11-06, asked for). On a merge, keep it out. |

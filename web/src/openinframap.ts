@@ -124,7 +124,6 @@ export default class OpenInfraMap {
       layerSwitcher: layer_switcher,
       clickRouter,
       primaryLayers: getPrimaryLayers,
-      urlHash: url_hash,
       infoPopup: info_popup,
       circuitInspector: circuit_inspector
     })

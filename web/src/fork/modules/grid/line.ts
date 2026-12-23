@@ -2,22 +2,12 @@
 // the line through junctions (same voltage) up to the stations at its ends, so the
 // whole line is highlighted and the details say which stations it connects.
 import { LngLatBounds, Map } from 'maplibre-gl'
-import type { MultiLineString } from 'geojson'
 import { el } from 'redom'
 import { t } from '../../core/i18n.ts'
 import { BACKEND_BASE_URL } from '../../config.ts'
 import { FeatureHighlight } from '../../ui/highlight.ts'
-import { Station } from './grid-route.types.ts'
-
-type LineResponse = {
-  /** Each way, with which of its voltages is this line's (drawn side by side). */
-  parts?: { coordinates: number[][]; index: number; count: number }[]
-  stations: Station[]
-  length_km: number
-  voltages_kv: number[]
-  complete: boolean
-  geometry: MultiLineString
-}
+import type { LineResponse } from './line.types.ts'
+import './line.css'
 
 /**
  * Highlight the whole power line and return a short description for the
@@ -53,8 +43,8 @@ export async function showLine(
     (s) =>
       s.name ||
       (s.kind === 'substation'
-        ? t('route.unnamed-substation', 'Unnamed substation')
-        : t('route.unnamed-plant', 'Unnamed power plant'))
+        ? t('line.unnamed-substation', 'Unnamed substation')
+        : t('line.unnamed-plant', 'Unnamed power plant'))
   )
   const length = `${data.length_km.toLocaleString()} km`
   const text = names.length

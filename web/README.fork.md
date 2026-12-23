@@ -48,8 +48,8 @@ offline one) or openinframap.org.
 
 **Panels.** Layers, Key and My layers open on click in a dock next to the buttons on
 the right (`src/fork/ui/dock.ts`), one at a time. Upstream's key and layer list are moved
-into it unchanged. Feature details open in a side panel on the left (`src/fork/grid/`)
-instead of a popup, above the Grid connection panel. All panels share one look
+into it unchanged. Feature details open in a side panel on the left (`src/fork/ui/details.ts`)
+instead of a popup. All panels share one look
 (`src/fork/ui/panel.css`; `makePanel()` in `panel.ts` for new ones).
 
 ## Testing

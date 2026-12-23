@@ -63,7 +63,7 @@ services/  shared state and registries, nothing drawn: live updates (live.ts),
            shown (debug-mode.ts: switched by the debug module, read by others)
 modules/   one folder per feature, each a ForkModule, listed in MODULES:
   details      a clicked feature's details in the left panel
-  grid         routes between stations, where a power line goes, tower numbers
+  grid         where a power line goes, tower numbers
   extra        data from outside OSM
   sites        critical sites; petroleum.ts: Oil & Natural Gas's facilities in their
                look (areas in the fuel colour, an icon from tegola's
@@ -135,10 +135,10 @@ When two modules need to talk, the shared piece goes in `services/` as a small
 registry (shared state: who has the map, the selection), or in `ui/` when it's
 something on screen (the details panel's extras, the left column).
 Examples:
-- `addDetailsExtra`: the grid adds "Route from here" to a feature's details;
+- `addDetailsExtra`: the grid adds where a power line goes to its details;
 - `addSettingsSection`;
 - `leftColumn.add`;
-- the details panel's `onShow`: the route folds itself.
+- the details panel's `onShow`: a selected circuit closes with its substation.
 
 **The screen:** no header. The right-hand dock (`ui/dock.ts`) holds Data layers
 (upstream's layer list and key in one panel, `ui/data-layers.ts`: each entry's tick
@@ -149,8 +149,8 @@ picked company's card: `company.ts`, its "People" from the
 backend's `/company/{siren}/officers`, a company running it opening its own card; an
 elected official's, opened from a council: `elected.ts`, their mandates from `/elected/person/{key}`; a
 town's, commune's or postcode's council under its card: `council.ts`, from
-`/elected/council`, a member's name opening their card), the
-Grid connection panel below it (`ui/left-column.ts` orders the left column). Settings,
+`/elected/council`, a member's name opening their card)
+(`ui/left-column.ts` orders the left column). Settings,
 print and your account are buttons at the bottom of the top-right column
 (`ui/map-button.ts`); About this map is in the credits. Upstream's Background layer
 group (OpenStreetMap) stays commented out in `src/openinframap.ts`: re-enabling it
@@ -264,7 +264,8 @@ every route but logging in needs a session):
 - `auth/`: accounts, sessions, the login page, `LoginMiddleware`;
 - `about.py` and `templates/` (the about page, replacing upstream's: built on its
   `_base.html` layout);
-- `search/` (the search box: `matching.py`, one file per kind of result (`pois.py`:
+- `search/` (the search box: `connection.py`: the connection's settings and the 15 s limit;
+  `matching.py`, one file per kind of result (`pois.py`:
   points of interest from `search_poi`, nearest first; `streets.py`: streets, waters,
   bridges, tunnels, peaks from `search_place_more`, nearest first, with their extent;
   `communes.py`: communes by INSEE code and postcode, neighbourhoods by name, code and
@@ -292,7 +293,7 @@ every route but logging in needs a session):
   its name indexes, btree and `pg_trgm`, are made by upstream's `create_indexes.py`
   plus `indexes.py`: keep them in step with `search/`);
 - `circuits.py` (names for unnamed circuits, replacing upstream's circuit API);
-- `grid/` (`route.py`: routes over the power grid; `line.py`: where a line goes; `tower.py`), `line_trace/` (following a
+- `grid/` (`line.py`: where a line goes; `tower.py`: a tower's numbers), `line_trace/` (following a
   line), `grid_check.py` (lines ending at nothing, a command), `tower_numbers/`
   (towers numbered along their lines, a build step), `building_numbers/` (buildings
   numbered per neighbourhood or commune, "STR-NEU-12": made with the background map
@@ -418,7 +419,7 @@ filter and the schema fingerprint builds and exports carry.
   (`military_name_rule`: what a military site's name says it is, a row per language
   and kind), `site-overrides.sql` (`site_override`: kinds set by hand, by OSM id and
   name (none for an unnamed one), with why), `site-kinds.sql` (what a site is: `site_kind`, `military_kind`, `site_category`, `site_importance`; reads the rules), `sites.sql` (`site_feature`, the sites the map shows; reads the overrides), `site-parts.sql` (`site_made_base`, bases made for buildings of one kind standing together with none mapped, their parts widened and joined, named after the place the works' names share (`oim_work_place`), and for unnamed plots sharing a Wikipedia article, named after it; `site_military`, every military site; `site_part`, a military base's parts: building, own kind or zone; `site_part_count`, a base's parts counted, and the radio towers inside a site; `site_tile`, what the tiles read), `site-points.sql` (`site_points`, grouped zoomed out, leaving out a base's building and zone parts below zoom 15), `grid.sql` (`grid_node` / `grid_edge`, used by
-  `/grid/route` and `/grid/line`), `tower-numbers.sql`, `osm-objects.sql`
+  `/grid/line`, the tower numbers and the grid check), `tower-numbers.sql`, `osm-objects.sql`
   (`osm_object`, empty until `osm_objects.py` fills it, and its views:
   `osm_building_name`), `indoor.sql`
   (`osm_indoor`, `indoor_building`, empty until `import-indoor.sh`), `extra.sql` (the `extra`

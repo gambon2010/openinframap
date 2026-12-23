@@ -4,6 +4,7 @@ Fork: the search box's backend. Registered ahead of upstream's identical route
 word matching ("vianden" finds "Centrale de Vianden"), places (schema/fork/places.sql)
 and everything else with a name (schema/fork/search.sql), ranked together.
 
+- connection.py: the database connection's settings, the searches' time limit;
 - matching.py: matching a query in SQL, accents left out;
 - stations.py, places.py, features.py, towers.py, buildings.py (numbers), pois.py
   (points of interest), streets.py (streets, waters, bridges, tunnels, peaks),
@@ -25,7 +26,6 @@ running companies; elected.py: the elected officials), at its own route.
 import asyncio
 import time
 
-from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from starlette.exceptions import HTTPException
@@ -37,6 +37,7 @@ from ...util import cache_for
 
 # The languages are upstream's (src/views/search.py).
 from ...views.search import SEARCH_LANGUAGES
+from .connection import says_when_too_long, set_up_connection
 from .features import search_features
 from .matching import Bounds, plain, query_params
 from .places import search_places
@@ -62,6 +63,7 @@ __all__ = ["TOWER_QUERY", "plain", "query_params", "result_tier", "routes", "sor
 
 
 @cache_for(86400)
+@says_when_too_long
 async def search(request: Request) -> Response:
     """Everything the query names, best first: a kind near a place when it reads as
     one ("pharmacie près de Molsheim", nearby.py), else every kind of result ranked
@@ -78,6 +80,7 @@ async def search(request: Request) -> Response:
 
 
 @cache_for(86400)
+@says_when_too_long
 async def people(request: Request) -> Response:
     """The people the query names (people.py)."""
     database = get_db(request)
@@ -85,27 +88,6 @@ async def people(request: Request) -> Response:
     await set_up_connection(database)
     near, closed = map_centre(request), closed_wanted(request)
     return JSONResponse({"results": await search_people(database, query, near, limit, closed=closed)})
-
-
-# Each search's SQL planned with the words searched, never a plan reused for any words:
-# after a few runs PostgreSQL may keep a "generic" plan for a prepared statement, and
-# for the companies' words (37 million rows) it walked them all from the map's centre
-# (5 minutes for "LFST" where the words' index takes 18 ms).
-PLAN_WITH_THE_VALUES = "SET plan_cache_mode = force_custom_plan"
-# Room for the full-text indexes' matches: with PostgreSQL's 4 MB a common name's ("jean
-# martin") are kept as whole pages, every row in them checked again (28 s, now 0.4 s).
-ROOM_FOR_MATCHES = "SET work_mem = '64MB'"
-
-# PostgreSQL compiles the queries it expects to be long: 0.3 s lost on searches that take
-# less ("jean martin": 0.4 s, 0.06 s without).
-NO_COMPILING = "SET jit = off"
-
-
-async def set_up_connection(database: AsyncConnection) -> None:
-    """This connection's settings for the searches (they stay so: pooled)."""
-    await database.execute(text(PLAN_WITH_THE_VALUES))
-    await database.execute(text(ROOM_FOR_MATCHES))
-    await database.execute(text(NO_COMPILING))
 
 
 def read_request(request: Request) -> tuple[str, str, int]:

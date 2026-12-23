@@ -19,6 +19,7 @@ import {
   BUILDINGS_SHOWN_FROM,
   BUILDINGS_SOURCE,
   BUILDINGS_SOURCE_LAYER,
+  DEFAULT_BUILDING_HEIGHT_M,
   FROM_TILES_WITH_EVERY_BUILDING,
   PARTS_LAYER,
   PART_FILTER,
@@ -107,7 +108,7 @@ function raised(
   buildings: Buildings,
   zorder: number
 ): FillExtrusionLayerSpecification & { zorder: number } {
-  const height: ExpressionSpecification = ['coalesce', ['get', 'height'], look.DEFAULT_HEIGHT_M]
+  const height: ExpressionSpecification = ['coalesce', ['get', 'height'], DEFAULT_BUILDING_HEIGHT_M]
   return {
     id: `${id}_3d`,
     type: 'fill-extrusion',

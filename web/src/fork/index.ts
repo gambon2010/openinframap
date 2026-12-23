@@ -190,3 +190,4 @@ export function forkSearchProviders(language: string): ISearchProvider[] {
 
 /** search/search.ts: merging results found twice. */
 export { dropDuplicates } from './modules/search/index.ts'
+export { foundByProviders, searchFailedText } from './modules/search/unfinished.ts'

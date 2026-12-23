@@ -1,5 +1,5 @@
 """The backend's answers on the real database, compared with the ones it gave before
-(docs/plans/refactor-5e.md): searches, routes over the grid, lines, towers, and the
+(docs/plans/refactor-5e.md): searches, lines, towers, and the
 tower numbers. Opt-in, like the scripts' real build:
 
     OIM_TEST_REAL_DB=1 uv run pytest tests/fork/test_answers.py
@@ -93,16 +93,8 @@ def query(sql: str) -> list:
 
 
 def questions() -> list[str]:
-    """The addresses asked: searches, then stations, lines and towers picked from
+    """The addresses asked: searches, then lines and towers picked from
     the database (by a hash of their id: the same ones each time)."""
-    stations = [
-        f"{'plant' if kind == 'plant' else 'substation'}/{osm_id}"
-        for kind, osm_id in query(
-            """SELECT kind, osm_id FROM grid_node
-                WHERE kind IN ('substation', 'plant') AND osm_id IS NOT NULL
-                ORDER BY md5(osm_id::text) LIMIT 20"""
-        )
-    ]
     lines = [
         r[0]
         for r in query(
@@ -112,7 +104,6 @@ def questions() -> list[str]:
     ]
     towers = [r[0] for r in query("SELECT DISTINCT osm_id FROM tower_number ORDER BY 1 LIMIT 400")][::40]
     asked = [f"/search/typeahead?q={q}&limit=10" for q in SEARCHES]
-    asked += [f"/grid/route?from={a}&to={b}&paths=3" for a, b in zip(stations[0::2], stations[1::2])]
     asked += [f"/grid/line/{line}" for line in lines]
     asked += [f"/grid/tower/{tower}" for tower in towers]
     return asked

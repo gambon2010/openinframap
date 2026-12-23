@@ -65,7 +65,7 @@ def point_of(text: str) -> tuple[float, float]:
 
 
 async def sight_between(request: AppRequest) -> Response:
-    """?from=lon,lat&to=lon,lat[&observer=2&target=0&trees=15&buildings=8]: the line
+    """?from=lon,lat&to=lon,lat[&observer=2&target=0&trees=15&buildings=5]: the line
     of sight (sight.py; trees and buildings without a height taken as tall as given):
     {"target_seen", "blocked_at" (metres), "blocked_by" ("ground", "building",
     "trees"), "margin" (metres the eye's line to the target clears everything by;

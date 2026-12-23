@@ -26,7 +26,7 @@ the reason (`Trace.loose`): those are where the map's data is probably wrong.
 """
 
 from .names import CIRCUIT, LineEnds, line_ends, place, same_line, shares_a_place
-from .network import Edge, GridIndex, Node, Vector, grid_version, load_index, voltages_of
+from .network import Edge, GridIndex, Node, Vector, grid_version, load_index
 from .trace import Trace, trace_line, turn
 
 __all__ = [
@@ -45,5 +45,4 @@ __all__ = [
     "shares_a_place",
     "trace_line",
     "turn",
-    "voltages_of",
 ]

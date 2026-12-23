@@ -16,8 +16,6 @@ export const SHADOW_OFFSET: [number, number] = [2, 2]
 
 /** In the 3D view: buildings raised to their height, in the roofs' colour. */
 export const RAISED_OPACITY = 0.85
-/** A building with no height in the map's data (most houses): about two storeys. */
-export const DEFAULT_HEIGHT_M = 8
 
 /** Building numbers (numbers.ts): their layer's id (the layer switcher's prefix), the
  * background map's layer holding them (zoom 15 tiles), and the zoom they're shown

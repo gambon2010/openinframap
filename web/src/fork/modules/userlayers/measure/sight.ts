@@ -7,12 +7,13 @@
 // building does. The profile is drawn by
 // sight-chart.ts, in the split screen (sight-panel.ts).
 import { SIGHT_URL } from '../../../config.ts'
+import { DEFAULT_BUILDING_HEIGHT_M } from '../../../core/buildings.ts'
 import type { LngLat } from '../../../core/earth.ts'
 
 /** What a line of sight's answer depends on beside its two points: the eyes and the
  * target above the ground (GDAL's defaults 2 and 0: a person standing, a person to
  * see), and the heights taken where the map gives none: woods (the background map
- * has no tree heights), buildings without one (as on a two-storey house). Metres. */
+ * has no tree heights), buildings without one. Metres. */
 export interface SightSettings {
   observer: number
   target: number
@@ -20,7 +21,12 @@ export interface SightSettings {
   buildings: number
 }
 
-export const DEFAULT_SIGHT: SightSettings = { observer: 2, target: 0, trees: 15, buildings: 8 }
+export const DEFAULT_SIGHT: SightSettings = {
+  observer: 2,
+  target: 0,
+  trees: 15,
+  buildings: DEFAULT_BUILDING_HEIGHT_M
+}
 
 /** A line of sight item's settings, its own or the defaults. */
 export function sightSettingsOf(properties: Record<string, unknown>): SightSettings {

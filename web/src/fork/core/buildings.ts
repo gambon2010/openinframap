@@ -30,6 +30,9 @@ export const INTERIOR_PREFIX = `${BUILDINGS_PREFIX}indoor_`
  * not their interiors). */
 export const isBuildingLayer = (id: string) =>
   id.startsWith(BUILDINGS_PREFIX) && !id.startsWith(INTERIOR_PREFIX)
+/** A building without a height in the map's data (most houses), in 3D and on a line of
+ * sight (metres; the backend's obstacles.py has the same: test_one_source.py). */
+export const DEFAULT_BUILDING_HEIGHT_M = 5
 export const BUILDINGS_SOURCE = 'basemap'
 export const BUILDINGS_SOURCE_LAYER = 'buildings'
 /** The background map's building parts (OpenStreetMap's building:part): not one

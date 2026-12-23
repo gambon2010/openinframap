@@ -92,8 +92,7 @@ html button.oim-on {
 
 /* --- Shared title bar --- */
 .oim-panel-header,
-.oim-key-header,
-.oim-route-header {
+.oim-key-header {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -105,8 +104,7 @@ html button.oim-on {
 }
 
 .oim-panel-header h2,
-.oim-key-header h2,
-.oim-route-header h2 {
+.oim-key-header h2 {
   flex: 1;
   margin: 0;
   font-size: 1.05rem;

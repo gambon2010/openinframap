@@ -86,7 +86,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 5.5 | Layer list scrolls when taller than the map. | ✅ |
 | 5.6 | Layers and Key open on click (not hover), placed correctly (not over the buttons); one look for all panels. | ✅ `fork/ui/dock.ts`, `panel.css` |
 | 5.7 | Map sources moved to a Settings page opened next to about / stats / export. | ✅ `fork/ui/settings.ts` |
-| 5.8 | Feature details in a panel on the left (not a bubble over the map), above the Grid connection panel; each with minimise (keeps the highlight) and close (removes it). | ✅ `fork/modules/grid/` |
+| 5.8 | Feature details in a panel on the left (not a bubble over the map); with minimise (keeps the highlight) and close (removes it). | ✅ `fork/ui/details.ts`, `fork/modules/details/` |
 | 5.9 | Highlight what's clicked: icons, areas (the area if big enough on screen, else the icon), lines. | ✅ |
 | 5.10 | Clicking the same feature again deselects it. | ✅ |
 | 5.11 | Photos never make the details panel scroll (shrink them); vertical scroll only for long details. | ✅ |
@@ -100,7 +100,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 5.19 | The background map's colours: still pale and washed out, but each kind of area (fields, grass, woods, housing, industry, hospitals, water) its own shade, so where each stops shows. | ✅ (2026-11-06) |
 | 5.20 | Buildings a little darker and airports their own shade; Settings → Background offers the map in high contrast (default) or in its original colours, or satellite imagery. | ✅ (2026-11-06); original colours removed (2026-11-17, 10.18) |
 | 5.21 | A server that stops answering while the internet works (IGN's anti-bot block) is said so and the download stops at once, instead of 15 min of "waiting for the connection"; the download lines stay one line each. | ✅ (2026-11-06) |
-| 5.22 | France's aerial photos from IGN's BD ORTHO files (per département, chosen in the menu, up to zoom 19), not IGN's tile server (which blocks bulk downloads); the tile download from IGN removed. | 🔄 (2026-12-01): downloading for all of France, 61 of 93 départements done (`offline-maps.py maps --resume`) |
+| 5.22 | France's aerial photos from IGN's BD ORTHO files (per département, chosen in the menu, up to zoom 19), not IGN's tile server (which blocks bulk downloads); the tile download from IGN removed. | ✅ all 96 départements downloaded (2026-12-03) |
 | 5.23 | No "find my location" button on the map. | ✅ (2026-11-06) |
 | 5.24 | In high contrast, roads visible over towns (white with a grey edge; footpaths grey). | ✅ (2026-11-06) |
 | 5.25 | Aerial photos shown from zoom 12 (were 14); files made before get the lower zooms without downloading. | ✅ (2026-11-06) |
@@ -108,22 +108,22 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 5.28 | Offline maps as one clear menu (docs/plans/offline-maps.md): sources as files, an inventory of what is there, no pointless offers (coverage rules), short screens; Blue Marble and Sentinel-2 at their most or nothing, aerial photos from zoom 17. | ✅ (2026-11-11; each download shows its own progress: fine as it is; newer IGN editions: 10.13) |
 | 5.29 | Only local tiles: no online background map (openinframap.org) as default or fallback; no night lights, no Osmose validation layer; several background map areas shown at once (served by the backend, first file that has the tile), full detail only, the build's own background map question folded into the offline maps menu. | ✅ (2026-11-11: night lights and the infrastructure fallback removed; the background map served by the backend, several areas at once; the `basemap` service renamed `satellite`; the background map chosen in the offline maps menu, full detail, editions shown; no online background map: the default is the backend's; France's downloaded, 5.4 GB) |
 
-## 6. Grid connections (power routing)
+## 6. The power grid
 
 | # | Requirement | Status |
 |---|---|---|
-| 6.1 | Show which power lines connect two places (e.g. a plant in France and a substation in Germany), with multiple paths. | ✅ prototype, `fork/modules/grid/`, `web-backend/src/fork/grid.py` |
-| 6.2 | Only lines of 110 kV and more for routes. | ✅ |
-| 6.3 | Stations only on lower voltages (wind parks, biogas on a 65 kV line) connect over those lines to the 110 kV+ grid; a station that isn't connected because data is missing (e.g. Germany outside the region) is fine. | ✅ |
-| 6.4 | A route is drawn as one line (no different line styles at substations); lines through a station's outline are drawn. | ✅ |
-| 6.5 | The panel lists what the route goes through: each stretch with its distance, and a total. | ✅ |
+| 6.1 | Show which power lines connect two places (e.g. a plant in France and a substation in Germany), with multiple paths. | ✖ removed (2026-12-23, no longer needed) |
+| 6.2 | Only lines of 110 kV and more for routes. | ✖ removed (2026-12-23, no longer needed) |
+| 6.3 | Stations only on lower voltages (wind parks, biogas on a 65 kV line) connect over those lines to the 110 kV+ grid; a station that isn't connected because data is missing (e.g. Germany outside the region) is fine. | ✖ removed (2026-12-23, no longer needed) |
+| 6.4 | A route is drawn as one line (no different line styles at substations); lines through a station's outline are drawn. | ✖ removed (2026-12-23, no longer needed) |
+| 6.5 | The panel lists what the route goes through: each stretch with its distance, and a total. | ✖ removed (2026-12-23, no longer needed) |
 | 6.6 | Highlight a power line when selected to see where it goes. | ✅ |
 | 6.7 | Works on a country the size of France. | ✅ (build ~2 min) |
-| 6.8 | A selected line follows only the line it is (its name, circuit number, way), not lines branching off or sharing pylons; on a way with two voltages only its own circuit is highlighted; it's drawn into the substations. | ✅ `web-backend/src/fork/line_trace.py` |
+| 6.8 | A selected line follows only the line it is (its name, circuit number, way), not lines branching off or sharing pylons; on a way with two voltages only its own circuit is highlighted; it's drawn into the substations. | ✅ `web-backend/src/fork/line_trace/` |
 | 6.9 | Large lines should end at something; where they don't, list them as probable data errors. | ✅ `grid_check.py` → `data/local/grid-check.csv` (asked 2026-10-31) |
 | 6.10 | A circuit opened from a substation's details shows below them, the details staying open (shrunk if needed), not at the bottom right. | ✅ `fork/modules/details/circuit.ts` (asked 2026-10-31) |
 | 6.11 | Towers numbered along their line ("tower 23 of 61 on A – B, counted from A"): in a tower's details, as its label from zoom 16 when it has no ref, and found by the search ("23 marlenheim"). | ✅ `web-backend/src/fork/tower_numbers.py`, `fork/modules/grid/towers.ts` (asked 2026-10-31) |
-| 6.12 | Routes change voltage only at stations (not at a pylon), and a way with two voltages carries each. | ✅ `grid.py` (2026-10-31) |
+| 6.12 | Routes change voltage only at stations (not at a pylon), and a way with two voltages carries each. | ✖ removed (2026-12-23, no longer needed) |
 | 6.13 | A tower keeps the same number at every rebuild or renumbering (usable as a lasting reference). A tower added later between two gets a letter ("23a"). | ✅ register in `userdata` (`tower_numbers.py`) |
 | 6.14 | A tower's label is just its number, not a long ref ("…- Pylône N°44" → "44"). | ✅ (asked 2026-10-31) |
 
@@ -201,8 +201,8 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 |---|---|---|
 | 12.1 | A status on map features (power lines, substations, transformers, hospitals, places of worship, supermarkets, convenience stores...), separate from My layers' military symbols: operational, repaired, threatened, suspected damage, damaged, destroyed, under repair, unknown. Only problems shown on the map, with a colour and/or badge next to the item. | ❌ removed (2026-11-06: the whole status system, to be rebuilt simpler later) |
 | 12.2 | Extra fields by kind, e.g. how full stores are (stock level); several features at once (Shift-click); convenience stores as critical sites. | ❌ removed (2026-11-06: the whole status system, to be rebuilt simpler later) |
-| 12.3 | Power supply mode (a toggle): the grid coloured green (normal), orange/yellow (less power), red (none), from the statuses; also on power lines and transformers copied into My layers (normal look when the mode is off). Lines leaving or entering the region count as sources. | ❌ removed (2026-11-06: the whole status system, to be rebuilt simpler later) |
-| 12.3b | Show the substations and lines connected to nothing (no source even with nothing lost) in a different colour. | ❌ removed (2026-11-06: the whole status system, to be rebuilt simpler later) |
+| 12.3 | Power supply mode (a toggle): the grid coloured green (normal), orange/yellow (less power), red (none), from the statuses; also on power lines and transformers copied into My layers (normal look when the mode is off). Lines leaving or entering the region count as sources. | ✖ removed (2026-11-06), not to be rebuilt (2026-12-23) |
+| 12.3b | Show the substations and lines connected to nothing (no source even with nothing lost) in a different colour. | ✖ removed (2026-11-06), not to be rebuilt (2026-12-23) |
 | 12.4 | A status history of its own, independent of My layers' history, that can be played back. | ❌ removed (2026-11-06: the whole status system, to be rebuilt simpler later) |
 | 12.5 | Detailed substation model (voltage levels, transformers). | ❌ removed (2026-11-06: the whole status system, to be rebuilt simpler later) |
 
@@ -212,8 +212,8 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 |---|---|---|
 | 10.1 | Wikipedia and GEM wiki links in popups open offline (cached pages; Kiwix, GEM bulk download looked into). | 🗂 |
 | 10.2 | Military grid coordinates (MGRS) under the cursor and in search; range rings; distance/area measuring. | ✅ `fork/modules/measure/` (2026-11-01) |
-| 10.3 | Terrain: hillshading and line of sight (Copernicus 30 m elevation, offline). | 🗂 |
-| 10.4 | Grid what-if: what loses its connection if a substation is hit. | ➡ now 12.3 |
+| 10.3 | Terrain: hillshading and line of sight (Copernicus 30 m elevation, offline). | ✅ see 10.57 |
+| 10.4 | Grid what-if: what loses its connection if a substation is hit. | ✖ dropped (2026-12-23, no longer needed) |
 | 10.5 | Time on items: valid from/to and a timeline slider. | 🗂 |
 | 10.6 | Users: a login page, user accounts (local only), access control per user (view the map; read or write each layer). The whole app behind login; admins create the accounts. | ✅ accounts, login and the gate (every call needs a session); owners and sharing per layer (view, modify) (2026-11-01, `docs/plans/archive/sync.md`) |
 | 10.6c | HTTPS without a certificate signed by anyone else. | ✅ the gate makes its own (self-signed, the browser warns once) (2026-11-01) |
@@ -280,9 +280,9 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.58 | Signal propagation mode: how far a radio reaches given terrain and buildings. | 🗂 backlog (2026-11-20) after 10.57; what it needs: `docs/plans/signal-propagation.md` |
 | 10.59 | Reuse before writing: look up how open source projects do a known problem; use a package or plugin, else a larger project's method, before writing our own; list earlier parts that would benefit. | ✅ (2026-11-20) rule in `CLAUDE.md`; candidates: `docs/plans/reuse-review.md` |
 | 10.60 | Large food and logistics depots missing from OpenStreetMap (Pro à Pro, Duppigheim): other sources. | 🗂 backlog (2026-11-20) the ICPE register (Géorisques: warehouses 1510, cold stores 1511, with volumes) and SIRENE (activity codes, geocoded), Overture Places elsewhere; Google's terms forbid it |
-| 10.61 | The UI pieces not yet on the standard (STYLE.md) brought to it. | 🚧 (2026-11-30) all but the grid route panel (paused with grid routing); a second audit found one more, fixed (`docs/plans/ui-standard.md`) |
-| 10.62 | My layers' drawing and editing on the map by Terra Draw (a maintained library) instead of our own code. | 🗂 backlog (2026-11-20) prototype first: `docs/plans/reuse-review.md` |
-| 10.63 | My layers' KML export by `@placemarkio/tokml` (the import's sister library) instead of KML written by our own code, keeping our extra details so files come back intact. | 🗂 backlog (2026-11-20) `docs/plans/reuse-review.md` |
+| 10.61 | The UI pieces not yet on the standard (STYLE.md) brought to it. | ✅ (2026-11-30; the grid route panel, the last one, removed 2026-12-23) `docs/plans/archive/ui-standard.md` |
+| 10.62 | My layers' drawing and editing on the map by Terra Draw (a maintained library) instead of our own code. | ✖ not adopted (2026-12-01): prototyped, it took only plain lines and areas, added code and a second way of drawing, removed none (`docs/plans/reuse-review.md`) |
+| 10.63 | My layers' KML export by `@placemarkio/tokml` (the import's sister library) instead of KML written by our own code, keeping our extra details so files come back intact. | ✖ not adopted (2026-12-01): tokml writes no styles, colours would be lost in other programs (`docs/plans/reuse-review.md`) |
 | 10.64 | Sentinel-2 imagery kept up to date for a chosen area: newer images downloaded for it, and its history browsable (the same place at earlier dates). | 🗂 backlog (2026-11-20) |
 | 10.65 | Satellite imagery found while the app runs (no frontend restart after a download). | ✅ the imagery list (`data/map/offline-maps/imagery.json`, the backend's `/imagery`) (2026-11-20) |
 | 10.66 | The satellite imagery served by the backend, by a known good package (Protomaps' `pmtiles`), without the go-pmtiles server. | ✅ `/satellite`, `imagery.py`; measured as fast (2026-11-20) |
@@ -309,7 +309,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.87 | Made bases' shapes following their parts (not long hulls), a spread cap; Maginot works grouped by their name; "Ligne Maginot" disused unless tagged otherwise. | ✅ done (2026-12-01): made bases' parts widened and joined (no hulls), at most 2 km across (Montmacq excepted), named after the place their works' names share (the Biesenberg); "Ligne Maginot" disused |
 | 10.88 | A list of the sites whose kind is only a guess, for spot checks. | ✅ done (2026-12-01): spot-checked by method; three rules and five overrides from it (docs/HISTORY.md) |
 | 10.89 | Line of sight: kept in My layers, the line and what blocks it drawn on the map; its card simplified, a button opening a split screen (the chart large on the right, the line on the left, centred), hovering the chart showing the place on the map; trees and buildings counted. | ✅ `terrain/obstacles.py`, `measure/sight-panel.ts` (2026-11-21) |
-| 10.90 | The line of sight green where the line is clear, red where it's blocked; tree and building heights adjustable (15 m and 8 m at first); not counted twice outside France. | ✅ `measure/sight.ts`, `terrain/bare_ground.py` (2026-11-21) |
+| 10.90 | The line of sight green where the line is clear, red where it's blocked; tree and building heights adjustable (15 m and 5 m at first); not counted twice outside France. | ✅ `measure/sight.ts`, `terrain/bare_ground.py` (2026-11-21) |
 | 10.91 | The strings check notices a text changed in the code but not in en.json. | ✅ `scripts/fork-strings.mjs` (2026-11-21) |
 | 10.92 | The line of sight's profile a bubble on the right, clear of the buttons; its chart with the line of sight level; its heights set in the panel, the card only the answer and the button; debug numbers to check the math; a moved point recalculates. | ✅ `measure/sight-panel.ts`, `sight-debug.ts` (2026-11-21) |
 | 10.93 | A hidden layer hides everything of its items, their selection handles too; the open profile follows its line when it's moved, a spinner while it's worked out. | ✅ `map/render.ts`, `measure/sight-panel.ts` (2026-11-21) |
@@ -353,6 +353,9 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.131 | People (companies' officers, elected officials) not in the search bar; a dedicated screen for them later. | 🔨 (2026-12-03) out of the search bar ✅, found at the backend's `/search/people` (`search/people.py`); the screen: to plan |
 | 10.132 | The people search faster, saying so when a search is too vague, with more details to narrow it (a town, a date of birth) and filters on the people screen (a period of birth dates...). | 📋 to plan with the screen (10.131), asked 2026-12-04 |
 | 10.133 | Each person once in the database, linked to the companies they run, rather than a row per company; the same person only when every field is the same (capitals aside; accents count: communes differ by one; the town's name only without a commune code or postcode); a person's number the same from one import to the next. | ✅ (2026-12-04) `extra.person`, `extra.company_officer` (`extradata/inpi_rne_load.py`); the people search gives a line per person with their companies |
+| 10.134 | Grid routing between stations and the grid what-if removed: not needed. | ✅ (2026-12-23) where a line goes, the tower numbers and the grid check stay |
+| 10.135 | Buildings without a height 5 m tall everywhere (3D, line of sight). | ✅ (2026-12-23) `core/buildings.ts`, `terrain/obstacles.py` |
+| 10.136 | A search that takes too long is stopped in the database too (15 s). | ✅ (2026-12-23) `search/connection.py` |
 
 ## 11. Quality
 

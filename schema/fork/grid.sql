@@ -1,9 +1,9 @@
--- Fork: power grid network for routing between two stations (/grid/route).
+-- Fork: the power grid as a network: what follows a power line to its stations
+-- (/grid/line), numbers its towers and checks its ends reads it (web-backend
+-- line_trace/, tower_numbers/, grid_check.py).
 --
 -- Turns power lines of 10 kV and more (with a known voltage) into nodes and
--- edges. Routes run over 110 kV and more; the lower voltages are only used to
--- connect a station that isn't on that grid (e.g. a wind farm on a 65 kV line)
--- to the nearest station that is:
+-- edges:
 --   * Lines connect where they share a vertex (the same pylon). Lines that only
 --     cross each other in the air don't connect.
 --   * Every line end or shared pylon inside or close to a substation (or a
@@ -67,7 +67,7 @@ ANALYZE grid_station;
 --    first vertex where a line enters a station's outline (a line running
 --    through a substation or a wind farm connects to it). Only the entry point
 --    is split: the stretch leaving the station keeps the part inside it, so
---    the drawn route has no gap.
+--    the drawn line has no gap.
 CREATE TEMP TABLE grid_vertex_in_station AS
 SELECT v.line_id, v.idx,
        (SELECT s.kind || ':' || s.osm_id

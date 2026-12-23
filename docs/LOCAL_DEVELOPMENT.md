@@ -96,8 +96,7 @@ listens on this computer; it passes the same requests to the same services.
 - **Keys:** **?** lists every keyboard shortcut; **/** or **Ctrl+K** the search box.
 - **Top left:** the search box; a result chosen is pinned and highlighted, its
   details shown, your layers left as they are. Below it, clicking anything on the map opens its
-  **details** (and highlights it); under those, the **Grid connection** panel when
-  you pick a route (see below). **–** shrinks a panel to its title, **×** closes it.
+  **details** (and highlights it). **–** shrinks a panel to its title, **×** closes it.
 - **Bottom left** (next to the scale): where the cursor is: latitude, longitude and the
   military grid reference (MGRS); press **G** with the pointer on the map to copy the
   grid reference there. The search box also finds your own items in My layers by
@@ -642,17 +641,7 @@ VITE_PHOTON_URL=http://localhost:2322
 or try it for the current tab in **Settings** ("Address search
 (Photon, optional)"), which also checks that the server answers.
 
-## Grid connections between two stations (prototype)
-
-Click a substation or power plant and choose **Route from here**, then another and
-choose **Route to here**. A panel lists up to three distinct paths over lines of
-110 kV and more, each broken down into the stretches between the substations and
-plants it passes through (distance and voltage each), with the total at the end, and the map draws them in
-different colours; click a path to show only that one, × to clear. A station that
-is only on a lower voltage (e.g. a wind farm on a 65 kV line) is connected over
-those lines to the nearest station on the 110 kV+ grid; those stretches show
-their lower voltage in the breakdown. The route is kept
-in the map link, so you can share it.
+## Clicking things on the map
 
 Clicking anything on the map shows its details in a **panel on the left** (not a
 popup over the map) and highlights it: icons get a glowing circle, areas an
@@ -850,7 +839,7 @@ on the My layers workspace; click it again to close it. It has two parts:
   (trees taken as 15 m)"); **Open the profile** (on the card, or first in its
   right-click menu) opens a large panel on the right, the
   line on the map on the left: there the heights of your eyes, of the target, of trees
-  and of buildings OpenStreetMap gives no height for (15 m and 8 m at first: the map
+  and of buildings OpenStreetMap gives no height for (15 m and 5 m at first: the map
   has no tree heights, most buildings none), and the chart, turned so the line of
   sight is level: what rises above it shows at once, and the far ground bends away
   with the Earth's curvature; point at the chart and a dot shows that place on the
@@ -879,8 +868,7 @@ on the My layers workspace; click it again to close it. It has two parts:
   "Labels and name": how much of the labels the map shows, and the name your
   changes are saved under. Clicking an item selects it and moves the map to it. Below the
   layers is the **details** area: the selected item's card, or the details of any
-  map feature you click (the last thing clicked). A grid connection, if you have
-  one, folds to one line at the bottom ("Route: A → B · 18 km"); click it to unfold.
+  map feature you click (the last thing clicked).
 - **The toolbar at the top of the map**: six tool buttons (Select, Symbol, Graphic,
   Draw, Copy, Measure; Draw and Measure each hold several tools: the button repeats
   the one used last, its small ▾ lists the others with their keys); undo, redo,
@@ -986,12 +974,6 @@ on port 8001 or 5173, e.g. a backend you started by hand. Stop it, or use it.
 
 **Search finds nothing / the country pages return 500.** The EEZ boundaries weren't
 imported. Re-run `build-region.sh` with the zip in `data/`.
-
-**Route from here / to here finds nothing, or the backend says there's no network.**
-The grid network is built by `build-region.sh` (`schema/fork/grid.sql`); databases built
-or exported before that don't have it. Rebuild, or build just the network:
-`source scripts/lib/common.sh && run_sql_file schema/fork/grid.sql` (seconds for a small
-country, several minutes for France).
 
 **Place search doesn't find towns.** Places come from the database built after this
 feature was added; rebuild the region (or import a newer export) once. Only places

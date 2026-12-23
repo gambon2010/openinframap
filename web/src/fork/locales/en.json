@@ -125,7 +125,8 @@
     "grid": {
       "lambert93": "Lambert-93 coordinates",
       "utm": "UTM coordinates"
-    }
+    },
+    "failed": "The search failed or took too long. Try again, or add a word."
   },
   "sources": {
     "name": "Map sources",
@@ -313,28 +314,13 @@
       "other": "Tower"
     }
   },
-  "route": {
-    "title": "Grid connection",
-    "from": "From",
-    "to": "To",
-    "from-here": "Route from here",
-    "to-here": "Route to here",
-    "pick": "Click a substation or power plant and choose \"{{end}}\"",
-    "searching": "Looking for connections over lines of 110 kV or more…",
-    "error": "Couldn't reach the backend to find connections.",
-    "select": "Show only this path",
-    "note": "Physical connections in OpenStreetMap, not how power actually flows.",
-    "unnamed-substation": "Unnamed substation",
-    "unnamed-plant": "Unnamed power plant",
-    "junction": "line junction",
-    "total": "Total",
-    "summary": "Route: {{from}} → {{to}}{{length}}"
-  },
   "line": {
     "connects": "Connects {{stations}} · {{length}}",
     "length": "Highlighted: {{length}}",
     "incomplete": "(very long, shown in part)",
-    "show-all": "Show whole line"
+    "show-all": "Show whole line",
+    "unnamed-substation": "Unnamed substation",
+    "unnamed-plant": "Unnamed power plant"
   },
   "panel": {
     "minimise": "Minimise",

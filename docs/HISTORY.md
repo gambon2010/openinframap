@@ -1427,6 +1427,10 @@ default). Counts are France's OSM data in October 2026.
   (bearings, destinations, great circles, circles, lengths, distances, areas) now
   call Turf's modules instead of formulas by hand ("Reuse before writing"); the
   tests passed unchanged. Terra Draw for My layers' drawing went to the backlog.
+- **One height for buildings without one (2026-12-23, the owner's choice):** 5 m, in 3D
+  and on a line of sight (8 m before; military bases' buildings had 5 m already).
+  `core/buildings.ts` and the backend's `obstacles.py`, checked by `test_one_source.py`.
+  A line of sight whose heights were set by hand keeps them.
 
 ## Refactors (2026-11-20)
 
@@ -2277,6 +2281,10 @@ a new file and a line in `SOURCES`.
   person and looks up only the companies of those shown: "jean martin" 0.3 s (0.5 s
   before), "martin" found (too common before). PostgreSQL's query compiling is off for
   the searches: 0.3 s each on these.
+- **The searches stopped after 15 s (2026-12-23).** A query went on in the database after
+  the browser had given up (10 minutes once, holding its tables). Now each stops at 15 s
+  and the search answers 504 (`search/connection.py`, with the searches' other settings);
+  the box says it failed (`modules/search/unfinished.ts`), not "no results".
 
 ---
 
@@ -2387,6 +2395,12 @@ be played back step by step. The "My layers" button (top right) opens the panel.
 - **Not yet:** several people editing at once (the last save wins); adding or
   removing points of an existing line (they can be moved); ODIN's SKKM signs.
 
+- **Terra Draw and tokml looked at, not adopted (2026-12-01, specs 10.62, 10.63):**
+  Terra Draw prototyped for My layers' plain lines and areas (branch
+  `terra-draw-tokml`): it removed none of our drawing code (graphics and measurements
+  need it), added 140 lines and a second way of drawing, and made six tests impossible.
+  tokml writes no styles. Both kept ours; the reasons in `docs/plans/reuse-review.md`.
+
 ### Version 3: one workspace (docs/plans/my-layers-v3.md)
 
 The v2 panel followed ODIN closely (tabs, a long form of the standard's fields) and
@@ -2476,7 +2490,7 @@ was hard to read. Version 3, built in steps:
   and Save with nothing really changed just clears them.
 - **Not done:** situations as marks on the history bar; selecting by dragging a box.
 
-## Grid connections between two stations (prototype)
+## The power grid: lines, circuits, towers (and routes between stations, removed)
 
 *From branch `grid-routing`.* Pick a substation or power plant as the start and another
 as the end; the map shows how they're connected over lines of **110 kV and more**
@@ -2648,6 +2662,10 @@ as the end; the map shows how they're connected over lines of **110 kV and more*
   empty response); they now open without circuit details. And `build-region.sh` /
   `import-db.sh` stopped the backend (rebuilding removes all containers) without
   starting it again; they now restart it if it was running.
+- **Routes between stations removed (2026-12-23, the owner's wish):** "Route from / to
+  here", its panel, `/grid/route` (`grid/route.py`) and `networkx`; the what-if on the
+  grid (specs 10.4, 12.3) dropped with it. The network (`schema/fork/grid.sql`) stays:
+  where a line goes, the tower numbers and the grid check read it.
 
 ---
 

@@ -2,7 +2,7 @@
 // fork/index.ts, which gather these from every module, so adding a layer means
 // adding a module here rather than editing upstream files. See docs/FORK_CHANGES.md.
 import { Map, MapGeoJSONFeature, SourceSpecification } from 'maplibre-gl'
-import { LayerSwitcher, LayerGroup, URLHash } from '@russss/maplibregl-layer-switcher'
+import { LayerSwitcher, LayerGroup } from '@russss/maplibregl-layer-switcher'
 import type InfoPopup from '../popup/infopopup.ts'
 import type { CircuitInspector } from '../circuit/circuitinspector.ts'
 import { ClickRouter } from '../click-router.ts'
@@ -19,8 +19,6 @@ export interface ForkContext {
   clickRouter: ClickRouter
   /** All data layers of the style, upstream's and the fork's (style.ts getPrimaryLayers). */
   primaryLayers: () => LayerSpecificationWithZIndex[]
-  /** The map link (extra parameters such as route=). */
-  urlHash: URLHash
   /** Upstream's feature details (popupHtml builds them). */
   infoPopup: InfoPopup
   circuitInspector: CircuitInspector

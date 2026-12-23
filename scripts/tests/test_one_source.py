@@ -226,3 +226,12 @@ def test_agence_ores_tile_file_is_named_alike():
     from extradata import agence_ore_tiles
 
     assert backend_paths().AGENCE_ORE_TILES == agence_ore_tiles.TILES
+
+
+def test_a_building_without_a_height_is_as_tall_in_3d_and_on_a_line_of_sight():
+    frontend = (ROOT / "web/src/fork/core/buildings.ts").read_text()
+    backend = (ROOT / "web-backend/src/fork/terrain/obstacles.py").read_text()
+    raised = re.search(r"DEFAULT_BUILDING_HEIGHT_M = ([\d.]+)", frontend)
+    counted = re.search(r"buildings: float = ([\d.]+)", backend)
+    assert raised and counted
+    assert float(raised[1]) == float(counted[1])

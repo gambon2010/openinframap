@@ -37,7 +37,7 @@ class Heights:
     """The heights taken where the map gives none (metres)."""
 
     trees: float = 15.0
-    buildings: float = 8.0
+    buildings: float = 5.0
 
 
 @dataclass(frozen=True)

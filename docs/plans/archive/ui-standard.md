@@ -17,15 +17,7 @@ warning, so each piece picked its own red, green and blue. Added to the fork's o
 `--oim-success` (`#1b7a33`), `--oim-link` (`#1a5fb4`), `--oim-warning-background`
 (`#fff4e5`). STYLE.md lists them.
 
-## 1. The grid route panel (`modules/grid/grid-route.ts`, `grid-route.css`) (paused: grid routing is on hold)
-
-Built by hand as a MapLibre control (redom), with its own colours (error red, warning
-background, a yellow left edge for the chosen path, link blue) and a 3 px radius; 386
-lines doing the route's state, the map drawing and the panel. Plan: the panel through
-`makePanel` (title bar, close and minimise as the standard's), the colours from the
-tokens, the chosen path with `oim-on`; split the file in two (the route and its map
-layers / the panel), tests first. The path colours on the map stay (they're map
-colours, not panel ones). Medium.
+## 1. The grid route panel (dropped, 2026-12-23: grid routing removed)
 
 ## 2. The coordinates box (`modules/coordinates/coordinates.css`) (done, 2026-11-20)
 
