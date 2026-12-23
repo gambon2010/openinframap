@@ -55,7 +55,7 @@ def found(**more) -> dict:
         "lon": 7.4925,
         "lat": 48.5423,
         "match_rank": 0,
-        "person": "5f1e…",
+        "person": "8123",
     } | more
 
 
@@ -69,7 +69,7 @@ def test_a_result_the_person_at_their_town_hall():
     )
     assert row["geometry"]["coordinates"] == [7.4925, 48.5423]
     assert row["elected"] == {
-        "person": "5f1e…",
+        "person": "8123",
         "kind": "cm",
         "area": "Molsheim",
         "label": "Divers centre",

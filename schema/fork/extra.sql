@@ -345,6 +345,13 @@ CREATE TABLE IF NOT EXISTS extra.activity (
     label text NOT NULL
 );
 
+-- A person's number, made from what tells them apart (their key), so they keep it from
+-- one import to the next as long as that doesn't change: 64 bits of its md5.
+CREATE OR REPLACE FUNCTION extra.person_number(key text)
+RETURNS bigint LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+    SELECT ('x' || left(md5(key), 16))::bit(64)::bigint
+$$;
+
 -- The people running France's companies (INPI's national business register, RNE:
 -- scripts/extradata/inpi_rne.py; docs/plans/archive/company-officers.md), each once
 -- (about 10 million), whatever the number of companies they run. The register gives
@@ -416,13 +423,14 @@ CREATE TABLE IF NOT EXISTS extra.elected_mandate (
     elected_round smallint
 );
 -- Its indexes are made by the import, after loading (elected.py: MANDATE_INDEXES).
--- A person's key, their mandates' in common (names and date of birth, as the register
--- tells people apart): what the app asks a person's card by, without their date of
--- birth (web-backend elected.py). Days since 2000 rather than the date as text: a
--- date's text depends on the session's DateStyle, which an index can't.
-CREATE OR REPLACE FUNCTION extra.elected_person(last_name text, first_name text, born date)
-RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
-    SELECT md5(last_name || '|' || first_name || '|' || coalesce((born - DATE '2000-01-01')::text, ''))
+-- An elected official's number, their mandates' in common (names and date of birth, as
+-- the register tells people apart): what the app asks a person's card by, without their
+-- date of birth (web-backend elected.py). Days since 2000 rather than the date as text:
+-- a date's text depends on the session's DateStyle, which an index can't.
+CREATE OR REPLACE FUNCTION extra.elected_number(last_name text, first_name text, born date)
+RETURNS bigint LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+    SELECT extra.person_number(
+               last_name || '|' || first_name || '|' || coalesce((born - DATE '2000-01-01')::text, ''))
 $$;
 
 -- The election lists' political labels ("LDVC": "Divers centre"), for the cards.

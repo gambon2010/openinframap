@@ -15,7 +15,7 @@ export interface CouncilList extends ElectedList {
   seats: number
 }
 
-/** A council's member: their key (their card), offices ("Maire", "1er adjoint au
+/** A council's member: their number, as text (their card), offices ("Maire", "1er adjoint au
  * Maire"; none for a councillor), their list's name, the year they were born. */
 export interface CouncilMember {
   person: string

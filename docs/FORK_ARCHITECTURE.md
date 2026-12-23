@@ -147,7 +147,7 @@ open at a time (the panel element with class `visible`). A clicked feature's det
 open in the left panel (`modules/details/`, through the `forkPopup.open` hook; a
 picked company's card: `company.ts`, its "People" from the
 backend's `/company/{siren}/officers`, a company running it opening its own card; an
-elected official's, opened from a council: `elected.ts`, their mandates from `/elected/person/{key}`; a
+elected official's, opened from a council: `elected.ts`, their mandates from `/elected/person/{number}`; a
 town's, commune's or postcode's council under its card: `council.ts`, from
 `/elected/council`, a member's name opening their card)
 (`ui/left-column.ts` orders the left column). Settings,
@@ -310,8 +310,8 @@ every route but logging in needs a session):
   plan for My layers' copy to keep), `company.py` (a company's card: its officers,
   `/company/{siren}/officers`, a company running it with its head office as the
   search finds it), `elected.py` (elected officials' cards: a commune's council at a
-  point, `/elected/council`, and a person's mandates, `/elected/person/{key}`, the key
-  `extra.elected_person`, so only the year of birth leaves the database),
+  point, `/elected/council`, and a person's mandates, `/elected/person/{number}`, the
+  number `extra.elected_number`, so only the year of birth leaves the database),
   `database.py`
   (the database the build steps use);
 - `map_data.py` (a map feature's full geometry: from its table, or Agence ORE's
@@ -521,8 +521,9 @@ filter and the schema fingerprint builds and exports carry.
     `SOURCES`, credits;
   - `tiles.py`, `estimate.py`, `download.py` (tiles into MBTiles, through
     `netsafe`), `gdal.py`, `docker.py` (every Docker call);
-  - `bdortho.py`: France's photos as IGN's files, one département at a time
-    (`departements.py`: their codes, names, areas, bounds and regions);
+  - `bdortho/`: France's photos as IGN's files, one département at a time: the
+    command, IGN's listing (`service.py`), the archive (`archive.py`), the web tiles
+    (`tiles.py`), the menu's units (`units.py`) (`departements.py`: their codes, names, areas, bounds and regions);
   - `inventory.py`: what's in `data/map/offline-maps/` (`inventory.json`, made from the
     files), stopped jobs, `settings.json`, the one-download lock;
   - `coverage.py`: what's worth offering (zooms another source takes over, areas

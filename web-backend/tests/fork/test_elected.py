@@ -3,7 +3,7 @@
 
 import datetime
 
-from src.fork.elected import council_list, council_member, person_card
+from src.fork.elected import council_list, council_member, person_card, person_number
 
 
 def test_a_list_that_won_seats():
@@ -27,7 +27,7 @@ def test_a_list_that_won_seats():
 
 def test_a_council_member_with_their_offices_and_the_year_they_were_born():
     row = {
-        "person": "5f1e",
+        "person": "-6130219887542",
         "last_name": "FURST",
         "first_name": "Laurent",
         "born": datetime.date(1965, 5, 19),
@@ -35,7 +35,7 @@ def test_a_council_member_with_their_offices_and_the_year_they_were_born():
         "list_name": "Molsheim Ensemble",
     }
     assert council_member(row) == {
-        "person": "5f1e",
+        "person": "-6130219887542",
         "name": "Laurent FURST",
         "offices": ["Maire", "Maire délégué"],
         "list_name": "Molsheim Ensemble",
@@ -45,7 +45,7 @@ def test_a_council_member_with_their_offices_and_the_year_they_were_born():
 
 def test_a_councillor_without_an_office():
     row = {
-        "person": "77aa",
+        "person": "8123",
         "last_name": "MARTIN",
         "first_name": "Anne",
         "born": None,
@@ -123,3 +123,9 @@ def test_a_mandate_without_a_list_has_none():
 
 def test_no_mandates_no_card():
     assert person_card([]) is None
+
+
+def test_a_person_s_number_in_the_address():
+    assert person_number("-9223372036854775808") == -(2**63)
+    assert person_number("9223372036854775808") is None  # more than 64 bits
+    assert person_number("5f1e") is None

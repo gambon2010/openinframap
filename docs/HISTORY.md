@@ -2258,6 +2258,13 @@ a new file and a line in `SOURCES`.
   register's files moved to `core/elected.ts` (the search's line and the cards share
   them); the company card's section and link styles became the details panel's
   (`.oim-details-section`, `.oim-details-link`, `ui/details.css`).
+- **One kind of person number (2026-12-23):** elected officials have a 64-bit number as the
+  companies' officers do (both `extra.person_number`, of their key), rather than an md5
+  text; sent as text (`extra.elected_number` replaces `extra.elected_person`). They stay
+  two sets of people: the registers share no identifier.
+- **`bdortho.py` split (2026-12-23)** into `offline_maps/bdortho/` (the command, IGN's
+  listing, the archive, the tiles, the menu's units), its long functions cut up; the GDAL
+  commands the same, letter for letter.
 - **People out of the search box (2026-12-03, spec 10.131).** Companies' officers and
   elected officials are found at their own route, `/search/people`
   (`search/people.py`), for a screen of their own later; nothing in the app asks it

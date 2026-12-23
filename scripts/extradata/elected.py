@@ -157,7 +157,7 @@ MANDATE_INDEXES = [
     """CREATE INDEX extra_elected_mandate_words ON extra.elected_mandate
            USING gin (extra.officer_words(last_name, NULL, first_name))""",
     """CREATE INDEX extra_elected_mandate_person ON extra.elected_mandate
-           (extra.elected_person(last_name, first_name, born))""",
+           (extra.elected_number(last_name, first_name, born))""",
 ]
 INDEX_NAMES = (
     "extra.extra_elected_mandate_commune, extra.extra_elected_mandate_area, "

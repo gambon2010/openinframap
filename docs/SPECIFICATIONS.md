@@ -356,6 +356,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.134 | Grid routing between stations and the grid what-if removed: not needed. | ✅ (2026-12-23) where a line goes, the tower numbers and the grid check stay |
 | 10.135 | Buildings without a height 5 m tall everywhere (3D, line of sight). | ✅ (2026-12-23) `core/buildings.ts`, `terrain/obstacles.py` |
 | 10.136 | A search that takes too long is stopped in the database too (15 s). | ✅ (2026-12-23) `search/connection.py` |
+| 10.137 | One kind of person number for elected officials and company officers. | ✅ (2026-12-23) `extra.person_number` |
 
 ## 11. Quality
 

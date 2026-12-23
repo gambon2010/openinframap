@@ -9,7 +9,7 @@ import { t } from '../../core/i18n.ts'
 import { debugMode } from '../../services/debug-mode.ts'
 import type { Council, CouncilList, CouncilMember } from './elected.types.ts'
 
-/** Opens a person's card: their key and name. */
+/** Opens a person's card: their number and name. */
 export type OpenPerson = (person: string, name: string) => void
 
 /** The section, empty until the council comes (and left so outside France's

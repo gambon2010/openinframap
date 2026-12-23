@@ -43,11 +43,10 @@ SAME_PERSON = [
     "home_postcode",
     "CASE WHEN home_commune IS NULL AND home_postcode IS NULL THEN upper(home_town) END",
 ]
-# A person's number, made from what tells them apart (their key: SAME_PERSON, and their
-# company when that's too little), so a person keeps it from one import to the next as
-# long as those don't change. 64 bits of its md5: two of 10 million people with the same
-# number about once in 300,000 imports, and the import stops then (check_numbers).
-PERSON_NUMBER = "('x' || left(md5(person_key), 16))::bit(64)::bigint"
+# A person's number (extra.sql), from their key: what tells them apart (SAME_PERSON), and
+# their company when that's too little. Two of 10 million people have the same number about
+# once in 300,000 imports, and the import stops then (check_numbers).
+PERSON_NUMBER = "extra.person_number(person_key)"
 # Made after loading (faster than kept up to date row by row); dropped before.
 OFFICER_INDEXES = {
     "extra_company_officer_siren": "extra.company_officer (siren)",
@@ -155,6 +154,6 @@ def check_numbers(cur) -> None:
     shared = cur.fetchone()[0]
     if shared:
         raise SystemExit(
-            f"INPI: {shared} people have the same number as another (PERSON_NUMBER in "
-            "scripts/extradata/inpi_rne_load.py: take more of the md5)."
+            f"INPI: {shared} people have the same number as another "
+            "(extra.person_number in schema/fork/extra.sql)."
         )

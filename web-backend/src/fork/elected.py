@@ -9,7 +9,7 @@ docs/plans/archive/elected-officials.md).
         then the others, a line per person (their offices together); null outside
         France's communes or without the data.
     /elected/person/{person}     a person's mandates (the key the search and the
-        council give: extra.elected_person), their commune's first; null if unknown.
+        council give: extra.elected_number), their commune's first; null if unknown.
 
 Only the year of birth leaves the database.
 """
@@ -46,7 +46,7 @@ COUNCIL_LISTS = """
 # A line per person: a mayor who is also a merged former commune's "maire délégué" has
 # a mandate for each.
 COUNCIL_MEMBERS = f"""
-    SELECT extra.elected_person(m.last_name, m.first_name, m.born) AS person,
+    SELECT extra.elected_number(m.last_name, m.first_name, m.born) AS person,
            m.last_name, m.first_name, m.born, max(m.list_name) AS list_name,
            array_agg(m.office ORDER BY {OFFICE_RANK}, m.office) FILTER (WHERE m.office IS NOT NULL) AS offices
       FROM extra.elected_mandate m
@@ -61,13 +61,13 @@ PERSON_MANDATES = """
       FROM extra.elected_mandate m
       LEFT JOIN search_town_hall t ON t.commune = m.commune
       LEFT JOIN extra.political_label l ON l.code = m.label
-     WHERE extra.elected_person(m.last_name, m.first_name, m.born) = :person
+     WHERE extra.elected_number(m.last_name, m.first_name, m.born) = :person
 """
 # A person's mandates in this order: their commune's, then the wider ones (the
 # register's files).
 KIND_ORDER = ["cm", "ca", "epci", "cd", "cr", "ma", "dep", "sen", "rpe", "consfde", "afe"]
-# What a person's key is: an md5's 32 hexadecimal digits.
-PERSON_KEY_LENGTH = 32
+# A person's number: 64 bits, signed (extra.person_number).
+LARGEST_NUMBER = 2**63 - 1
 
 
 @cache_for(86400)
@@ -99,11 +99,20 @@ async def council(request: Request) -> Response:
 async def person(request: Request) -> Response:
     """A person's mandates (the module's docstring)."""
     database = get_db(request)
-    key = request.path_params["person"]
-    if len(key) != PERSON_KEY_LENGTH or not await table_exists(database, "extra.elected_mandate"):
+    number = person_number(request.path_params["person"])
+    if number is None or not await table_exists(database, "extra.elected_mandate"):
         return JSONResponse(None)
-    rows = await database.execute(text(PERSON_MANDATES), {"person": key})
+    rows = await database.execute(text(PERSON_MANDATES), {"person": number})
     return JSONResponse(person_card([row._mapping for row in rows]))
+
+
+def person_number(asked: str) -> Optional[int]:
+    """A person's number from the address, None if it can't be one."""
+    try:
+        number = int(asked)
+    except ValueError:
+        return None
+    return number if -LARGEST_NUMBER - 1 <= number <= LARGEST_NUMBER else None
 
 
 def council_list(row) -> dict:
@@ -119,9 +128,10 @@ def council_list(row) -> dict:
 
 
 def council_member(row) -> dict:
-    """A council's member: their key (their card), name, offices, list, year of birth."""
+    """A council's member: their number (as text: too long for JavaScript's numbers),
+    which opens their card, name, offices, list, year of birth."""
     return {
-        "person": row["person"],
+        "person": str(row["person"]),
         "name": person_name(row["last_name"], None, row["first_name"]),
         "offices": row["offices"] or [],
         "list_name": row["list_name"],

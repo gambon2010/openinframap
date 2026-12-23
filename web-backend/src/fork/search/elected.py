@@ -69,7 +69,7 @@ OFFICE_NUMBER = "substring(m.office FROM '^[0-9]+')::integer"
 COUNCIL_ORDER = f"{OFFICE_RANK}, {OFFICE_NUMBER} NULLS LAST, m.last_name, m.first_name"
 MANDATE_COLUMNS = """m.kind, m.office, m.commune, m.area_name, m.last_name, m.first_name, m.born,
                      m.label, l.label AS label_text, m.list_name, m.list_votes_pct,
-                     extra.elected_person(m.last_name, m.first_name, m.born) AS person"""
+                     extra.elected_number(m.last_name, m.first_name, m.born) AS person"""
 # The communes asked for (by name: 0 exact, 1 starting so; by INSEE code), their
 # municipal councils' mandates the office asks for.
 BY_OFFICE = f"""
@@ -176,7 +176,7 @@ def result(row) -> dict:
         town=row["town"],
         geometry=point(row["lon"], row["lat"]) if row["lon"] is not None else None,
         elected={
-            "person": row["person"],
+            "person": str(row["person"]),
             "kind": row["kind"],
             "area": row["area_name"],
             "label": row["label_text"],
