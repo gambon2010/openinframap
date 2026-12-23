@@ -8,6 +8,8 @@ import { Change, SavedChange, SavedState, UserFeature, UserLayer } from '../mode
 import { applyChange } from './changes.ts'
 import { loadHistory } from './api.ts'
 import { kindOf } from '../kinds/index.ts'
+import { statusWords } from '../model/status.ts'
+import type { FeatureStatus } from '../model/status.types.ts'
 import { FIELDS } from '../model/fields.constants.ts'
 import { ECHELONS, IDENTITIES, STATUSES } from '../model/sidc.constants.ts'
 import { positionsOf } from '../model/shapes.ts'
@@ -69,6 +71,7 @@ export function changedFields(before: SavedState | null | undefined, after: Save
       out.push((field ? fieldName(field) : key).toLowerCase())
     }
   }
+  out.push(...changedStatus(a.status, b.status))
   for (const [key, text] of [
     ['name', 'name'],
     ['notes', 'notes'],
@@ -85,6 +88,14 @@ export function changedFields(before: SavedState | null | undefined, after: Save
   )
     out.push(t('userlayers.changed.moved', 'moved'))
   return [...new Set(out)]
+}
+
+/** What changed in a status: "Damaged → Destroyed, not confirmed", "seen at". */
+function changedStatus(before: FeatureStatus | undefined, after: FeatureStatus | undefined): string[] {
+  if (!before || !after) return []
+  const [was, is] = [statusWords(before), statusWords(after)]
+  if (was !== is) return [`${was} → ${is}`]
+  return before.seen_at === after.seen_at ? [] : [t('userlayers.changed.seen-at', 'seen at')]
 }
 
 export class Playback {

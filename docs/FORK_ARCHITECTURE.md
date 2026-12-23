@@ -191,7 +191,8 @@ one is missing.
 ```
 model/   what items are: model.ts (Change, UserLayer...), sidc.ts (symbol codes),
          fields.ts (descriptive fields), units.ts (the units a detail is given in),
-         labels.ts, the symbol catalogue
+         labels.ts, the symbol catalogue, status.ts (a feature's status: what it's
+         about, which layer's is shown, the lines a pylon's affects)
 state/   store.ts (the Store the UI uses) on top of:
            changes.ts    pure: applying changes, steps, revertFields, differences
            undo.ts       undo / redo, including undo after Save
@@ -206,7 +207,7 @@ state/   store.ts (the Store the UI uses) on top of:
                          canEdit(layer) is the one "may this be changed now?"
            playback.ts   the saved history, step by step; api.ts the backend
 kinds/   the kinds of item, one file each (symbol, graphic, image, marker,
-         drawing, building, measure, copy); types.ts says what a kind defines, index.ts lists them
+         drawing, building, measure, copy, status); types.ts says what a kind defines, index.ts lists them
          and has kindOf(properties)
 map/     render.ts (the Renderer: when layers are drawn, selection, handles; how
          their sources and map layers are added, stacked and removed in
@@ -222,6 +223,9 @@ map/     render.ts (the Renderer: when layers are drawn, selection, handles; how
          ToolsContext), interactions.ts (hover, right-click, copy / paste),
          scale.ts (a layer's symbols to scale: their size by zoom, the dots),
          item-menu.ts (an item's right-click menu, the map's and the list's),
+         map-feature.ts (a map feature clicked: may it be copied, have a status; its
+         whole shape, a pylon's lines), status-layers.ts (statuses drawn, their
+         switch being the Data layers panel's), status-badge.ts (their signs),
          legend.ts
 graphics/ tactical graphics: graphics.ts (the C5ISR renderer: codes, points,
          squaring), labels.ts (plain labels, English/French), variants.ts (two
@@ -244,6 +248,9 @@ ui/      workspace.ts (opens, keyboard, wiring) and its components: toolbar,
          outliner/ (the list: index.ts, rows/ item, layer, folder; menus.ts, editing.ts,
          drag.ts, footer.ts over types.ts's OutlinerContext; filter.ts, order.ts), palette.ts (the picker), toolbar.ts (the tools in groups) and
          tool-icons.ts (its icons, drawn as ui/icons.ts's), identity-icons.ts (identities as their frames), unit-marks.ts (a unit's echelon and marks);
+         status-details.ts (the status section in a feature's details), status-line.ts
+         (a power line's: its marked pylons), status-form.ts (the states and rows, the
+         card's too);
          userlayers.css lists the CSS files in order (order matters)
 ```
 
@@ -293,7 +300,7 @@ every route but logging in needs a session):
   its name indexes, btree and `pg_trgm`, are made by upstream's `create_indexes.py`
   plus `indexes.py`: keep them in step with `search/`);
 - `circuits.py` (names for unnamed circuits, replacing upstream's circuit API);
-- `grid/` (`line.py`: where a line goes; `tower.py`: a tower's numbers), `line_trace/` (following a
+- `grid/` (`line.py`: where a line goes; `tower.py`: a tower's numbers, the lines it carries), `line_trace/` (following a
   line), `grid_check.py` (lines ending at nothing, a command), `tower_numbers/`
   (towers numbered along their lines, a build step), `building_numbers/` (buildings
   numbered per neighbourhood or commune, "STR-NEU-12": made with the background map

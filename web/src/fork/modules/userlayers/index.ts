@@ -3,11 +3,13 @@
 // They can hold military and emergency symbols (MIL-STD-2525C, as in ODINv2),
 // pictures, markers, drawings, and copies of map features, which are drawn like
 // the originals and stay visible when the originals are hidden.
+import { t } from '../../core/i18n.ts'
 import { userLayersShortcuts } from './shortcuts.ts'
+import { onEntriesChange } from '../../services/layer-entries.ts'
 import { onLive } from '../../services/live.ts'
 import { connectSightPanel } from './measure/sight-panel.ts'
 import { findFeature } from './state/reconcile.ts'
-import { ForkModule } from '../../types.ts'
+import { ForkModule, type KeyRow } from '../../types.ts'
 import { Store } from './state/store.ts'
 import { Renderer } from './map/render.ts'
 import { Tools } from './map/tools.ts'
@@ -19,6 +21,12 @@ import { mapMode } from '../../services/map-mode.ts'
 import { layerOrder, sortLayers } from './ui/outliner/order.ts'
 import { LngLatBounds } from 'maplibre-gl'
 import { ItemSearch } from './search.ts'
+import { Layer, LayerGroup } from '@russss/maplibregl-layer-switcher'
+import { badge } from './map/status-badge.ts'
+import { STATUS_PREFIX, statusLayers, statusSource } from './map/status-layers.ts'
+import { STATES } from './model/status.constants.ts'
+import { stateName } from './model/status.ts'
+import { connectStatusDetails, type StatusDisplay } from './ui/status-details.ts'
 import { connectFloors, drawFloors, floorsLayers, floorsSource } from './map/floors.ts'
 
 // Set once My layers start (init), read by the search box's provider and its pick.
@@ -35,10 +43,40 @@ const itemSearch = new ItemSearch(() => {
   return { layers, hidden: store.hidden }
 })
 
+/** The statuses' entry in the layer switcher (in the map's address). */
+const STATUS_SWITCHER_ID = 'statuses'
+const KEY_BADGE_PX = 22
+const statusesTitle = () => t('userlayers.statuses', 'Statuses')
+
 const userlayers: ForkModule = {
-  // Copied buildings' floors (map/floors.ts); the items themselves: the renderer.
-  sources: floorsSource,
-  layers: floorsLayers,
+  // Copied buildings' floors (map/floors.ts), statuses on map features
+  // (map/status-layers.ts); the items themselves: the renderer.
+  sources: () => ({ ...floorsSource(), ...statusSource() }),
+  layers: () => [...floorsLayers(), ...statusLayers()],
+  // A click on a status's outline opens the feature; its badge: My layers' own click.
+  labelLayers: () => statusLayers().map((layer) => layer.id),
+  // Off: the map as if there were no statuses.
+  switcherGroups: () => [
+    new LayerGroup(t('userlayers.title', 'My layers'), [
+      new Layer(STATUS_SWITCHER_ID, statusesTitle(), STATUS_PREFIX, true)
+    ])
+  ],
+  key: async () => [
+    {
+      title: statusesTitle(),
+      rows: [
+        ...STATES.map((state): KeyRow => [stateName(state), badge(state, {}, KEY_BADGE_PX)]),
+        [
+          t('userlayers.status.unconfirmed', 'Not confirmed'),
+          badge('damaged', { unconfirmed: true }, KEY_BADGE_PX)
+        ],
+        [
+          t('userlayers.status.disputed', 'Another layer says otherwise'),
+          badge('damaged', { disputed: true }, KEY_BADGE_PX)
+        ]
+      ]
+    }
+  ],
   shortcuts: userLayersShortcuts,
   searchProviders: () => [itemSearch],
   // An item picked in the search box is selected, as a click on it would.
@@ -46,7 +84,7 @@ const userlayers: ForkModule = {
     const itemId = itemSearch.pickedItem(result)
     if (itemId) started?.tools.select(itemId)
   },
-  init: ({ map, primaryLayers }) => {
+  init: ({ map, primaryLayers, layerSwitcher }) => {
     const store = new Store()
     connectSightPanel(map, {
       item: (id) => findFeature(store.layers, id)?.feature,
@@ -68,6 +106,18 @@ const userlayers: ForkModule = {
     )
     const workspace = new Workspace(map, store, tools, renderer)
     map.addControl(workspace, 'top-right')
+    const display: StatusDisplay = {
+      shown: () => layerSwitcher._visible.includes(STATUS_SWITCHER_ID),
+      show: () => layerSwitcher.setVisibility(STATUS_SWITCHER_ID, true)
+    }
+    const redrawStatusDetails = connectStatusDetails({
+      map,
+      store,
+      tools,
+      display,
+      save: () => (workspace.isOpen ? null : () => workspace.save())
+    })
+    onEntriesChange(layerSwitcher, redrawStatusDetails)
     const interactions = new Interactions(map, store, tools, renderer, () => workspace.isOpen)
     workspace.itemMenu = (feature, layerId) => interactions.itemMenu(feature, layerId)
 
@@ -103,7 +153,7 @@ const userlayers: ForkModule = {
         ),
         layerOrder([...store.layers.values()], store.personal)
       )
-      return userLegend(layers, bounds)
+      return userLegend(layers, bounds, (item) => !item.properties.status || display.shown())
     })
     void store.load()
     void store.personal.load()

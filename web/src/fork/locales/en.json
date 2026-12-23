@@ -371,7 +371,20 @@
     "name": "Name",
     "status": {
       "P": "Present",
-      "A": "Planned"
+      "A": "Planned",
+      "unconfirmed": "Not confirmed",
+      "disputed": "Another layer says otherwise",
+      "title": "Status in My layers",
+      "layer": "In layer",
+      "layer-help": "The layer whose status this is: also where new items go",
+      "hidden": "Statuses are hidden on the map.",
+      "show": "Show",
+      "unsaved": "Not saved yet.",
+      "unconfirmed-help": "A report nobody has checked: dashed on the map, with a \"?\"",
+      "seen-at": "Seen at",
+      "line-hint": "To say where the line is damaged, click the pylon and mark it.",
+      "pylon": "Pylon",
+      "go-to-pylon": "Go to this pylon"
     },
     "add-detail": "Add detail",
     "size": "Size",
@@ -400,10 +413,12 @@
       "measure-area": "measured area",
       "measure-rings": "range rings",
       "measure-sight": "line of sight",
-      "building": "building"
+      "building": "building",
+      "status": "status"
     },
     "changed": {
-      "moved": "moved"
+      "moved": "moved",
+      "seen-at": "seen at"
     },
     "history": {
       "start": "Before the first change",
@@ -684,7 +699,8 @@
       "measure-area": "Measured area",
       "measure-rings": "Range rings",
       "measure-sight": "Line of sight",
-      "building": "Building"
+      "building": "Building",
+      "status": "Status"
     },
     "size-now": "Size: {{n}} %",
     "width-now": "Width: {{n}} %",
@@ -829,6 +845,15 @@
     "search": {
       "in-layer": "In {{layer}} (My layers)",
       "hidden": "hidden"
+    },
+    "statuses": "Statuses",
+    "state": {
+      "working": "Working",
+      "threatened": "Threatened",
+      "damaged": "Damaged",
+      "destroyed": "Destroyed",
+      "unconfirmed": "not confirmed",
+      "seen": "seen {{when}}"
     }
   },
   "tower": {

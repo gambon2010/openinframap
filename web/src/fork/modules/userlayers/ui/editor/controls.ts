@@ -141,7 +141,7 @@ function textControl(value: string, set: (value: string) => void, name: string):
 
 /** A date: in words ("30 Oct 12:00Z"), turned into its input when clicked and back
  * into words when left; "Now" beside it. */
-function dateControl(value: string, set: (value: string) => void, name: string): HTMLElement {
+export function dateControl(value: string, set: (value: string) => void, name: string): HTMLElement {
   const words = el('button.oim-ul-detail-value', value ? displayValue('W', value) : '—', {
     type: 'button',
     title: t('userlayers.edit', 'Change'),

@@ -1,0 +1,38 @@
+/* Fork: statuses on map features: the badge, the states' chips, the details' section
+   (ui/status-details.ts). */
+.oim-status-badge {
+  display: inline-flex;
+  flex: none;
+}
+.oim-ul-states .oim-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.oim-ul-status {
+  margin-top: 8px;
+}
+.oim-ul-status h4 {
+  margin: 0 0 4px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--oim-grey);
+  font-size: 0.95rem;
+}
+.oim-ul-status-other {
+  margin: 4px 0;
+  font-size: 0.88rem;
+}
+.oim-ul-status-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+.oim-ul-status-pylon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin: 4px 0;
+  text-align: left;
+}

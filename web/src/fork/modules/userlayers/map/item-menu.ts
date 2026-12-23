@@ -9,6 +9,7 @@ import type { Store } from '../state/store.ts'
 import type { UserFeature } from '../model/model.ts'
 import { status, withIdentity, withStatus } from '../model/sidc.ts'
 import { identityOptions } from '../model/labels.ts'
+import { kindOf } from '../kinds/index.ts'
 import { toolIcon } from '../ui/tool-icons.ts'
 import { openSightPanel } from '../measure/sight-panel.ts'
 
@@ -47,11 +48,19 @@ export function itemMenu(a: ItemMenuActions, feature: UserFeature, layerId: stri
   const update = (changes: Partial<UserFeature['properties']>) =>
     store.updateFeature(layerId, { ...feature, properties: { ...feature.properties, ...changes } })
   const items: MenuItem[] = [...sightEntries(feature, update), ...codeEntries(feature, locked, update)]
-  items.push(
-    { label: t('userlayers.rename-item', 'Rename (F2)'), run: () => a.rename(feature.id), disabled: locked },
-    { label: t('userlayers.duplicate-item', 'Duplicate (Ctrl+D)'), run: () => a.duplicate(feature, layerId) },
-    { label: t('userlayers.copy-item', 'Copy (Ctrl+C)'), run: () => a.copy(feature) }
-  )
+  items.push({
+    label: t('userlayers.rename-item', 'Rename (F2)'),
+    run: () => a.rename(feature.id),
+    disabled: locked
+  })
+  if (!kindOf(feature.properties).single)
+    items.push(
+      {
+        label: t('userlayers.duplicate-item', 'Duplicate (Ctrl+D)'),
+        run: () => a.duplicate(feature, layerId)
+      },
+      { label: t('userlayers.copy-item', 'Copy (Ctrl+C)'), run: () => a.copy(feature) }
+    )
   const others = [...store.layers.values()].filter((l) => l.id !== layerId && store.view.canEdit(l))
   if (others.length && !locked) {
     items.push({

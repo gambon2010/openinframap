@@ -163,7 +163,7 @@ export function kindSection(c: Card, parts: CardPart[]) {
 
 /** The footer: its layer, duplicate, delete, done. */
 export function footerSection(c: Card, parts: CardPart[]) {
-  const { layer, layers, actions } = c
+  const { layer, layers, actions, itemKind } = c
   const layerSelect = select(
     layers.map((l): [string, string] => [l.id, l.name]),
     layer.id,
@@ -188,7 +188,7 @@ export function footerSection(c: Card, parts: CardPart[]) {
     el(
       '.oim-ul-card-footer',
       layerSelect,
-      button(t('userlayers.duplicate', 'Duplicate'), actions.duplicate),
+      itemKind.single ? '' : button(t('userlayers.duplicate', 'Duplicate'), actions.duplicate),
       button(t('userlayers.delete', 'Delete'), actions.remove),
       button(t('userlayers.deselect', 'Done'), actions.done, true)
     )

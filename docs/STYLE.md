@@ -238,6 +238,11 @@ metro (`modules/roads`), the same at every zoom over the map and imagery.
   a quarter of their size, small dots of the frame's fill colour (MIL-STD-2525C's
   light cyan, red, green, yellow) ringed in black.
 
+**Statuses** (`userlayers/map/status-layers.ts`): the state's colour always comes with its
+sign, never alone. Where something is wrong stands out over what it affects: a pin on
+the pylon, over thin, quieter lines beside the power line, whose own colour (its
+voltage) stays seen.
+
 ## Checking a change
 
 Look at it on the map at a zoomed-out, a middle and a close zoom, over the map

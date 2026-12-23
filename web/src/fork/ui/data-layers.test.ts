@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import type { Map } from 'maplibre-gl'
 import { Layer, LayerGroup, LayerSwitcher } from '@russss/maplibregl-layer-switcher'
 import {
+  yoursFirst,
   assignSections,
   buildDataLayers,
   entryTick,
@@ -226,4 +227,14 @@ describe('the Data layers panel', () => {
     const again = panel().panel.querySelector('button.oim-dl-caret')!
     expect(again.getAttribute('aria-expanded')).toBe('true')
   })
+})
+
+test("My layers' group comes first, the others in their order", () => {
+  const groups = ['Overlays', 'Infrastructure', 'My layers', 'Terrain'].map((title) => ({ title }))
+  expect(yoursFirst(groups).map((g) => g.title)).toEqual([
+    'My layers',
+    'Overlays',
+    'Infrastructure',
+    'Terrain'
+  ])
 })

@@ -30,8 +30,8 @@ export interface ItemKind {
   /** How the map draws it: points as its icon and lines and areas in its colour
    * (standard), by the tactical graphics renderer (graphic), or as a clone of the
    * map's own layers (copy), or as a measurement with its labels and marks
-   * (measure/features.ts). */
-  drawn: 'standard' | 'graphic' | 'copy' | 'measure'
+   * (measure/features.ts), or by the status layers (map/status-layers.ts). */
+  drawn: 'standard' | 'graphic' | 'copy' | 'measure' | 'status'
   /** Points: the name of the image they're drawn with ("<prefix>:<value>"). */
   icon?(p: FeatureProps): string | null
   /** The images named by icon(): their prefix, and how one is drawn. */
@@ -47,6 +47,8 @@ export interface ItemKind {
   lineWidth?: boolean
   /** It can be dragged or reshaped on the map (default yes); if not, no handles. */
   movable?: boolean
+  /** One of it is enough: no duplicating or copying it (a status, one per feature). */
+  single?: boolean
   /** Only its points can be dragged, not the whole item (a line of sight: it's
    * placed by where one stands and what one looks at). */
   pointsOnly?(item: Item): boolean

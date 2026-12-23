@@ -55,6 +55,7 @@ export type ItemGroup =
   | 'pictures'
   | 'buildings'
   | 'copies'
+  | 'statuses'
 
 /** What the list's parts (rows/, menus.ts, editing.ts, drag.ts, footer.ts) share:
  * the Outliner is it. */

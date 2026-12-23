@@ -8,7 +8,11 @@ import { symbolSvg } from './symbols.ts'
 import { kindOf } from '../kinds/index.ts'
 import { graphicSvg } from '../graphics/svg.ts'
 import { graphicName } from '../graphics/labels.ts'
+import { stateName } from '../model/status.ts'
+import { badgeSvg } from './status-badge.ts'
 import { positionsOf } from '../model/shapes.ts'
+
+const LEGEND_BADGE_PX = 24
 
 /** Whether any of a feature's points is in view. */
 export function inView(feature: UserFeature, bounds: Pick<LngLatBounds, 'contains'>): boolean {
@@ -38,6 +42,8 @@ async function entryOf(f: UserFeature): Promise<LegendEntry | null> {
     const shape = kind.id === 'marker' ? 'dot' : f.geometry.type.endsWith('Polygon') ? 'area' : 'line'
     return { label: p.name?.trim() || kind.what(f), colour, shape }
   }
+  if (p.status)
+    return { label: stateName(p.status.state), svg: badgeSvg(p.status.state, {}, LEGEND_BADGE_PX) }
   // Copies are explained by the map's key, pictures and measurements by themselves.
   return null
 }
@@ -45,17 +51,19 @@ async function entryOf(f: UserFeature): Promise<LegendEntry | null> {
 /**
  * The legend's sections: one per layer shown with something in the printed area,
  * titled with its name, listing what's there (each kind once) with its picture: a
- * unit's symbol, a graphic drawn small, a line or area in its colour.
+ * unit's symbol, a graphic drawn small, a line or area in its colour. Left out: what
+ * `isDrawn` says isn't (statuses switched off).
  */
 export async function userLegend(
   layers: UserLayer[],
-  bounds: Pick<LngLatBounds, 'contains'>
+  bounds: Pick<LngLatBounds, 'contains'>,
+  isDrawn: (item: UserFeature) => boolean = () => true
 ): Promise<LegendSection[]> {
   const sections: LegendSection[] = []
   for (const [i, layer] of layers.entries()) {
     const entries = new globalThis.Map<string, LegendEntry>()
     for (const f of layer.features.values()) {
-      if (!inView(f, bounds)) continue
+      if (!isDrawn(f) || !inView(f, bounds)) continue
       const entry = await entryOf(f)
       if (!entry) continue
       const key = `${entry.label}\n${entry.svg ?? ''}\n${entry.colour ?? ''}\n${entry.shape ?? ''}`

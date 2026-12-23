@@ -39,6 +39,21 @@ describe('changedFields', () => {
     expect(changedFields(before, after)).toEqual(['name', 'notes', 'moved'])
   })
 
+  test('a status, in words', () => {
+    const status = (state: 'damaged' | 'destroyed', seen_at: string, unconfirmed?: boolean): UserFeature => ({
+      ...unit(''),
+      properties: {
+        kind: 'status',
+        status: { state, seen_at, unconfirmed, about: { layer: 'sites', id: 1 } }
+      }
+    })
+    const before = status('damaged', '2026-12-23T10:00:00Z', true)
+    expect(changedFields(before, status('destroyed', '2026-12-23T11:00:00Z'))).toEqual([
+      'Damaged, not confirmed → Destroyed'
+    ])
+    expect(changedFields(before, status('damaged', '2026-12-23T11:00:00Z', true))).toEqual(['seen at'])
+  })
+
   test('nothing changed, or no previous version', () => {
     expect(changedFields(unit('SFGPUCI--------'), unit('SFGPUCI--------'))).toEqual([])
     expect(changedFields(undefined, unit('SFGPUCI--------'))).toEqual([])

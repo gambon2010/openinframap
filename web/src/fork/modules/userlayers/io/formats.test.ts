@@ -87,6 +87,36 @@ describe('export and import again: as it was', () => {
   })
 })
 
+describe('a status', () => {
+  const ring = (x: number) => [
+    [
+      [x, 0],
+      [x + 1, 0],
+      [x + 1, 1],
+      [x, 0]
+    ]
+  ]
+  const site: Omit<UserFeature, 'type'> = {
+    id: 's1',
+    geometry: { type: 'MultiPolygon', coordinates: [ring(0), ring(5)] },
+    properties: {
+      kind: 'status',
+      name: 'Hospital',
+      notes: 'East wing',
+      status: {
+        state: 'damaged',
+        unconfirmed: true,
+        seen_at: '2026-12-23T10:00:00.000Z',
+        about: { layer: 'sites', id: -12 }
+      }
+    }
+  }
+  test.each(['geojson', 'kml'] as const)('comes back as one item, its parts together: %s', (format) => {
+    const items = readFile(`x.${format}`, exportLayers([layer('Ours', [site])], format))
+    expect(items).toEqual([{ geometry: site.geometry, properties: site.properties }])
+  })
+})
+
 describe('files from elsewhere', () => {
   test('GeoJSON: points become markers, the rest drawings; other fields in the notes', () => {
     const text = JSON.stringify({

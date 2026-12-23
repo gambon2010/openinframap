@@ -25,7 +25,7 @@ export async function symbolRenderer(): Promise<(sidc: string, size?: number) =>
   return (sidc, size = 30) => new Symbol(sidc, { size }).asSVG()
 }
 
-async function loadImage(src: string): Promise<HTMLImageElement> {
+export async function loadImage(src: string): Promise<HTMLImageElement> {
   const img = new Image()
   img.src = src
   await img.decode()

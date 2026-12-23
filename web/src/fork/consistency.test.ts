@@ -12,6 +12,7 @@ import grid from './modules/grid/index.ts'
 import buildings from './modules/buildings/index.ts'
 import terrain from './modules/terrain/index.ts'
 import indoor from './modules/indoor/index.ts'
+import userlayers from './modules/userlayers/index.ts'
 import { EXTRA_LINES_SOURCE } from './modules/extra/extra.constants.ts'
 
 const MODULES = [extra, sites, satellite, roads, grid, buildings, indoor]
@@ -60,8 +61,16 @@ test('every fork map layer can be turned off in the layer switcher', () => {
   expect(unswitched).toEqual([])
 })
 
+test('no two layer switcher entries share an id (the switcher would throw)', () => {
+  const upstream = [...readFileSync('src/openinframap.ts', 'utf8').matchAll(/^ *new Layer\('(\w+)'/gm)]
+  const groups = [...MODULES, terrain, userlayers].flatMap((m) => m.switcherGroups?.() ?? [])
+  const ids = [...upstream.map((match) => match[1]), ...groups.flatMap((g) => g.layers.map((l) => l.id))]
+  expect(upstream.length).toBeGreaterThan(5)
+  expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([])
+})
+
 test("a module's label layers are its own map layers (a click on one opens what's under it)", () => {
-  for (const module of [...MODULES, terrain]) {
+  for (const module of [...MODULES, terrain, userlayers]) {
     const own = new Set((module.layers?.() ?? []).map((layer) => layer.id))
     const labels = module.labelLayers?.() ?? []
     expect(labels.filter((id) => !own.has(id))).toEqual([])

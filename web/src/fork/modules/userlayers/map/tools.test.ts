@@ -3,7 +3,7 @@
 // (docs/plans/refactor-5e.md). Pixels: 1000 a degree, y down.
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { OIM_TILES } from '../../../config.ts'
-import { canCopy } from './tools/copy.ts'
+import { canCopy } from './map-feature.ts'
 import type { Map as MapLibre, MapGeoJSONFeature } from 'maplibre-gl'
 import { Store } from '../state/store.ts'
 import { Tools } from './tools.ts'

@@ -106,6 +106,12 @@ function keySections(pane: HTMLElement): Section[] {
   return out
 }
 
+/** My layers' group (the statuses) above the map's own: switched on and off the most. */
+export function yoursFirst<T extends { title: string }>(groups: T[]): T[] {
+  const isYours = (group: T) => group.title === t('userlayers.title', 'My layers')
+  return [...groups.filter(isYours), ...groups.filter((group) => !isYours(group))]
+}
+
 export function buildDataLayers(map: Map, switcher: Switcher, keyPane: HTMLElement) {
   const built = new DataLayersPanel(map, switcher, keyPane)
   return { panel: built.panel, refresh: () => built.refresh() }
@@ -132,8 +138,10 @@ class DataLayersPanel {
   ) {
     const { panel, body } = makePanel('oim-data-layers', t('data-layers.title', 'Data layers'))
     this.panel = panel
-    const groups = switcher._layers.map((item) =>
-      'layers' in item ? item : ({ title: '', layers: [item] } as SwitcherGroup)
+    const groups = yoursFirst(
+      switcher._layers.map((item) =>
+        'layers' in item ? item : ({ title: '', layers: [item] } as SwitcherGroup)
+      )
     )
     this.entries = groups.flatMap((g) => g.layers)
     this.sections = keySections(keyPane)

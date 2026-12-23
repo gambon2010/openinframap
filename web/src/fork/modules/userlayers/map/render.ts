@@ -25,6 +25,7 @@ import { measurePrefs } from '../../../services/measure-prefs.ts'
 import { MeasureDrawer, type MeasureView } from './render-measures.ts'
 import { graphicFeatures, type GraphicsView } from './render-graphics.ts'
 import { Drafts } from './drafts.ts'
+import { STATUS_MARK_LAYERS, drawStatuses } from './status-layers.ts'
 import { overlayLayers } from './overlay-layers.ts'
 import { graphicsLibrary } from '../graphics/graphics.ts'
 import { mapScale, zoomForScale } from '../../../core/geo.ts'
@@ -145,6 +146,7 @@ export class Renderer {
     if (this.last?.layers !== layers) return
     const mapLayersOf = this.drawLayers(layers, hidden)
     removeLeftovers(this.map, layers, new Set([...mapLayersOf.values()].flat()))
+    void drawStatuses(this.map, layers, hidden, this.orderOf?.() ?? [])
     this.ensureOverlays()
     // The selection drawn again as its item is now: its layer may have been hidden or
     // shown, and a resize handle needs the image, which may only be loaded now.
@@ -232,7 +234,11 @@ export class Renderer {
     // No style yet while the page loads (the mouse may already move over the map): none.
     return (this.map.getStyle()?.layers ?? [])
       .map((l) => l.id)
-      .filter((id) => id.startsWith('user_') && !id.startsWith(SELECTION) && !id.startsWith(DRAFT))
+      .filter(
+        (id) =>
+          STATUS_MARK_LAYERS.includes(id) ||
+          (id.startsWith('user_') && !id.startsWith(SELECTION) && !id.startsWith(DRAFT))
+      )
   }
 
   private ensureOverlays() {

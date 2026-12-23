@@ -3,18 +3,11 @@
 // the backend; once per layer. A building (the Buildings layer, switched on) is
 // copied as a building item: its outline, joined from the tiles it's cut into, and
 // its floor plan when it has one (kept with it: map/floors.ts shows it).
-import type { Map, MapGeoJSONFeature, MapMouseEvent } from 'maplibre-gl'
+import type { MapGeoJSONFeature, MapMouseEvent } from 'maplibre-gl'
 import { t } from '../../../../core/i18n.ts'
-import { BACKEND_BASE_URL, EXTRA_LINES_TILES, OIM_TILES } from '../../../../config.ts'
-import { sourceGeometry } from '../../../../core/map-data.ts'
-import {
-  INTERIOR_PREFIX,
-  buildingId,
-  buildingNames,
-  copiedBuildingName,
-  exactOutline,
-  isBuildingLayer
-} from '../../../../core/buildings.ts'
+import { BACKEND_BASE_URL } from '../../../../config.ts'
+import { buildingId, buildingNames, copiedBuildingName, isBuildingLayer } from '../../../../core/buildings.ts'
+import { canCopy, tileNumber, wholeShape } from '../map-feature.ts'
 import { withNewColour } from '../new-colour.ts'
 import type { CopiedFloors, FeatureProps } from '../../model/model.ts'
 import type { ToolsContext } from '../tools.types.ts'
@@ -52,25 +45,11 @@ export function mapFeaturesIn(
     .sort((a, b) => (order.get(b.layer.id) ?? 0) - (order.get(a.layer.id) ?? 0))
 }
 
-/** Whether a map feature can be copied into a layer: a building, or infrastructure
- * (its source's tiles the tile server's, Tegola, or Agence ORE's lines'). */
-export function canCopy(map: Map, feature: MapGeoJSONFeature): boolean {
-  // Interiors (rooms, underground places) aren't infrastructure, nor a building.
-  if (feature.layer.id.startsWith(INTERIOR_PREFIX)) return false
-  return isBuildingLayer(feature.layer.id) || fromInfrastructureTiles(map, feature.source)
-}
-
-function fromInfrastructureTiles(map: Map, source: string): boolean {
-  const spec = map.getStyle()?.sources?.[source]
-  const tiles = spec && 'tiles' in spec ? (spec.tiles ?? []) : []
-  return tiles.some((url) => url.startsWith(OIM_TILES) || url === EXTRA_LINES_TILES)
-}
-
 /** A map feature (a line, a substation, a building...) into the active layer, once:
  * from a click with the copy tool, or in the box Shift + drag draws (copy-box.ts). */
 export async function copyFeature(c: ToolsContext, f: MapGeoJSONFeature): Promise<'copied' | 'already'> {
   if (isBuildingLayer(f.layer.id)) return copyBuilding(c, f)
-  const id = Number(f.properties.osm_id ?? f.properties.id)
+  const id = tileNumber(f)
   const layerId = c.activeLayer()
   const key = `${f.source}/${f.sourceLayer}`
   const layer = c.store.layers.get(layerId)!
@@ -86,10 +65,8 @@ export async function copyFeature(c: ToolsContext, f: MapGeoJSONFeature): Promis
       return 'already'
     }
   }
-  let geometry: GeoJSON.Geometry = f.geometry
-  if (f.geometry.type !== 'Point' && Number.isFinite(id)) {
-    geometry = (await sourceGeometry(f.sourceLayer!, id, f.geometry)) ?? f.geometry
-  }
+  // An icon stays one: its whole shape would be the area it stands for.
+  const geometry = f.geometry.type === 'Point' ? f.geometry : await wholeShape(c.map, f)
   const properties: FeatureProps = {
     ...(f.properties as Record<string, unknown>),
     kind: 'copy',
@@ -114,12 +91,11 @@ async function copyBuilding(c: ToolsContext, f: MapGeoJSONFeature): Promise<'cop
       return 'already'
     }
   }
-  const [outline, names, floors] = await Promise.all([
-    exactOutline(c.map, f),
+  const [geometry, names, floors] = await Promise.all([
+    wholeShape(c.map, f),
     buildingNames(f),
     id !== undefined ? copiedFloors(id) : undefined
   ])
-  const geometry = outline || f.geometry
   const name = copiedBuildingName(names)
   const properties: FeatureProps = {
     kind: 'building',

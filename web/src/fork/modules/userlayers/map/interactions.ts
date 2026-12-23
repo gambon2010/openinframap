@@ -10,6 +10,7 @@ import { Tools } from './tools.ts'
 import { Renderer } from './render.ts'
 import { geometryCentre, translateGeometry } from './geometry.ts'
 import { UserFeature, UserLayer } from '../model/model.ts'
+import { kindOf } from '../kinds/index.ts'
 import { featureLabelParts } from '../model/labels.ts'
 import { openContextMenu, type MenuItem } from '../../../ui/context-menu.ts'
 import { itemMenu } from './item-menu.ts'
@@ -177,10 +178,11 @@ export class Interactions {
     }
     if (!(e.ctrlKey || e.metaKey)) return
     const key = e.key.toLowerCase()
-    if (key === 'c' && selected) {
+    const copiable = selected && !kindOf(selected.feature.properties).single
+    if (key === 'c' && copiable) {
       this.clipboard = structuredClone(selected.feature)
       e.preventDefault()
-    } else if (key === 'd' && selected) {
+    } else if (key === 'd' && copiable) {
       e.preventDefault()
       this.paste(selected.feature, selected.layer.id, 'beside')
     } else if (key === 'v' && this.clipboard) {

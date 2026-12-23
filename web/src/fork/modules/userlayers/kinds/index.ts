@@ -7,10 +7,11 @@ import { graphic } from './graphic.ts'
 import { image } from './image.ts'
 import { marker } from './marker.ts'
 import { measure } from './measure.ts'
+import { status } from './status.ts'
 import { symbol } from './symbol.ts'
 import { ItemKind } from './types.ts'
 
-export const KINDS: ItemKind[] = [symbol, graphic, image, marker, drawing, building, measure, copy]
+export const KINDS: ItemKind[] = [symbol, graphic, image, marker, drawing, building, measure, copy, status]
 
 const BY_ID = new Map(KINDS.map((k) => [k.id as string, k]))
 

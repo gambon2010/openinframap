@@ -7,6 +7,8 @@
 import { gpx, kml } from '@tmcw/togeojson'
 import { DEFAULT_COLOR, FeatureProps, UserLayer } from '../model/model.ts'
 import { KIND_IDS, kindOf } from '../kinds/index.ts'
+import { statusWords } from '../model/status.ts'
+import { STATE_COLOURS } from '../model/status.constants.ts'
 import { parseHex } from '../../../core/colour.ts'
 import { OWN, NAME_KEYS, NOTE_KEYS, STYLE_KEYS } from './formats.constants.ts'
 
@@ -82,6 +84,7 @@ function kmlColour(hex: string, alpha = 'ff'): string {
 /** The text that describes an item: its notes and details. */
 function description(p: FeatureProps): string {
   const lines = Object.entries(p.modifiers ?? {}).map(([k, v]) => `${k}: ${v}`)
+  if (p.status) lines.push(statusWords(p.status))
   if (p.notes) lines.unshift(p.notes)
   return lines.join('\n')
 }
@@ -91,7 +94,7 @@ function toKML(layers: UserLayer[], title = 'My layers'): string {
   const folders = layers.map((layer) => {
     const placemarks = [...layer.features.values()].map((f) => {
       const p = f.properties
-      const colour = p.color ?? DEFAULT_COLOR
+      const colour = p.status ? STATE_COLOURS[p.status.state] : (p.color ?? DEFAULT_COLOR)
       const own = [...OWN, 'notes']
         .filter((k) => p[k] !== undefined)
         .map((k) => {
@@ -203,7 +206,7 @@ export function toItem(geometry: GeoJSON.Geometry, raw: Record<string, unknown>)
     const value = raw[`oim:${key}`] ?? raw[key]
     if (
       typeof value !== 'string' ||
-      !['modifiers', 'copy', 'axis', 'axisWidth', 'size', 'width', 'radii', 'locked'].includes(key)
+      !['modifiers', 'copy', 'axis', 'axisWidth', 'size', 'width', 'radii', 'locked', 'status'].includes(key)
     )
       return value
     try {
@@ -297,11 +300,26 @@ export function readFile(fileName: string, text: string): Imported[] {
     if (doc.getElementsByTagName('parsererror').length) throw new Error('not valid XML')
     data = format === 'kml' ? kml(doc) : gpx(doc)
   }
-  return features(data).flatMap(({ geometry, properties }) =>
-    explode(geometry)
+  return features(data).flatMap(({ geometry, properties }) => {
+    const items = explode(geometry)
       .filter((g) => valid(g))
       .map((g) => toItem(flat(g), properties))
-  )
+    return items[0]?.properties.status ? [inOnePiece(items)] : items
+  })
+}
+
+/** A status's parts (a site of several areas) as the one item they were: it's about one
+ * feature. */
+function inOnePiece(items: Imported[]): Imported {
+  const [{ geometry: first, properties }] = items
+  if (items.length === 1) return items[0]
+  const parts = items.map((item) => item.geometry)
+  if (first.type === 'Polygon') {
+    const areas = parts.filter((part) => part.type === 'Polygon').map((part) => part.coordinates)
+    return { geometry: { type: 'MultiPolygon', coordinates: areas }, properties }
+  }
+  const lines = parts.filter((part) => part.type === 'LineString').map((part) => part.coordinates)
+  return lines.length ? { geometry: { type: 'MultiLineString', coordinates: lines }, properties } : items[0]
 }
 
 /** Coordinates that are numbers, a line with two points, an area with a ring. */

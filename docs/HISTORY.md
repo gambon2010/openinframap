@@ -2497,6 +2497,13 @@ was hard to read. Version 3, built in steps:
   and Save with nothing really changed just clears them.
 - **Not done:** situations as marks on the history bar; selecting by dragging a box.
 
+**Statuses on map features (2026-12-24).** Rebuilt as items in a layer (the first
+system, removed on 2026-11-06, was one global state per feature). First tried on power
+lines too: a line's status covered 20 km without saying where, and its single badge was
+off the screen. Now the pylon is marked and the line only shows as affected. The
+line's colour must not drown the pylon's, hence the pin. The state's colours were kept
+rather than red for a damaged pylon: 225 kV lines are red.
+
 ## The power grid: lines, circuits, towers (and routes between stations, removed)
 
 *From branch `grid-routing`.* Pick a substation or power plant as the start and another

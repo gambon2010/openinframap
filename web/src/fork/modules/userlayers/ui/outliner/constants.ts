@@ -33,5 +33,6 @@ export const ITEM_GROUPS: [ItemGroup, string][] = [
   ['drawings', 'Drawings and markers'],
   ['buildings', 'Buildings'],
   ['pictures', 'Pictures'],
-  ['copies', 'Copies of map features']
+  ['copies', 'Copies of map features'],
+  ['statuses', 'Statuses']
 ]

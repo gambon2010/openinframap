@@ -4,8 +4,8 @@ Asked (spec 10.11): mark real things on the map (a substation, a bridge, a hospi
 building) as damaged, destroyed and so on, as **a side's or a team's own assessment**,
 not one truth for everyone. The first system (`archive/feature-status.md`) kept one
 global status per feature in tables of its own, with its own history, board, rights and
-power supply mode; it was removed on 2026-11-06 to be rebuilt simpler. Not started: the
-questions at the end come first.
+power supply mode; it was removed on 2026-11-06 to be rebuilt simpler. Steps 1 and 2 are
+done (2026-12-24); step 3 is left.
 
 ## The idea
 
@@ -26,7 +26,7 @@ had to build comes with them:
 | Found by name | The search box's My layers items |
 | Kept across map updates, in exports | The `userdata` schema |
 
-No new table, no migration, no new backend route.
+No new table, no migration; one small backend route, for the lines a pylon carries.
 
 ## What a status says
 
@@ -57,14 +57,18 @@ timeline.
   (`map/tools/copy-box.ts`), then one state for all.
 - Nothing is sent until Save, as for any item.
 
-**What can have one:** what can be copied today (`canCopy`): power, telecoms, water, oil
-and gas, sites, and buildings. Not roads, railways or bridges at first: they come from
+**What can have one:** what can be copied today (`canCopy`), but lines: power, telecoms,
+water, oil and gas, sites, and buildings. **Not lines** (power lines, cables, pipelines):
+one is kilometres long, so its status wouldn't say where. A power line's **pylons and
+poles** have them, and the line shows as affected (below). A buried cable or a pipeline,
+which has none, takes a symbol or a marker at the place. Not roads, railways or bridges at first: they come from
 the background map, whose pieces have no lasting identity (see "Later").
 
 ## On the map
 
-- **A coloured outline**, a ring around a point and a casing along a line or an area's
-  edge, and from zoom 12 **a badge** with a sign, so it doesn't rely on colour alone (the
+- **Switched on and off** as a whole: Data layers → My layers → Statuses (on at first).
+  Off, the map looks as if there were none.
+- **A coloured outline**, a ring around a point and a line along an area's edge, and from zoom 12 **a badge** with a sign, so it doesn't rely on colour alone (the
   look chosen for the first system):
 
   | State | Colour | Badge |
@@ -75,6 +79,11 @@ the background map, whose pieces have no lasting identity (see "Later").
   | Destroyed | black | `✕` |
 
   Not confirmed: the outline dashed (a point's ring faded) and `?` added to the badge.
+- **A pylon Threatened, Damaged or Destroyed:** a pin standing on it at every zoom, above
+  everything else, so where the damage is stands out. **The lines it carries**, from
+  station to station, have a thin line of the same colour on each side, quieter than the
+  pin. Several pylons on one line: the worst one's colour. The line's own details list
+  them, each a click away.
 - Drawn over the feature, which keeps its own look, and still there when the feature's
   own layer is switched off.
 - **Two layers shown, one feature:** the layer highest in the list is drawn, with a small
@@ -86,7 +95,8 @@ The item keeps what it's about (`about`), and its own copy of the shape:
 
 - **OpenStreetMap features:** the tile layer and the OSM id. **Buildings:** the
   background map's building id, as copied buildings.
-- **Open data** (`extra.*`: Agence ORE's substations, facilities): **by place**. Their ids
+- **Classified sites and radio sites:** their official number (`aiot`, `support`).
+- **Other open data** (`extra.*`: Agence ORE's substations): **by place**. Their ids
   are numbered again at each import, so an id kept today would name another substation
   tomorrow. The tile layer and the point's coordinates to about a metre are kept
   instead.
@@ -98,33 +108,18 @@ setting one at the same moment both keep theirs: the latest "Seen at" is shown, 
 card offers to remove the other. (An item id made from the feature's would have settled
 it, but Save refuses an id deleted before.)
 
-**A line** is one OpenStreetMap way, often a few spans: the status is on the piece
-clicked, as its copy is.
+**A pylon's lines** are kept with its status (`lines`: their OpenStreetMap ways and shape,
+from `/grid/tower/<osm_id>/lines`), for the same reasons as its shape.
 
-## How it fits the code
-
-| Piece | Follows | What's new |
-|---|---|---|
-| `userlayers/kinds/status.ts`, a line in `KINDS` | `building.ts` (its shape fixed, a card of its own) | `drawn: 'status'`; not movable |
-| `userlayers/model/status.ts` (+ `.constants.ts`) | `sidc.ts` | The states and their looks; `about` made from a map feature and compared; a layer's status of a feature. Pure, tested first |
-| `FeatureProps` | `copy`, `floors` | `status?: { state, unconfirmed, seen_at, about }`; the note is `notes`, the name `name` |
-| `userlayers/map/render-status.ts` | `render-measures.ts` | The outline and badge layers; which layer wins for a feature |
-| `userlayers/ui/status-form.ts` | `ui/editor/controls.ts` | The chips, tick, time and note, shared by the details and the card |
-| `userlayers/status-details.ts` | `modules/grid/index.ts`'s use of `addDetailsExtra` | The details' section, drawn again when the store changes |
-| `map/tools/copy.ts` | itself | "Which map feature is this" taken out, used by both |
-| `outliner/groups.ts`, `legend.ts`, `playback.ts`, `io/formats.ts` | their other kinds | A "Statuses" group; the states in a print's legend; "Damaged → Destroyed" in the history; written to and read from GeoJSON and KML |
-
-`store.ts` (417 lines) and `render.ts` (412) are already over the 400-line guide: the
-new code goes in files of its own, not in them.
+The code: FORK_ARCHITECTURE.md, "My layers".
 
 ## Steps
 
 Each can be used on its own, tests first, checked in the real app.
 
-1. **Set and see one:** the model, the kind, the section in the details, the outline and
-   badge on the map, the card. The largest step: about 500 lines with its tests.
-2. **At home in My layers:** the list's group, several layers on one feature, the
-   history's words, the legend, export and import. About 250 lines.
+1. **Set and see one:** done.
+2. **At home in My layers:** done (the list's group, several layers on one feature, the
+   history's words, the legend, export and import).
 3. **Several at once:** the box, and setting or removing for all those selected. About
    200 lines.
 
@@ -155,11 +150,10 @@ Checks that matter most:
   knows, a report copying a status from one to the other. Nothing to prepare: statuses
   are items, and items can already move between layers.
 
-## To decide
+## Decided (2026-12-23)
 
-1. **The four states and the "not confirmed" tick:** enough, or is one missing? A real
-   candidate is who holds it (captured), which could also stay a symbol's job.
-2. **"Working" on the map:** a green outline ("checked, fine") as proposed, or shown only
-   in the details, as the first system did?
-3. **Two layers saying different things:** the highest layer with a mark, as proposed, or
-   both badges side by side?
+1. Four states and the "not confirmed" tick.
+2. "Working" is drawn, in green.
+3. Two layers saying different things: the highest one is drawn, with a mark.
+4. Statuses can be switched off on the map.
+5. Pylons are marked, not lines.
