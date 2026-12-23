@@ -2,7 +2,7 @@
 
 /* --- Version 3: the left sidebar and the map toolbar (panel.ts) --- */
 
-/* The left column (search, My layers, details, grid connection) is one stack that
+/* The left column (search, My layers, details) is one stack that
    fits the map's height: each part scrolls inside rather than running off. */
 .maplibregl-ctrl-top-left:has(.oim-ul-sidebar.visible) {
   bottom: 40px;

@@ -2,7 +2,7 @@
  * Fork: the details panel on the left (instead of a popup over the map): a map
  * feature's details (modules/details), a My layers item's card... One for the
  * whole page, in the left column (left-column.ts). Also the side panels' look
- * and buttons (details.css), which the grid route panel shares.
+ * and buttons (details.css).
  *
  * Minimise keeps the panel's highlight on the map and shrinks it to its title;
  * close removes both. Showing something else replaces the content.
@@ -65,7 +65,7 @@ export class DetailsPanel implements IControl {
   _onClose?: () => void
   private shownListeners: (() => void)[] = []
 
-  /** Called each time something is shown (e.g. the grid route folds to make room). */
+  /** Called each time something is shown (e.g. a selected circuit closes). */
   onShow(listener: () => void) {
     this.shownListeners.push(listener)
   }

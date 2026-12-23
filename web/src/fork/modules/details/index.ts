@@ -3,7 +3,7 @@
 // them, a click on nothing closes them (deselect.ts), and a click near a line
 // selects it (near-click.ts). Search results open
 // the same way. Other modules add to the details with
-// addDetailsExtra (ui/details.ts), e.g. the grid's "Route from here". A circuit
+// addDetailsExtra (ui/details.ts), e.g. where a power line goes. A circuit
 // opened from them shows below them (circuit.ts).
 import { Map, MapGeoJSONFeature } from 'maplibre-gl'
 import { el } from 'redom'
