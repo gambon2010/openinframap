@@ -1,5 +1,5 @@
 """Fork: satellite imagery. Metropolitan France's départements, for IGN's BD ORTHO
-(downloaded one département at a time, bdortho.py): code, name, area (km²), bounds
+(downloaded one département at a time, bdortho/): code, name, area (km²), bounds
 (west, south, east, north) and the Geofabrik region it's in. Made once from
 france-geojson's simplified outlines (github.com/gregoiredavid/france-geojson) and
 Geofabrik's index; départements don't move."""

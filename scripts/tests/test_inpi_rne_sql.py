@@ -9,8 +9,8 @@ import psycopg2
 import pytest
 from conftest import SCRIPTS
 
-from extradata.inpi_rne import InpiOfficers
 from extradata import inpi_rne_load
+from extradata.inpi_rne import InpiOfficers
 from extradata.inpi_rne_load import COLUMNS, load_officers
 
 SCHEMA = SCRIPTS.parent / "schema" / "fork"

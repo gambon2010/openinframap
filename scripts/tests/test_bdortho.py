@@ -1,4 +1,4 @@
-"""scripts/offline_maps/bdortho.py: IGN's aerial photos of France as IGN's files, one
+"""scripts/offline_maps/bdortho/: IGN's aerial photos of France as IGN's files, one
 département at a time; netsafe.fetch_file, the resumable download it uses."""
 
 import hashlib
@@ -11,6 +11,7 @@ import pytest
 
 import netsafe
 from offline_maps import bdortho, cli
+from offline_maps.bdortho import archive, service, tiles, units
 from offline_maps.departements import DEPARTEMENTS
 
 ATOM = """<?xml version="1.0" encoding="UTF-8"?>
@@ -50,21 +51,21 @@ def test_departements_in_an_area():
             a = parents.get(a)
         return False
 
-    assert bdortho.departements_in("alsace", within) == ["67", "68"]
-    assert len(bdortho.departements_in("france", within)) == 96
-    assert len(bdortho.departements_in("europe", within)) == 96
-    assert bdortho.departements_in("spain", within) == []
+    assert units.units_in("alsace", within) == ["67", "68"]
+    assert len(units.units_in("france", within)) == 96
+    assert len(units.units_in("europe", within)) == 96
+    assert units.units_in("spain", within) == []
 
 
 def test_sizes_grow_four_times_a_zoom():
-    one, two = bdortho.tiles_of("67", 17), bdortho.tiles_of("67", 18)
+    one, two = units.tiles_of("67", 17), units.tiles_of("67", 18)
     # Bas-Rhin, 4,800 km² at 48.6° (a zoom 17 tile is 200 m across there): some
     # 117,000 tiles at zoom 17, 155,000 from zoom 12.
     assert 140_000 < one < 170_000
     assert 3.5 < two / one < 4.5
-    e = bdortho.estimate(["67", "68"], 17)
+    e = units.unit_estimate(["67", "68"], 17)
     km2 = DEPARTEMENTS["67"][1] + DEPARTEMENTS["68"][1]
-    assert e["download"] == km2 * bdortho.ARCHIVE_BYTES_PER_KM2
+    assert e["download"] == km2 * units.ARCHIVE_BYTES_PER_KM2
 
 
 def test_the_latest_colour_edition(monkeypatch):
@@ -95,13 +96,13 @@ def test_the_latest_colour_edition(monkeypatch):
     monkeypatch.setattr(netsafe, "fetch", fetch)
     # Colour (RVB), 20 cm, the newest; infrared and 50 cm left out.
     assert (
-        bdortho.latest_edition("67")
+        service.latest_edition("67")
         == "BDORTHO_2-0_RVB-0M20_JP2-E080_LAMB93_D067_2024-01-01"
     )
     assert "zone=D067" in asked[0] and len(asked) == 2
     monkeypatch.setattr(netsafe, "fetch", lambda url, **_: feed([]))
     with pytest.raises(RuntimeError, match="no 20 cm colour photos"):
-        bdortho.latest_edition("2A")
+        service.latest_edition("2A")
 
 
 def test_an_edition_listed_but_not_served_is_passed_over(monkeypatch):
@@ -117,12 +118,12 @@ def test_an_edition_listed_but_not_served_is_passed_over(monkeypatch):
         return feed([entry("", "https://x/a.7z.001", 10)])
 
     monkeypatch.setattr(netsafe, "fetch", fetch)
-    assert bdortho.latest_edition("86") == older
+    assert service.latest_edition("86") == older
     monkeypatch.setattr(
         netsafe, "fetch", lambda url, **_: fetch(url) if "zone=" in url else None
     )
     with pytest.raises(RuntimeError, match="serves none"):
-        bdortho.latest_edition("86")
+        service.latest_edition("86")
 
 
 def test_the_archive_parts_in_order(monkeypatch):
@@ -138,13 +139,13 @@ def test_the_archive_parts_in_order(monkeypatch):
             ]
         ),
     )
-    parts, md5 = bdortho.archive_files("BDORTHO_2-0_RVB")
+    parts, md5 = service.archive_files("BDORTHO_2-0_RVB")
     assert parts == [(f"{base}.7z.001", 10), (f"{base}.7z.002", 20)]
     assert md5 == f"{base}.md5"
 
 
 def test_the_pipeline_makes_webp_to_the_zoom_and_down_to_12():
-    commands = bdortho.pipeline(17).split(" && ")
+    commands = tiles.pipeline(17).split(" && ")
     # The reprojected image: made once (under another name until complete).
     assert commands[0].startswith("{ [ -f warped-z17.tif ] ||")
     assert "EPSG:3857" in commands[0] and "-dstalpha" in commands[0]
@@ -165,7 +166,7 @@ def test_tiles_are_packed_with_their_bounds(tmp_path):
     for z, x, y in ((16, 33196, 22528), (17, 66392, 45056), (17, 66393, 45057)):
         (tmp_path / "tiles" / str(z) / str(x)).mkdir(parents=True, exist_ok=True)
         (tmp_path / "tiles" / str(z) / str(x) / f"{y}.webp").write_bytes(b"%d" % z)
-    out = bdortho.pack(tmp_path / "tiles", tmp_path / "t.mbtiles", "75")
+    out = tiles.pack(tmp_path / "tiles", tmp_path / "t.mbtiles", "75")
     db = sqlite3.connect(out)
     meta = dict(db.execute("SELECT name, value FROM metadata"))
     assert (meta["minzoom"], meta["maxzoom"], meta["format"]) == ("16", "17", "webp")
@@ -229,17 +230,17 @@ def test_a_damaged_part_is_downloaded_again(tmp_path, range_server, monkeypatch)
     RangeServer.drops = 0
     good = hashlib.md5(RangeServer.BODY).hexdigest()
     monkeypatch.setattr(
-        bdortho, "archive_files", lambda r: ([(range_server + "/a.7z.001", 1)], "md5")
+        archive, "archive_files", lambda r: ([(range_server + "/a.7z.001", 1)], "md5")
     )
-    monkeypatch.setattr(bdortho, "expected_md5", lambda url: {"a.7z.001": good})
+    monkeypatch.setattr(archive, "expected_md5", lambda url: {"a.7z.001": good})
     # A part left from before, damaged (wrong bytes, complete size).
     (tmp_path / "a.7z.001").write_bytes(b"x" * len(RangeServer.BODY))
-    first = bdortho.download_archive("BDORTHO_X", tmp_path)
+    first = archive.download_archive("BDORTHO_X", tmp_path)
     assert first.name == "a.7z.001" and first.read_bytes() == RangeServer.BODY
 
 
 def test_a_departement_already_there_is_skipped(tmp_path, monkeypatch, capsys):
-    fake_pmtiles.write(bdortho.file_of(tmp_path, "67"), 14, 17)
+    fake_pmtiles.write(units.unit_file(tmp_path, "67"), 14, 17)
     monkeypatch.setattr(
         bdortho, "latest_edition", lambda code: pytest.fail("nothing to download")
     )
@@ -254,11 +255,11 @@ def test_an_extraction_stopped_half_way_is_done_again(tmp_path):
     images.mkdir()
     (images / "a.jp2").write_bytes(b"cut short")
     (tmp_path / "BDORTHO_D029.7z.001").write_bytes(b"part")
-    assert bdortho.extracted_images(tmp_path, images) == []
+    assert archive.extracted_images(tmp_path, images) == []
 
 
 def test_an_extraction_finished_is_used(tmp_path):
     images = tmp_path / "images"
     images.mkdir()
     (images / "a.jp2").write_bytes(b"image")
-    assert bdortho.extracted_images(tmp_path, images) == [images / "a.jp2"]
+    assert archive.extracted_images(tmp_path, images) == [images / "a.jp2"]

@@ -1,6 +1,6 @@
 """Fork: offline maps. Aerial photos fetched tile by tile from an agency's server
 (a tile template or a WMS): what one source downloads for an area, where its file
-goes, how big it will be. (IGN's, fetched as files: bdortho.py.)"""
+goes, how big it will be. (IGN's, fetched as files: bdortho/.)"""
 
 from __future__ import annotations
 
