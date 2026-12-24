@@ -7,6 +7,7 @@
 // visibility, so this works alongside the layer switcher. Layers of groups drawn
 // with a count (counted-groups.ts) count only the kinds shown.
 import { Map as MapLibreMap, FilterSpecification, ExpressionSpecification } from 'maplibre-gl'
+import { Changes } from '../../core/changes.ts'
 import { readJson, writeJson } from '../../core/storage.ts'
 import { countsHidden, countsOf, shownCount, withCount } from './counted-groups.ts'
 
@@ -56,7 +57,8 @@ function withoutZoom(expr: unknown): unknown {
   return JSON.stringify(expr).includes('"zoom"') ? undefined : expr
 }
 
-export class FeatureHider {
+/** Which rows are hidden (kept in this browser), and the map's filters for them. */
+export class FeatureHider extends Changes {
   map: MapLibreMap
   hidden: Set<string>
   originals = new Map<string, FilterSpecification | undefined>()
@@ -66,6 +68,7 @@ export class FeatureHider {
   unmatched = new Set<string>()
 
   constructor(map: MapLibreMap) {
+    super()
     this.map = map
     this.hidden = new Set(this.load())
     // A new style (e.g. another background map) drops the filters: re-apply them.
@@ -92,8 +95,7 @@ export class FeatureHider {
   setHidden(spec: HideSpec, hidden: boolean) {
     if (hidden) this.hidden.add(specKey(spec))
     else this.hidden.delete(specKey(spec))
-    this.save()
-    this.apply()
+    this.changed()
   }
 
   /** A row hidden until the user shows it: hidden the first time it's met. */
@@ -107,8 +109,13 @@ export class FeatureHider {
 
   showAll() {
     this.hidden.clear()
+    this.changed()
+  }
+
+  private changed() {
     this.save()
     this.apply()
+    this.notify()
   }
 
   /** The conditions a spec adds to each layer, as "keep the feature if…". */

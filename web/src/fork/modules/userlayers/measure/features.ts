@@ -1,4 +1,4 @@
-// Fork: a measurement (a My layers item of the kind "measure", kinds/measure.ts):
+// Fork: a measurement (a My layers item of the kind "measure", kinds/measure.tsx):
 // what it comes to and how it's drawn, as GeoJSON with labels: each leg's length and
 // bearing and the total, with marks along the way (ticks.ts); an area and its
 // perimeter; range rings and their radii. Lines follow great circles, the paths the

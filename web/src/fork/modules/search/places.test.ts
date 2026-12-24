@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 import type { Map } from 'maplibre-gl'
 import { fitExtent, placeDescription } from './places.ts'
-import { dropDuplicates } from './index.ts'
+import { dropDuplicates } from './index.tsx'
 import type { SearchResult } from '../../../search/search.ts'
 
 const found = (kind: string, more: object = {}) => ({ type: 'feature', kind, ...more })

@@ -1,6 +1,6 @@
 // Fork: My layers' keyboard shortcuts, for the list ? shows (ui/shortcuts.ts): the
 // tools' keys (toolbar-tools.ts TOOLS) and the rest, as the code that handles them has them
-// (workspace.ts, map/interactions.ts, map/tools.ts, timeline.ts, measure/sight-chart.ts).
+// (workspace.tsx, map/interactions.ts, map/tools.ts, timeline.tsx, measure/sight-chart.tsx).
 import { t } from '../../core/i18n.ts'
 import type { Shortcut } from '../../types.ts'
 import { TOOLS } from './ui/toolbar-tools.ts'

@@ -2,7 +2,7 @@
 // upstream files keep one-line changes and new layers only need a new module in
 // MODULES. Upstream imports only this file, types.ts and config.ts. See
 // docs/FORK_CHANGES.md ("Fork structure").
-import { generalShortcuts, listShortcutsOnKey } from './ui/shortcuts.ts'
+import { generalShortcuts, listShortcutsOnKey } from './ui/shortcuts.tsx'
 import i18next from 'i18next'
 import { Map, MapGeoJSONFeature, MapOptions, SourceSpecification } from 'maplibre-gl'
 import { LayerGroup } from '@russss/maplibregl-layer-switcher'
@@ -10,29 +10,31 @@ import { LayerSpecificationWithZIndex } from '../style/types.ts'
 import type OIMSearch from '../search/search.ts'
 import type { SearchResult, ISearchProvider } from '../search/search.ts'
 import { BackendSearchResult, ForkContext, ForkModule } from './types.ts'
-import { extendKey } from './ui/key/toggles.ts'
-import { leftColumn } from './ui/left-column.ts'
+import { addFeatureCard } from './ui/details.tsx'
+import { buildKey } from './ui/key/key-data.tsx'
+import { leftColumn } from './ui/left-column.tsx'
+import { elementOf } from './ui/react/mount.tsx'
 import { mapMode } from './services/map-mode.ts'
-import { tooltips } from './ui/tooltip.ts'
-import extra from './modules/extra/index.ts'
-import sites from './modules/sites/index.ts'
-import search, { withDistance } from './modules/search/index.ts'
-import layout from './modules/layout/index.ts'
-import mapSources from './modules/map-sources/index.ts'
-import userlayers from './modules/userlayers/index.ts'
-import details from './modules/details/index.ts'
-import grid from './modules/grid/index.ts'
+import { installTooltip } from './ui/tooltip.tsx'
+import extra from './modules/extra/index.tsx'
+import sites from './modules/sites/index.tsx'
+import search, { withDistance } from './modules/search/index.tsx'
+import layout from './modules/layout/index.tsx'
+import mapSources from './modules/map-sources/index.tsx'
+import userlayers from './modules/userlayers/index.tsx'
+import details from './modules/details/index.tsx'
+import grid from './modules/grid/index.tsx'
 import satellite from './modules/satellite/index.ts'
 import roads from './modules/roads/index.ts'
-import background from './modules/background/index.ts'
-import buildings from './modules/buildings/index.ts'
-import indoor from './modules/indoor/index.ts'
-import account from './modules/account/index.ts'
-import coordinates from './modules/coordinates/index.ts'
-import debug from './modules/debug/index.ts'
+import background from './modules/background/index.tsx'
+import buildings from './modules/buildings/index.tsx'
+import indoor from './modules/indoor/index.tsx'
+import account from './modules/account/index.tsx'
+import coordinates from './modules/coordinates/index.tsx'
+import debug from './modules/debug/index.tsx'
 import handovers from './modules/handovers/index.ts'
-import print from './modules/print/index.ts'
-import view3d from './modules/view3d/index.ts'
+import print from './modules/print/index.tsx'
+import view3d from './modules/view3d/index.tsx'
 import terrain from './modules/terrain/index.ts'
 import translations from './locales/en.json'
 import './fork.css'
@@ -113,11 +115,12 @@ export function forkInit(ctx: ForkContext) {
   // Who has the map (measuring, drawing), before the modules that take it.
   mapMode.install(ctx.map, ctx.clickRouter)
   // One tooltip for every title on the page.
-  tooltips.install()
+  installTooltip()
   document.addEventListener('keydown', (e) =>
     listShortcutsOnKey(e, () => [...generalShortcuts(), ...MODULES.flatMap((m) => m.shortcuts?.() ?? [])])
   )
   leaveLabelsUnclicked(ctx.clickRouter)
+  for (const m of MODULES) if (m.popup?.card) addFeatureCard(m.popup.card)
   for (const m of MODULES) m.init?.(ctx)
 }
 
@@ -130,9 +133,9 @@ function leaveLabelsUnclicked(clickRouter: ForkContext['clickRouter']) {
 }
 
 /** key/key.ts: once upstream's sections are in the pane. */
-export async function forkKey(map: Map, container: HTMLElement, pane: HTMLElement) {
+export async function forkKey(map: Map, pane: HTMLElement) {
   const sections = (await Promise.all(MODULES.map((m) => m.key?.() ?? []))).flat()
-  await extendKey(map, container, pane, sections)
+  buildKey(map, pane, sections)
 }
 
 function first<T>(fn: (m: ForkModule) => T | undefined): T | undefined {
@@ -146,9 +149,11 @@ function first<T>(fn: (m: ForkModule) => T | undefined): T | undefined {
 /** popup/infopopup.ts. */
 export const forkPopup = {
   hiddenKeys: (): string[] => MODULES.flatMap((m) => m.popup?.hiddenKeys ?? []),
-  renderKey: (key: string, value: unknown) => first((m) => m.popup?.renderKey?.(key, value)),
+  renderKey: (key: string, value: unknown) => {
+    const row = first((m) => m.popup?.renderKey?.(key, value))
+    return row === undefined ? undefined : elementOf(row)
+  },
   title: (feature: MapGeoJSONFeature) => first((m) => m.popup?.title?.(feature)),
-  html: (feature: MapGeoJSONFeature) => first((m) => m.popup?.html?.(feature)),
   open: (feature: MapGeoJSONFeature): boolean => first((m) => m.popup?.open?.(feature) || undefined) ?? false
 }
 
@@ -189,5 +194,5 @@ export function forkSearchProviders(language: string): ISearchProvider[] {
 }
 
 /** search/search.ts: merging results found twice. */
-export { dropDuplicates } from './modules/search/index.ts'
+export { dropDuplicates } from './modules/search/index.tsx'
 export { foundByProviders, searchFailedText } from './modules/search/unfinished.ts'

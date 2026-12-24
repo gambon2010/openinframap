@@ -4,6 +4,7 @@
 // which says here what imagery there is). They meet here: modules don't import each
 // other. Kept in this browser; the map at first.
 import type { Map } from 'maplibre-gl'
+import { Changes } from '../core/changes.ts'
 import { readText, writeText } from '../core/storage.ts'
 
 type BackgroundMode = 'map' | 'satellite'
@@ -25,32 +26,40 @@ export function readMode(kept: string | null): BackgroundMode {
   return kept === 'satellite' ? kept : 'map'
 }
 
-let mode = readMode(readText(MODE_KEY))
-let imagery: Imagery | null = null
-const listeners: (() => void)[] = []
+/** Follows each choice (onChange), and the imagery there is once it's known. */
+class Background extends Changes {
+  private picked = readMode(readText(MODE_KEY))
+  private offered: Imagery | null = null
 
-export const background = {
   /** What's shown: the map, or imagery once there is some. */
-  mode: (): BackgroundMode => (imagery ? mode : 'map'),
-  /** What the section shows chosen (imagery may be chosen before it's known). */
-  chosen: (): BackgroundMode => mode,
+  mode(): BackgroundMode {
+    return this.offered ? this.picked : 'map'
+  }
+
+  /** What was chosen (imagery may be chosen before it's known). */
+  chosen(): BackgroundMode {
+    return this.picked
+  }
+
   choose(chosen: BackgroundMode) {
-    mode = chosen
-    writeText(MODE_KEY, mode)
-    for (const listener of listeners) listener()
-  },
-  /** Called after each choice. */
-  onChange(listener: () => void) {
-    listeners.push(listener)
-  },
-  imagery: (): Imagery | null => imagery,
+    this.picked = chosen
+    writeText(MODE_KEY, chosen)
+    this.notify()
+  }
+
+  imagery(): Imagery | null {
+    return this.offered
+  }
+
   /** The satellite module, when it has imagery. */
   offerImagery(offered: Imagery) {
-    imagery = offered
+    this.offered = offered
     // The mode kept may be imagery: it shows now.
-    for (const listener of listeners) listener()
+    this.notify()
   }
 }
+
+export const background = new Background()
 
 type PaintProperty = Parameters<Map['setPaintProperty']>[1]
 type PaintValue = Parameters<Map['setPaintProperty']>[2]

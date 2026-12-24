@@ -3,7 +3,7 @@
 import { LngLatBounds } from 'maplibre-gl'
 import type { LegendEntry, LegendSection } from '../../../services/legend.ts'
 import { DEFAULT_COLOR, UserFeature, UserLayer } from '../model/model.ts'
-import { symbolName } from '../ui/palette.ts'
+import { symbolName } from '../model/catalogue.ts'
 import { symbolSvg } from './symbols.ts'
 import { kindOf } from '../kinds/index.ts'
 import { graphicSvg } from '../graphics/svg.ts'

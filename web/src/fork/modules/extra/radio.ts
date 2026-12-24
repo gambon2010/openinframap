@@ -5,7 +5,7 @@
 // satellites, radio links, mobile networks. Their own entry under Infrastructure.
 import type { ExpressionSpecification } from 'maplibre-gl'
 import { t } from '../../core/i18n.ts'
-import type { DetailsRow } from '../../ui/details.ts'
+import type { DetailsRow } from '../../ui/details.tsx'
 import { interpolate, zoom } from '../../../style/stylehelpers.ts'
 import type { LayerSpecificationWithZIndex } from '../../../style/types.ts'
 import { text_paint, font } from '../../../style/common.ts'

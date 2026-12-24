@@ -182,7 +182,7 @@ export function renderGraphic(lib: C5Ren, input: GraphicInput): GeoJSON.Feature[
     .map(normalise)
     .filter((f): f is GeoJSON.Feature => f !== null)
     .flatMap((f) => {
-      // The standard's text, as chosen (graphic-labels.ts); '' = not written.
+      // The standard's text, as chosen (labels.ts); '' = not written.
       if (f.geometry.type !== 'Point' || !f.properties?.label) return [f]
       const label = plainLabel(input.sidc, String(f.properties.label), language)
       return label.trim() ? [{ ...f, properties: { ...f.properties, label } }] : []

@@ -1,4 +1,4 @@
-// Fork: My layers' tools (the toolbar, toolbar.ts): their keys and groups, what each
+// Fork: My layers' tools (the toolbar, toolbar.tsx): their keys and groups, what each
 // starts on the map (the tool and the hint shown), and the drawing a picked graphic
 // needs (its points: a fixed number, a range, or an arrow's path).
 import { t } from '../../../core/i18n.ts'
@@ -8,7 +8,7 @@ import type { FeatureProps } from '../model/model.ts'
 import { measurePrefs } from '../../../services/measure-prefs.ts'
 import { DEFAULT_SIGHT } from '../measure/sight.ts'
 
-/** The map toolbar's tools: [id, label, key]; their icons: tool-icons.ts. */
+/** The map toolbar's tools: [id, label, key]; their icons: tool-icons.tsx. */
 export const TOOLS: [string, string, string][] = [
   ['select', 'Select and move', 'V'],
   ['symbol', 'Symbol', 'S'],
@@ -18,7 +18,7 @@ export const TOOLS: [string, string, string][] = [
   ['marker', 'Marker', 'M'],
   ['image', 'Picture', 'P'],
   ['copy', 'Copy from the map', 'C'],
-  // Measuring (kinds/measure.ts): a measurement is an item like the others.
+  // Measuring (kinds/measure.tsx): a measurement is an item like the others.
   ['measure-distance', 'Measure a distance', 'D'],
   ['measure-area', 'Measure an area', 'E'],
   ['measure-rings', 'Range rings', 'O'],

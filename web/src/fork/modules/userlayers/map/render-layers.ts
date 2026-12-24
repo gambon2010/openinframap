@@ -31,7 +31,7 @@ export function drawn(feature: UserFeature, conflict = false): GeoJSON.Feature {
       // Its dot when its layer is to scale and zoomed out (scale.ts).
       dot: dotColour(p),
       copy_key: p.copy ? `${p.copy.source}/${p.copy.sourceLayer}` : null,
-      // In conflict with someone else's change (ui/conflicts.ts): marked.
+      // In conflict with someone else's change (ui/conflicts.tsx): marked.
       ...(conflict ? { conflict: true } : {})
     }
   }

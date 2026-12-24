@@ -1,5 +1,5 @@
 // Fork: the map's own features that My layers can work on (copied: tools/copy.ts;
-// given a status: ui/status-details.ts): which ones, and their whole shape.
+// given a status: ui/status-details.tsx): which ones, and their whole shape.
 import type { Map, MapGeoJSONFeature } from 'maplibre-gl'
 import { BACKEND_BASE_URL, EXTRA_LINES_TILES, OIM_TILES } from '../../../config.ts'
 import { INTERIOR_PREFIX, exactOutline, isBuildingLayer } from '../../../core/buildings.ts'

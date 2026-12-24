@@ -1,7 +1,7 @@
 // Fork: a status's badge (model/status.ts): a disc in its state's colour with a sign,
 // so it doesn't rely on colour alone; "?" beside it when not confirmed, "≠" when
 // another layer shown says something else. Drawn once, as SVG: on the map, in the
-// list, on the buttons, in the key. On a pin for a pylon with something wrong.
+// list, on the buttons, in the key (ui/status-badge.tsx). On a pin for a pylon with something wrong.
 import { STATE_COLOURS } from '../model/status.constants.ts'
 import type { StatusState } from '../model/status.types.ts'
 
@@ -15,7 +15,7 @@ const SIGNS: Record<StatusState, string> = {
   destroyed: '<path d="M11 11l10 10 M21 11L11 21"/>'
 }
 
-interface BadgeMarks {
+export interface BadgeMarks {
   unconfirmed?: boolean
   disputed?: boolean
 }
@@ -49,12 +49,4 @@ export function pinSvg(state: StatusState, marks: BadgeMarks, width: number): st
 function corner(y: number, mark: string): string {
   const disc = `<circle cx="25" cy="${y}" r="6.2" fill="#fff" stroke="#333" stroke-width="1.2"/>`
   return `${disc}<g fill="none" stroke="#111" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${mark}</g>`
-}
-
-/** The badge as an element, for the page. */
-export function badge(state: StatusState, marks: BadgeMarks = {}, size = 16): HTMLElement {
-  const holder = document.createElement('span')
-  holder.className = 'oim-status-badge'
-  holder.innerHTML = badgeSvg(state, marks, size)
-  return holder
 }

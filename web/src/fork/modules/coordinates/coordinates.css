@@ -1,4 +1,4 @@
-/* Fork: where the cursor is, at the bottom left next to the scale (coordinates/readout.ts). */
+/* Fork: where the cursor is, at the bottom left next to the scale (coordinates/readout.tsx). */
 
 .maplibregl-ctrl.oim-coords {
   display: flex;

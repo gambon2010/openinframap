@@ -1,4 +1,4 @@
-// Fork: My layers' list (outliner/index.ts): what the search box and the chips keep
+// Fork: My layers' list (index.tsx): what the search box and the chips keep
 // (pure).
 import { UserFeature } from '../../model/model.ts'
 import { kindOf } from '../../kinds/index.ts'

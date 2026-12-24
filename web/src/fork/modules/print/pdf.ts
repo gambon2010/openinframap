@@ -1,6 +1,6 @@
 // Fork: a printed map as a PDF (jsPDF, loaded only when used). The map fills the
 // page but the printers' margins: the part of the screen inside the print frame
-// (frame.ts), drawn again sharper; a box over its bottom-right corner has the
+// (frame.tsx), drawn again sharper; a box over its bottom-right corner has the
 // title, when and by whom, the legend (ui/legend.ts), the scale and its bar, the
 // centre's position and grid reference, and the map's credits. The page's parts:
 // parts.ts; where they go: layout.ts; the pictures: images.ts.

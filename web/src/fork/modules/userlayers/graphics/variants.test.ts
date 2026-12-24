@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from 'vitest'
 import { VARIANTS, isDirection, variantsOf, withKey } from './variants.ts'
 import { graphicsLibrary, renderGraphic } from './graphics.ts'
 import { mapScale } from '../../../core/geo.ts'
-import { searchCatalogue } from '../ui/palette.ts'
+import { searchCatalogue } from '../model/catalogue.ts'
 import { graphicKey } from './labels.ts'
 
 type Lib = Awaited<ReturnType<typeof graphicsLibrary>>

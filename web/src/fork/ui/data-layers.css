@@ -1,4 +1,4 @@
-/* Fork: the Data layers panel (data-layers.ts): upstream's groups as headings, an
+/* Fork: the Data layers panel (data-layers.tsx): upstream's groups as headings, an
    entry per row with its tick box, unfolding to its key sections. */
 .oim-data-layers .oim-panel-body {
   padding-top: 2px;

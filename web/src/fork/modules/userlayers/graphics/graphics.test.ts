@@ -267,7 +267,7 @@ describe('beyond 2525C', () => {
 
 describe('names of graphics the catalogue no longer lists', () => {
   test('a saved item of a removed type is named by the standard, not its code', async () => {
-    const { symbolName } = await import('../ui/palette.ts')
+    const { symbolName } = await import('../model/catalogue.ts')
     await graphicsLibrary()
     // G*G*DAE, a second Engagement area, was taken out of the picker.
     expect(symbolName('GFGPDAE--------')?.toLowerCase()).toContain('engagement')

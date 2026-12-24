@@ -161,7 +161,7 @@
   cursor: help;
 }
 
-/* The sharing dialog (sharing.ts). */
+/* The sharing dialog (sharing.tsx). */
 .oim-ul-sharing-list {
   width: 100%;
   border-collapse: collapse;
@@ -230,7 +230,7 @@
   font-size: 0.8rem;
 }
 
-/* Shown / hidden: the eye (fork/ui/icons.ts); a hidden layer's is greyed. */
+/* Shown / hidden: the eye (fork/ui/icons.tsx); a hidden layer's is greyed. */
 .oim-ul-tree .oim-icon {
   display: block;
 }

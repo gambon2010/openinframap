@@ -2908,3 +2908,24 @@ measured; findings in `archive/cleanup-audit.md`). The last ones, 2026-11-16:
   end of each feature.
 
 ---
+
+## The interface in React (2026-12-24)
+
+The fork's interface went from redom (upstream's small library for page elements) to
+React, on the branch `react-ui`: the owner knows React, not redom. Upstream's own
+interface stays in redom, so merges stay easy; the two meet in one file
+(`ui/react/mount.tsx`).
+
+- **How:** module by module, the page's structure and CSS classes kept, so the look
+  didn't change. Before starting, a script walked the real app (every panel, window,
+  menu, tool and card) and saved the page's elements and a picture at each step; the
+  same walk after, compared line by line.
+- **What it removed:** redrawing by hand and what it needed (putting the focus and the
+  scroll back after each redraw, keys to find a field again), the class `visible`
+  (a panel is on the page only while open), the popup's `html` hook in upstream's file.
+- **What it changed, on purpose:** a window takes the focus, so Escape closes it and
+  doesn't reach the map; the print title is selected ready to type; a new password is
+  asked in our window, not the browser's.
+- **Left out:** `@vitejs/plugin-react` (Vite compiles JSX by itself from
+  `tsconfig.json`), and any state library: My layers' stores already existed and
+  React follows them (`useSyncExternalStore`).

@@ -1,6 +1,7 @@
 // Fork: what a fork module can add to the map. Upstream files call the hooks in
 // fork/index.ts, which gather these from every module, so adding a layer means
 // adding a module here rather than editing upstream files. See docs/FORK_CHANGES.md.
+import type { ReactNode } from 'react'
 import { Map, MapGeoJSONFeature, SourceSpecification } from 'maplibre-gl'
 import { LayerSwitcher, LayerGroup } from '@russss/maplibregl-layer-switcher'
 import type InfoPopup from '../popup/infopopup.ts'
@@ -26,12 +27,7 @@ export interface ForkContext {
 
 /** A key row: label, swatch and what unticking it hides (none: no checkbox);
  * `hiddenAtFirst`: unticked until the user ticks it. */
-export type KeyRow = [
-  label: string,
-  swatch: Element | string | undefined,
-  hide?: HideSpec,
-  options?: { hiddenAtFirst: true }
-]
+export type KeyRow = [label: string, swatch: ReactNode, hide?: HideSpec, options?: { hiddenAtFirst: true }]
 
 export interface KeySection {
   title: string
@@ -114,12 +110,13 @@ export interface ForkModule {
   popup?: {
     /** Properties never listed in the popup. */
     hiddenKeys?: string[]
-    /** A table row for a property; undefined = upstream's rendering. */
-    renderKey?: (key: string, value: unknown) => HTMLElement | null | undefined
+    /** A table row (<tr>) for a property; undefined = upstream's rendering. */
+    renderKey?: (key: string, value: unknown) => ReactNode | undefined
     /** The title when the feature has no name; undefined = upstream's. */
     title?: (feature: MapGeoJSONFeature) => string | undefined
-    /** The whole popup; undefined = upstream's. */
-    html?: (feature: MapGeoJSONFeature) => HTMLElement | undefined
+    /** A card of its own for a feature (ui/details.tsx DetailsCard); undefined =
+     * upstream's details. */
+    card?: (feature: MapGeoJSONFeature) => ReactNode | undefined
     /** Show a clicked feature's details instead of upstream's popup; true = shown. */
     open?: (feature: MapGeoJSONFeature) => boolean
   }
@@ -134,7 +131,7 @@ export interface ForkModule {
   /** The search box got the focus (search/search.ts): its recent searches shown, the
    * box kept to search again. */
   searchFocused?: (search: OIMSearch) => void
-  /** Its keyboard shortcuts, for the list ? shows (ui/shortcuts.ts). */
+  /** Its keyboard shortcuts, for the list ? shows (ui/shortcuts.tsx). */
   shortcuts?: () => Shortcut[]
 }
 

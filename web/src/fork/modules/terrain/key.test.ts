@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { CONTOUR_LAYERS } from './contours.ts'
-import { contoursKey } from './key.ts'
+import { contoursKey } from './key.tsx'
 
 describe('the contour lines’ key', () => {
   test('unfolds under its entry, each tick box hiding one part of the lines', () => {

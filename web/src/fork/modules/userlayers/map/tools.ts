@@ -5,6 +5,7 @@
 // This class wires the map's events and keeps what the rest of My layers calls; the
 // parts are in tools/: drawing.ts, dragging.ts, resize.ts (Shift + scroll),
 // copy.ts, selection.ts.
+import { Changes } from '../../../core/changes.ts'
 import { t } from '../../../core/i18n.ts'
 import { Map, MapGeoJSONFeature, MapMouseEvent, PointLike } from 'maplibre-gl'
 import { LayerSpecificationWithZIndex } from '../../../../style/types.ts'
@@ -26,7 +27,7 @@ import {
 import { dragTo, endDrag, hoverCursor, startDrag } from './tools/dragging.ts'
 import { keepResize, onWheel } from './tools/resize.ts'
 import { copyAt } from './tools/copy.ts'
-import { dragCopyBox, endCopyBox, startCopyBox } from './tools/copy-box.ts'
+import { CopyBox, dragCopyBox, endCopyBox, startCopyBox } from './tools/copy-box.ts'
 import * as selecting from './tools/selection.ts'
 
 export type { Tool } from './tools.types.ts'
@@ -34,7 +35,7 @@ export type { Tool } from './tools.types.ts'
 export { dropRepeats, graphicGeometry } from './tools/drawing.ts'
 export { wheelPixels } from './tools/resize.ts'
 
-export class Tools implements ToolsContext {
+export class Tools extends Changes implements ToolsContext {
   tool: Tool = { mode: 'select' }
   selected: string | null = null
   others: string[] = []
@@ -50,11 +51,10 @@ export class Tools implements ToolsContext {
   readonly renderer: Renderer
   readonly primaryLayers: () => LayerSpecificationWithZIndex[]
   dragging: Dragging | null = null
-  copyBox: ToolsContext['copyBox'] = null
+  readonly copyBox = new CopyBox()
   resizing: Resizing | null = null
   cursor: [number, number] | null = null
   wheelTotal = 0
-  private listeners: (() => void)[] = []
   // The last click My layers took (decided before it changes the tool).
   private captured: Event | null = null
 
@@ -64,6 +64,7 @@ export class Tools implements ToolsContext {
     renderer: Renderer,
     primaryLayers: () => LayerSpecificationWithZIndex[]
   ) {
+    super()
     this.map = map
     this.store = store
     this.renderer = renderer
@@ -94,14 +95,6 @@ export class Tools implements ToolsContext {
       void endCopyBox(this, e)
     })
     document.addEventListener('keydown', (e) => this.keydown(e))
-  }
-
-  onChange(listener: () => void) {
-    this.listeners.push(listener)
-  }
-
-  notify() {
-    for (const listener of this.listeners) listener()
   }
 
   setTool(tool: Tool, message = '') {

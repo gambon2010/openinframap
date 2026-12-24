@@ -4,16 +4,11 @@
    buttons. docs/STYLE.md. */
 .oim-side-panel {
   position: relative;
-  display: none;
   width: min(330px, calc(100vw - 32px));
   overflow: hidden;
   border-radius: var(--oim-radius-large);
   background-color: var(--oim-content-background);
   box-shadow: var(--oim-drop-shadow);
-}
-
-.oim-side-panel.visible {
-  display: block;
 }
 
 .oim-side-panel-buttons {
@@ -91,7 +86,7 @@
 }
 
 /* Buttons: My layers' (userlayers/ui/common.css .oim-ul-button). */
-/* Buttons in the details panel and in windows (ui/ask.ts): My layers' look. */
+/* Buttons in the details panel and in windows (ui/ask.tsx): My layers' look. */
 .oim-info-panel .oim-button,
 .oim-modal .oim-button {
   margin: 6px 4px 0 0;
@@ -159,9 +154,15 @@
   display: none;
 }
 
-/* Where a feature's data comes from: only in its debug info (modules/debug). */
-.oim-info-panel .oim-popup-content > .oim-source-note {
-  display: none;
+/* Where a feature's data comes from, as a hint (with the debug info on only). */
+.oim-source-note {
+  color: var(--oim-text-color-light);
+  font-size: 12px;
+}
+
+/* What the modules add before upstream's footer: spaced like the rest. */
+.oim-popup-content > .oim-slot > * {
+  margin-block-start: 0.6em;
 }
 
 /* A section under a card's details, filled in when it comes (a company's people, a

@@ -2,7 +2,7 @@
 // (the backend's /terrain tiles) as map sources, for the hill shading and contour
 // lines drawn here (Data layers → Terrain: Hill shading, on at first, and Contour
 // lines, made by the backend; their looks: docs/STYLE.md), the 3D view's relief
-// (modules/view3d), and a clicked thing's height in its details (details.ts).
+// (modules/view3d), and a clicked thing's height in its details (details.tsx).
 import type { Map, RasterDEMSourceSpecification } from 'maplibre-gl'
 import { Layer, LayerGroup } from '@russss/maplibregl-layer-switcher'
 import { t } from '../../core/i18n.ts'
@@ -14,11 +14,11 @@ import {
   TERRAIN_SOURCE
 } from '../../core/terrain.ts'
 import { background, followBackground } from '../../services/background.ts'
-import { addDetailsExtra } from '../../ui/details.ts'
+import { addDetailsExtra } from '../../ui/details.tsx'
 import { ForkModule } from '../../types.ts'
 import { CONTOUR_LAYERS, CONTOUR_LINE_LAYERS, LABEL_LAYER, contourLayers } from './contours.ts'
-import { heightRow } from './details.ts'
-import { contoursKey } from './key.ts'
+import { HeightRow } from './details.tsx'
+import { contoursKey } from './key.tsx'
 import { shadingBefore } from './placement.ts'
 import {
   CONTOURS_MAX_ZOOM,
@@ -123,7 +123,7 @@ const terrain: ForkModule = {
     followBackground(map, HILLSHADE_LAYER, 'hillshade-shadow-color', SHADING_COLOURS.shadows)
     followBackground(map, HILLSHADE_LAYER, 'hillshade-highlight-color', SHADING_COLOURS.highlights)
     for (const id of CONTOUR_LINE_LAYERS) followBackground(map, id, 'line-color', CONTOUR_COLOUR)
-    addDetailsExtra(heightRow)
+    addDetailsExtra('row', HeightRow)
   }
 }
 

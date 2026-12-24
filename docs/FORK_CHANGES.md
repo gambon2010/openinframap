@@ -57,9 +57,9 @@ hooks upstream files call:
 |---|---|
 | `style/style.ts` | `...forkSources()` in the sources, `...forkLayers()` in `getPrimaryLayers` |
 | `openinframap.ts` | `...forkMapOptions()` in the map's options (tiles enlarged past their last zoom, not cut: MapLibre 6's cut lost point layers); `...forkSwitcherGroups()` before the Validation group; `forkInit(...)` before clicks are routed (with the info popup kept in a variable, and the circuit inspector) |
-| `key/key.ts` | `await forkKey(...)` once its sections are built; `data-icon` on sprites |
+| `key/key.ts` | `await forkKey(map, pane)` once its sections are built; `data-icon` on sprites |
 | `key/svg.ts` | swatches carry `data-colour`, `data-dash` or `data-layer` |
-| `popup/infopopup.ts` | `forkPopup.hiddenKeys()`, `.renderKey()`, `.title()`, `.html()`; `forkPopup.open()` first in `popup()` (details in the side panel) |
+| `popup/infopopup.ts` | `forkPopup.hiddenKeys()`, `.renderKey()`, `.title()`; `forkPopup.open()` first in `popup()` (details in the side panel) |
 | `search/search.ts` | `forkSearchSelected(result)`, `forkSearchProviders(language)` (Photon, grid references), `forkSearchFocused(this)` on the box's focus (recent searches; the search module keeps the box to search again), `dropDuplicates`, and `foundByProviders` / `searchFailedText` (a search that failed says so instead of "no results") (all from `fork/index.ts`); results carry the backend's result (`backend`) |
 | `search/openinframap.ts` | `forkSearchDescription(result)`; `backend: result`; `...forkSearchParams()` in the query (the map's centre) |
 | `index.ts` | `addForkTranslations()` |
@@ -95,16 +95,16 @@ Modules:
 - `layout` (the dock for the layer list and key, the Settings link, the search box
   in the top bar).
 
-Shared: `ui/left-column.ts` (the left-hand panels in a fixed order, whichever
+Shared: `ui/left-column.tsx` (the left-hand panels in a fixed order, whichever
 module adds them: My layers' sidebar 10, the details panel 20, a selected circuit 25;
-it also holds the one details panel and highlight), `ui/details.ts` (the details
+it also holds the one details panel and highlight), `ui/details.tsx` (the details
 panel; `onShow` listeners; `addDetailsExtra` for what
-modules add to a feature's details), `ui/highlight.ts`, `ui/dock.ts`, `ui/panel.ts`
+modules add to a feature's details), `ui/highlight.ts`, `ui/dock.tsx`, `ui/panel.tsx`
 and `panel.css` (one look for panels),
-`ui/settings.ts` (modules add sections with `addSettingsSection`, placed by
-`order`). The key's checkboxes (`ui/key/toggles.ts`) are added to upstream's rows
-after they're built, working out what each row hides from its swatch, so upstream's
-key code is unchanged.
+`ui/settings.tsx` (modules add sections with `addSettingsSection`, placed by
+`order`). The key's checkboxes (`ui/key/key-data.tsx`, `feature-hider.ts`) go with upstream's rows,
+read once they're built: what each row hides is worked out from its swatch, so
+upstream's key code is unchanged.
 
 **Adding a feature** = a new folder in `modules/` plus a line in `MODULES`.
 
@@ -171,7 +171,9 @@ errors in upstream's own files as before.
 | `web/src/style/style_base.ts`, `style_oim_power.ts`, `style_oim_petroleum.ts` | Background layers hidden; the night lights' two layers removed (`black_marble*`); a few constants exported for the fork's styles |
 | `web/src/elements/external-links.ts` | Popup crash fix |
 | `web/vite.config.ts` | The dev server passes the gate's paths on (`/tegola/` to Tegola, the backend's routes and login to the backend, Host kept); PWA exclusions; larger precache limit (symbol and graphics libraries); tests exclude `src/fork/`; its `/// <reference types="vitest/config" />` removed (ESLint's triple-slash rule; the `vitest/config` import brings the same types) |
-| `web/package.json`, `package-lock.json` | `@syncpoint/signs` (My layers' symbols), `@armyc2.c5isr.renderer/mil-sym-ts-web` (tactical graphics), `@turf/boolean-point-in-polygon` (buildings with parts, 3D); dev: `happy-dom`; scripts `test:fork`, `lint:fork` (ESLint with `any` refused, Prettier: the fork's files) |
+| `web/package.json`, `package-lock.json` | `@syncpoint/signs` (My layers' symbols), `@armyc2.c5isr.renderer/mil-sym-ts-web` (tactical graphics), `@turf/boolean-point-in-polygon` (buildings with parts, 3D), `react`, `react-dom` and `clsx` (the fork's interface); dev: `happy-dom`, `@testing-library/*`, `@types/react*`, `eslint-plugin-react-hooks`; scripts `test:fork`, `lint:fork` (ESLint with `any` refused, Prettier: the fork's files) |
+| `web/tsconfig.json` | `"jsx": "react-jsx"` (the fork's interface is in React) |
+| `web/eslint.config.mjs` | React's hook rules for `src/fork/` |
 | `web/index.html` | "export (online)" label |
 
 After merging, check: `bash scripts/build-region.sh --region luxembourg --rebuild

@@ -23,7 +23,7 @@ export interface GraphicInput {
   scale: number
   /** [west, south, east, north] of the view. */
   bbox?: [number, number, number, number]
-  /** Whose labels (graphic-labels.ts): ours in this language, null the standard's;
+  /** Whose labels (labels.ts): ours in this language, null the standard's;
    * default: the one chosen in My layers' settings. */
   language?: LabelLanguage | null
 }

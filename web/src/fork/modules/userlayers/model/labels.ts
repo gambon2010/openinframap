@@ -32,7 +32,7 @@ export function featureLabel(feature: UserFeature): string {
 }
 
 /** Every identity in one list, the four common ones first (their frames:
- * ui/identity-icons.ts). */
+ * ui/identity-icons.tsx). */
 export function identityOptions(): [string, string][] {
   const main = MAIN_IDENTITIES.map((id) => IDENTITIES.find(([code]) => code === id)!)
   const others = IDENTITIES.filter(([code]) => !MAIN_IDENTITIES.includes(code))

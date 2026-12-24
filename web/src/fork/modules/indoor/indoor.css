@@ -1,15 +1,4 @@
-/* A building's floors under its details (index.ts): the label, then a chip a floor. */
-.oim-indoor-floors {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 6px;
-}
-.oim-indoor-floors-label {
-  color: var(--oim-text-color-light);
-  font-size: 0.85rem;
-  white-space: nowrap;
-}
+/* Fork: what's inside a building (index.tsx). */
 /* What's inside, by floor: a line each, its name then what it is, clicked to pin it. */
 .oim-indoor-inside h3 {
   margin: 10px 0 2px;

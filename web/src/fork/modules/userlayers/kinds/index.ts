@@ -1,14 +1,14 @@
 // Fork: the kinds of item My layers has (types.ts says what a kind defines).
 import { FeatureProps } from '../model/model.ts'
-import { copy } from './copy.ts'
-import { building } from './building.ts'
-import { drawing } from './drawing.ts'
-import { graphic } from './graphic.ts'
-import { image } from './image.ts'
-import { marker } from './marker.ts'
-import { measure } from './measure.ts'
-import { status } from './status.ts'
-import { symbol } from './symbol.ts'
+import { copy } from './copy.tsx'
+import { building } from './building.tsx'
+import { drawing } from './drawing.tsx'
+import { graphic } from './graphic.tsx'
+import { image } from './image.tsx'
+import { marker } from './marker.tsx'
+import { measure } from './measure.tsx'
+import { status } from './status.tsx'
+import { symbol } from './symbol.tsx'
 import { ItemKind } from './types.ts'
 
 export const KINDS: ItemKind[] = [symbol, graphic, image, marker, drawing, building, measure, copy, status]
@@ -28,4 +28,4 @@ export function kindOfImage(prefix: string): ItemKind | undefined {
   return KINDS.find((k) => k.images?.prefix === prefix)
 }
 
-export type { ItemKind, Item, KindFilter, SymbolRender } from './types.ts'
+export type { ItemKind, Item, KindFilter } from './types.ts'

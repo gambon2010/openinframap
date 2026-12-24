@@ -40,17 +40,17 @@ The **background switcher** (OpenStreetMap / nighttime lights) is hidden: night 
 only exist online. Re-enabling it needs care, because saved map links made without it
 have no background layer in their list and would show an empty background.
 
-**Settings** (`src/fork/ui/settings.ts`, a link in the header after about / stats /
+**Settings** (`src/fork/ui/settings.tsx`, a link in the header after about / stats /
 export) holds the map sources (`src/fork/map-sources/`): the background-map URL in use,
 which can be changed for the current tab, and the optional Photon server. The background map
 comes from `VITE_BASEMAP_URL` (set by `scripts/build-region.sh` when you download an
 offline one) or openinframap.org.
 
 **Panels.** Layers, Key and My layers open on click in a dock next to the buttons on
-the right (`src/fork/ui/dock.ts`), one at a time. Upstream's key and layer list are moved
-into it unchanged. Feature details open in a side panel on the left (`src/fork/ui/details.ts`)
+the right (`src/fork/ui/dock.tsx`), one at a time. Upstream's key and layer list are moved
+into it unchanged. Feature details open in a side panel on the left (`src/fork/ui/details.tsx`)
 instead of a popup. All panels share one look
-(`src/fork/ui/panel.css`; `makePanel()` in `panel.ts` for new ones).
+(`src/fork/ui/panel.css`; `<Panel>` in `panel.tsx` for new ones).
 
 ## Testing
 

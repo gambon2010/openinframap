@@ -4,11 +4,11 @@
 // don't fit, the details shrink (they scroll) to leave the circuit room
 // (--oim-circuit-height, details.css). Showing another feature's details closes it.
 import type { CircuitInspector } from '../../../circuit/circuitinspector.ts'
-import { DetailsPanel } from '../../ui/details.ts'
-import { LEFT_ORDER, leftColumn } from '../../ui/left-column.ts'
+import type { Details } from '../../ui/details-panel.tsx'
+import { LEFT_ORDER, leftColumn } from '../../ui/left-column.tsx'
 import './circuit.css'
 
-export function circuitBelowDetails(inspector: CircuitInspector, details: DetailsPanel) {
+export function circuitBelowDetails(inspector: CircuitInspector, details: Details) {
   const map = inspector._map.getContainer()
   const resize = new ResizeObserver((entries) => {
     for (const entry of entries) {
@@ -34,7 +34,7 @@ export function circuitBelowDetails(inspector: CircuitInspector, details: Detail
     const panel = inspector._container?.el
     if (!panel) return
     panel.classList.add('maplibregl-ctrl', 'oim-circuit-panel')
-    leftColumn.add(panel, LEFT_ORDER.circuit)
+    leftColumn.place(panel, LEFT_ORDER.circuit)
     resize.observe(panel)
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { measure } from './measure.ts'
+import { measure } from './measure.tsx'
 
 const line = {
   type: 'LineString' as const,

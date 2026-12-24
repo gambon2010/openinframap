@@ -1,92 +1,93 @@
-// Fork: My layers' list (outliner/index.ts): drag and drop: items onto a layer, layers above or below another, into a folder or out of one.
-import { t } from '../../../../core/i18n.ts'
-import { el } from 'redom'
+// Fork: My layers' list (index.tsx): drag and drop: items onto a layer, layers above or
+// below another, into a folder or out of one.
+import { type DragEvent, useState } from 'react'
 import type { UserLayer } from '../../model/model.ts'
 import { layerOrder, placed } from './order.ts'
-import { moveToFolder } from './menus.ts'
-import type { OutlinerContext } from './types.ts'
+import type { Outliner } from './outliner.ts'
+
+const ITEM_TYPE = 'application/x-oim-item'
+const LAYER_TYPE = 'application/x-oim-layer'
+
+/** What a dragged item's row does. */
+export function dragItem(itemId: string) {
+  return {
+    onDragStart: ({ dataTransfer }: DragEvent) => {
+      dataTransfer.setData(ITEM_TYPE, itemId)
+      dataTransfer.effectAllowed = 'move'
+    }
+  }
+}
+
+/** What a dragged layer's row does. */
+export function dragLayer(list: Outliner, layerId: string) {
+  return {
+    onDragStart: ({ dataTransfer }: DragEvent) => {
+      dataTransfer.setData(LAYER_TYPE, layerId)
+      list.setDragging(true)
+    },
+    onDragEnd: () => list.setDragging(false)
+  }
+}
+
+interface Drops {
+  /** An item dropped on the row. */
+  onItem?: (id: string) => void
+  /** A layer dropped on it, on its upper half (`before`) or its lower one. */
+  onLayer: (id: string, before: boolean) => void
+  /** A layer goes above or below the row, not in it: a line shows where. */
+  between?: boolean
+}
+
+/** Makes a row accept items or layers: its class while one is over it, and what it does. */
+export function useDropTarget(list: Outliner, { onItem, onLayer, between }: Drops) {
+  const [className, setClassName] = useState('')
+  const over = (event: DragEvent): string => {
+    const { types } = event.dataTransfer
+    if (onItem && types.includes(ITEM_TYPE)) return 'oim-ul-drop'
+    if (!types.includes(LAYER_TYPE)) return ''
+    if (!between) return 'oim-ul-drop'
+    return onUpperHalf(event) ? 'oim-ul-drop-before' : 'oim-ul-drop-after'
+  }
+  const handlers = {
+    onDragOver: (event: DragEvent) => {
+      const accepted = over(event)
+      if (accepted) event.preventDefault()
+      setClassName(accepted)
+    },
+    onDragLeave: () => setClassName(''),
+    onDrop: (event: DragEvent) => {
+      event.preventDefault()
+      setClassName('')
+      const item = event.dataTransfer.getData(ITEM_TYPE)
+      const layer = event.dataTransfer.getData(LAYER_TYPE)
+      if (item) onItem?.(item)
+      else if (layer) onLayer(layer, onUpperHalf(event))
+      // Said here too: a row that moved to another folder never hears its drag end.
+      list.setDragging(false)
+    }
+  }
+  return { className, handlers }
+}
+
+function onUpperHalf(event: DragEvent): boolean {
+  const { top, height } = event.currentTarget.getBoundingClientRect()
+  return event.clientY < top + height / 2
+}
+
+/** Items dropped on a layer move into it, if both can be changed. */
+export function moveItemInto({ store }: Outliner, itemId: string, layer: UserLayer) {
+  const from = store.layerOf(itemId)
+  if (!from || from.id === layer.id) return
+  if (store.view.canEditItem(from, from.features.get(itemId)) && store.view.canEdit(layer))
+    store.moveFeature(itemId, layer.id)
+}
 
 /** Put a layer just above or below another (and in its folder). */
-function placeLayer(c: OutlinerContext, id: string, target: UserLayer, before: boolean) {
-  const layer = c.store.layers.get(id)
-  if (!layer || id === target.id) return
-  const order = layerOrder([...c.store.layers.values()], c.personal)
-  c.personal.setFolder(id, c.folderOf(target))
-  c.personal.setOrder(placed(order, id, target.id, before))
-  c.actions.update()
-  c.actions.reordered()
-}
-
-/** Make a row accept items (moved into the layer) or layers (put in the folder). */
-export function dropTarget(row: HTMLElement, onItem?: (id: string) => void, onLayer?: (id: string) => void) {
-  row.ondragover = (e) => {
-    const types = e.dataTransfer?.types ?? []
-    if (
-      (onItem && types.includes('application/x-oim-item')) ||
-      (onLayer && types.includes('application/x-oim-layer'))
-    ) {
-      e.preventDefault()
-      row.classList.add('oim-ul-drop')
-    }
-  }
-  row.ondragleave = () => row.classList.remove('oim-ul-drop')
-  row.ondrop = (e) => {
-    row.classList.remove('oim-ul-drop')
-    const item = e.dataTransfer?.getData('application/x-oim-item')
-    const layer = e.dataTransfer?.getData('application/x-oim-layer')
-    if (item && onItem) onItem(item)
-    else if (layer && onLayer) onLayer(layer)
-    e.preventDefault()
-  }
-}
-
-/** A layer row: items dropped on it move into it; a layer dropped on it goes just
- * above or below it (which half of the row), in its folder. */
-export function layerDropTarget(c: OutlinerContext, row: HTMLElement, layer: UserLayer) {
-  const store = c.store
-  const before = (e: DragEvent) => e.offsetY < row.clientHeight / 2
-  const clear = () => row.classList.remove('oim-ul-drop', 'oim-ul-drop-before', 'oim-ul-drop-after')
-  row.ondragover = (e) => {
-    const types = e.dataTransfer?.types ?? []
-    if (types.includes('application/x-oim-item')) {
-      e.preventDefault()
-      row.classList.add('oim-ul-drop')
-    } else if (types.includes('application/x-oim-layer')) {
-      e.preventDefault()
-      clear()
-      row.classList.add(before(e) ? 'oim-ul-drop-before' : 'oim-ul-drop-after')
-    }
-  }
-  row.ondragleave = clear
-  row.ondrop = (e) => {
-    clear()
-    e.preventDefault()
-    const item = e.dataTransfer?.getData('application/x-oim-item')
-    const dropped = e.dataTransfer?.getData('application/x-oim-layer')
-    if (item) {
-      const from = store.layerOf(item)
-      if (
-        from &&
-        from.id !== layer.id &&
-        store.view.canEditItem(from, from.features.get(item)) &&
-        store.view.canEdit(layer)
-      )
-        store.moveFeature(item, layer.id)
-    } else if (dropped) placeLayer(c, dropped, layer, before(e))
-  }
-}
-
-/** Where a dragged layer is dropped to take it out of its folder (only with folders). */
-export function dropOutRow(c: OutlinerContext): HTMLElement | null {
-  const store = c.store
-  // Drop a layer on this (it shows while one is dragged): out of its folder.
-  const loose = el(
-    'li.oim-ul-drop-out',
-    t('userlayers.drop-out', 'Drop a layer here to take it out of its folder')
-  )
-  dropTarget(loose, undefined, (id) => {
-    const layer = store.layers.get(id)
-    if (layer) moveToFolder(c, layer, null)
-  })
-  return [...store.layers.values()].some((l) => c.folderOf(l)) ? loose : null
+export function placeLayer(list: Outliner, id: string, target: UserLayer, before: boolean) {
+  const { store, personal } = list
+  if (!store.layers.has(id) || id === target.id) return
+  const order = layerOrder([...store.layers.values()], personal)
+  personal.setFolder(id, list.folderOf(target))
+  personal.setOrder(placed(order, id, target.id, before))
+  list.actions.reordered()
 }

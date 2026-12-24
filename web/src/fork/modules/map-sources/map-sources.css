@@ -83,16 +83,11 @@
 }
 
 .oim-map-sources-help {
-  display: none;
   margin-top: 6px;
   padding: 6px 8px;
   border-radius: var(--oim-radius-small);
   background-color: var(--oim-light-grey);
   font-size: 0.8rem;
-}
-
-.oim-map-sources-help.visible {
-  display: block;
 }
 
 .oim-map-sources-help p {

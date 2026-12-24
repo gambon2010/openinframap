@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { placeTip, tipTarget } from './tooltip.ts'
+import { placeTip, tipTarget } from './tooltip.tsx'
 
 describe('the tooltip', () => {
   const viewport = { width: 1000, height: 800 }

@@ -1,11 +1,11 @@
-// Fork: a line of sight (a measurement of the kind "sight", kinds/measure.ts): whether
+// Fork: a line of sight (a measurement of the kind "sight", kinds/measure.tsx): whether
 // the target is seen from the observer over the terrain, and the ground's profile
 // between them, with the buildings and trees on it, from the backend
 // (web-backend/src/fork/terrain/sight.py: curvature less refraction, as GDAL's
 // viewshed). On the map and the chart the line is green where it passes over
 // everything, yellow where only trees rise above it, red where the ground or a
 // building does. The profile is drawn by
-// sight-chart.ts, in the split screen (sight-panel.ts).
+// sight-chart.tsx, in the split screen (sight-panel.tsx).
 import { SIGHT_URL } from '../../../config.ts'
 import { DEFAULT_BUILDING_HEIGHT_M } from '../../../core/buildings.ts'
 import type { LngLat } from '../../../core/earth.ts'

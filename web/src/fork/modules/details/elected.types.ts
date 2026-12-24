@@ -1,4 +1,4 @@
-// Fork: what web-backend elected.py answers for the cards (council.ts, elected.ts).
+// Fork: what web-backend elected.py answers for the cards (council.tsx, elected.ts).
 
 /** A list as a card shows it: its name, political label (and its code), share of the
  * votes cast, the round it won seats in. */

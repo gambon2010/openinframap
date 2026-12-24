@@ -9,7 +9,7 @@
     "lint": "eslint ./src",
     "test": "vitest run",
     "test:fork": "vitest run --config vitest.fork.config.ts",
-    "lint:fork": "eslint src/fork --rule '{\"@typescript-eslint/no-explicit-any\": \"error\"}' && prettier --check \"src/fork/**/*.ts\"",
+    "lint:fork": "eslint src/fork --rule '{\"@typescript-eslint/no-explicit-any\": \"error\"}' && prettier --check \"src/fork/**/*.{ts,tsx}\"",
     "fork-strings": "node scripts/fork-strings.mjs",
     "extract": "i18next-parser 'src/**/*.{ts,tsx}' --output 'src/locales/{{locale}}/{{ns}}.json' --keep"
   },
@@ -26,10 +26,16 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@russss/maplibregl-layer-switcher": "^3.0.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@vite-pwa/assets-generator": "^1.0.2",
     "eslint": "^10.1.0",
     "eslint-config-prettier": "^10.1.5",
     "eslint-plugin-prettier": "^5.4.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "happy-dom": "^20.14.6",
     "prettier": "^3.5.3",
     "puppeteer": "^25",
@@ -59,6 +65,7 @@
     "@turf/helpers": "^7.4.0",
     "@turf/length": "^7.4.0",
     "@turf/point-on-feature": "^7.4.0",
+    "clsx": "^2.1.1",
     "geo-coordinates-parser": "^1.7.4",
     "i18next": "^23.15.2",
     "i18next-browser-languagedetector": "^8.0.0",
@@ -70,6 +77,8 @@
     "mgrs": "^2.2.0",
     "polygon-clipping": "^0.15.7",
     "proj4": "^2.23.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "redom": "^3.29.1",
     "title-case": "^3.0.3"
   }

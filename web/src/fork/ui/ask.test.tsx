@@ -1,0 +1,97 @@
+import { act, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, test } from 'vitest'
+import { askForPassword, askForText, askToConfirm, tell } from './ask.tsx'
+
+const ask = () => act(() => askToConfirmDelete())
+let answer: Promise<boolean>
+function askToConfirmDelete() {
+  answer = askToConfirm('Delete layer', 'Delete "Units"?', 'Delete')
+}
+const click = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+const backdrop = () => document.querySelector<HTMLElement>('.oim-modal-backdrop')
+
+describe('a question before something that cannot be undone', () => {
+  test('its main button says yes, and the window goes', async () => {
+    ask()
+    expect(screen.getByText('Delete "Units"?')).toBeTruthy()
+    await click('Delete')
+    expect(await answer).toBe(true)
+    expect(backdrop()).toBeNull()
+  })
+
+  test('the main button has the focus: Enter says yes', async () => {
+    ask()
+    await userEvent.keyboard('{Enter}')
+    expect(await answer).toBe(true)
+  })
+
+  test('Cancel says no', async () => {
+    ask()
+    await click('Cancel')
+    expect(await answer).toBe(false)
+  })
+
+  test('closed with Escape: no', async () => {
+    ask()
+    await userEvent.keyboard('{Escape}')
+    expect(await answer).toBe(false)
+    expect(backdrop()).toBeNull()
+  })
+
+  test('closed by a click beside it: no; a click in it leaves it open', async () => {
+    ask()
+    await userEvent.click(screen.getByText('Delete "Units"?'))
+    expect(backdrop()).not.toBeNull()
+    await userEvent.click(backdrop()!)
+    expect(await answer).toBe(false)
+  })
+})
+
+describe('a text asked for', () => {
+  test('the one given is selected, ready to be typed over; spaces around it go', async () => {
+    let name!: Promise<string | null>
+    act(() => {
+      name = askForText('Save situation', 'Name', 'Situation 1')
+    })
+    expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Situation 1')
+    await userEvent.keyboard('  Dawn  {Enter}')
+    expect(await name).toBe('Dawn')
+  })
+
+  test('an empty one is nothing; so is Cancel', async () => {
+    let name!: Promise<string | null>
+    act(() => {
+      name = askForText('Save situation', 'Name')
+    })
+    await click('OK')
+    expect(await name).toBeNull()
+    act(() => {
+      name = askForText('Save situation', 'Name', 'Dawn')
+    })
+    await click('Cancel')
+    expect(await name).toBeNull()
+  })
+
+  test('a password is hidden as it is typed', async () => {
+    let password!: Promise<string | null>
+    act(() => {
+      password = askForPassword('New password', 'Password')
+    })
+    expect(screen.getByLabelText<HTMLInputElement>('Password').type).toBe('password')
+    await userEvent.keyboard('hunter{Enter}')
+    expect(await password).toBe('hunter')
+  })
+})
+
+test('a message settles once closed', async () => {
+  let closed = false
+  let told!: Promise<unknown>
+  act(() => {
+    told = tell('Nothing to import').then(() => (closed = true))
+  })
+  expect(closed).toBe(false)
+  await click('OK')
+  await told
+  expect(closed).toBe(true)
+})

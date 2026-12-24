@@ -331,8 +331,6 @@ class InfoPopup {
   }
 
   async popupHtml(feature: MapGeoJSONFeature) {
-    const fork_html = forkPopup.html(feature)
-    if (fork_html) return fork_html
     const layer_id = feature.layer.id
 
     const attrs_table = el('table', { class: 'item_info' })

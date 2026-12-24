@@ -78,7 +78,7 @@ export async function copyFeature(c: ToolsContext, f: MapGeoJSONFeature): Promis
   return 'copied'
 }
 
-/** A building into the active layer (kinds/building.ts: its shape fixed, the colour
+/** A building into the active layer (kinds/building.tsx: its shape fixed, the colour
  * for new items), named by its number, with its height kept. */
 async function copyBuilding(c: ToolsContext, f: MapGeoJSONFeature): Promise<'copied' | 'already'> {
   const id = buildingId(f)

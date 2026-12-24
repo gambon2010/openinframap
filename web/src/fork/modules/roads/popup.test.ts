@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { railwayTitle, roadTitle, transitTitle } from './popup.ts'
+import { railwayTitle, roadTitle, transitTitle } from './popup.tsx'
 
 describe('what a clicked road, railway or tram line is called', () => {
   it('a road by its number as signed and its name', () => {

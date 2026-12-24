@@ -1,4 +1,4 @@
-// Fork: My layers' list (outliner/index.ts): its filter chips, how many items a long
+// Fork: My layers' list (index.tsx): its filter chips, how many items a long
 // layer shows first, the export formats, the groups of a layer's items.
 import type { Format } from '../../io/formats.ts'
 import type { Filter, ItemGroup } from './types.ts'
@@ -36,3 +36,6 @@ export const ITEM_GROUPS: [ItemGroup, string][] = [
   ['copies', 'Copies of map features'],
   ['statuses', 'Statuses']
 ]
+
+/** A small sign's size on a row (a padlock), in pixels. */
+export const SIGN_SIZE = 14

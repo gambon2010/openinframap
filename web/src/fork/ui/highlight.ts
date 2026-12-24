@@ -1,8 +1,8 @@
 /*
  * Fork: highlight what the details panel shows. Any clicked feature: points with
  * a glowing circle, areas with an outline and a light fill, lines along their
- * length. One for the whole page (left-column.ts); modules can draw into it
- * (modules/grid/line.ts: the whole power line), or draw their own and clear it with
+ * length. One for the whole page (left-column.tsx); modules can draw into it
+ * (modules/grid/line.tsx: the whole power line), or draw their own and clear it with
  * this one (onClear: modules/roads/lane-highlight.ts, a whole tram line).
  */
 import {

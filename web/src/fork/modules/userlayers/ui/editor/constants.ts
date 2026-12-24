@@ -1,4 +1,4 @@
-// Fork: an item's card (editor/index.ts): its echelon marks, main identities and
+// Fork: an item's card (editor/index.tsx): its echelon marks, main identities and
 // conditions.
 
 // Echelons as their marks above the frame.

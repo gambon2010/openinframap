@@ -1,4 +1,5 @@
 // Fork: the types of My layers' map tools (tools.ts and the parts in tools/).
+import type { CopyBox } from './tools/copy-box.ts'
 import type { Map, MapGeoJSONFeature, PointLike } from 'maplibre-gl'
 import type { LayerSpecificationWithZIndex } from '../../../../style/types.ts'
 import type { Store } from '../state/store.ts'
@@ -67,8 +68,8 @@ export interface ToolsContext {
   /** The tool's own hint (message shows a warning instead for a moment). */
   hint: string
   dragging: Dragging | null
-  /** The copy tool's box being drawn (Shift + drag: copy-box.ts). */
-  copyBox: { start: [number, number]; outline: HTMLElement } | null
+  /** The copy tool's box (Shift + drag: copy-box.ts). */
+  readonly copyBox: CopyBox
   resizing: Resizing | null
   /** Where the pointer was last on the map (to draw previews again after a scroll). */
   cursor: [number, number] | null

@@ -7,8 +7,8 @@
 // (ui/highlight.ts).
 import type { ExpressionSpecification, FilterSpecification, Map, MapGeoJSONFeature } from 'maplibre-gl'
 import { font } from '../../../style/common.ts'
-import { addDetailsExtra } from '../../ui/details.ts'
-import { leftColumn } from '../../ui/left-column.ts'
+import { onFeatureShown } from '../../ui/details.tsx'
+import { leftColumn } from '../../ui/left-column.tsx'
 import { LANES_FROM, LANES_SHOWN_FROM } from './roads.constants.ts'
 import { LANES_SOURCE, LOOM_LAYERS, laneWidth } from './lane-layers.ts'
 import { BORDERS_PREFIX } from './layers.ts'
@@ -166,7 +166,7 @@ export function highlightWholeLines(map: Map) {
   else map.once('load', () => addLayers(map))
   const highlight = leftColumn.highlight
   highlight.onClear(() => showOnly(map, NOTHING, NOTHING))
-  addDetailsExtra((feature) => {
+  onFeatureShown((feature) => {
     if (!isLane(feature)) return
     // The details' own highlight drew the clicked piece only: the whole line instead.
     highlight.setData([])

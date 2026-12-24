@@ -1,4 +1,4 @@
-// Fork: My layers' list (outliner/index.ts): the layers' order, in folders, and where
+// Fork: My layers' list (index.tsx): the layers' order, in folders, and where
 // a dragged one goes (pure).
 import type { UserLayer } from '../../model/model.ts'
 import type { PersonalSettings } from '../../state/personal.ts'

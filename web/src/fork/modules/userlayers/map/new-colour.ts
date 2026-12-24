@@ -1,5 +1,5 @@
 // Fork: the colour new items get (drawings, markers, measurements, graphics: the
-// kinds that have a colour), chosen in My layers' settings (ui/preferences.ts) and
+// kinds that have a colour), chosen in My layers' settings (ui/preferences.tsx) and
 // kept in this browser. Black at first. Items keep the colour they were made with;
 // one without a colour of its own (made before) is drawn black (DEFAULT_COLOR).
 import { readText, writeText } from '../../../core/storage.ts'

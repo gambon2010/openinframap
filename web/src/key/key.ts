@@ -125,7 +125,7 @@ class KeyControl implements IControl {
     mount(pane, await this.waterTable())
     pane.appendChild(el('h3', t('layers.other-pipelines', 'Other Pipelines')))
     mount(pane, this.otherPipelineTable())
-    await forkKey(this._map!, this._container, pane)
+    await forkKey(this._map!, pane)
     this._pane = pane
 
     mount(this._container, pane)

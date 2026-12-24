@@ -1,5 +1,3 @@
-import { readJson, writeJson } from '../../../core/storage.ts'
-import { measurePrefs } from '../../../services/measure-prefs.ts'
 // Fork: what's personal in My layers (docs/plans/archive/sync.md, phase 5): each layer's
 // folder, the layers hidden from the map, those open and the folders and groups of
 // items folded in the list, folders made but still empty, the layer you draw into, your favourite and
@@ -7,6 +5,10 @@ import { measurePrefs } from '../../../services/measure-prefs.ts'
 // /userdata/settings/userlayers), so it follows you to any computer, and in this
 // browser (to show it at once, and when the server can't be reached). What the
 // account doesn't have yet is filled in empty.
+import { Changes } from '../../../core/changes.ts'
+import { readJson, writeJson } from '../../../core/storage.ts'
+import { measurePrefs } from '../../../services/measure-prefs.ts'
+
 const URL = '/userdata/settings/userlayers'
 const KEY = 'oim-userlayers-personal'
 const MAX_RECENT = 12
@@ -25,18 +27,16 @@ interface Personal {
   empty: string[]
   /** The layer new items go into ("Draw into this layer"). */
   active: string | null
-  /** Catalogue codes (ui/palette.ts) starred, and the last picked (most recent first). */
+  /** Catalogue codes (model/catalogue.ts) starred, and the last picked (most recent first). */
   favourites: string[]
   recent: string[]
   /** The layers' order in the list, top first (also how they're drawn: the top one on
    * top). Layers not in it (new ones) come first, newest first. */
   order: string[]
-  /** Measuring (measure/prefs.ts): bearings from which north; new rings' distances (m). */
+  /** Measuring (services/measure-prefs.ts): bearings from which north; new rings' distances (m). */
   north?: 'true' | 'magnetic' | 'grid'
   radii?: number[]
 }
-
-// (This browser's storage: core/storage.ts.)
 
 function empty(): Personal {
   return {
@@ -58,14 +58,10 @@ export function complete(value: Partial<Personal> | null | undefined): Personal 
   return { ...empty(), ...(value ?? {}) }
 }
 
-export class PersonalSettings {
+/** Your settings; its listeners are told when they come from your account. */
+export class PersonalSettings extends Changes {
   data: Personal = complete(readJson<Partial<Personal> | null>(KEY, null))
   private timer: ReturnType<typeof setTimeout> | undefined
-  private listeners: (() => void)[] = []
-
-  onChange(listener: () => void) {
-    this.listeners.push(listener)
-  }
 
   /** Your settings from the server (the first time: this browser's, sent there). */
   async load() {
@@ -76,7 +72,7 @@ export class PersonalSettings {
       this.data = complete(value ?? this.data)
       if (!value || Object.keys(empty()).some((key) => !(key in value))) this.save()
       this.keep()
-      for (const listener of this.listeners) listener()
+      this.notify()
     } catch {
       // Offline: this browser's copy.
     }
@@ -149,12 +145,12 @@ export class PersonalSettings {
    * tools' service) kept with your account: set from it now and when it changes on
    * the server, saved to it when changed here (settings, a ring's card). */
   keepMeasurePrefs() {
-    const useMine = () => {
+    const takeMine = () => {
       const { north, radii } = this.data
       measurePrefs.set({ ...(north ? { north } : {}), ...(radii?.length ? { radii } : {}) })
     }
-    useMine()
-    this.onChange(useMine)
+    takeMine()
+    this.onChange(takeMine)
     measurePrefs.onChange(() => {
       const { north, radii } = measurePrefs
       if (this.data.north === north && JSON.stringify(this.data.radii) === JSON.stringify(radii)) return

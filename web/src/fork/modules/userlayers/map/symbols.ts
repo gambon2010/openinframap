@@ -19,7 +19,7 @@ export async function symbolSvg(sidc: string, size = 30): Promise<string> {
   return new Symbol(sidc, { size }).asSVG()
 }
 
-/** The same synchronously, once the library is loaded (palette previews). */
+/** The same synchronously, once the library is loaded (ui/symbol-picture.tsx). */
 export async function symbolRenderer(): Promise<(sidc: string, size?: number) => string> {
   const { Symbol } = await (signs ??= import('@syncpoint/signs'))
   return (sidc, size = 30) => new Symbol(sidc, { size }).asSVG()

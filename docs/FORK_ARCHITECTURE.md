@@ -28,7 +28,8 @@ structure", "Merging from upstream"). Upstream imports only three fork files:
 
 ```
 index.ts, types.ts, config.ts   the module registry and hooks, the types, the URLs
-core/      no UI, imported by anything: i18n.ts (t()), mgrs.ts (grid references),
+core/      no UI, imported by anything: i18n.ts (t()), changes.ts (Changes: what a store
+           shown on screen extends), mgrs.ts (grid references),
            geo.ts (metres per pixel, degrees/radians), math.ts (clamp), colour.ts
            (hex colours), tile-zooms.ts (vector tiles show half a zoom early: where
            hand-overs between layers go), map-style.ts (geometry-type filters; clickableArea and hitLine:
@@ -43,14 +44,15 @@ core/      no UI, imported by anything: i18n.ts (t()), mgrs.ts (grid references)
            north.ts (true, magnetic and grid north; magnetic declination, magvar),
            terrain.ts (the terrain's map sources)
 ui/        shared building blocks you see: dock (right), left column, details
-           panel, highlight, panels (panel.ts, makeModal), settings (the gear),
-           map buttons (map-button.ts: print, Settings, account),
-           the tooltip, the right-click menu (context-menu.ts: withContextMenu),
+           panel, highlight, panels (panel.tsx), windows (modal.tsx), settings (the gear),
+           map buttons (map-button.tsx: print, Settings, account),
+           the tooltip, the right-click menu (context-menu.tsx: contextMenuHandlers),
            fade.ts (data layers fading in and out as their entry is ticked),
-           line icons (icons.ts: the eye, the map's buttons), chips on or off
-           (chip.ts), the key's checkboxes
+           line icons (icons.tsx: the eye, the map's buttons), chips on or off
+           (chip.tsx), the key's checkboxes
            and its rows on prints (key/; counted-groups.ts: a group's count of the
-           kinds the key shows)
+           kinds the key shows), a building's floors (floor-chips.tsx);
+           react/: where React meets the page (below)
 services/  shared state and registries, nothing drawn: live updates (live.ts),
            the Data layers' entries followed from code (layer-entries.ts),
            who has the map (map-mode.ts: measuring, drawing),
@@ -65,13 +67,13 @@ modules/   one folder per feature, each a ForkModule, listed in MODULES:
   details      a clicked feature's details in the left panel
   grid         where a power line goes, tower numbers
   extra        data from outside OSM
-  sites        critical sites; petroleum.ts: Oil & Natural Gas's facilities in their
+  sites        critical sites; petroleum.tsx: Oil & Natural Gas's facilities in their
                look (areas in the fuel colour, an icon from tegola's
                petroleum_facility, their key row); parts.ts: a military base's
                parts (buildings, points, zones; their titles, a base's count)
   search       search descriptions (places.ts: streets, waters, communes...; the map
                fitted to a picked one's extent), recent searches (recent.ts), the
-               "In view" chip (in-view.ts), Settings → Search (settings.ts: how far
+               "In view" chip (in-view.tsx), Settings → Search (settings.tsx: how far
                "near" reaches), Photon
   coordinates  the cursor's position and MGRS, the ground's height and slope (ground.ts),
                the declination and distance and bearing from the last click
@@ -88,9 +90,9 @@ modules/   one folder per feature, each a ForkModule, listed in MODULES:
                zoomed out); lane-layers.ts from zoom 12 LOOM's lanes, each line in its
                lane and colour (source "transit"); lane-highlight.ts a clicked line
                highlighted whole, with its stops (cleared with ui/highlight.ts's);
-               popup.ts a clicked one's details: its title only ("A35 – Autoroute
+               popup.tsx a clicked one's details: its title only ("A35 – Autoroute
                des Cigognes", "Tram B"); builder.ts how a layer is made, values by look
-               and background; key.ts the kinds as key rows under each entry
+               and background; key.tsx the kinds as key rows under each entry
                (sidings and depots hidden at first); street names white over imagery
   buildings    building outlines (every one from zoom 15, the big ones from 12), a layer
                to switch on (clickable: details, copy); look.ts: roofs and shadows over
@@ -106,7 +108,7 @@ modules/   one folder per feature, each a ForkModule, listed in MODULES:
   terrain      hill shading from the terrain's elevations and the backend's contour
                lines (contours.ts; key.ts: a tick box per part), Data layers →
                Terrain; placement.ts: the shading under the background map's roads,
-               or over imagery (the lines go on top); details.ts: a clicked thing's
+               or over imagery (the lines go on top); details.tsx: a clicked thing's
                height (services/elevation.ts, shared with the coordinates box)
   view3d       the 3D button: the map tilted, tilting and turning allowed, the relief
                and a sky (core/terrain.ts: the terrain's sources), buildings on, and
@@ -140,19 +142,19 @@ Examples:
 - `leftColumn.add`;
 - the details panel's `onShow`: a selected circuit closes with its substation.
 
-**The screen:** no header. The right-hand dock (`ui/dock.ts`) holds Data layers
-(upstream's layer list and key in one panel, `ui/data-layers.ts`: each entry's tick
+**The screen:** no header. The right-hand dock (`ui/dock.tsx`) holds Data layers
+(upstream's layer list and key in one panel, `ui/data-layers.tsx`: each entry's tick
 box calls the layer switcher, its key sections fold under it) and My layers, one
-open at a time (the panel element with class `visible`). A clicked feature's details
+open at a time (`dockPanel`; the panel is on the page only while open). A clicked feature's details
 open in the left panel (`modules/details/`, through the `forkPopup.open` hook; a
-picked company's card: `company.ts`, its "People" from the
+picked company's card: `company.tsx`, its "People" from the
 backend's `/company/{siren}/officers`, a company running it opening its own card; an
-elected official's, opened from a council: `elected.ts`, their mandates from `/elected/person/{number}`; a
-town's, commune's or postcode's council under its card: `council.ts`, from
+elected official's, opened from a council: `elected.tsx`, their mandates from `/elected/person/{number}`; a
+town's, commune's or postcode's council under its card: `council.tsx`, from
 `/elected/council`, a member's name opening their card)
-(`ui/left-column.ts` orders the left column). Settings,
+(`ui/left-column.tsx` orders the left column). Settings,
 print and your account are buttons at the bottom of the top-right column
-(`ui/map-button.ts`); About this map is in the credits. Upstream's Background layer
+(`ui/map-button.tsx`); About this map is in the credits. Upstream's Background layer
 group (OpenStreetMap) stays commented out in `src/openinframap.ts`: re-enabling it
 breaks saved links whose layer list has no `A`. URLs come from `config.ts` (`VITE_*`
 variables; `throughGate` sends local services through the gate). Search
@@ -160,19 +162,37 @@ variables; `throughGate` sends local services through the gate). Search
 pins it in the details panel, the layers left as they are) and an optional Photon server (`VITE_PHOTON_URL` / Settings),
 same-name results within ~5 km merged.
 
-**Styles:** panels share `ui/panel.css` (build them with `makePanel()`). Anything
+**React:** everything the fork shows is a React component (`.tsx`); upstream's own
+interface (its search box, popup and key) stays in redom, its library.
+`structure.test.ts` refuses redom, HTML written as text and elements made by hand in
+the fork (a short list of exceptions, each with its reason: canvases, a download
+link). The map's drawing and the data's logic are plain TypeScript, without React.
+- The page isn't one React app but small ones, each drawn at its place by
+  `ui/react/mount.tsx`: `slotIn(parent, node)` in an element of the page,
+  `mapControl(node, look)` as one of the map's controls, `elementOf(node)` where
+  upstream's code wants an element, `<PlainElement>` for an element of upstream's
+  inside React.
+- What several of them show (the open panel, My layers' items) is a store: a class
+  extending `Changes` (`core/changes.ts`) that calls `notify()`; a component follows
+  it with `useChanges(store)`. State only one component needs is its `useState`.
+- What's asked from the backend: `useLoaded(load, asked)`. A field whose value counts
+  once given (Enter, leaving it), not at each key: `useCommitted`.
+- A panel or window is on the page only while open: no `visible` class to switch.
+- A card that can't be changed is in a `<fieldset disabled>`.
+
+**Styles:** panels share `ui/panel.css` (build them with `<Panel>`). Anything
 chosen, switched on or selected (a chip, an option, a tool, a list row; not the
 map's icon buttons, whose open panel gets a dark ring) gets the class `oim-on`: a highlighted background
 (`--oim-on-background`), its border and text unchanged. Don't give a module its own
 `.active` or `.selected` look. A row's actions go in a right-click menu
-(`withContextMenu`, which also opens with the Menu key / Shift+F10), not in buttons
-on the row; preferences go in Settings (`addSettingsSection`), not in panels. Tooltips: give the element a `title`; `ui/tooltip.ts`
+(`contextMenuHandlers`, which also opens with the Menu key / Shift+F10), not in buttons
+on the row; preferences go in Settings (`addSettingsSection`), not in panels. Tooltips: give the element a `title`; `ui/tooltip.tsx`
 shows it as the page's own tooltip (never the browser's), for every title on the
-page, upstream's included. Questions and messages: `ui/ask.ts` (`askToConfirm`,
+page, upstream's included. Questions and messages: `ui/ask.tsx` (`askToConfirm`,
 `askForText`, `tell`), a window in the middle of the screen, never the browser's
 `confirm`, `prompt` or `alert`. A module's label-only layers (`labelLayers`) aren't
 clicked: a click opens what's under them. Keyboard shortcuts: a module lists its own
-(`shortcuts`), ? shows them all (`ui/shortcuts.ts`); a new key goes in that list.
+(`shortcuts`), ? shows them all (`ui/shortcuts.tsx`); a new key goes in that list.
 
 **Types and constants:** a file's types go in `X.types.ts` and its constants and
 tables in `X.constants.ts`, next to it (`render.ts`, `render.types.ts`,
@@ -182,8 +202,7 @@ worked out from the file's own functions stays with them. Helpers more than one
 place needs (distances, storage, clamping) go in `core/`, never copied.
 
 **Strings:** write `t('module.key', 'English text', values)` from `core/i18n.ts`.
-Values are never HTML-escaped, because text goes on the page as text, never through
-`innerHTML`. `npm run fork-strings` adds new keys to `en.json`, and a test fails if
+Values are never HTML-escaped, because React puts text on the page as text. `npm run fork-strings` adds new keys to `en.json`, and a test fails if
 one is missing.
 
 ### My layers: `modules/userlayers/`
@@ -222,7 +241,7 @@ map/     render.ts (the Renderer: when layers are drawn, selection, handles; how
          copy-box (Shift + drag), selection, sharing tools.types.ts's
          ToolsContext), interactions.ts (hover, right-click, copy / paste),
          scale.ts (a layer's symbols to scale: their size by zoom, the dots),
-         item-menu.ts (an item's right-click menu, the map's and the list's),
+         item-menu.tsx (an item's right-click menu, the map's and the list's),
          map-feature.ts (a map feature clicked: may it be copied, have a status; its
          whole shape, a pylon's lines), status-layers.ts (statuses drawn, their
          switch being the Data layers panel's), status-badge.ts (their signs),
@@ -236,20 +255,24 @@ measure/ measurements, pure: ticks.ts (marks along a distance), features.ts
          north.ts), the preferences a service (measure-prefs.ts): the coordinates
          box uses them too; sight.ts (a line of sight: the backend's answer, asked
          once, its stretches on the map), sight-verdict.ts (its answer in words),
-         sight-chart.ts (its profile chart), sight-panel.ts (the split screen:
-         following its line), sight-panel-content.ts (what it shows beside the
+         sight-chart.tsx (its profile chart), sight-panel.tsx (the split screen:
+         following its line), sight-panel-content.tsx (what it shows beside the
          chart: the settings, the note, the debug numbers), sight-debug.ts (the answer checked against itself, shown
          with debug on)
-ui/      workspace.ts (opens, keyboard, wiring) and its components: toolbar,
+ui/      workspace.tsx (opens, keyboard, wiring) and its components: toolbar,
          sidebar, inspector (the card), situations, timeline, toast,
-         preferences.ts (My layers' part of Settings); editor/ (the card:
-         index.ts builds it from sections.ts, choices.ts a military item's
-         dropdowns, controls.ts the rows and inputs),
-         outliner/ (the list: index.ts, rows/ item, layer, folder; menus.ts, editing.ts,
-         drag.ts, footer.ts over types.ts's OutlinerContext; filter.ts, order.ts), palette.ts (the picker), toolbar.ts (the tools in groups) and
-         tool-icons.ts (its icons, drawn as ui/icons.ts's), identity-icons.ts (identities as their frames), unit-marks.ts (a unit's echelon and marks);
-         status-details.ts (the status section in a feature's details), status-line.ts
-         (a power line's: its marked pylons), status-form.ts (the states and rows, the
+         preferences.tsx (My layers' part of Settings); editor/ (the card:
+         index.tsx builds it from sections.tsx, choices.tsx a military item's
+         dropdowns, controls.tsx the rows and inputs, detail-controls.tsx a detail's
+         amount, date or rating; bulk.tsx the card of several items),
+         outliner/ (the list: outliner.ts what it keeps, tree.ts what it shows (pure),
+         actions.ts what it asks the workspace; index.tsx, rows/ item, layer, folder;
+         menus.tsx, editing.ts, name-field.tsx, drag.ts, footer.tsx; filter.ts,
+         order.ts), palette.tsx (the picker), toolbox.ts (the tool chosen),
+         toolbar.tsx (the tools in groups) and
+         tool-icons.tsx (its icons, drawn as ui/icons.tsx's), identity-icons.tsx (identities as their frames), unit-marks.tsx (a unit's echelon and marks);
+         status-details.tsx (the status section in a feature's details), status-line.tsx
+         (a power line's: its marked pylons), status-form.tsx (the states and rows, the
          card's too);
          userlayers.css lists the CSS files in order (order matters)
 ```
@@ -668,7 +691,7 @@ easy to hit: `clickableArea` / `hitLine` in `core/map-style.ts` (their `<id>_hit
 layer is what clicks find). A colour that changes over satellite imagery:
 `followBackground` (`services/background.ts`).
 
-**A panel on the left:** `leftColumn.add(element, order)` from `ui/left-column.ts`.
+**A panel on the left:** `leftColumn.add(<Panel… />, order)` from `ui/left-column.tsx`.
 Pick an order between the existing ones (`LEFT_ORDER`). To show details, use
 `leftColumn.details.show(content, onClose)`.
 
@@ -678,11 +701,11 @@ Pick an order between the existing ones (`LEFT_ORDER`). To show details, use
 won't run it again. The backend runs it on the next request; a database restored
 from an older export catches up the same way.
 
-**A setting:** `addSettingsSection({ el, refresh?, order?, focus? })` from
-`ui/settings.ts`.
+**A setting:** `addSettingsSection({ content, order })` from
+`ui/settings.tsx`.
 
-**A panel in the right dock:** `makePanel()` (`ui/panel.ts`) and
-`dock.add(button, panel)`.
+**A panel in the right dock:** a component drawing a `<Panel>` (`ui/panel.tsx`) and
+`dockPanel(map, button, Component)` (`ui/dock.tsx`).
 
 **A kind of item in My layers** (e.g. a checkpoint):
 1. A file in `modules/userlayers/kinds/` exporting an `ItemKind` (`kinds/types.ts`):
@@ -693,7 +716,7 @@ from an older export catches up the same way.
    (`movable`) and its filter chips.
 2. Add it to `KINDS` in `kinds/index.ts` and its id to `FeatureProps.kind`
    (`model/model.ts`).
-3. A way to make one: a tool in `ui/toolbar.ts` (`{ mode: 'place', properties: {
+3. A way to make one: a tool in `ui/toolbar.tsx` (`{ mode: 'place', properties: {
    kind: '...' } }` for a point), or a file import (`io/formats.ts` reads the kind
    back by itself).
 4. Its English name: `npm run fork-strings`. `kinds/kinds.test.ts` checks the
@@ -715,7 +738,7 @@ rights through `userdata/users.py`.
 
 | Where | Command |
 |---|---|
-| `web/src/fork/**/*.test.ts` | `cd web && npm run test:fork` |
+| `web/src/fork/**/*.test.ts`, `.test.tsx` (components: Testing Library) | `cd web && npm run test:fork` |
 | `web-backend/tests/fork/` | `cd web-backend && uv run pytest` |
 | `scripts/tests/` | `uv run --project scripts pytest scripts/tests` |
 

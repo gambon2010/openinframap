@@ -1,5 +1,5 @@
 // Fork: a line of sight's answer checked against itself, for the split screen's debug
-// section (sight-panel.ts, with debug on): each sample's lowering for the Earth's
+// section (sight-panel.tsx, with debug on): each sample's lowering for the Earth's
 // curvature worked out again from the distance, the margin and where the target is
 // first hidden (the first solid thing, else the first trees) worked out again from
 // the profile. A difference beyond the profile's

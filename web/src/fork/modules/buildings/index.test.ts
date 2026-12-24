@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import buildings from './index.ts'
+import buildings from './index.tsx'
 import { BUILDINGS_LAYER, FROM_TILES_WITH_EVERY_BUILDING, PARTS_LAYER } from '../../core/buildings.ts'
 
 const layers = buildings.layers!()

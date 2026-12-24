@@ -29,8 +29,8 @@ These apply to the fork's own files. Upstream's files stay as close to upstream 
 - **Named values:** no magic numbers, paths or URLs buried in code: a named constant (`X.constants.ts`, a module constant, `lib/common.sh`) or a setting.
 - **One job per file:** split a file or class that does several (as a guide, past ~400 lines), with tests first. Names say what the thing is now.
 - **Folders as `docs/FORK_ARCHITECTURE.md` says** (`fork/structure.test.ts` checks part of it).
-- **One look, `docs/STYLE.md`:** panels and buttons from the shared pieces (`makePanel`, My layers' look), the colour tokens of `index.css`, titles a person would say (raw data only with debug on); map layers in the light and bold looks of `modules/roads`.
-- **One way for each recurring thing:** clickable areas and lines (`core/map-style.ts`), downloads (`download`/`safely`, `netsafe.py`), Docker calls (`lib/docker.sh`, `offline_maps/docker.py`), panels (`makePanel`), errors.
+- **One look, `docs/STYLE.md`:** panels and buttons from the shared pieces (`<Panel>`, My layers' look), the colour tokens of `index.css`, titles a person would say (raw data only with debug on); map layers in the light and bold looks of `modules/roads`.
+- **One way for each recurring thing:** clickable areas and lines (`core/map-style.ts`), downloads (`download`/`safely`, `netsafe.py`), Docker calls (`lib/docker.sh`, `offline_maps/docker.py`), the interface (React components; stores extend `Changes`: `docs/FORK_ARCHITECTURE.md`), panels (`<Panel>`), errors.
 - **No debris:** no commented-out code, stale TODOs, debugging `console.log`/`print`, or comments describing behaviour that has changed.
 - **Strict:** no `any` or `@ts-ignore` in fork TypeScript; Python typed; everything CI runs passes (`.github/workflows/fork-tests.yml`: eslint, prettier, tsc on `src/fork`, ruff, mypy, shellcheck, the three test suites).
 - **Errors handled, not swallowed:** catch only what you expect, and say in a comment what happens then; scripts start with `set -euo pipefail`; exit 75/76 for network stops (`lib/net.sh`). An error message says what was being done and what to do next.

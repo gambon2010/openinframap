@@ -1,9 +1,8 @@
 // Fork: working on My layers' items directly on the map (docs/plans/my-layers-v3.md):
 // - hover: a tooltip with the item's name, type and status;
-// - right-click: the item's menu (item-menu.ts, the list's too);
+// - right-click: the item's menu (item-menu.tsx, the list's too);
 // - double-click: rename (opens the card with the name ready to type);
 // - Ctrl+C / Ctrl+V: copy the selected item, paste it where the pointer is.
-import { el } from 'redom'
 import { Map, MapGeoJSONFeature, MapMouseEvent, PointLike } from 'maplibre-gl'
 import { Store } from '../state/store.ts'
 import { Tools } from './tools.ts'
@@ -12,8 +11,9 @@ import { geometryCentre, translateGeometry } from './geometry.ts'
 import { UserFeature, UserLayer } from '../model/model.ts'
 import { kindOf } from '../kinds/index.ts'
 import { featureLabelParts } from '../model/labels.ts'
-import { openContextMenu, type MenuItem } from '../../../ui/context-menu.ts'
-import { itemMenu } from './item-menu.ts'
+import { openContextMenu, type MenuItem } from '../../../ui/context-menu.tsx'
+import { PointedItem } from '../ui/item-tooltip.tsx'
+import { itemMenu } from './item-menu.tsx'
 
 export class Interactions {
   private map: Map
@@ -21,7 +21,8 @@ export class Interactions {
   private tools: Tools
   private renderer: Renderer
   private isOpen: () => boolean
-  private tooltip = el('.oim-ul-tooltip')
+  /** The item under the pointer, said beside it (ui/item-tooltip.tsx). */
+  readonly pointed = new PointedItem()
   private clipboard: UserFeature | null = null
   private pointer: [number, number] | null = null
 
@@ -31,9 +32,8 @@ export class Interactions {
     this.tools = tools
     this.renderer = renderer
     this.isOpen = isOpen
-    map.getContainer().append(this.tooltip)
     map.on('mousemove', (e) => this.hover(e))
-    map.on('mouseout', () => this.tooltip.classList.remove('visible'))
+    map.on('mouseout', () => this.pointed.hide())
     map.on('contextmenu', (e) => this.contextMenu(e))
     map.on('dblclick', (e) => this.rename(e))
     document.addEventListener('keydown', (e) => this.keydown(e))
@@ -62,29 +62,15 @@ export class Interactions {
 
   private hover(e: MapMouseEvent) {
     this.pointer = [e.lngLat.lng, e.lngLat.lat]
-    if (this.tools.tool.mode !== 'select' || e.originalEvent.buttons) {
-      this.tooltip.classList.remove('visible')
-      return
-    }
-    const item = this.itemAt(e.point)
-    if (!item) {
-      this.tooltip.classList.remove('visible')
-      return
-    }
-    const { name, what, detail } = featureLabelParts(item.feature)
-    this.tooltip.replaceChildren(
-      el('strong', name || what),
-      name ? el('span', what) : '',
-      detail ? el('small', detail) : ''
-    )
-    this.tooltip.style.left = `${e.point.x + 14}px`
-    this.tooltip.style.top = `${e.point.y + 14}px`
-    this.tooltip.classList.add('visible')
+    const busy = this.tools.tool.mode !== 'select' || e.originalEvent.buttons
+    const item = busy ? null : this.itemAt(e.point)
+    if (item) this.pointed.show(item.feature, e.point.x, e.point.y)
+    else this.pointed.hide()
   }
 
   // --- Right-click menu --------------------------------------------------------------
 
-  /** An item's right-click menu (item-menu.ts), as the list shows it too. */
+  /** An item's right-click menu (item-menu.tsx), as the list shows it too. */
   itemMenu(feature: UserFeature, layerId: string): MenuItem[] {
     return itemMenu(
       {
@@ -104,7 +90,7 @@ export class Interactions {
     if (!item || !this.tools.enabled) return
     e.preventDefault()
     e.originalEvent.preventDefault()
-    this.tooltip.classList.remove('visible')
+    this.pointed.hide()
     const { name, what } = featureLabelParts(item.feature)
     openContextMenu(e.originalEvent.clientX, e.originalEvent.clientY, [
       { heading: name || what },
@@ -121,7 +107,7 @@ export class Interactions {
     let tries = 0
     const focus = () => {
       const input = document.querySelector<HTMLInputElement>('.oim-ul-editor input[data-field="title"]')
-      if (input && !input.disabled) {
+      if (input && !input.matches(':disabled')) {
         input.focus()
         input.select()
       } else if (tries++ < 20) setTimeout(focus, 50)

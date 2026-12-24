@@ -15,16 +15,16 @@ export const FIT_MAX_ZOOM = 17
 export const RECENT_KEY = 'oim.search.recent'
 export const RECENT_MAX = 10
 
-/** "Only what's in view" (in-view.ts): this browser's storage key. */
+/** "Only what's in view" (in-view.tsx): this browser's storage key. */
 export const IN_VIEW_KEY = 'oim.search.in-view'
 
 /** A kind near a place (web-backend search/nearby.py): how far, by default (km), and
- * the setting's storage key and bounds (settings.ts). */
+ * the setting's storage key and bounds (settings.tsx). */
 export const NEAR_KM_DEFAULT = 20
 export const NEAR_KM_MIN = 1
 export const NEAR_KM_MAX = 200
 export const NEAR_KM_KEY = 'oim.search.near-km'
 
 /** Closed companies in the results (web-backend search/companies.py): the setting's
- * storage key (settings.ts); shown at first. */
+ * storage key (settings.tsx); shown at first. */
 export const CLOSED_COMPANIES_KEY = 'oim.search.closed-companies'

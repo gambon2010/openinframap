@@ -1,33 +1,32 @@
-/* Fork: My layers. The sidebar in the left column (sidebar.ts) and the left column's stacking. */
+/* Fork: My layers. The sidebar in the left column (sidebar.tsx) and the left column's stacking. */
 
-/* --- Version 3: the left sidebar and the map toolbar (panel.ts) --- */
+/* --- Version 3: the left sidebar and the map toolbar (panel.tsx) --- */
 
 /* The left column (search, My layers, details) is one stack that
    fits the map's height: each part scrolls inside rather than running off. */
-.maplibregl-ctrl-top-left:has(.oim-ul-sidebar.visible) {
+.maplibregl-ctrl-top-left:has(.oim-ul-sidebar) {
   bottom: 40px;
   display: flex;
   flex-direction: column;
   pointer-events: none;
 }
-.maplibregl-ctrl-top-left:has(.oim-ul-sidebar.visible) > * {
+.maplibregl-ctrl-top-left:has(.oim-ul-sidebar) .maplibregl-ctrl {
   pointer-events: auto;
   flex: 0 0 auto;
 }
-.maplibregl-ctrl-top-left:has(.oim-ul-sidebar.visible) .oim-info-panel.visible {
+.maplibregl-ctrl-top-left:has(.oim-ul-sidebar) .oim-info-panel {
   flex: 0 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
 }
-.maplibregl-ctrl-top-left:has(.oim-ul-sidebar.visible) .oim-info-panel .oim-side-panel-body {
+.maplibregl-ctrl-top-left:has(.oim-ul-sidebar) .oim-info-panel .oim-side-panel-body {
   max-height: none;
   min-height: 0;
   flex: 1 1 auto;
 }
 
 .oim-ul-sidebar {
-  display: none;
   width: min(330px, calc(100vw - 32px));
   overflow: hidden;
   border-radius: var(--oim-radius-large);
@@ -35,10 +34,8 @@
   box-shadow: var(--oim-drop-shadow);
   color: var(--oim-text-color);
   font-size: 0.95rem;
-}
-/* As tall as its content; when the left column is full it shrinks, and only its
-   list scrolls (the header and the buttons under it stay). */
-.oim-ul-sidebar.visible {
+  /* As tall as its content; when the left column is full it shrinks, and only its
+     list scrolls (the header and the buttons under it stay). */
   display: flex;
   flex-direction: column;
   flex: 0 1 auto !important;
@@ -116,7 +113,7 @@
   transform: rotate(180deg);
 }
 
-/* My layers' part of Settings (preferences.ts). */
+/* My layers' part of Settings (preferences.tsx). */
 .oim-ul-preferences .oim-ul-field {
   display: flex;
   flex-direction: row;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeTower } from './towers.ts'
+import { describeTower } from './towers.tsx'
 
 describe('describeTower', () => {
   it('names the line and where it is counted from', () => {

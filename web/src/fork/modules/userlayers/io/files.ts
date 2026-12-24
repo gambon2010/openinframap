@@ -1,11 +1,13 @@
 // Fork: My layers' Import and Export (formats.ts): choosing a file, downloading one.
-import { askToConfirm, tell } from '../../../ui/ask.ts'
+import { askToConfirm, tell } from '../../../ui/ask.tsx'
 import { Map as MapLibreMap } from 'maplibre-gl'
 import { t } from '../../../core/i18n.ts'
 import { UserLayer } from '../model/model.ts'
 import type { Store } from '../state/store.ts'
 import { EXTENSIONS, Format, MIME, exportLayers, readFile } from './formats.ts'
-import { positionsOf } from '../model/shapes.ts'
+import { zoomToItems } from '../map/zoom.ts'
+
+const LAYER_FILES = '.geojson,.json,.kml,.gpx,application/geo+json,application/vnd.google-earth.kml+xml'
 
 // Above this, ask first: the list and the map get slow.
 const MANY = 5000
@@ -23,11 +25,13 @@ export function download(layers: UserLayer[], format: Format) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
-function pickFile(): Promise<File | null> {
+/** The browser's own window to choose a file; null when closed without one.
+ * `accept`: the types offered. */
+export function pickFile(accept: string): Promise<File | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input')
     input.type = 'file'
-    input.accept = '.geojson,.json,.kml,.gpx,application/geo+json,application/vnd.google-earth.kml+xml'
+    input.accept = accept
     input.onchange = () => resolve(input.files?.[0] ?? null)
     input.oncancel = () => resolve(null)
     input.click()
@@ -36,7 +40,7 @@ function pickFile(): Promise<File | null> {
 
 /** Choose a GeoJSON, KML or GPX file: a new layer with its items, the map moved to it. */
 export async function importFile(store: Store, map: MapLibreMap) {
-  const file = await pickFile()
+  const file = await pickFile(LAYER_FILES)
   if (!file) return
   let items
   try {
@@ -64,20 +68,7 @@ export async function importFile(store: Store, map: MapLibreMap) {
     ))
   )
     return
-  store.importLayer(file.name.replace(/\.[^.]+$/, ''), items)
   // Show what came in.
-  let [west, south, east, north] = [180, 90, -180, -90]
-  for (const [x, y] of items.flatMap((item) => positionsOf(item.geometry))) {
-    west = Math.min(west, x)
-    east = Math.max(east, x)
-    south = Math.min(south, y)
-    north = Math.max(north, y)
-  }
-  map.fitBounds(
-    [
-      [west, south],
-      [east, north]
-    ],
-    { padding: 80, maxZoom: 15 }
-  )
+  const layer = store.layers.get(store.importLayer(file.name.replace(/\.[^.]+$/, ''), items))
+  if (layer) zoomToItems(map, [...layer.features.values()])
 }

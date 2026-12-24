@@ -1,4 +1,4 @@
-// Plain labels on tactical graphics (graphic-labels.ts), through the real renderer:
+// Plain labels on tactical graphics (labels.ts), through the real renderer:
 // every graphic in the catalogue, in English and French.
 import { beforeAll, describe, expect, test } from 'vitest'
 import { SQUARE } from './graphics.constants.ts'

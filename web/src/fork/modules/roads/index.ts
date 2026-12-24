@@ -1,6 +1,6 @@
 // Fork: the roads, railways, trams and metro (layers.ts), drawn by the fork over every
 // background, the same at each zoom: entries of Data layers (Roads and railways),
-// each unfolding to its kinds (key.ts). Over the map they're in a light look (white
+// each unfolding to its kinds (key.tsx). Over the map they're in a light look (white
 // roads, grey edges) while their entry is unticked, bold once ticked; over imagery
 // only the ticked ones show, bold. The background map's own roads are hidden: a
 // second set, with other zooms; its own railways (trams) show instead of the fork's
@@ -16,8 +16,8 @@ import { ForkModule } from '../../types.ts'
 import { valueFor } from './builder.ts'
 import { LANES_SOURCE, lanesSource } from './lane-layers.ts'
 import { highlightWholeLines } from './lane-highlight.ts'
-import { roadDetails } from './popup.ts'
-import { roadsKey } from './key.ts'
+import { roadCard } from './popup.tsx'
+import { roadsKey } from './key.tsx'
 import { ROADS_PREFIX, roadLayers } from './layers.ts'
 import { RAILWAYS_PREFIX, TRANSIT_KINDS, TRANSIT_PREFIX } from './rail-layers.ts'
 import { NAME_COLOUR, NAME_HALO_COLOUR, NAME_HALO_WIDTH } from './roads.constants.ts'
@@ -181,7 +181,7 @@ const roads: ForkModule = {
 
   key: async () => roadsKey(entryNames()),
 
-  popup: { html: roadDetails },
+  popup: { card: roadCard },
 
   init: ({ map, layerSwitcher }) => {
     // They change their own look as their entry is ticked (followEntries): no fade.

@@ -216,7 +216,7 @@
   font-size: 1.2rem;
 }
 
-/* The symbol scale's slider (symbol-scale.ts): full width, each step's scale under
+/* The symbol scale's slider (symbol-scale.tsx): full width, each step's scale under
    it, the first at the left end and the last at the right, as the slider's stops. */
 .oim-modal input.oim-ul-scale-slider {
   width: 100%;

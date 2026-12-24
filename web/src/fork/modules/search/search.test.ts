@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import search, { dropDuplicates, focusSearchOnKey } from './index.ts'
+import search, { dropDuplicates, focusSearchOnKey } from './index.tsx'
 import type { SearchResult } from '../../../search/search.ts'
 
 const result = (name: string, latitude: number, longitude: number, score: number): SearchResult => ({

@@ -1,9 +1,9 @@
-// Fork: My layers' list (outliner/index.ts): a layer's or folder's name typed in place; a new folder.
+// Fork: My layers' list (index.tsx): a layer's or folder's name typed in place
+// (name-field.tsx); a new folder.
 import { t } from '../../../../core/i18n.ts'
-import { el } from 'redom'
+import { folderNames } from './menus.tsx'
+import type { Outliner } from './outliner.ts'
 import type { Editing } from './types.ts'
-import { folderNames } from './menus.ts'
-import type { OutlinerContext } from './types.ts'
 
 /** A name nobody uses yet: "New folder", "New folder 2"... */
 export function freeName(base: string, taken: string[]): string {
@@ -14,58 +14,44 @@ export function freeName(base: string, taken: string[]): string {
 }
 
 /** Start typing a layer's or folder's name in place. */
-export function startEditing(c: OutlinerContext, kind: Editing['kind'], id: string) {
-  const value = kind === 'layer' ? (c.store.layers.get(id)?.name ?? '') : id
-  c.editing = { kind, id, value, fresh: true }
+export function startEditing(list: Outliner, kind: Editing['kind'], id: string) {
+  list.editing = { kind, id }
   // A folder being renamed is open.
-  if (kind === 'folder') c.personal.toggle('folded', id, false)
-  c.actions.update()
+  if (kind === 'folder') list.personal.toggle('folded', id, false)
+  list.actions.update()
 }
 
 /** "+ New folder": shown at once, empty, its name ready to type. */
-export function newFolder(c: OutlinerContext) {
-  const name = freeName(t('userlayers.new-folder-name', 'New folder'), folderNames(c))
-  c.personal.toggle('empty', name, true)
-  startEditing(c, 'folder', name)
+export function newFolder(list: Outliner) {
+  const name = freeName(t('userlayers.new-folder-name', 'New folder'), folderNames(list))
+  list.personal.toggle('empty', name, true)
+  startEditing(list, 'folder', name)
 }
 
-function finishEditing(c: OutlinerContext, keep: boolean) {
-  const editing = c.editing
+/** The name typed, given (null: left as it was). */
+export function finishEditing(list: Outliner, typed: string | null) {
+  const { editing } = list
   if (!editing) return
-  c.editing = null
-  const value = editing.value.trim()
-  if (keep && editing.kind === 'layer') {
-    const layer = c.store.layers.get(editing.id)
-    if (layer && value && value !== layer.name) c.store.updateLayer(layer.id, { name: value })
-  } else if (keep && editing.kind === 'folder' && value !== editing.id) {
-    // Renaming a folder: its layers go with it (empty: out of any folder).
-    const layers = [...c.store.layers.values()].filter((l) => c.folderOf(l) === editing.id)
-    c.personal.toggle('empty', editing.id, false)
-    if (!layers.length && value) c.personal.toggle('empty', value, true)
-    for (const l of layers) c.personal.setFolder(l.id, value || null)
+  list.editing = null
+  const name = typed?.trim()
+  if (name !== undefined) {
+    if (editing.kind === 'layer') renameLayer(list, editing.id, name)
+    else renameFolder(list, editing.id, name)
   }
-  c.actions.update()
+  list.actions.update()
 }
 
-/** The text field a name is typed in, in place of the name. */
-export function nameInput(c: OutlinerContext): HTMLInputElement {
-  const editing = c.editing!
-  const input = el('input.oim-ul-rename', {
-    type: 'text',
-    value: editing.value,
-    'aria-label': t('userlayers.rename', 'Rename')
-  }) as HTMLInputElement
-  input.oninput = () => (editing.value = input.value)
-  input.onkeydown = (e) => {
-    e.stopPropagation()
-    if (e.key === 'Enter') finishEditing(c, true)
-    else if (e.key === 'Escape') finishEditing(c, false)
-  }
-  input.onblur = () => {
-    // Drawn again meanwhile (another change): the new field takes over.
-    if (c.editing === editing && input.isConnected) finishEditing(c, true)
-  }
-  for (const event of ['click', 'dblclick', 'mousedown'] as const)
-    input.addEventListener(event, (e) => e.stopPropagation())
-  return input
+function renameLayer({ store }: Outliner, id: string, name: string) {
+  const layer = store.layers.get(id)
+  if (layer && name && name !== layer.name) store.updateLayer(id, { name })
+}
+
+/** Its layers go with it (an empty name: out of any folder). */
+function renameFolder(list: Outliner, folder: string, name: string) {
+  if (name === folder) return
+  const { store, personal } = list
+  const layers = [...store.layers.values()].filter((layer) => list.folderOf(layer) === folder)
+  personal.toggle('empty', folder, false)
+  if (!layers.length && name) personal.toggle('empty', name, true)
+  for (const layer of layers) personal.setFolder(layer.id, name || null)
 }

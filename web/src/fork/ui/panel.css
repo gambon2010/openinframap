@@ -1,34 +1,22 @@
 /*
- * Fork: one look for the fork's panels and upstream's (layers, key, feature
- * details, My layers, settings), after the side panels on the
- * left: a light grey title bar with square buttons on the right, a body that
+ * Fork: one look for the fork's panels (Data layers, feature details, My layers,
+ * settings), after the side panels on the left: a light grey title bar with square buttons on the right, a body that
  * scrolls inside the panel.
  */
 
-/* --- Right dock: panels opened from the buttons on the right (fork/ui/dock.ts) --- */
+/* --- Right dock: the panel opened from a button on the right (fork/ui/dock.tsx) --- */
 .oim-dock {
   position: absolute;
   top: 10px;
-  right: 46px;
   z-index: 3;
-  pointer-events: none;
+  display: flex;
 }
 
-.oim-dock > * {
-  pointer-events: auto;
-}
-
-.oim-dock > :not(.visible) {
-  display: none !important;
-}
-
-.oim-dock > .visible {
-  display: flex !important;
+.oim-dock > .oim-panel {
+  display: flex;
   flex-direction: column;
-  position: static !important;
   width: min(340px, calc(100vw - 70px));
   min-height: 0;
-  margin: 0 !important;
   overflow: hidden;
   border-radius: var(--oim-radius-large);
   background-color: var(--oim-content-background);
@@ -68,7 +56,7 @@ html button.oim-on {
 }
 
 /* The map's buttons (on the right) pressed, their panel open or their mode on
- * (ui/map-button.ts showPressed): a soft grey with the button's rounded corners (a
+ * (ui/map-button.tsxx, ui/dock.tsx): a soft grey with the button's rounded corners (a
  * coloured background would hide their icons). Inside panels, chosen things are
  * `oim-on` (below). */
 .maplibregl-ctrl-group button.oim-pressed {
@@ -91,8 +79,7 @@ html button.oim-on {
 }
 
 /* --- Shared title bar --- */
-.oim-panel-header,
-.oim-key-header {
+.oim-panel-header {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -103,8 +90,7 @@ html button.oim-on {
   background-color: var(--oim-light-grey);
 }
 
-.oim-panel-header h2,
-.oim-key-header h2 {
+.oim-panel-header h2 {
   flex: 1;
   margin: 0;
   font-size: 1.05rem;
@@ -113,7 +99,6 @@ html button.oim-on {
 
 /* Square buttons at the end of a title bar (close, minimise). */
 .oim-panel-button,
-.oim-key-close,
 .oim-side-panel-button {
   position: static;
   flex: 0 0 auto;
@@ -131,14 +116,12 @@ html button.oim-on {
 }
 
 .oim-panel-button:hover,
-.oim-key-close:hover,
 .oim-side-panel-button:hover {
   background-color: var(--oim-grey);
 }
 
 /* Bodies scroll inside the panel. */
-.oim-dock .oim-panel-body,
-.oim-dock .oim-key-body {
+.oim-dock .oim-panel-body {
   flex: 1 1 auto;
   min-height: 0;
   height: auto;
@@ -150,37 +133,15 @@ html button.oim-on {
 }
 
 /* Section titles inside panels. */
-.oim-panel-body h3,
-.oim-key-body h3 {
+.oim-panel-body h3 {
   margin: 10px 0 4px;
   padding-bottom: 2px;
   border-bottom: 1px solid var(--oim-grey);
   font-size: 0.95rem;
 }
 
-.oim-panel-body h3:first-child,
-.oim-key-body h3:first-child {
+.oim-panel-body h3:first-child {
   margin-top: 4px;
-}
-
-/* --- Layers (upstream's list, in a docked panel: fork/ui/index.ts) --- */
-
-/* The list's own "Layers" title: the panel has one. */
-
-/* --- Key (upstream's panel, docked) --- */
-.oim-dock .oim-key-panel {
-  min-width: 0;
-  min-height: 0;
-}
-
-.oim-dock .oim-key-header {
-  height: auto;
-  padding: 0 0 0 10px;
-}
-
-.oim-dock .oim-key-close {
-  order: 2;
-  font-size: 1.1rem;
 }
 
 /* --- Modal window (settings) --- */
@@ -188,15 +149,16 @@ html button.oim-on {
   position: fixed;
   inset: 0;
   z-index: 2000;
-  display: none;
+  display: flex;
   align-items: flex-start;
   justify-content: center;
   padding: 10vh 16px 16px;
   background: rgba(0, 0, 0, 0.25);
 }
 
-.oim-modal-backdrop.visible {
-  display: flex;
+/* It takes the keys (Escape), without a frame around the page. */
+.oim-modal-backdrop:focus {
+  outline: none;
 }
 
 .oim-modal {
@@ -227,7 +189,7 @@ html button.oim-on {
   max-width: none;
 }
 
-/* Buttons of the fork's own among the map's (ui/map-button.ts): a line icon. */
+/* Buttons of the fork's own among the map's (ui/map-button.tsx): a line icon. */
 .oim-map-button svg {
   display: block;
   margin: auto;
@@ -297,14 +259,14 @@ html button.oim-on {
     transform: rotate(360deg);
   }
 }
-/* A question's buttons (ui/ask.ts): at the bottom right, the main one last. */
+/* A question's buttons (ui/ask.tsx): at the bottom right, the main one last. */
 .oim-ask-buttons {
   display: flex;
   justify-content: flex-end;
   gap: 6px;
   margin-top: 10px;
 }
-/* A text asked for (ui/ask.ts): its label above the field, the field full width. */
+/* A text asked for (ui/ask.tsx): its label above the field, the field full width. */
 .oim-ask-text {
   display: flex;
   flex-direction: column;
@@ -314,7 +276,7 @@ html button.oim-on {
   padding: 3px 5px;
 }
 
-/* The keyboard shortcuts' window (ui/shortcuts.ts): a table a group, the keys on the
+/* The keyboard shortcuts' window (ui/shortcuts.tsx): a table a group, the keys on the
    left in the monospace font. */
 .oim-shortcuts h3 {
   margin: 10px 0 4px;

@@ -1,4 +1,4 @@
-/* Fork: My layers. The item card (editor.ts). */
+/* Fork: My layers. The item card (editor/). */
 
 /* The item card (editor/), docs/plans/item-card-redesign.md: the details panel's
    title bar (ui/details.css), one form of rows, each a label, its control and a ×. */
@@ -63,7 +63,7 @@
   flex: 0 0 auto;
   width: auto;
 }
-/* A unit's marks (unit-marks.ts): chips in one row, no wrapping. */
+/* A unit's marks (unit-marks.tsx): chips in one row, no wrapping. */
 .oim-ul-detail > .oim-ul-marks {
   flex-wrap: nowrap;
   margin: 0;
@@ -116,7 +116,7 @@
   min-width: 6em;
 }
 
-/* A measurement's legs (kinds/measure.ts): the length typed over, the bearing. */
+/* A measurement's legs (kinds/measure.tsx): the length typed over, the bearing. */
 .oim-ul-legs-title {
   margin: 8px 0 4px;
   font-size: 0.9rem;
@@ -136,7 +136,7 @@
   margin-bottom: 8px;
 }
 
-/* An identity chosen with its frame (editor/controls.ts identityChoice): looks like
+/* An identity chosen with its frame (editor/controls.tsx IdentityChoice): looks like
    the dropdowns beside it, its frame before the name, the arrow at the end. */
 .oim-ul-detail > .oim-ul-choice {
   display: flex;

@@ -1,0 +1,208 @@
+// Fork: the "My layers" workspace (docs/plans/my-layers-v3.md), opened by its button
+// on the right. It puts together:
+// - the sidebar in the left column (sidebar.tsx: situations, the list of layers and
+//   items, settings); the details panel below it shows the selected item's card
+//   (inspector.tsx);
+// - the toolbar at the top of the map (toolbar.tsx) and the symbol picker under it;
+// - the hint at the bottom while a tool is in use (toast.tsx), the history timeline
+//   (timeline.tsx) and the banner while a situation is shown (situations.tsx);
+// - the keyboard shortcuts.
+// What's shown and what may be changed is the store's view (state/view.ts). The
+// components are drawn again at each of its updates: after any change of the store, the
+// tools or the parts above.
+import type { Map } from 'maplibre-gl'
+import { Changes } from '../../../core/changes.ts'
+import { t } from '../../../core/i18n.ts'
+import { readText, writeText } from '../../../core/storage.ts'
+import { tell } from '../../../ui/ask.tsx'
+import type { MenuItem } from '../../../ui/context-menu.tsx'
+import { PencilIcon } from '../../../ui/icons.tsx'
+import { LEFT_ORDER, leftColumn } from '../../../ui/left-column.tsx'
+import { MapButton, addMapButton } from '../../../ui/map-button.tsx'
+import { slotIn } from '../../../ui/react/mount.tsx'
+import { useChanges } from '../../../ui/react/use-changes.ts'
+import type { Renderer } from '../map/render.ts'
+import type { Tools } from '../map/tools.ts'
+import type { UserFeature } from '../model/model.ts'
+import { StaleError } from '../state/api.ts'
+import { Playback } from '../state/playback.ts'
+import type { Store } from '../state/store.ts'
+import { ConflictWindow } from './conflicts.tsx'
+import { CopyBoxOutline } from './copy-box-outline.tsx'
+import { Inspector } from './inspector.tsx'
+import { outlinerActions } from './outliner/actions.ts'
+import { freeName } from './outliner/editing.ts'
+import { Outliner } from './outliner/outliner.ts'
+import { Sidebar } from './sidebar.tsx'
+import { SituationBanner, Situations } from './situations.tsx'
+import { Timeline, TimelineBar } from './timeline.tsx'
+import { Toast } from './toast.tsx'
+import { Toolbox } from './toolbox.ts'
+import { TOOLS } from './toolbar-tools.ts'
+import { Picker, Toolbar } from './toolbar.tsx'
+import './userlayers.css'
+
+const OPEN_KEY = 'oim-userlayers-open'
+
+export class Workspace extends Changes {
+  readonly playback: Playback
+  readonly toolbox = new Toolbox(this)
+  readonly situations = new Situations(this)
+  readonly timeline = new Timeline(this)
+  readonly outliner: Outliner
+  /** An item's right-click menu, given by index.tsx once the map's interactions exist
+   * (map/item-menu.tsx). */
+  itemMenu?: (feature: UserFeature, layerId: string) => MenuItem[]
+  private readonly inspector = new Inspector(this)
+  /** What's being done ("Saving"), shown on the Save button. */
+  busy = ''
+  isOpen = false
+
+  constructor(
+    readonly map: Map,
+    readonly store: Store,
+    readonly tools: Tools,
+    readonly renderer: Renderer
+  ) {
+    super()
+    this.playback = new Playback(map)
+    this.outliner = new Outliner(store, outlinerActions(this))
+    store.onChange(() => this.update())
+    tools.onChange(() => this.update())
+    document.addEventListener('keydown', (e) => this.keydown(e))
+  }
+
+  /** Its button, its sidebar and what it shows on the map; closed by default. */
+  addToMap() {
+    addMapButton(this.map, <WorkspaceButton ws={this} />)
+    slotIn(this.map.getContainer(), <OnMap ws={this} />)
+    // In the left column, above the details panel.
+    leftColumn.add(<Sidebar ws={this} />, LEFT_ORDER.sidebar)
+    this.toggle(readText(OPEN_KEY) === '1')
+  }
+
+  toggle(open = !this.isOpen) {
+    this.isOpen = open
+    writeText(OPEN_KEY, open ? '1' : '0')
+    // Shift-click selects several items,
+    // so the map's Shift-drag zoom, which would swallow it, stays off.
+    this.map.boxZoom.disable()
+    if (!open) {
+      this.situations.backToLive()
+      this.toolbox.closePicker()
+      if (this.tools.tool.mode !== 'select') this.tools.setTool({ mode: 'select' })
+    }
+    this.update()
+  }
+
+  /** Whether Save can run now: changes to send, nothing else running, no conflict
+   * left to resolve, the present shown (not the history). */
+  canSave(): boolean {
+    const { store } = this
+    return store.unsavedCount > 0 && !this.busy && store.view.live && store.conflicts.length === 0
+  }
+
+  /** Sends the changes to the database (Save, Ctrl+S). */
+  save() {
+    if (this.canSave()) void this.run(t('userlayers.saving', 'Saving'), () => this.store.save())
+  }
+
+  /** Run a task with its name on the Save button; an error is shown to the user. */
+  async run(label: string, task: () => Promise<void>) {
+    this.busy = label
+    this.update()
+    try {
+      await task()
+    } catch (e) {
+      if (e instanceof StaleError) {
+        // Merged with what they saved: the conflict window shows what's left to choose.
+        if (!this.store.conflicts.length)
+          void tell(
+            t(
+              'userlayers.stale-merged',
+              'Someone else saved some of these items meanwhile. Their changes and yours were put together: check, then Save again.'
+            )
+          )
+      } else void tell(`${label}: ${(e as Error).message ?? e}`)
+    } finally {
+      this.busy = ''
+      this.update()
+    }
+  }
+
+  /** Everything drawn again from the store and the tools. */
+  update() {
+    this.inspector.sync()
+    this.notify()
+  }
+
+  /** Make a layer (in a folder), its name ready to type in the list. */
+  newLayer(folder?: string) {
+    // A name nobody uses yet, typed over in the list right away.
+    const taken = [...this.store.layers.values()].map((layer) => layer.name)
+    const name = freeName(t('userlayers.new-layer-name', 'New layer'), taken)
+    const id = this.store.createLayer(name, folder)
+    if (folder) this.store.personal.toggle('folded', folder, false)
+    this.outliner.startEditing('layer', id)
+  }
+
+  private keydown(e: KeyboardEvent) {
+    if (!this.isOpen || !this.store.view.live) return
+    const mod = e.ctrlKey || e.metaKey
+    // Ctrl+S saves even while typing (the browser would offer to save the page).
+    if (mod && e.key.toLowerCase() === 's') {
+      e.preventDefault()
+      this.save()
+      return
+    }
+    const target = e.target as HTMLElement
+    if (target.closest('input, textarea, select, [contenteditable]')) return
+    if (mod && e.key.toLowerCase() === 'z') {
+      e.preventDefault()
+      if (e.shiftKey) this.store.redo()
+      else this.store.undo()
+      return
+    }
+    if (mod && e.key.toLowerCase() === 'y') {
+      e.preventDefault()
+      this.store.redo()
+      return
+    }
+    if (mod || e.altKey) return
+    const tool = TOOLS.find(([, , key]) => key === e.key.toUpperCase())
+    if (tool) {
+      e.preventDefault()
+      this.toolbox.choose(tool[0])
+    }
+  }
+}
+
+function WorkspaceButton({ ws }: { ws: Workspace }) {
+  useChanges(ws)
+  return (
+    <MapButton
+      className="oim-ul-control"
+      title={t('userlayers.title', 'My layers')}
+      pressed={ws.isOpen}
+      onClick={() => ws.toggle()}
+    >
+      <PencilIcon />
+    </MapButton>
+  )
+}
+
+/** What My layers shows over the map. */
+function OnMap({ ws }: { ws: Workspace }) {
+  useChanges(ws)
+  return (
+    <>
+      {ws.isOpen && <Toolbar ws={ws} />}
+      {ws.isOpen && <Picker ws={ws} />}
+      <TimelineBar ws={ws} />
+      <Toast tools={ws.tools} />
+      <SituationBanner situations={ws.situations} />
+      <ConflictWindow store={ws.store} />
+      <CopyBoxOutline box={ws.tools.copyBox} />
+    </>
+  )
+}

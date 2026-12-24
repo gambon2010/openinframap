@@ -1,5 +1,5 @@
 // Fork: My layers' copied buildings' floors (spec 10.122): a floor at a time per
-// building, chosen on its card (kinds/building.ts), drawn from the plan copied with it
+// building, chosen on its card (kinds/building.tsx), drawn from the plan copied with it
 // (its own, not the map's: the copy keeps it) in the map's floor plan look
 // (core/floor-plan.ts), the map under the building hidden. Hidden with its layer,
 // gone with the item.

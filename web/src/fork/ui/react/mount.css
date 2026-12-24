@@ -1,0 +1,5 @@
+/* Fork: a holder of what React draws among upstream's elements (ui/react/mount.tsx):
+   not there for the layout. */
+.oim-slot {
+  display: contents;
+}

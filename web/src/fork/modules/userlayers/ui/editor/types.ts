@@ -1,4 +1,4 @@
-// Fork: an item's card (editor/index.ts): what it asks the workspace to do, and what
+// Fork: an item's card (editor/index.tsx): what it asks the workspace to do, and what
 // its parts work with.
 import { FeatureProps, UserFeature, UserLayer } from '../../model/model.ts'
 import { SymbolKind } from '../../model/sidc.ts'
@@ -16,7 +16,7 @@ export interface EditorActions {
   canEdit: (layer: UserLayer) => boolean
 }
 
-/** What every part of an item's card works with (buildEditor). */
+/** What every part of an item's card works with (ItemCard). */
 export interface Card {
   feature: UserFeature
   layer: UserLayer
@@ -32,9 +32,6 @@ export interface Card {
   modifiers: Record<string, string>
   setModifier: (key: string, value: string) => void
 }
-
-/** A piece of the card, in order. */
-export type CardPart = HTMLElement | string
 
 export interface BulkActions {
   /** Apply a change to the properties of each selected item (one undo step). */

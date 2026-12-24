@@ -29,8 +29,8 @@ The reference is My layers (`modules/userlayers/ui`); the shared pieces are in
   (the tooltip, the debug box: dark, as tooltips are) `--oim-overlay-background`,
   `--oim-overlay-text`, `--oim-overlay-accent`. No other colours, greys, radii or
   shadows in panels and controls.
-- **A panel:** `makePanel` (`ui/panel.ts`) for docked and floating panels. The
-  left column's side panels (`ui/details.ts`) match it (`ui/details.css`): white
+- **A panel:** `<Panel>` (`ui/panel.tsx`) for docked and floating panels. The
+  left column's side panels (`ui/details.tsx`) match it (`ui/details.css`): white
   body, large radius, drop shadow, 330–340 px wide, scrolling inside.
 - **Title bar:** light grey (`--oim-light-grey`), the title bold at 1.05 rem,
   flat square buttons at its right end (close ×, minimise –), grey on hover. No
@@ -43,14 +43,14 @@ The reference is My layers (`modules/userlayers/ui`); the shared pieces are in
   `.oim-button` is given the same look). A main action is `.primary` (`--oim-primary`, the one blue, also for drop targets).
   Disabled at half opacity.
 - **Several things each on or off, in a row** (a unit's HQ, task force, dummy;
-  the list's filters, a building's floors): chips (`ui/chip.ts`, `.oim-chip`), lit
+  the list's filters, a building's floors): chips (`ui/chip.tsx`, `.oim-chip`), lit
   when on, not tick boxes.
 - **Chosen, on, selected:** class `oim-on`, the map selection's yellow background
   (`ui/panel.css`); the size and border never change, so nothing moves. The map's
   buttons when their panel is open: `oim-pressed`.
 - **A form** (My layers' item card, `ui/editor/`): one row per thing, a label in
   the light text colour on the left (one column width), its control filling the
-  rest, a × at the end of what can be removed (`.oim-ul-detail`, `formRow`), the
+  rest, a × at the end of what can be removed (`.oim-ul-detail`, `FormRow`), the
   label's tooltip saying what it is. Every choice is a dropdown (an identity's lines
   begin with its frame as an emoji: dropdown lines hold text only), on/off things
   tick boxes, all controls one height and one border, no folded sections; a value
@@ -59,13 +59,13 @@ The reference is My layers (`modules/userlayers/ui`); the shared pieces are in
   highlighted without its handles; the padlock is part of the title bar. The title bar says
   what the thing is, as every panel's; no picture of something already on the map,
   no hint saying what everyone knows (dragging).
-- **Right-click menus:** the shared context menu (`ui/context-menu.ts`) everywhere.
+- **Right-click menus:** the shared context menu (`ui/context-menu.tsx`) everywhere.
   In a list it has no title (the row says what it's for); on the map it starts with
   the thing's name. An item's menu is the same on the map and in the list.
 - **Military graphics** are drawn in their identity's colours (the renderer's:
   hostile red, friend black...), never in a colour of their own.
-- **Toolbar icons:** line icons in `ui/icons.ts`'s style (24-unit outlines, 2 wide,
-  round ends, the text's colour; My layers' in `ui/tool-icons.ts`), no emoji or
+- **Toolbar icons:** line icons in `ui/icons.tsx`'s style (24-unit outlines, 2 wide,
+  round ends, the text's colour; My layers' in `ui/tool-icons.tsx`), no emoji or
   unicode shapes; tools that belong together share one button with a small ▾ (the
   shared context menu listing them with their keys).
 - **Pickers** (the symbol picker): search at the top, its options under it, the
@@ -73,16 +73,16 @@ The reference is My layers (`modules/userlayers/ui`); the shared pieces are in
   picture, its name under it); no hint text, no credits, no tooltip repeating a name
   written on screen.
 - **Questions** before what can't be undone (deleting, discarding): a window in the
-  middle of the screen (`ui/ask.ts`), never the browser's own boxes (confirm, prompt, alert); its buttons
+  middle of the screen (`ui/ask.tsx`), never the browser's own boxes (confirm, prompt, alert); its buttons
   say what each does, the main one last. Windows opened once: `showModal`.
 - **No emoji in the interface:** My layers' pictures (the list, the menus, the
-  padlock) are `ui/tool-icons.ts`'s line icons, identities their frames
-  (`ui/identity-icons.ts`); a choice that needs pictures is a button opening the
-  shared menu (`identityChoice`), a plain dropdown says things in words ("(locked)").
+  padlock) are `ui/tool-icons.tsx`'s line icons, identities their frames
+  (`ui/identity-icons.tsx`); a choice that needs pictures is a button opening the
+  shared menu (`IdentityChoice`), a plain dropdown says things in words ("(locked)").
 - **Hints and notes:** 0.85 rem in the light text colour (`.oim-ul-hint`).
 - **Where data comes from** (a source, its licence, when it was updated): only in a
   thing's debug info (Settings → Debug), never in its details (`SOURCE_NOTE`,
-  `ui/details.ts`), written there like a hint.
+  `ui/details.tsx`), written there like a hint.
 - **Each key row its own icon and colour:** the key hides by icon and colour, and
   remembers it in the browser; a new layer reusing another row's icon is hidden with
   it (the oil and gas facilities had the fuel depots' icon: hidden while that row
@@ -113,7 +113,7 @@ The reference is My layers (`modules/userlayers/ui`); the shared pieces are in
   through trees, red blocked; a yellow or red stretch is never drawn shorter than 8
   pixels (`NOTICEABLE_PIXELS`, widened about its middle, drawn on top), so a short
   break shows at a glance.
-- **A line of sight's profile** (`userlayers/measure/sight-panel.ts`, `sight-chart.ts`):
+- **A line of sight's profile** (`userlayers/measure/sight-panel.tsx`, `sight-chart.tsx`):
   a split screen: the panel a bubble over the right half (the shared panel chrome,
   rounded, shadowed), clear of the toolbar, the map's buttons and the credits; the map
   on the left fitted to the line clear of the left column's panels (the line is My
@@ -136,7 +136,7 @@ The reference is My layers (`modules/userlayers/ui`); the shared pieces are in
   and colour (green under Transport too); both categories' layers draw it, so hiding
   either still shows it, and it's never grouped (the other category's discs wouldn't
   show it). Its fill is drawn once, its outline by both (`shared_kinds`).
-- **Icons:** one set of line icons (`ui/icons.ts`: 24-unit outlines, 2 wide, round
+- **Icons:** one set of line icons (`ui/icons.tsx`: 24-unit outlines, 2 wide, round
   ends, in the text's colour), one picture per button, never a near-copy of another
   button's (Data layers a stack, My layers a pencil) nor a decoration added to tell
   two apart.
@@ -231,7 +231,7 @@ metro (`modules/roads`), the same at every zoom over the map and imagery.
   in greys). Those few services from zoom 8, larger and above the greys; the greys
   (most of the 93,000) from zoom 12. From zoom 14 the rarer ones carry their
   operators in the label style, 10 px, under the dot.
-- **Building numbers** ("WIS-47", `modules/buildings/numbers.ts`): in the map's
+- **Building numbers** ("WIS-47", `modules/buildings/numbers.tsx`): in the map's
   label style (`text_paint`), 11 px, from zoom 16; where two would overlap, one waits
   for a closer zoom.
 - **Symbols to scale** (a layer's option, `userlayers/map/scale.ts`): zoomed out past

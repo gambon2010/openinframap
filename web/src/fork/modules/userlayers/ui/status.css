@@ -1,5 +1,5 @@
 /* Fork: statuses on map features: the badge, the states' chips, the details' section
-   (ui/status-details.ts). */
+   (ui/status-details.tsx). */
 .oim-status-badge {
   display: inline-flex;
   flex: none;

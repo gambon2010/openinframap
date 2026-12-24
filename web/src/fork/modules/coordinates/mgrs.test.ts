@@ -38,7 +38,7 @@ describe('MGRS', () => {
 
 describe('the G shortcut', () => {
   test('not while typing in a field', async () => {
-    const { isTyping } = await import('./readout.ts')
+    const { isTyping } = await import('./readout.tsx')
     expect(isTyping(document.createElement('input'))).toBe(true)
     expect(isTyping(document.createElement('textarea'))).toBe(true)
     expect(isTyping(document.createElement('canvas'))).toBe(false)

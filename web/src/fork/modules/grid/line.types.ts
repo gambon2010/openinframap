@@ -1,4 +1,4 @@
-// Fork: where a clicked power line goes (line.ts): its types.
+// Fork: where a clicked power line goes (line.tsx): its types.
 import type { MultiLineString } from 'geojson'
 
 type Station = {

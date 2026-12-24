@@ -1,4 +1,4 @@
-/* Chips (chip.ts): on or off, lit when on (oim-on, panel.css), in a row. */
+/* Chips (chip.tsx): on or off, lit when on (oim-on, panel.css), in a row. */
 .oim-chips {
   display: flex;
   flex-wrap: wrap;

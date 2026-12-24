@@ -1,15 +1,18 @@
-/* Fork: My layers. The toolbar at the top of the map and the symbol picker under it (toolbar.ts). */
+/* Fork: My layers. The toolbar at the top of the map and the symbol picker under it (toolbar.tsx). */
 
 /* The toolbar, at the top of the map. */
 .oim-ul-toolbar {
   /* Centred on the map; moved right only as much as it takes to clear the search
      box (--oim-top-bar-left, fork/ui/search-bar.ts). Its half width is measured
-     (panel.ts: --oim-ul-toolbar-half). */
+     (toolbar.tsx: --oim-ul-toolbar-half). */
   position: absolute;
   top: 10px;
   left: max(50%, calc(var(--oim-top-bar-left, 16px) + var(--oim-ul-toolbar-half, 0px)));
   z-index: 4;
-  display: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
   transform: translateX(-50%);
   width: max-content;
   max-width: calc(100% - var(--oim-top-bar-left, 16px) - 56px);
@@ -17,12 +20,6 @@
   border-radius: var(--oim-radius-large);
   background: var(--oim-content-background);
   box-shadow: var(--oim-drop-shadow);
-}
-.oim-ul-toolbar.visible {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
 }
 .oim-ul-toolbar-group {
   display: flex;
@@ -80,7 +77,9 @@
   --oim-picker-width: min(680px, calc(100% - var(--oim-top-bar-left, 16px) - 56px));
   left: max(50%, calc(var(--oim-top-bar-left, 16px) + var(--oim-picker-width) / 2));
   z-index: 4;
-  display: none;
+  /* Only the symbols scroll: the search, the choices and the categories stay put. */
+  display: flex;
+  flex-direction: column;
   transform: translateX(-50%);
   width: var(--oim-picker-width);
   max-height: calc(100% - 110px);
@@ -88,11 +87,6 @@
   border-radius: var(--oim-radius-large);
   background: var(--oim-content-background);
   box-shadow: var(--oim-drop-shadow);
-}
-/* Only the symbols scroll: the search, the choices and the categories stay put. */
-.oim-ul-picker.visible {
-  display: flex;
-  flex-direction: column;
 }
 .oim-ul-picker .oim-ul-palette {
   display: flex;

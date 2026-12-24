@@ -1,5 +1,5 @@
-/* Fork: a line of sight's split screen (sight-panel.ts) and its chart
-   (sight-chart.ts): a bubble over the right half of the screen, clear of the
+/* Fork: a line of sight's split screen (sight-panel.tsx) and its chart
+   (sight-chart.tsx): a bubble over the right half of the screen, clear of the
    toolbar (top), the map's buttons (right) and the credits (bottom), the map on the
    left. */
 .oim-panel.oim-ul-sight-panel {

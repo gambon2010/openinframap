@@ -1,8 +1,9 @@
 // Fork: "My layers" state. Every edit is a Change: applied here at once, kept as
 // unsaved (in this browser too, local.ts) and sent with "Save", in order
 // (transport.ts). The backend logs each one, which is the history that can be
-// played back (history.ts). Undo and redo: undo.ts; the changes themselves:
+// played back (playback.ts). Undo and redo: undo.ts; the changes themselves:
 // changes.ts.
+import { Changes } from '../../../core/changes.ts'
 import { Change, ChangeOp, FeatureProps, UserFeature, UserLayer, uuid } from '../model/model.ts'
 import { applyChange, cloneLayers, differences } from './changes.ts'
 import { local } from './local.ts'
@@ -13,7 +14,7 @@ import { PersonalSettings } from './personal.ts'
 import { UndoHistory } from './undo.ts'
 import { View } from './view.ts'
 
-export class Store {
+export class Store extends Changes {
   layers = new Map<string, UserLayer>()
   /** The unsaved changes (kept in this browser: local.ts; back when the page opens,
    * at the first load()). */
@@ -43,11 +44,11 @@ export class Store {
   }
   loaded = false
   error: string | null = null
-  private listeners: (() => void)[] = []
   // Many changes at once (an imported file): kept and shown once, at the end.
   private quiet = false
 
   constructor() {
+    super()
     // Your settings from the server (another computer may have changed them).
     this.personal.onChange(() => {
       this.hidden = new Set(this.personal.data.hidden)
@@ -77,14 +78,6 @@ export class Store {
     // Written now (nothing was before: it would have overwritten what was kept).
     local.setBases(this.bases)
     local.setPending(this.pending)
-  }
-
-  onChange(listener: () => void) {
-    this.listeners.push(listener)
-  }
-
-  private notify() {
-    for (const listener of this.listeners) listener()
   }
 
   /** The saved layers, with the unsaved changes on top (merged with what others

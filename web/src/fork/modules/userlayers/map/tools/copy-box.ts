@@ -3,35 +3,46 @@
 // each once), a whole street's buildings in one go. MapLibre's own Shift + drag zoom
 // is off meanwhile (the copy tool's map mode).
 import type { MapMouseEvent } from 'maplibre-gl'
-import { el } from 'redom'
+import { Changes } from '../../../../core/changes.ts'
 import { t } from '../../../../core/i18n.ts'
 import type { ToolsContext } from '../tools.types.ts'
 import { copyFeature, mapFeaturesIn } from './copy.ts'
+
+type Corner = [x: number, y: number]
+
+/** The box being drawn, on the map's pixels (none: null); its outline:
+ * ui/copy-box-outline.tsx. */
+export class CopyBox extends Changes {
+  corners: [Corner, Corner] | null = null
+
+  draw(corners: [Corner, Corner] | null) {
+    this.corners = corners
+    this.notify()
+  }
+}
 
 /** Shift pressed down with the copy tool: the box starts there. */
 export function startCopyBox(c: ToolsContext, e: MapMouseEvent) {
   if (c.tool.mode !== 'copy' || !e.originalEvent.shiftKey) return
   e.preventDefault()
   c.map.dragPan.disable()
-  const outline = el('.oim-ul-copy-box')
-  c.map.getContainer().append(outline)
-  c.copyBox = { start: [e.point.x, e.point.y], outline }
-  drawBox(c, [e.point.x, e.point.y])
+  const start: Corner = [e.point.x, e.point.y]
+  c.copyBox.draw([start, start])
 }
 
 /** The box follows the pointer. */
 export function dragCopyBox(c: ToolsContext, e: MapMouseEvent) {
-  if (c.copyBox) drawBox(c, [e.point.x, e.point.y])
+  const { corners } = c.copyBox
+  if (corners) c.copyBox.draw([corners[0], [e.point.x, e.point.y]])
 }
 
 /** Released: what's in the box is copied, each once; the message says how many. */
 export async function endCopyBox(c: ToolsContext, e: MapMouseEvent) {
-  const box = c.copyBox
-  if (!box) return
-  c.copyBox = null
-  box.outline.remove()
+  const { corners } = c.copyBox
+  if (!corners) return
+  c.copyBox.draw(null)
   c.map.dragPan.enable()
-  const [x0, y0] = box.start
+  const [x0, y0] = corners[0]
   const features = mapFeaturesIn(c, [
     [Math.min(x0, e.point.x), Math.min(y0, e.point.y)],
     [Math.max(x0, e.point.x), Math.max(y0, e.point.y)]
@@ -48,16 +59,4 @@ export async function endCopyBox(c: ToolsContext, e: MapMouseEvent) {
     }
   )
   c.notify()
-}
-
-function drawBox(c: ToolsContext, [x, y]: [number, number]) {
-  const box = c.copyBox
-  if (!box) return
-  const [x0, y0] = box.start
-  Object.assign(box.outline.style, {
-    left: `${Math.min(x0, x)}px`,
-    top: `${Math.min(y0, y)}px`,
-    width: `${Math.abs(x - x0)}px`,
-    height: `${Math.abs(y - y0)}px`
-  })
 }

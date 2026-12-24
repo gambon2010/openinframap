@@ -17,7 +17,7 @@ div.circuit-inspector.oim-circuit-panel {
 }
 
 /* The details above leave it room: they scroll rather than push it off screen. */
-.oim-info-panel:not(.minimised):has(~ .oim-circuit-panel) .oim-side-panel-body {
+.maplibregl-ctrl-top-left:has(.oim-circuit-panel) .oim-info-panel:not(.minimised) .oim-side-panel-body {
   max-height: calc(100vh - 190px - var(--oim-circuit-height, 0px));
   min-height: 6em;
 }

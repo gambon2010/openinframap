@@ -1,6 +1,5 @@
-/* Fork: the conflict window (conflicts.ts), over the map at the bottom left. */
+/* Fork: the conflict window (conflicts.tsx), over the map at the bottom left. */
 .oim-ul-conflicts {
-  display: none;
   position: absolute;
   bottom: 2.5em;
   left: 50%;
@@ -13,10 +12,6 @@
   background: var(--oim-content-background, #fff);
   box-shadow: var(--oim-drop-shadow);
   font-size: 0.9em;
-}
-
-.oim-ul-conflicts.visible {
-  display: block;
 }
 
 .oim-ul-conflicts:has(.oim-ul-conflicts-bar) {
