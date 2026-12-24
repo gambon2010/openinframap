@@ -20,5 +20,5 @@ redom; upstream's files stay as they are. Whoever uses the map sees no differenc
 | 3 | The modules other than My layers | ✅ |
 | 4 | My layers | ✅ |
 | 5 | `structure.test.ts` refuses what isn't React | ✅ |
-| 6 | The walk through the real app, before and after, compared | 🚧 |
+| 6 | The walk through the real app, before and after, compared; what it leaves out (copying, the PDF, the keyboard, a conflict between two people, unsaved work after a reload) tried on its own | ✅ |
 | 7 | Merge into `data-sources` once the owner has tried it | 📋 |
