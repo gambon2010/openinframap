@@ -106,6 +106,18 @@ export function applyStep(layers: Map<string, UserLayer>, changes: Change[]): Sa
 }
 
 export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+/** Whether two versions of an item are the same. */
+export const sameItem = (a: UserFeature, b: UserFeature) =>
+  same(a.geometry, b.geometry) && same(a.properties, b.properties)
+
+/** Whether a layer already has what a change would give it. */
+export function changesNothing(
+  layer: UserLayer,
+  { name, style }: Partial<Pick<UserLayer, 'name' | 'style'>>
+) {
+  return (name === undefined || name === layer.name) && (style === undefined || same(style, layer.style))
+}
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
 
@@ -206,7 +218,7 @@ export function differences(saved: Map<string, UserLayer>, layers: Map<string, U
     for (const f of new Set([...before.features.keys(), ...after.features.keys()])) {
       const a = before.features.get(f)
       const b = after.features.get(f)
-      if (!a || !b || !same(a.geometry, b.geometry) || !same(a.properties, b.properties)) count++
+      if (!a || !b || !sameItem(a, b)) count++
     }
   }
   return count

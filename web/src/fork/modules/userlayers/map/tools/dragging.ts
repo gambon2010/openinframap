@@ -37,7 +37,7 @@ export function startDrag(c: ToolsContext, e: MapMouseEvent) {
     return
   // The resize handle of a picture, symbol or marker.
   if (handleAt(c, e.point, 'user_selection_resize')) {
-    const box = c.renderer.iconBox(feature)
+    const box = c.renderer.frames.box(feature)
     if (box) {
       e.preventDefault()
       c.map.dragPan.disable()

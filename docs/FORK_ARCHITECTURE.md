@@ -232,7 +232,8 @@ map/     render.ts (the Renderer: when layers are drawn, selection, handles; how
          their sources and map layers are added, stacked and removed in
          render-layers.ts; the measurements' features in render-measures.ts, with the lines of sight's answers; the
          graphics' in render-graphics.ts; drafts.ts what the tools draw before
-         anything is put down: renderer.drafts), overlay-layers.ts (the
+         anything is put down: renderer.drafts; icon-frames.ts where the items' images
+         are on screen: outlines, the resize handle), overlay-layers.ts (the
          selection's, drafts' and ghost's map layers), layers.ts (the map
          style layers, as functions), geometry.ts (pure: control points, moving,
          boxes), symbols.ts (drawing the images), icons.ts (adding them to the

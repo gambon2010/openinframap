@@ -21,6 +21,9 @@ const LEFT = 64
 const RIGHT = 16
 const TOP = 16
 const BOTTOM = 40
+/** Room for half of the hidden place's label, and what's left beside it at the edge. */
+const LABEL_HALF_WIDTH = 80
+const LABEL_MARGIN = 4
 /** About this many ticks along each axis. */
 const TICKS = 6
 /** ← and → cross the line in this many steps. */
@@ -269,6 +272,12 @@ function RayLine({ result, scale }: { result: SightResult; scale: Scale }) {
   ))
 }
 
+/** Its label centred over a mark; by the right edge, ending there (it was cut off). */
+function labelPlace(x: number): { x: number; textAnchor: 'middle' | 'end' } {
+  const edge = WIDTH - LABEL_MARGIN
+  return x + LABEL_HALF_WIDTH > edge ? { x: edge, textAnchor: 'end' } : { x, textAnchor: 'middle' }
+}
+
 /** Where the target is first hidden: a mark on what hides it. */
 function BlockMark({ result, known, scale }: ShapesProps & { result: SightResult }) {
   const blockedAt = result.blocked_at
@@ -280,7 +289,7 @@ function BlockMark({ result, known, scale }: ShapesProps & { result: SightResult
   return (
     <>
       <circle className="oim-ul-sight-block" cx={x} cy={y} r={7} />
-      <text className="oim-ul-sight-block-label" x={x} y={y - 12} textAnchor="middle">
+      <text className="oim-ul-sight-block-label" y={y - 12} {...labelPlace(x)}>
         {t('userlayers.sight-blocked-here', 'Hidden from here')}
       </text>
     </>

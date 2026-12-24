@@ -5,7 +5,7 @@
 // changes.ts.
 import { Changes } from '../../../core/changes.ts'
 import { Change, ChangeOp, FeatureProps, UserFeature, UserLayer, uuid } from '../model/model.ts'
-import { applyChange, cloneLayers, differences } from './changes.ts'
+import { applyChange, changesNothing, cloneLayers, differences, sameItem } from './changes.ts'
 import { local } from './local.ts'
 import { loadSaved, send } from './transport.ts'
 import { StaleError } from './api.ts'
@@ -13,6 +13,9 @@ import { Bases, Conflict, baseOf, changeKey, featureKey, reconcile, yoursOn } fr
 import { PersonalSettings } from './personal.ts'
 import { UndoHistory } from './undo.ts'
 import { View } from './view.ts'
+
+/** What a change keeps of an item. */
+const contentOf = ({ geometry, properties }: UserFeature) => ({ geometry, properties })
 
 export class Store extends Changes {
   layers = new Map<string, UserLayer>()
@@ -85,13 +88,7 @@ export class Store extends Changes {
   async load() {
     await this.restore()
     try {
-      const fresh = await loadSaved()
-      if (this.pending.length && Object.keys(this.bases).length) this.bringUpToDate(fresh)
-      else {
-        this.saved = fresh
-        this.layers = cloneLayers(this.saved)
-        for (const change of this.pending) applyChange(this.layers, change)
-      }
+      this.takeSaved(await loadSaved())
       this.error = null
     } catch (e) {
       this.error = String((e as Error).message ?? e)
@@ -120,13 +117,24 @@ export class Store extends Changes {
       this.refreshAfterSave = true
       return
     }
-    if (this.pending.length && Object.keys(this.bases).length) this.bringUpToDate(fresh)
-    else {
-      this.saved = fresh
-      this.layers = cloneLayers(fresh)
-      for (const change of this.pending) applyChange(this.layers, change)
-      this.notify()
+    this.takeSaved(fresh)
+    this.notify()
+  }
+
+  /** The layers as the server has them now, the pending changes on top. */
+  private takeSaved(fresh: Map<string, UserLayer>) {
+    if (this.pending.length && Object.keys(this.bases).length) {
+      this.bringUpToDate(fresh)
+      return
     }
+    this.saved = fresh
+    this.rebuild()
+  }
+
+  /** The layers from the saved ones and the pending changes. */
+  private rebuild() {
+    this.layers = cloneLayers(this.saved)
+    for (const change of this.pending) applyChange(this.layers, change)
   }
 
   // A Save is under way: a live update waits for it (and comes after).
@@ -190,8 +198,7 @@ export class Store extends Changes {
   /** New pending changes (after an undo or redo): rebuild the layers from them. */
   private setPending(pending: Change[]) {
     this.pending = pending
-    this.layers = cloneLayers(this.saved)
-    for (const change of this.pending) applyChange(this.layers, change)
+    this.rebuild()
     local.setPending(this.pending)
     this.notify()
   }
@@ -238,12 +245,7 @@ export class Store extends Changes {
 
   updateLayer(id: string, changes: { name?: string; style?: UserLayer['style'] }) {
     const current = this.layers.get(id)
-    if (
-      current &&
-      (changes.name === undefined || changes.name === current.name) &&
-      (changes.style === undefined || JSON.stringify(changes.style) === JSON.stringify(current.style))
-    )
-      return
+    if (current && changesNothing(current, changes)) return
     this.record('layer_update', id, undefined, changes)
   }
 
@@ -278,16 +280,8 @@ export class Store extends Changes {
   updateFeature(layerId: string, feature: UserFeature) {
     // Nothing different (the same value picked or typed again): no change.
     const current = this.layers.get(layerId)?.features.get(feature.id)
-    if (
-      current &&
-      JSON.stringify(current.geometry) === JSON.stringify(feature.geometry) &&
-      JSON.stringify(current.properties) === JSON.stringify(feature.properties)
-    )
-      return
-    this.record('feature_update', layerId, feature.id, {
-      geometry: feature.geometry,
-      properties: feature.properties
-    })
+    if (current && sameItem(current, feature)) return
+    this.record('feature_update', layerId, feature.id, contentOf(feature))
   }
 
   deleteFeature(layerId: string, featureId: string) {
@@ -298,13 +292,7 @@ export class Store extends Changes {
   updateFeatures(changes: { layerId: string; feature: UserFeature }[]) {
     const batch = uuid()
     for (const { layerId, feature } of changes) {
-      this.record(
-        'feature_update',
-        layerId,
-        feature.id,
-        { geometry: feature.geometry, properties: feature.properties },
-        batch
-      )
+      this.record('feature_update', layerId, feature.id, contentOf(feature), batch)
     }
   }
 
@@ -329,13 +317,7 @@ export class Store extends Changes {
     const feature = from?.features.get(featureId)
     if (!from || !feature || from.id === toLayerId || !this.layers.has(toLayerId)) return
     this.record('feature_delete', from.id, featureId, undefined, batch)
-    this.record(
-      'feature_create',
-      toLayerId,
-      featureId,
-      { geometry: feature.geometry, properties: feature.properties },
-      batch
-    )
+    this.record('feature_create', toLayerId, featureId, contentOf(feature), batch)
   }
 
   /** Which layer a feature is in. */

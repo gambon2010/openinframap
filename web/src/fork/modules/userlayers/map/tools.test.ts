@@ -71,7 +71,7 @@ function fakeRenderer() {
     select: vi.fn(),
     selectAll: vi.fn(),
     featureLayerIds: () => ['user_items'],
-    iconBox: () => ({ right: 10, bottom: 10, left: -10, top: -10 })
+    frames: { box: () => ({ right: 10, bottom: 10, left: -10, top: -10 }) }
   }
 }
 

@@ -145,6 +145,26 @@ describe('the profile chart', () => {
   })
 })
 
+describe("the hidden place's label", () => {
+  const labelAt = (metres: number) => {
+    const rows = Array.from({ length: 11 }, (_, i) => row(i * 10, 200, true))
+    const { container } = render(
+      <SightChart result={answer(rows, { blocked_at: metres })} onPoint={() => {}} />
+    )
+    return container.querySelector('.oim-ul-sight-block-label')!
+  }
+
+  test('centred over its mark', () => {
+    expect(labelAt(50).getAttribute('text-anchor')).toBe('middle')
+  })
+
+  test('at the right edge: ends inside the chart', () => {
+    const label = labelAt(100)
+    expect(label.getAttribute('text-anchor')).toBe('end')
+    expect(Number(label.getAttribute('x'))).toBeLessThan(1000)
+  })
+})
+
 describe('a short break in a long line of sight', () => {
   const runs = [
     { state: 'clear' as const, start: 0, end: 500 },

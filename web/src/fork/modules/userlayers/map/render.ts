@@ -12,7 +12,8 @@ import { LayerSpecificationWithZIndex } from '../../../../style/types.ts'
 import { UserFeature, UserLayer } from '../model/model.ts'
 import { kindOf } from '../kinds/index.ts'
 import { getLabelLevel } from './symbols.ts'
-import { ensureImage, iconName } from './icons.ts'
+import { ensureImage } from './icons.ts'
+import { IconFrames } from './icon-frames.ts'
 import {
   drawn,
   missingImages,
@@ -29,19 +30,8 @@ import { STATUS_MARK_LAYERS, drawStatuses } from './status-layers.ts'
 import { overlayLayers } from './overlay-layers.ts'
 import { graphicsLibrary } from '../graphics/graphics.ts'
 import { mapScale, zoomForScale } from '../../../core/geo.ts'
-import { pointOf } from '../model/shapes.ts'
-import { DRAFT, GHOST, OUTLINE_PAD_PX, SELECTION } from './render.constants.ts'
-import { IconBox } from './render.types.ts'
-import {
-  glows,
-  isGraphic,
-  isMeasure,
-  resizable,
-  scaledBox,
-  selectionFeatures,
-  visibleBox,
-  withoutHandles
-} from './geometry.ts'
+import { DRAFT, GHOST, SELECTION } from './render.constants.ts'
+import { glows, isGraphic, isMeasure, resizable, selectionFeatures, withoutHandles } from './geometry.ts'
 import {
   copyLayers,
   graphicLayers,
@@ -66,6 +56,8 @@ export class Renderer {
   private measures = new MeasureDrawer(() => this.renderMeasures())
   /** What the tools draw before anything is put down. */
   readonly drafts: Drafts
+  /** Where the items' images are on screen. */
+  readonly frames: IconFrames
   /** The layers' order, top first (the list's, ui/outliner.ts layerOrder): the top one
    * is drawn on top. */
   orderOf?: () => string[]
@@ -81,6 +73,7 @@ export class Renderer {
   constructor(map: MapLibreMap, primaryLayers: () => LayerSpecificationWithZIndex[]) {
     this.map = map
     this.primaryLayers = primaryLayers
+    this.frames = new IconFrames(map)
     this.drafts = new Drafts(map, () => this.ensureOverlays())
     // Arrow heads, teeth and labels are sized for a scale: redraw on zoom.
     map.on('zoomend', () => {
@@ -280,7 +273,9 @@ export class Renderer {
     this.highlightItems(shown)
     ;(this.map.getSource(SELECTION) as GeoJSONSource).setData({
       type: 'FeatureCollection',
-      features: shown.flatMap((f) => this.outline(f) ?? selectionFeatures(f).slice(0, glows(f) ? 0 : 1))
+      features: shown.flatMap(
+        (f) => this.frames.outline(f, this.onScreenSize(f)) ?? selectionFeatures(f).slice(0, glows(f) ? 0 : 1)
+      )
     })
   }
 
@@ -301,25 +296,6 @@ export class Renderer {
     return false
   }
 
-  /** A picture, symbol or marker's outline: the box around its image, on screen. */
-  private outline(feature: UserFeature): GeoJSON.Feature[] | null {
-    if (!resizable(feature)) return null
-    const box = this.iconBox(feature)
-    if (!box) return null
-    const { left, top, right, bottom } = scaledBox(box, this.onScreenSize(feature), OUTLINE_PAD_PX)
-    const at = pointOf(feature)
-    const ring = [
-      [left, top],
-      [right, top],
-      [right, bottom],
-      [left, bottom],
-      [left, top]
-    ].map(([x, y]) => this.offsetOnScreen(at, x, y))
-    return [
-      { type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: { outline: true } }
-    ]
-  }
-
   /** Highlight a feature (null: none); pictures, symbols and markers get a resize handle.
    * Nothing is drawn for an item in a hidden layer, its handles neither (it stays
    * selected: they come back when the layer is shown); one that can't be changed
@@ -331,9 +307,11 @@ export class Renderer {
     this.highlightItems(shown ? [shown] : [])
     const reshapable = shown !== null && kindOf(shown.properties).movable !== false
     const editable = reshapable && (this.canEditItem?.(shown) ?? true)
-    const shapes = shown ? (this.outline(shown) ?? selectionFeatures(shown)) : []
+    const shapes = shown
+      ? (this.frames.outline(shown, this.onScreenSize(shown)) ?? selectionFeatures(shown))
+      : []
     const features = editable ? shapes : withoutHandles(shapes)
-    const handle = shown && editable ? this.resizeHandle(shown) : null
+    const handle = shown && editable ? this.frames.resizeHandle(shown, this.onScreenSize(shown)) : null
     if (handle) {
       features.push({
         type: 'Feature',
@@ -342,33 +320,6 @@ export class Renderer {
       })
     }
     ;(this.map.getSource(SELECTION) as GeoJSONSource).setData({ type: 'FeatureCollection', features })
-  }
-
-  // The visible part of each image (by name): see visibleBox.
-  private boxes = new Map<string, IconBox>()
-
-  /** Where a point feature's image is drawn, its empty margins left out: px from
-   * its centre at size 1. */
-  iconBox(feature: UserFeature): IconBox | null {
-    const name = iconName(feature.properties)
-    const image = name ? this.map.getImage(name) : null
-    if (!name || !image) return null
-    const key = `${name}@${image.data.width}x${image.data.height}`
-    let box = this.boxes.get(key)
-    if (!box) {
-      box = visibleBox(image.data.data, image.data.width, image.data.height, image.pixelRatio || 1)
-      this.boxes.set(key, box)
-    }
-    return box
-  }
-
-  /** Where the resize handle goes: the bottom-right corner of the image. */
-  private resizeHandle(feature: UserFeature): [number, number] | null {
-    if (!resizable(feature)) return null
-    const box = this.iconBox(feature)
-    if (!box) return null
-    const { right, bottom } = scaledBox(box, this.onScreenSize(feature))
-    return this.offsetOnScreen(pointOf(feature), right, bottom)
   }
 
   /** How much bigger than its size an item is drawn now: its layer may be to scale
@@ -388,13 +339,6 @@ export class Renderer {
   /** Its size on screen: its own, times its layer's scale now. */
   private onScreenSize(feature: UserFeature): number {
     return (feature.properties.size ?? 1) * this.zoomFactor(feature)
-  }
-
-  /** A point `dx`, `dy` screen pixels from another, on the map. */
-  private offsetOnScreen(at: [number, number], dx: number, dy: number): [number, number] {
-    const p = this.map.project(at)
-    const moved = this.map.unproject([p.x + dx, p.y + dy])
-    return [moved.lng, moved.lat]
   }
 
   /** Draw a feature as it's being changed (e.g. resized), before it's saved. */
