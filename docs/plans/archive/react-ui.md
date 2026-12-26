@@ -1,7 +1,7 @@
 # Plan: the fork's interface in React
 
-Status: 🚧 in progress (branch `react-ui`, started 2026-12-24). How it's organised once
-done: "React" in [FORK_ARCHITECTURE.md](../FORK_ARCHITECTURE.md).
+Status: ✅ done, merged 2026-12-27 (started 2026-12-24). How it's
+organised: "React" in [FORK_ARCHITECTURE.md](../../FORK_ARCHITECTURE.md).
 
 **Goal:** every piece of interface in `web/src/fork/` a React component, nothing left in
 redom; upstream's files stay as they are. Whoever uses the map sees no difference.
