@@ -7,7 +7,7 @@ import type { BackendSearchResult, ForkModule } from '../../types.ts'
 import { EXTRA_LINES_TILES, OIM_TILES } from '../../config.ts'
 import { EXTRA_LINES_SOURCE, RADIO_PREFIX, RADIO_SWITCHER_ID } from './extra.constants.ts'
 import { KeySprite } from '../../ui/key/key-data.tsx'
-import { extraCard } from './card.tsx'
+import { extraCard, extraTitle } from './card.tsx'
 import layers, { icpe_colours, icpe_category_label } from './style.ts'
 import { followCategories } from './follow.ts'
 import { companyDescription } from './company.ts'
@@ -87,7 +87,8 @@ const extra: ForkModule = {
   ],
 
   popup: {
-    card: extraCard
+    card: extraCard,
+    title: extraTitle
   },
 
   searchDescription: (result) => {

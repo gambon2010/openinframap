@@ -2929,3 +2929,19 @@ interface stays in redom, so merges stay easy; the two meet in one file
 - **Left out:** `@vitejs/plugin-react` (Vite compiles JSX by itself from
   `tsconfig.json`), and any state library: My layers' stores already existed and
   React follows them (`useSyncExternalStore`).
+
+## A status for several things at once (2026-12-27)
+
+The last step of `docs/plans/archive/statuses.md` (asked: with a box, and by hand with
+Shift).
+
+- **A tool, not only a gesture:** while it's in hand clicks pick instead of opening the
+  details, so ten pylons can be picked without holding Shift. Shift + click without it
+  starts it, with the thing whose details are open, as selecting several works elsewhere.
+- **Picked by kind:** a box over a town takes buildings and substations together; one
+  click takes a kind out, rather than a filter to set first.
+- **In the box: what has its middle in it.** A box inside a camp would have taken the camp.
+- **Found on the way:** the copy tool's box took each numbered pylon twice (its number is
+  a map feature too): `canCopy` leaves the numbers out. And a tool put down gave
+  the map's own Shift + drag zoom back, which would swallow Shift + click: it now stays
+  off (`mapMode` no longer touches it).

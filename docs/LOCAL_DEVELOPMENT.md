@@ -884,6 +884,7 @@ on the My layers workspace; click it again to close it. It has two parts:
 | M | Marker |
 | P | Picture: your own image or icon |
 | C | Copy from the map: power lines, substations, sites, buildings... (click one, or **Shift + drag** a box to copy everything in it); not the background map's roads or contours (a copy of them couldn't be renamed on the map); copies are drawn like the originals and still shown when you hide the grid; a building keeps its shape (no handles, can't be dragged), goes under **Buildings** in the list, takes its number as its name ("STR-NEU-12") and shows its name on the map, and keeps its floor plan when it has one: its card offers its floors (a chip each, clicked again to hide it), drawn from the copy itself |
+| T | Set statuses: click pylons, substations, sites, buildings... (again: take one out) or **Shift + drag** a box, then choose one status for all of them (working, threatened, damaged, destroyed), or remove theirs; what's picked is listed by kind, a click takes a kind out. **Shift + click** on a thing of the map starts it, no tool needed. Not lines: mark their pylons |
 
 Esc stops a tool. **Ctrl+Z** undoes the last change and **Ctrl+Shift+Z** redoes
 it. Undo goes on past a Save: a saved change isn't removed from the server, undoing

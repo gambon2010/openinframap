@@ -1,4 +1,4 @@
-// Fork: My layers' toolbar at the top of the map: the tools (keys V S A L R M P C),
+// Fork: My layers' toolbar at the top of the map: the tools (their keys: toolbar-tools.ts),
 // the layer new things go into, undo / redo, history and Save; the symbol picker
 // opens under it. What choosing a tool does: toolbox.ts.
 import { useEffect, useRef } from 'react'

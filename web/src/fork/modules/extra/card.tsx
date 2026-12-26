@@ -39,6 +39,13 @@ export function extraCard(feature: MapGeoJSONFeature): ReactNode | undefined {
   return <DetailsCard title={title} rows={rows} source={<Source p={p} />} />
 }
 
+/** Its title without its card (several things listed together); undefined for a feature of
+ * other layers. */
+export function extraTitle(feature: Pick<MapGeoJSONFeature, 'layer' | 'properties'>): string | undefined {
+  const id = feature.layer.id
+  return id.startsWith('extra_') ? describe(id, feature.properties)[0] : undefined
+}
+
 /** A feature's title and rows, by its layer. */
 function describe(id: string, p: Properties): [title: string, rows: DetailsRow[]] {
   if (id.startsWith(RADIO_PREFIX)) return [radioTitle(p), radioRows(p)]

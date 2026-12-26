@@ -1,8 +1,8 @@
-// Fork: the copy tool's box on the map while it's drawn (map/tools/copy-box.ts).
+// Fork: the copy and status tools' box on the map while it's drawn (map/tools/drag-box.ts).
 import { useChanges } from '../../../ui/react/use-changes.ts'
-import type { CopyBox } from '../map/tools/copy-box.ts'
+import type { DragBox } from '../map/tools/drag-box.ts'
 
-export function CopyBoxOutline({ box }: { box: CopyBox }) {
+export function DragBoxOutline({ box }: { box: DragBox }) {
   useChanges(box)
   if (!box.corners) return null
   const [[x0, y0], [x1, y1]] = box.corners
@@ -12,5 +12,5 @@ export function CopyBoxOutline({ box }: { box: CopyBox }) {
     width: Math.abs(x1 - x0),
     height: Math.abs(y1 - y0)
   }
-  return <div className="oim-ul-copy-box" style={place} />
+  return <div className="oim-ul-drag-box" style={place} />
 }

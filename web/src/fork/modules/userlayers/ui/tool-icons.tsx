@@ -18,6 +18,8 @@ const PATHS: Record<string, string[]> = {
   ],
   image: ['M3 5h18v14H3z', 'M3 16l5-5 4 4 3-3 6 6', 'M15.5 8a1 1 0 1 0 0 2 1 1 0 0 0 0-2z'],
   copy: ['M9 9h11v11H9z', 'M5 15H4V4h11v1'],
+  // A warning sign.
+  status: ['M12 3.5L22 20.5H2z', 'M12 10v5', 'M12 17.8h.01'],
   'measure-distance': ['M3 17L17 3l4 4L7 21z', 'M7.5 12.5l2 2', 'M10.5 9.5l2 2', 'M13.5 6.5l2 2'],
   'measure-area': ['M4 4h16v16H4z', 'M4 9h3', 'M17 4v3', 'M20 15h-3', 'M7 20v-3'],
   'measure-rings': [

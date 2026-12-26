@@ -18,6 +18,7 @@ export const TOOLS: [string, string, string][] = [
   ['marker', 'Marker', 'M'],
   ['image', 'Picture', 'P'],
   ['copy', 'Copy from the map', 'C'],
+  ['status', 'Set statuses', 'T'],
   // Measuring (kinds/measure.tsx): a measurement is an item like the others.
   ['measure-distance', 'Measure a distance', 'D'],
   ['measure-area', 'Measure an area', 'E'],
@@ -39,6 +40,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
   { id: 'graphic', label: 'Graphics', tools: ['graphic'] },
   { id: 'draw', label: 'Draw: line, area, marker, picture', tools: ['line', 'area', 'marker', 'image'] },
   { id: 'copy', label: 'Copy from the map', tools: ['copy'] },
+  { id: 'status', label: 'Set statuses', tools: ['status'] },
   {
     id: 'measure',
     label: 'Measure: distance, area, range rings, line of sight',
@@ -84,6 +86,13 @@ export const TOOL_STARTS: { [id: string]: () => ToolStart } = {
     hint: t(
       'userlayers.marker-hint',
       'Click the map to put a marker there; Shift + click: several. Shift + scroll: its size; right-click: stop.'
+    )
+  }),
+  status: () => ({
+    tool: { mode: 'status' },
+    hint: t(
+      'userlayers.status.hint',
+      'Click pylons, substations, sites, buildings... (again: take one out), or Shift + drag a box; then choose their status. Esc to stop.'
     )
   }),
   copy: () => ({

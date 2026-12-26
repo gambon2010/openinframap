@@ -1,4 +1,4 @@
-// Fork: statuses on map features (docs/plans/statuses.md, spec 10.11): what a layer
+// Fork: statuses on map features (docs/plans/archive/statuses.md, spec 10.11): what a layer
 // says of a real thing on the map (a substation, a hospital, a building): working,
 // threatened, damaged, destroyed. An item of its layer, tied to the feature. Pure.
 import type { MapGeoJSONFeature } from 'maplibre-gl'

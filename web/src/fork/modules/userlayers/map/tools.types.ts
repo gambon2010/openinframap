@@ -1,5 +1,6 @@
 // Fork: the types of My layers' map tools (tools.ts and the parts in tools/).
-import type { CopyBox } from './tools/copy-box.ts'
+import type { DragBox } from './tools/drag-box.ts'
+import type { PickedThings } from './tools/pick-things.ts'
 import type { Map, MapGeoJSONFeature, PointLike } from 'maplibre-gl'
 import type { LayerSpecificationWithZIndex } from '../../../../style/types.ts'
 import type { Store } from '../state/store.ts'
@@ -18,6 +19,8 @@ export type Tool =
       max?: number
     }
   | { mode: 'copy' }
+  /** Things of the map picked, to give them a status (tools/pick-things.ts). */
+  | { mode: 'status' }
   | {
       mode: 'graphic'
       properties: FeatureProps
@@ -68,8 +71,10 @@ export interface ToolsContext {
   /** The tool's own hint (message shows a warning instead for a moment). */
   hint: string
   dragging: Dragging | null
-  /** The copy tool's box (Shift + drag: copy-box.ts). */
-  readonly copyBox: CopyBox
+  /** The copy and status tools' box (Shift + drag: drag-box.ts). */
+  readonly dragBox: DragBox
+  /** What the status tool has picked. */
+  readonly picked: PickedThings
   resizing: Resizing | null
   /** Where the pointer was last on the map (to draw previews again after a scroll). */
   cursor: [number, number] | null

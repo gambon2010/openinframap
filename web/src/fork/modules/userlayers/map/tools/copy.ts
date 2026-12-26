@@ -11,6 +11,7 @@ import { canCopy, tileNumber, wholeShape } from '../map-feature.ts'
 import { withNewColour } from '../new-colour.ts'
 import type { CopiedFloors, FeatureProps } from '../../model/model.ts'
 import type { ToolsContext } from '../tools.types.ts'
+import type { ScreenBox } from './drag-box.ts'
 
 export async function copyAt(c: ToolsContext, e: MapMouseEvent) {
   // The topmost map feature under the click.
@@ -33,10 +34,7 @@ export async function copyAt(c: ToolsContext, e: MapMouseEvent) {
  * infrastructure (the tile server's: power, telecoms, water, oil and gas, sites, extra
  * data) and buildings. Not the background map's roads, contours or the like: a copy of
  * them couldn't be renamed or changed on the map, so it would bring nothing. */
-export function mapFeaturesIn(
-  c: ToolsContext,
-  box: [[number, number], [number, number]]
-): MapGeoJSONFeature[] {
+export function mapFeaturesIn(c: ToolsContext, box: ScreenBox): MapGeoJSONFeature[] {
   const order = new globalThis.Map(c.primaryLayers().map((l) => [l.id, l.zorder]))
   return c.map
     .queryRenderedFeatures(box)
@@ -45,8 +43,22 @@ export function mapFeaturesIn(
     .sort((a, b) => (order.get(b.layer.id) ?? 0) - (order.get(a.layer.id) ?? 0))
 }
 
+/** Everything in the box copied, each once; the message says how many. */
+export async function copyAllIn(c: ToolsContext, box: ScreenBox) {
+  let copied = 0
+  // One after the other: each checks what's already in the layer (a building cut into
+  // pieces by its tiles comes once).
+  for (const feature of mapFeaturesIn(c, box)) if ((await copyFeature(c, feature)) === 'copied') copied++
+  c.message = t(
+    'userlayers.copy.box-done',
+    'Copied {{count}} (any already in the layer left as they were).',
+    { count: copied }
+  )
+  c.notify()
+}
+
 /** A map feature (a line, a substation, a building...) into the active layer, once:
- * from a click with the copy tool, or in the box Shift + drag draws (copy-box.ts). */
+ * from a click with the copy tool, or in the box Shift + drag draws (drag-box.ts). */
 export async function copyFeature(c: ToolsContext, f: MapGeoJSONFeature): Promise<'copied' | 'already'> {
   if (isBuildingLayer(f.layer.id)) return copyBuilding(c, f)
   const id = tileNumber(f)

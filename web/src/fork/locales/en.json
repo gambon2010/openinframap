@@ -384,7 +384,16 @@
       "seen-at": "Seen at",
       "line-hint": "To say where the line is damaged, click the pylon and mark it.",
       "pylon": "Pylon",
-      "go-to-pylon": "Go to this pylon"
+      "go-to-pylon": "Go to this pylon",
+      "nothing": "Nothing there can have a status: click a pylon, a substation, a site, a building... (not a line)",
+      "too-many": "Only {{count}} things at once: the rest were left out.",
+      "picks-hint": "One status for all of them",
+      "remove": "Remove their status",
+      "none-picked": "Nothing picked yet",
+      "take-out": "Take these out",
+      "hint": "Click pylons, substations, sites, buildings... (again: take one out), or Shift + drag a box; then choose their status. Esc to stop.",
+      "picked_one": "1 thing picked",
+      "picked_other": "{{count}} things picked"
     },
     "add-detail": "Add detail",
     "size": "Size",
@@ -1019,7 +1028,7 @@
     "right-click": "Right-click",
     "drop": "Drop what’s drawn; again: stop the tool",
     "shift-drag": "Shift + drag",
-    "copy-box": "With Copy: everything in a box",
+    "copy-box": "With Copy or Set statuses: everything in a box",
     "history-steps": "The previous and next change",
     "history": "My layers: history",
     "profile-steps": "Along the line (Shift: finer)",
@@ -1031,7 +1040,8 @@
     "menu-key": "Menu key, Shift+F10",
     "menu": "The right-click menu of what has the focus",
     "escape": "Close a menu or a window, stop a tool",
-    "title": "Keyboard shortcuts"
+    "title": "Keyboard shortcuts",
+    "select-several": "Select several; on things of the map: set their status"
   },
   "indoor": {
     "floors": "Floor",

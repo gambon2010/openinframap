@@ -239,7 +239,7 @@ map/     render.ts (the Renderer: when layers are drawn, selection, handles; how
          boxes), symbols.ts (drawing the images), icons.ts (adding them to the
          map, by the kinds' prefixes), tools.ts (what a click does: wires the
          map's events; its parts in tools/: drawing, dragging, resize, copy,
-         copy-box (Shift + drag), selection, sharing tools.types.ts's
+         pick-things (the status tool), drag-box (their Shift + drag), selection, sharing tools.types.ts's
          ToolsContext), interactions.ts (hover, right-click, copy / paste),
          scale.ts (a layer's symbols to scale: their size by zoom, the dots),
          item-menu.tsx (an item's right-click menu, the map's and the list's),
@@ -272,7 +272,9 @@ ui/      workspace.tsx (opens, keyboard, wiring) and its components: toolbar,
          order.ts), palette.tsx (the picker), toolbox.ts (the tool chosen),
          toolbar.tsx (the tools in groups) and
          tool-icons.tsx (its icons, drawn as ui/icons.tsx's), identity-icons.tsx (identities as their frames), unit-marks.tsx (a unit's echelon and marks);
-         status-details.tsx (the status section in a feature's details), status-line.tsx
+         status-details.tsx (the status section in a feature's details), status-picks.tsx
+         (the status tool's card: several things at once), status-set.ts (what both do:
+         statuses made, changed, taken off), status-rows.tsx (what both show), status-line.tsx
          (a power line's: its marked pylons), status-form.tsx (the states and rows, the
          card's too);
          userlayers.css lists the CSS files in order (order matters)
@@ -724,7 +726,7 @@ from an older export catches up the same way.
    registry (unique ids and image prefixes, an icon only with images).
 
 **A tool that takes the map over** (clicks, right-click, keys, the cursor):
-`mapMode.enter({ name, cursor?, doubleClickZoom?, boxZoom?, click?, dblclick?, contextmenu?,
+`mapMode.enter({ name, cursor?, doubleClickZoom?, click?, dblclick?, contextmenu?,
 mousemove?, keydown?, exit? })` from `services/map-mode.ts`, and `mapMode.leave(name)`
 when done. Escape and other tools end it: tidy up in `exit`. Meanwhile clicks on
 map features don't open their details. Example: My layers' tools

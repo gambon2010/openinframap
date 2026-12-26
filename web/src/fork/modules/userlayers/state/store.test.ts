@@ -78,7 +78,7 @@ describe('Store', () => {
     const a = store.createLayer('A')
     const b = store.createLayer('B')
     const id = store.addFeature(a, point, { kind: 'marker', name: 'Pin' })
-    store.moveFeature(id, b)
+    store.moveFeatures([id], b)
     expect(store.layers.get(a)!.features.has(id)).toBe(false)
     expect(store.layers.get(b)!.features.get(id)?.properties.name).toBe('Pin')
     expect(store.pending.slice(-2).map((c) => [c.op, c.layer_id])).toEqual([
@@ -91,8 +91,8 @@ describe('Store', () => {
     const a = store.createLayer('A')
     const id = store.addFeature(a, point, { kind: 'marker' })
     const before = store.pending.length
-    store.moveFeature(id, a)
-    store.moveFeature(id, 'missing')
+    store.moveFeatures([id], a)
+    store.moveFeatures([id], 'missing')
     expect(store.pending.length).toBe(before)
   })
 
@@ -119,6 +119,26 @@ describe('undo and redo', () => {
   beforeEach(() => {
     localStorage.clear()
     store = new Store()
+  })
+
+  test('items changed and others added together: one step, told once', () => {
+    const layer = store.createLayer('A')
+    const id = store.addFeature(layer, point, { kind: 'marker', name: 'one' })
+    const told = vi.fn()
+    store.onChange(told)
+    const names = () => [...store.layers.get(layer)!.features.values()].map((f) => f.properties.name)
+    const renamed = {
+      type: 'Feature' as const,
+      id,
+      geometry: point,
+      properties: { kind: 'marker' as const, name: 'two' }
+    }
+    const another = { geometry: point, properties: { kind: 'marker' as const, name: 'three' } }
+    store.updateFeatures([{ layerId: layer, feature: renamed }], [{ layerId: layer, feature: another }])
+    expect(names()).toEqual(['two', 'three'])
+    expect(told).toHaveBeenCalledTimes(1)
+    store.undo()
+    expect(names()).toEqual(['one'])
   })
 
   test('one change at a time, and back', () => {

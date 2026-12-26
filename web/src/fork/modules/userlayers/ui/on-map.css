@@ -1,5 +1,5 @@
-/* Fork: My layers. On the map: the hover tooltip (item-tooltip.tsx); the copy tool's
-   box (copy-box-outline.tsx). Right-click menus are the shared one (ui/context-menu). */
+/* Fork: My layers. On the map: the hover tooltip (item-tooltip.tsx); the copy and
+   status tools' box (drag-box-outline.tsx). Right-click menus are the shared one (ui/context-menu). */
 
 .oim-ul-tooltip {
   position: absolute;
@@ -19,8 +19,8 @@
   color: var(--oim-text-color-light);
 }
 
-/* The copy tool's box (Shift + drag: map/tools/copy-box.ts). */
-.oim-ul-copy-box {
+/* The copy and status tools' box (Shift + drag: map/tools/drag-box.ts). */
+.oim-ul-drag-box {
   position: absolute;
   z-index: 4;
   border: 2px dashed var(--oim-link);

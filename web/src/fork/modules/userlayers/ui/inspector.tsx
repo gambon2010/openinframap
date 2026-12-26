@@ -89,7 +89,7 @@ function itemActions(ws: Workspace, layer: UserLayer, feature: UserFeature): Edi
   return {
     update: (properties) => store.updateFeature(layer.id, { ...feature, properties }),
     setGeometry: (geometry) => store.updateFeature(layer.id, { ...feature, geometry }),
-    moveTo: (layerId) => store.moveFeature(feature.id, layerId),
+    moveTo: (layerId) => store.moveFeatures([feature.id], layerId),
     duplicate: () => duplicate(ws, layer.id, feature),
     remove: () => tools.deleteSelected(),
     done: () => tools.select(null),

@@ -21,14 +21,16 @@ import { addLegend } from '../../services/legend.ts'
 import { userLegend } from './map/legend.ts'
 import { mapMode } from '../../services/map-mode.ts'
 import { layerOrder, sortLayers } from './ui/outliner/order.ts'
-import { LngLatBounds } from 'maplibre-gl'
+import { LngLatBounds, type MapGeoJSONFeature } from 'maplibre-gl'
 import { ItemSearch } from './search.ts'
 import { Layer, LayerGroup, type LayerSwitcher } from '@russss/maplibregl-layer-switcher'
 import { STATUS_PREFIX, statusLayers, statusSource } from './map/status-layers.ts'
 import { STATES } from './model/status.constants.ts'
 import { stateName } from './model/status.ts'
 import { StatusBadge } from './ui/status-badge.tsx'
-import { connectStatusDetails, type StatusDisplay } from './ui/status-details.tsx'
+import { connectStatusDetails } from './ui/status-details.tsx'
+import { connectStatusPicks } from './ui/status-picks.tsx'
+import type { StatusContext, StatusDisplay } from './ui/status-set.ts'
 import { ItemTooltip } from './ui/item-tooltip.tsx'
 import { connectFloors, drawFloors, floorsLayers, floorsSource } from './map/floors.ts'
 
@@ -101,7 +103,7 @@ const userlayers: ForkModule = {
     const itemId = itemSearch.pickedItem(result)
     if (itemId) started?.tools.select(itemId)
   },
-  init: ({ map, primaryLayers, layerSwitcher }) => {
+  init: ({ map, primaryLayers, layerSwitcher, infoPopup }) => {
     const store = new Store()
     connectSightPanel({
       map,
@@ -125,7 +127,17 @@ const userlayers: ForkModule = {
     const workspace = new Workspace(map, store, tools, renderer)
     workspace.addToMap()
     const display = new StatusEntry(layerSwitcher)
-    connectStatusDetails(workspace, display)
+    const statuses: StatusContext = {
+      ws: workspace,
+      display,
+      titleOf: (feature) =>
+        infoPopup
+          .nameTags(feature as MapGeoJSONFeature)
+          .querySelector('h3')
+          ?.textContent?.trim() ?? ''
+    }
+    connectStatusDetails(statuses)
+    connectStatusPicks(statuses)
     const interactions = new Interactions(map, store, tools, renderer, () => workspace.isOpen)
     workspace.itemMenu = (feature, layerId) => interactions.itemMenu(feature, layerId)
     slotIn(map.getContainer(), <ItemTooltip pointed={interactions.pointed} />)

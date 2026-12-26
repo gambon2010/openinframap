@@ -52,9 +52,12 @@ const buildings: ForkModule = {
   labelLayers: () => [NUMBERS_LAYER],
 
   popup: {
-    card: (feature) => (isBuildingLayer(feature.layer.id) ? <BuildingCard feature={feature} /> : undefined)
+    card: (feature) => (isBuildingLayer(feature.layer.id) ? <BuildingCard feature={feature} /> : undefined),
+    title: (feature) => (isBuildingLayer(feature.layer.id) ? buildingTitle() : undefined)
   }
 }
+
+const buildingTitle = () => t('buildings.building', 'Building')
 
 /** What there is to say about a building: little (the background map keeps its
  * outline, height and kind), plus its area on the ground; its name as the title and its
@@ -72,7 +75,7 @@ function BuildingCard({ feature }: { feature: MapGeoJSONFeature }) {
     ],
     [t('buildings.area', 'Area (on the ground)'), area && formatArea(area)]
   ]
-  return <DetailsCard title={named?.name ?? t('buildings.building', 'Building')} rows={rows} />
+  return <DetailsCard title={named?.name ?? buildingTitle()} rows={rows} />
 }
 
 /** Square metres: zoomed out, measured whole when the tiles were made; closer, from

@@ -60,7 +60,7 @@ beforeEach(() => localStorage.clear())
 describe('the tools', () => {
   test('a button per group of tools, with a ▾ for those of several', () => {
     const { bar } = drawn()
-    expect(bar.querySelectorAll('.oim-ul-tool-icon[aria-pressed]')).toHaveLength(6)
+    expect(bar.querySelectorAll('.oim-ul-tool-icon[aria-pressed]')).toHaveLength(7)
     expect(bar.querySelectorAll('.oim-ul-tool-more')).toHaveLength(2)
   })
 

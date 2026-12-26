@@ -14,8 +14,11 @@ import { PersonalSettings } from './personal.ts'
 import { UndoHistory } from './undo.ts'
 import { View } from './view.ts'
 
+type ItemContent = Pick<UserFeature, 'geometry' | 'properties'>
+type InLayer<T> = { layerId: string; feature: T }
+
 /** What a change keeps of an item. */
-const contentOf = ({ geometry, properties }: UserFeature) => ({ geometry, properties })
+const contentOf = ({ geometry, properties }: UserFeature): ItemContent => ({ geometry, properties })
 
 export class Store extends Changes {
   layers = new Map<string, UserLayer>()
@@ -254,20 +257,26 @@ export class Store extends Changes {
     this.notify()
   }
 
-  /** A new layer with items (an imported file): one change, undone at once. */
-  importLayer(name: string, items: { geometry: GeoJSON.Geometry; properties: FeatureProps }[]): string {
-    const id = uuid()
-    const batch = uuid()
+  /** Several changes as one: one undo step, told and kept once. */
+  private together(changes: (batch: string) => void) {
     this.quiet = true
     try {
-      this.record('layer_create', id, undefined, { name, style: {} }, batch)
-      for (const item of items) this.record('feature_create', id, uuid(), item, batch)
+      changes(uuid())
     } finally {
       this.quiet = false
     }
     local.setPending(this.pending)
-    this.activeLayer = id
     this.notify()
+  }
+
+  /** A new layer with items (an imported file): one change, undone at once. */
+  importLayer(name: string, items: ItemContent[]): string {
+    const id = uuid()
+    this.together((batch) => {
+      this.record('layer_create', id, undefined, { name, style: {} }, batch)
+      for (const item of items) this.record('feature_create', id, uuid(), item, batch)
+      this.activeLayer = id
+    })
     return id
   }
 
@@ -284,35 +293,34 @@ export class Store extends Changes {
     this.record('feature_update', layerId, feature.id, contentOf(feature))
   }
 
-  deleteFeature(layerId: string, featureId: string) {
-    this.record('feature_delete', layerId, featureId)
-  }
-
-  /** Change several features at once: one undo step. */
-  updateFeatures(changes: { layerId: string; feature: UserFeature }[]) {
-    const batch = uuid()
-    for (const { layerId, feature } of changes) {
-      this.record('feature_update', layerId, feature.id, contentOf(feature), batch)
-    }
+  /** Change several features at once, and add others: one undo step. */
+  updateFeatures(changed: InLayer<UserFeature>[], added: InLayer<ItemContent>[] = []) {
+    this.together((batch) => {
+      for (const { layerId, feature } of changed)
+        this.record('feature_update', layerId, feature.id, contentOf(feature), batch)
+      for (const { layerId, feature } of added) this.record('feature_create', layerId, uuid(), feature, batch)
+    })
   }
 
   /** Delete several features at once: one undo step. */
   deleteFeatures(ids: string[]) {
-    const batch = uuid()
-    for (const id of ids) {
-      const layer = this.layerOf(id)
-      if (layer) this.record('feature_delete', layer.id, id, undefined, batch)
-    }
+    this.together((batch) => {
+      for (const id of ids) {
+        const layer = this.layerOf(id)
+        if (layer) this.record('feature_delete', layer.id, id, undefined, batch)
+      }
+    })
   }
 
   /** Move several features to a layer at once: one undo step. */
   moveFeatures(ids: string[], toLayerId: string) {
-    const batch = uuid()
-    for (const id of ids) this.moveFeature(id, toLayerId, batch)
+    this.together((batch) => {
+      for (const id of ids) this.moveInBatch(id, toLayerId, batch)
+    })
   }
 
-  /** Move a feature to another layer (two changes: out of one, into the other). */
-  moveFeature(featureId: string, toLayerId: string, batch = uuid()) {
+  /** Two changes: out of one layer, into the other. */
+  private moveInBatch(featureId: string, toLayerId: string, batch: string) {
     const from = this.layerOf(featureId)
     const feature = from?.features.get(featureId)
     if (!from || !feature || from.id === toLayerId || !this.layers.has(toLayerId)) return

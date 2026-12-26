@@ -28,7 +28,7 @@ import { StaleError } from '../state/api.ts'
 import { Playback } from '../state/playback.ts'
 import type { Store } from '../state/store.ts'
 import { ConflictWindow } from './conflicts.tsx'
-import { CopyBoxOutline } from './copy-box-outline.tsx'
+import { DragBoxOutline } from './drag-box-outline.tsx'
 import { Inspector } from './inspector.tsx'
 import { outlinerActions } from './outliner/actions.ts'
 import { freeName } from './outliner/editing.ts'
@@ -78,15 +78,15 @@ export class Workspace extends Changes {
     slotIn(this.map.getContainer(), <OnMap ws={this} />)
     // In the left column, above the details panel.
     leftColumn.add(<Sidebar ws={this} />, LEFT_ORDER.sidebar)
+    // Shift + click selects several, Shift + drag draws a tool's box: the map's own
+    // Shift + drag zoom, which would swallow them, stays off.
+    this.map.boxZoom.disable()
     this.toggle(readText(OPEN_KEY) === '1')
   }
 
   toggle(open = !this.isOpen) {
     this.isOpen = open
     writeText(OPEN_KEY, open ? '1' : '0')
-    // Shift-click selects several items,
-    // so the map's Shift-drag zoom, which would swallow it, stays off.
-    this.map.boxZoom.disable()
     if (!open) {
       this.situations.backToLive()
       this.toolbox.closePicker()
@@ -202,7 +202,7 @@ function OnMap({ ws }: { ws: Workspace }) {
       <Toast tools={ws.tools} />
       <SituationBanner situations={ws.situations} />
       <ConflictWindow store={ws.store} />
-      <CopyBoxOutline box={ws.tools.copyBox} />
+      <DragBoxOutline box={ws.tools.dragBox} />
     </>
   )
 }

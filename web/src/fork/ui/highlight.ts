@@ -107,6 +107,13 @@ export class FeatureHighlight {
     })
   }
 
+  /** Several things at once, as the map draws them: a ring around each point, an outline
+   * around each area. */
+  showAll(features: MapGeoJSONFeature[]) {
+    this._request++
+    this.setData(features.flatMap((feature) => this.allPieces(feature)))
+  }
+
   /** A big area or long line is split over several tiles: collect all pieces. A
    * building's are joined into one outline (core/buildings.ts: they overlap a little). */
   allPieces(feature: MapGeoJSONFeature): Feature[] {

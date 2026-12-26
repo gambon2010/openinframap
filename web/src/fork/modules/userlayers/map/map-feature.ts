@@ -7,11 +7,15 @@ import { sourceGeometry } from '../../../core/map-data.ts'
 import { numberedSubject, subjectAt } from '../model/status.ts'
 import type { CarriedLine, StatusSubject } from '../model/status.types.ts'
 
+// A pylon's number, written beside it: the pylon is the thing.
+const TOWER_NUMBER_LAYER = 'tower_number'
+
 /** Whether a map feature can be copied into a layer: a building, or infrastructure
  * (its source's tiles the tile server's, Tegola, or Agence ORE's lines'). */
 export function canCopy(map: Map, feature: MapGeoJSONFeature): boolean {
   // Interiors (rooms, underground places) aren't infrastructure, nor a building.
   if (feature.layer.id.startsWith(INTERIOR_PREFIX)) return false
+  if (feature.sourceLayer === TOWER_NUMBER_LAYER) return false
   if (isBuildingLayer(feature.layer.id)) return true
   const spec = map.getStyle()?.sources?.[feature.source]
   const tiles = spec && 'tiles' in spec ? (spec.tiles ?? []) : []
@@ -24,7 +28,7 @@ const PORTAL_LAYER = 'power_portal_way'
 
 /** Whether a map feature can have a status: what can be copied, but lines. One is
  * kilometres long, so its status wouldn't say where: its pylons have them. */
-function canHaveStatus(map: Map, feature: MapGeoJSONFeature): boolean {
+export function canHaveStatus(map: Map, feature: MapGeoJSONFeature): boolean {
   const isLine = feature.geometry.type.endsWith('LineString') && feature.sourceLayer !== PORTAL_LAYER
   return canCopy(map, feature) && !isLine
 }

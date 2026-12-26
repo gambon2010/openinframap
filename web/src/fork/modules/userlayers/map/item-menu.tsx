@@ -67,7 +67,7 @@ export function itemMenu(a: ItemMenuActions, feature: UserFeature, layerId: stri
       label: t('userlayers.move-to', 'Move to layer'),
       entries: others.map((l): MenuEntry => ({
         label: l.name,
-        run: () => store.moveFeature(feature.id, l.id)
+        run: () => store.moveFeatures([feature.id], l.id)
       }))
     })
   }

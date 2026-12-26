@@ -79,7 +79,7 @@ export function moveItemInto({ store }: Outliner, itemId: string, layer: UserLay
   const from = store.layerOf(itemId)
   if (!from || from.id === layer.id) return
   if (store.view.canEditItem(from, from.features.get(itemId)) && store.view.canEdit(layer))
-    store.moveFeature(itemId, layer.id)
+    store.moveFeatures([itemId], layer.id)
 }
 
 /** Put a layer just above or below another (and in its folder). */

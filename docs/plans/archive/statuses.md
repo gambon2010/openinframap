@@ -4,8 +4,8 @@ Asked (spec 10.11): mark real things on the map (a substation, a bridge, a hospi
 building) as damaged, destroyed and so on, as **a side's or a team's own assessment**,
 not one truth for everyone. The first system (`archive/feature-status.md`) kept one
 global status per feature in tables of its own, with its own history, board, rights and
-power supply mode; it was removed on 2026-11-06 to be rebuilt simpler. Steps 1 and 2 are
-done (2026-12-24); step 3 is left.
+power supply mode; it was removed on 2026-11-06 to be rebuilt simpler. All three steps are
+done (2026-12-24 and 27).
 
 ## The idea
 
@@ -53,8 +53,11 @@ timeline.
 - **Other layers' statuses** are listed under it, a line each ("Red side: Destroyed, not
   confirmed · seen 14:05"), for the layers shown.
 - **On its card** in My layers: the same fields, and the feature's name.
-- **Several at once** (step 3): Shift + drag a box, as the copy tool does
-  (`map/tools/copy-box.ts`), then one state for all.
+- **Several at once:** the "Set statuses" tool (T): click things one by one, or Shift +
+  drag a box; then one state for all, not confirmed or not, or their status taken off,
+  as one undo step. Shift + click on a thing of the map starts the tool with it, and with
+  the one whose details are open. What's picked is listed by kind, a kind taken out by a
+  click; a big area the box only touches isn't in it; 300 at most.
 - Nothing is sent until Save, as for any item.
 
 **What can have one:** what can be copied today (`canCopy`), but lines: power, telecoms,
@@ -120,8 +123,7 @@ Each can be used on its own, tests first, checked in the real app.
 1. **Set and see one:** done.
 2. **At home in My layers:** done (the list's group, several layers on one feature, the
    history's words, the legend, export and import).
-3. **Several at once:** the box, and setting or removing for all those selected. About
-   200 lines.
+3. **Several at once:** done (`map/tools/pick-things.ts`, `ui/status-picks.tsx`).
 
 Checks that matter most:
 

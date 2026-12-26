@@ -24,7 +24,12 @@ function itemKeys(): Shortcut[] {
     { keys: 'Ctrl+D', does: t('shortcuts.duplicate', 'Duplicate it'), group },
     { keys: 'Ctrl+C, Ctrl+V', does: t('shortcuts.copy-paste', 'Copy it, paste under the pointer'), group },
     { keys: t('shortcuts.delete-keys', 'Delete'), does: t('shortcuts.delete', 'Delete it'), group },
-    { keys: t('shortcuts.shift-scroll', 'Shift + scroll'), does: t('shortcuts.size', 'Its size'), group }
+    { keys: t('shortcuts.shift-scroll', 'Shift + scroll'), does: t('shortcuts.size', 'Its size'), group },
+    {
+      keys: t('shortcuts.shift-click', 'Shift + click'),
+      does: t('shortcuts.select-several', 'Select several; on things of the map: set their status'),
+      group
+    }
   ]
 }
 
@@ -53,7 +58,7 @@ function drawingKeys(): Shortcut[] {
     },
     {
       keys: t('shortcuts.shift-drag', 'Shift + drag'),
-      does: t('shortcuts.copy-box', 'With Copy: everything in a box'),
+      does: t('shortcuts.copy-box', 'With Copy or Set statuses: everything in a box'),
       group
     }
   ]

@@ -455,6 +455,13 @@ describe('resizing and copying', () => {
     expect(canCopy(withIndoor, place)).toBe(false)
   })
 
+  test("copy: a pylon's number isn't a thing of its own", () => {
+    const number = { layer: { id: 'power_tower_number' }, source: 'power', sourceLayer: 'tower_number' }
+    expect(canCopy(map as unknown as MapLibre, number as never)).toBe(false)
+    const pylon = { layer: { id: 'power_tower' }, source: 'power', sourceLayer: 'power_tower' }
+    expect(canCopy(map as unknown as MapLibre, pylon as never)).toBe(true)
+  })
+
   test("copy: the background map's roads aren't copied, the infrastructure is", async () => {
     tools = new Tools(map as unknown as MapLibre, store, fakeRenderer() as unknown as Renderer, () => [
       { id: 'power_tower', zorder: 10 } as never,
@@ -546,7 +553,7 @@ describe('resizing and copying', () => {
     vi.stubGlobal('fetch', async () => {
       throw new Error('offline')
     })
-    store.deleteFeature(store.layerOf(copy.id)!.id, copy.id)
+    store.deleteFeatures([copy.id])
     await click(0.5, 0.5)
     const xs2 = (items()[0].geometry as GeoJSON.Polygon).coordinates[0].map(([x]) => x)
     expect([Math.min(...xs2), Math.max(...xs2)]).toEqual([0, 2])

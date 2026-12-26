@@ -1,10 +1,11 @@
 // Fork: what clicking the map does in "My layers": select (and drag a symbol, or
 // the points of a line, area or graphic, to move them), place a symbol / picture /
 // marker, draw a line, an area or a tactical graphic (by its control points), or
-// copy a map feature into the active layer (with its full geometry from the backend).
+// copy a map feature into the active layer (with its full geometry from the backend),
+// or pick map features to give them a status.
 // This class wires the map's events and keeps what the rest of My layers calls; the
 // parts are in tools/: drawing.ts, dragging.ts, resize.ts (Shift + scroll),
-// copy.ts, selection.ts.
+// copy.ts, pick-things.ts, drag-box.ts (Shift + drag), selection.ts.
 import { Changes } from '../../../core/changes.ts'
 import { t } from '../../../core/i18n.ts'
 import { Map, MapGeoJSONFeature, MapMouseEvent, PointLike } from 'maplibre-gl'
@@ -27,7 +28,8 @@ import {
 import { dragTo, endDrag, hoverCursor, startDrag } from './tools/dragging.ts'
 import { keepResize, onWheel } from './tools/resize.ts'
 import { copyAt } from './tools/copy.ts'
-import { CopyBox, dragCopyBox, endCopyBox, startCopyBox } from './tools/copy-box.ts'
+import { DragBox, endDragBox, moveDragBox, startDragBox } from './tools/drag-box.ts'
+import { PickedThings, pickAt, thingAt } from './tools/pick-things.ts'
 import * as selecting from './tools/selection.ts'
 
 export type { Tool } from './tools.types.ts'
@@ -51,7 +53,11 @@ export class Tools extends Changes implements ToolsContext {
   readonly renderer: Renderer
   readonly primaryLayers: () => LayerSpecificationWithZIndex[]
   dragging: Dragging | null = null
-  readonly copyBox = new CopyBox()
+  readonly dragBox = new DragBox()
+  readonly picked = new PickedThings()
+  /** Shift + click on a thing of the map, no tool in hand: given by the status tool
+   * (ui/status-picks.tsx), which starts with it. */
+  shiftClicked?: (feature: MapGeoJSONFeature) => void
   resizing: Resizing | null = null
   cursor: [number, number] | null = null
   wheelTotal = 0
@@ -87,12 +93,12 @@ export class Tools extends Changes implements ToolsContext {
     })
     map.on('mousedown', (e) => {
       keepResize(this)
-      startCopyBox(this, e)
+      startDragBox(this, e)
       startDrag(this, e)
     })
     map.on('mouseup', (e) => {
       endDrag(this)
-      void endCopyBox(this, e)
+      void endDragBox(this, e)
     })
     document.addEventListener('keydown', (e) => this.keydown(e))
   }
@@ -105,6 +111,7 @@ export class Tools extends Changes implements ToolsContext {
     this.renderer.drafts.draft([], false)
     this.renderer.drafts.graphicDraft(null)
     drawGhost(this, null)
+    this.picked.clear()
     // A tool other than select has the map (another one, like measuring, stops);
     // when it's taken back (Esc, measuring started), select again.
     if (tool.mode === 'select') mapMode.leave(MODE)
@@ -113,8 +120,6 @@ export class Tools extends Changes implements ToolsContext {
         name: MODE,
         cursor: 'crosshair',
         doubleClickZoom: !drawing(tool),
-        // The copy tool's Shift + drag is its box (copy-box.ts).
-        boxZoom: tool.mode !== 'copy',
         // Its own keys (keydown below) stop the tool on Escape.
         keydown: (e) => e.key === 'Escape',
         contextmenu: () => cancelDrawing(this),
@@ -208,14 +213,24 @@ export class Tools extends Changes implements ToolsContext {
       case 'copy':
         await copyAt(this, e)
         break
-      case 'select': {
-        const hit = this.hit(e.point)
-        // Shift-click adds to (or takes out of) the selection.
-        if (hit && e.originalEvent.shiftKey) this.toggle(String(hit.properties.fid))
-        else this.select(hit ? String(hit.properties.fid) : null)
+      case 'status':
+        await pickAt(this, e)
         break
-      }
+      case 'select':
+        this.clickToSelect(e)
+        break
     }
+  }
+
+  /** The item clicked, selected; with Shift, added to the selection (or taken out), or a
+   * thing of the map picked for a status. */
+  private clickToSelect(e: MapMouseEvent) {
+    const hit = this.hit(e.point)
+    const { shiftKey } = e.originalEvent
+    const thing = shiftKey && !hit && !this.selected ? thingAt(this, e) : undefined
+    if (thing) this.shiftClicked?.(thing)
+    else if (hit && shiftKey) this.toggle(String(hit.properties.fid))
+    else this.select(hit ? String(hit.properties.fid) : null)
   }
 
   private mousemove(e: MapMouseEvent) {
@@ -227,7 +242,7 @@ export class Tools extends Changes implements ToolsContext {
     // selection (copying a building selects it; the cursor said "move").
     else if (this.tool.mode === 'select' && !this.dragging && this.selected) hoverCursor(this, e)
     dragTo(this, e)
-    dragCopyBox(this, e)
+    moveDragBox(this, e)
   }
 
   private keydown(e: KeyboardEvent) {
