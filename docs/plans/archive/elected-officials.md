@@ -218,7 +218,7 @@ archived), a re-export.
   only the month): "Also runs: SCI X (gérant)" on their card, "Maire de Molsheim" on
   the officer's line of a company's card, said as "probably the same person"
   (namesakes born the same month). Goes with spec 10.128's "a person's other
-  companies" (`company-search.md`, part 4).
+  companies" (`companies-and-people.md`, step 4).
 
 ## Size and time
 

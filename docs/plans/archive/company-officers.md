@@ -5,7 +5,7 @@ company (presidents, managers, directors...), with an estimate of the space it t
 and how it fits the code. Done (2026-12-03): the register imported, a company's card
 lists its people, the search box finds a person. The searches that use it further (a
 person's other companies, holding chains, filters) are planned apart:
-`../company-search.md` (10.128).
+`../companies-and-people.md` (10.128).
 Other people sources and the leak databases are in the backlog, not here.
 
 ## What there is (measured 2026-12-03)
@@ -52,7 +52,7 @@ theirs). Who runs a company is in INPI's national business register (RNE):
 
 **Why the month and year of birth are kept:** the RNE gives a person no identifier.
 "Jean MARTIN, born 1964-03" is how two mandates are known to be one person's (the
-other companies they run, `company-search.md`); without it every Jean Martin of France
+other companies they run, `companies-and-people.md`); without it every Jean Martin of France
 is one person.
 
 ## How it fits the code
