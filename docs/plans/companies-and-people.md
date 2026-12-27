@@ -33,7 +33,7 @@ Each is a row; an empty one isn't used. A search needs one at least.
 | Opened, closed | between two dates |
 | Employees | from, to (INSEE's bands; known for 2.2 of 37 million establishments, said beside it) |
 | Legal form, category | sole trader, SARL, SAS, association...; small, mid-size, large |
-| Establishments | head offices (at first), secondary ones, all |
+| Establishments | all (at first), or head offices only |
 
 | About the person | |
 |---|---|
@@ -77,6 +77,26 @@ what to add.
 Beside the map: 50 a page, sorted by distance from the map's centre, date or size. "In
 view" keeps to what the map shows, as it moves. A line opens the card and highlights the
 place. A CSV file of it all; up to 2,000 copied into a layer of My layers.
+
+## Where people work and live: what there is
+
+| | Where they work | Where they live |
+|---|---|---|
+| Who runs a company (9.8 million in the database) | the company's head office, with its address: 9.79 million have one on the map, 7.35 million an open one | the commune only: 93 % with its code, 97 % its postcode. INPI's file leaves the street out |
+| Sole traders (**not among the people yet**) | their business's address: 96 % with the street, 77 % with the number | the commune, for a third of them |
+| Elected officials (0.58 million) | their town hall, or the seat of what they're elected to | not published |
+
+- "Work" is the company's address, which isn't always where the person is: a head office
+  can be an accountant's or a lent address, and a manager can run a company from afar.
+- **Sole traders** (craftspeople, doctors, farmers, micro-businesses: 7.9 million of the
+  17 million open establishments) are found as companies, by their name, but the people
+  import left them out as SIRENE names them. A search for people born in the 1950s would
+  miss them all. INPI's file, already downloaded, has their name, for a third the month
+  of birth and home commune (12 files of the 5,470 looked at). Step 4 adds them. Those
+  who asked INSEE not to publish their name (2.5 million open establishments) stay out,
+  as they are of the companies.
+- A sole trader's business address is often their home: nothing in the data says which,
+  so the app shows it as the business's.
 
 ## How it works
 
@@ -146,7 +166,8 @@ Each is finished, checked in the real app and committed before the next.
 2. **Companies on the map.** The filters about companies, the count, the circles and dots,
    the hollow ones, several at one address, the card. The first one of use.
 3. **The list.** Pages, sorting, in view, the CSV file, copying to My layers.
-4. **People.** The filters about people, the Companies | People switch, people at their
+4. **People.** The sole traders imported among them (INPI's file read again, already
+   downloaded; the size measured first). The filters about people, the Companies | People switch, people at their
    companies or their homes; a person's card with all their companies; from a company's
    card, "Other companies" on each person's line.
 5. **Elected officials** among the people, with their offices and labels.
@@ -179,10 +200,12 @@ companies are only registered.
 - **The first names alone** ("jean": 768,443 people) took 5.7 s: fine, but it's why the
   panel waits for a pause in typing before it asks.
 
+## Decided (2026-12-27)
+
+- Companies: every establishment at first, a filter for head offices only.
+- Elected officials are in the same panel.
+
 ## To decide
 
-1. **People at first at the companies they run (proposed), or where they live?** Companies
-   have an exact place; homes only a commune.
-2. **Companies: head offices at first (proposed: one dot a company), or every
-   establishment?** For "every bakery" the shops matter more than the head office.
-3. **Elected officials in the same panel (proposed), or left out for now?**
+- People at first where they work (proposed: a real address), or where they live (the
+  commune only)?
