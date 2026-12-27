@@ -1,0 +1,166 @@
+/* Fork: the directory's panel and its chip (docs/STYLE.md, "Companies and people"). */
+.oim-directory {
+  font-size: 0.95rem;
+}
+/* Its bottom stays in sight while the filters or the list scroll. */
+.oim-directory-outcome {
+  position: sticky;
+  bottom: -10px;
+  margin: 8px -10px -10px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--oim-grey);
+  background: var(--oim-content-background);
+  font-size: 0.9rem;
+}
+.oim-directory-problem {
+  color: var(--oim-error);
+}
+.oim-directory-actions {
+  float: right;
+}
+.oim-directory-actions .oim-button {
+  margin-top: 0;
+}
+.oim-directory-narrower {
+  clear: both;
+  padding-top: 6px;
+}
+.oim-directory-note {
+  margin: 6px 0;
+  color: var(--oim-text-color-light);
+  font-size: 0.85rem;
+}
+
+/* Tick boxes under the other controls' start. */
+.oim-directory .oim-form-row > input[type='checkbox'] {
+  justify-self: start;
+  margin: 0;
+}
+
+/* Two controls side by side ("from – to"), as the form's others (ui/form.css). */
+.oim-directory-span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.oim-directory-span .oim-button {
+  margin: 0;
+}
+.oim-directory-span > input,
+.oim-directory-span > select,
+.oim-picker > input {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 26px;
+  padding: 2px 5px;
+  border: 1px solid var(--oim-grey);
+  border-radius: var(--oim-radius-small);
+  background: #fff;
+  color: var(--oim-text-color);
+  font: inherit;
+}
+
+/* What a filter offers, under its field (picker.tsx). */
+.oim-picker {
+  position: relative;
+}
+.oim-picker ul {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  max-height: 240px;
+  margin: 2px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--oim-grey);
+  border-radius: var(--oim-radius-small);
+  background: var(--oim-content-background);
+  box-shadow: var(--oim-drop-shadow);
+  list-style: none;
+}
+.oim-picker ul.oim-open {
+  display: block;
+}
+.oim-picker li {
+  padding: 4px 6px;
+  cursor: pointer;
+}
+.oim-picker li.oim-pointed {
+  background: var(--oim-light-grey);
+}
+.oim-picker small,
+.oim-directory-list small {
+  color: var(--oim-text-color-light);
+}
+
+/* The list (list.tsx). */
+.oim-directory-controls,
+.oim-directory-pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0;
+  font-size: 0.85rem;
+}
+.oim-directory-controls select {
+  min-height: 26px;
+}
+.oim-directory-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.oim-directory-list button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 4px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--oim-light-grey);
+  background: none;
+  color: var(--oim-text-color);
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.oim-directory-list button:hover {
+  background: var(--oim-light-grey);
+}
+.oim-directory-exports {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 8px;
+}
+.oim-directory-exports a {
+  text-decoration: none;
+}
+
+/* The chip under the search box while the panel is closed (chip.tsx). */
+.oim-directory-chip {
+  display: flex;
+  align-items: center;
+  max-width: min(330px, calc(100vw - 32px));
+  border-radius: var(--oim-radius-large);
+  background: var(--oim-content-background);
+  box-shadow: var(--oim-drop-shadow);
+  font-size: 0.85rem;
+}
+.oim-directory-chip > button:first-child {
+  overflow: hidden;
+  padding: 5px 4px 5px 10px;
+  border: 0;
+  background: none;
+  color: var(--oim-text-color);
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}

@@ -19,7 +19,7 @@ import {
 } from '../../model/units.ts'
 import type { AllowedRange, Quantity, RangeProblem, Unit } from '../../model/units.types.ts'
 import { ActionButton } from '../buttons.tsx'
-import { FormRow, type Option, Select, TextField } from './controls.tsx'
+import { FormRow, type Option, Select, TextField } from '../../../../ui/form.tsx'
 
 /** A plain number's "unit": the number itself. */
 const PLAIN: Unit = { symbol: '', factor: 1 }
@@ -290,7 +290,7 @@ function RangedInput({ type, range, text, onGiven, field }: RangedInputProps) {
       // The browser's own limits: its arrows stop there.
       min={range.min}
       max={range.max}
-      className={clsx(range.problem && 'oim-ul-invalid')}
+      className={clsx(range.problem && 'oim-form-invalid')}
       title={range.problem}
       defaultValue={text}
       ref={input}

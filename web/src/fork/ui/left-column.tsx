@@ -12,7 +12,7 @@ import { Details, DetailsPanel } from './details-panel.tsx'
 import { FeatureHighlight } from './highlight.ts'
 import { mountIn, slot } from './react/mount.tsx'
 
-export const LEFT_ORDER = { sidebar: 10, details: 20, circuit: 25 } as const
+export const LEFT_ORDER = { chip: 5, sidebar: 10, details: 20, circuit: 25 } as const
 
 class LeftColumn {
   readonly details = new Details()

@@ -13,7 +13,7 @@ import type { UserFeature, UserLayer } from '../model/model.ts'
 import { seenWords, statusIn, statusWords, subjectKey } from '../model/status.ts'
 import type { FeatureStatus, StatusSubject } from '../model/status.types.ts'
 import type { Store } from '../state/store.ts'
-import { FormRow, NoteField } from './editor/controls.tsx'
+import { FormRow, NoteField } from '../../../ui/form.tsx'
 import { StateChips, StatusRows } from './status-form.tsx'
 import { LinePylons, shownLayers } from './status-line.tsx'
 import { Hints, LayerRow } from './status-rows.tsx'
@@ -66,7 +66,7 @@ function StatusSection({ context, thing }: { context: StatusContext; thing: Thin
       <fieldset className="oim-slot" disabled={Boolean(mine?.properties.locked)}>
         <StateChips current={setting ?? status?.state} onPick={pick} />
       </fieldset>
-      <div className="oim-ul-form">
+      <div className="oim-form">
         {layer && mine && status && (
           <OwnRows store={store} layer={layer} thing={thing} mine={mine} status={status} />
         )}

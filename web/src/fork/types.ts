@@ -89,6 +89,8 @@ export interface CompanyDetails {
   opened: string | null
   closed: string | null
   head_office: boolean
+  /** INSEE only knows its town: placed at random in it. */
+  rough: boolean
   /** INSEE's workforce band ("00", "01", "11"...). */
   workforce: string | null
 }

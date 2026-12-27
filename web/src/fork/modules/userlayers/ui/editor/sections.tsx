@@ -8,7 +8,7 @@ import { addableFields, cardFields, fieldName, toDtg } from '../../model/fields.
 import { DEFAULT_COLOR, type UserLayer } from '../../model/model.ts'
 import { ActionButton } from '../buttons.tsx'
 import { ChoiceRows } from './choices.tsx'
-import { FormRow, NoteField, type Option, PromptSelect, Select, TextField } from './controls.tsx'
+import { FormRow, NoteField, type Option, PromptSelect, Select, TextField } from '../../../../ui/form.tsx'
 import { DetailRow } from './detail-controls.tsx'
 import type { Card } from './types.ts'
 
@@ -51,7 +51,7 @@ export function titlesOf({ feature, p, itemKind, military, modifiers }: Card): {
 /** The form: one row each, every control the same width. */
 export function CardForm({ card }: { card: Card }) {
   return (
-    <div className="oim-ul-form">
+    <div className="oim-form">
       <NameRow card={card} />
       <ChoiceRows card={card} />
       <DetailRows card={card} />

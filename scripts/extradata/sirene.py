@@ -1,12 +1,14 @@
 """Fork: extra data (scripts/extra_data.py): France's companies' establishments, open and
 closed, from INSEE's SIRENE (data.gouv.fr, monthly, three Parquet files: the
 establishments, their companies, their positions), for the search box (web-backend
-search/companies.py: "boulangerie paul molsheim", a SIRET or a SIREN). DuckDB joins the
-files and keeps the region's départements into a CSV file, loaded by one COPY; the
-activities' labels (NAF rév. 2) from a small table of their own."""
+search/companies.py: "boulangerie paul molsheim", a SIRET or a SIREN) and the companies'
+filters (web-backend directory/). DuckDB joins the files and keeps the region's
+départements into a CSV file, loaded by one COPY; the activities' (NAF rév. 2) and legal
+forms' labels from small files of their own."""
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import ClassVar
 
@@ -14,6 +16,7 @@ import duckdb
 import psycopg2.extras
 
 import netsafe
+from offline_maps.departements import DEPARTEMENTS
 
 from .base import EXTRA_DIR, downloaded_on
 from .france import FrenchSource
@@ -22,6 +25,12 @@ COMPANIES_DATASET = "https://www.data.gouv.fr/api/1/datasets/base-sirene-des-ent
 POSITIONS_DATASET = "https://www.data.gouv.fr/api/1/datasets/geolocalisation-des-etablissements-du-repertoire-sirene-pour-les-etudes-statistiques/"
 # NAF rév. 2's 732 activities with their labels (a Parquet file on data.gouv.fr).
 ACTIVITIES = "https://static.data.gouv.fr/resources/naf-1/20231123-121750/nafr2.parquet"
+# INSEE's legal forms' labels, from the Annuaire des entreprises (the State's company
+# directory, its search-api repository): INSEE itself has them in an old Excel file only.
+LEGAL_FORMS = "https://raw.githubusercontent.com/annuaire-entreprises-data-gouv-fr/search-api/main/app/labels/natures-juridiques.json"
+# How sure a position is (qualite_xy): this one is a street INSEE couldn't find, placed at
+# random in its commune (half of them over 7.7 km from the right place).
+ROUGH_POSITION = "33"
 
 # The files kept, and the title each starts with in its dataset (its Parquet copy).
 FILES = {
@@ -41,7 +50,8 @@ DUCKDB_MEMORY = "8GB"
 ESTABLISHMENTS = """
     COPY (
         SELECT siret, source, name, CASE WHEN legal_name <> name THEN legal_name END,
-               activity, address, postcode, town, opened, closed, head_office, workforce, lon, lat
+               activity, address, postcode, town, opened, closed, head_office, workforce, lon, lat,
+               commune, legal_form, category, rough
           FROM (
             SELECT e.siret::BIGINT AS siret, {source} AS source,
                    coalesce(nullif(e.enseigne1Etablissement, ''),
@@ -56,11 +66,14 @@ ESTABLISHMENTS = """
                    CASE WHEN e.etatAdministratifEtablissement = 'F' THEN e.dateDebut END AS closed,
                    coalesce(e.etablissementSiege, false) AS head_office,
                    nullif(nullif(e.trancheEffectifsEtablissement, 'NN'), '') AS workforce,
-                   p.x_longitude AS lon, p.y_latitude AS lat
+                   p.x_longitude AS lon, p.y_latitude AS lat,
+                   e.codeCommuneEtablissement AS commune, c.legal_form, c.category,
+                   p.qualite_xy = {rough} AS rough
               FROM read_parquet({establishments}) e
               JOIN read_parquet({positions}) p ON p.siret = e.siret
               LEFT JOIN (
-                  SELECT siren,
+                  SELECT siren, categorieJuridiqueUniteLegale AS legal_form,
+                         categorieEntreprise AS category,
                          coalesce(nullif(denominationUniteLegale, ''), nullif(denominationUsuelle1UniteLegale, ''),
                                   nullif(trim(concat_ws(' ', coalesce(prenomUsuelUniteLegale, prenom1UniteLegale),
                                                         coalesce(nomUsageUniteLegale, nomUniteLegale))), '')) AS name
@@ -74,7 +87,7 @@ ESTABLISHMENTS = """
 """
 COLUMNS = (
     "siret, source, name, legal_name, activity, address, postcode, town, opened, closed, "
-    "head_office, workforce, lon, lat"
+    "head_office, workforce, lon, lat, commune, legal_form, category, rough"
 )
 # Made after loading (faster than kept up to date row by row); dropped before.
 COMPANY_INDEXES = [
@@ -127,6 +140,8 @@ class SireneCompanies(FrenchSource):
         print(f"    companies (SIRENE), {len(areas)} département(s)")
         self.download()
         import_activities(conn, cur, self.FOLDER / "activities.parquet")
+        import_legal_forms(conn, cur)
+        import_departements(conn, cur)
         csv = self.FOLDER / "establishments.csv"
         try:
             kept = write_establishments(self.FOLDER, csv, self.id, areas)
@@ -171,12 +186,40 @@ class SireneCompanies(FrenchSource):
 
 
 def import_activities(conn, cur, path: Path) -> None:
-    """The activities' codes and labels, replacing those there."""
+    """The activities' codes and labels with their divisions' and sections', replacing
+    those there."""
     rows = duckdb.execute(
-        f"SELECT NIV5, LIB_NIV5 FROM read_parquet({literal(str(path))})"
+        f"""SELECT NIV5, LIB_NIV5, NIV2, LIB_NIV2, NIV1, LIB_NIV1
+              FROM read_parquet({literal(str(path))})"""
     ).fetchall()
     cur.execute("TRUNCATE extra.activity")
-    psycopg2.extras.execute_values(cur, "INSERT INTO extra.activity VALUES %s", rows)
+    psycopg2.extras.execute_values(
+        cur,
+        """INSERT INTO extra.activity
+                  (code, label, division, division_label, section, section_label) VALUES %s""",
+        rows,
+    )
+    conn.commit()
+
+
+def import_legal_forms(conn, cur) -> None:
+    """The legal forms' codes and labels, replacing those there."""
+    data = netsafe.fetch(LEGAL_FORMS)
+    if data is None:
+        raise SystemExit(
+            f"SIRENE: the legal forms' labels are gone from {LEGAL_FORMS}."
+        )
+    rows = [(code, label.strip()) for code, label in json.loads(data).items()]
+    cur.execute("TRUNCATE extra.legal_form")
+    psycopg2.extras.execute_values(cur, "INSERT INTO extra.legal_form VALUES %s", rows)
+    conn.commit()
+
+
+def import_departements(conn, cur) -> None:
+    """The départements' names, replacing those there."""
+    rows = [(code, name) for code, (name, *_) in DEPARTEMENTS.items()]
+    cur.execute("TRUNCATE extra.departement")
+    psycopg2.extras.execute_values(cur, "INSERT INTO extra.departement VALUES %s", rows)
     conn.commit()
 
 
@@ -197,6 +240,7 @@ def write_establishments(
                 establishments=literal(str(folder / "establishments.parquet")),
                 positions=literal(str(folder / "positions.parquet")),
                 companies=literal(str(folder / "companies.parquet")),
+                rough=literal(ROUGH_POSITION),
             )
         ).fetchone()
     return int(written[0]) if written else 0

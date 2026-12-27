@@ -232,13 +232,10 @@
 }
 
 /* Every control the same: one height, one border (the card's full width; the
-   picker's and the toolbar's dropdowns as wide as their text). */
-.oim-ul-detail > input:not([type='checkbox'], [type='range'], [type='color']),
-.oim-ul-detail > select,
-.oim-ul-detail > textarea,
+   picker's and the toolbar's dropdowns as wide as their text): as ui/form.css's. */
 .oim-ul-control > input:not([type='checkbox'], [type='range']),
 .oim-ul-control > select,
-.oim-ul-detail > .oim-ul-choice,
+.oim-form-row > .oim-ul-choice,
 .oim-ul-palette select,
 .oim-ul-toolbar select {
   box-sizing: border-box;

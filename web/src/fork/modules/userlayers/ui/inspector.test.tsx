@@ -139,7 +139,7 @@ describe("one item's card", () => {
     expect(screen.getByRole('button', { name: 'HQ' }).getAttribute('aria-pressed')).toBe('true')
     await userEvent.selectOptions(field('status')!, 'A')
     expect(field('condition')!.disabled).toBe(true)
-    const rows = () => document.querySelectorAll('.oim-ul-detail').length
+    const rows = () => document.querySelectorAll('.oim-form-row').length
     const before = rows()
     const [, first] = field('add-detail')!.querySelectorAll('option')
     await userEvent.selectOptions(field('add-detail')!, first.value)

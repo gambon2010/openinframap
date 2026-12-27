@@ -34,7 +34,7 @@ function StatusCard({ status: said, onChange }: StatusCardProps) {
     <>
       {/* The lit one clicked: nothing (a status without a state is a deleted one: Delete). */}
       <StateChips current={said.state} onPick={(state) => state && onChange(newState(state))} />
-      <div className="oim-ul-form">
+      <div className="oim-form">
         <StatusRows status={said} onChange={onChange} />
       </div>
     </>

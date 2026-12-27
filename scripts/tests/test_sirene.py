@@ -38,6 +38,8 @@ COMPANY_COLUMNS = [
     "prenom1UniteLegale",
     "nomUsageUniteLegale",
     "nomUniteLegale",
+    "categorieJuridiqueUniteLegale",
+    "categorieEntreprise",
 ]
 
 
@@ -88,7 +90,12 @@ ESTABLISHMENTS = [
     establishment("66666666600016", sign="NULLE PART"),
 ]
 COMPANIES = [
-    {"siren": "111111111", "denominationUniteLegale": "HOLDING PAUL SAS"},
+    {
+        "siren": "111111111",
+        "denominationUniteLegale": "HOLDING PAUL SAS",
+        "categorieJuridiqueUniteLegale": "5710",
+        "categorieEntreprise": "PME",
+    },
     {
         "siren": "222222222",
         "prenom1UniteLegale": "JEAN",
@@ -111,12 +118,20 @@ def kept(tmp_path_factory) -> dict[str, list[str]]:
     )
     write_parquet(folder / "companies.parquet", COMPANY_COLUMNS, COMPANIES)
     positions = [
-        {"siret": row["siret"], "x_longitude": 7.49, "y_latitude": 48.54}
+        {
+            "siret": row["siret"],
+            "x_longitude": 7.49,
+            "y_latitude": 48.54,
+            # The second bakery's street wasn't found.
+            "qualite_xy": "33" if row["siret"] == "11111111100029" else "11",
+        }
         for row in ESTABLISHMENTS
         if row["siret"] != "66666666600016"
     ]
     write_parquet(
-        folder / "positions.parquet", ["siret", "x_longitude", "y_latitude"], positions
+        folder / "positions.parquet",
+        ["siret", "x_longitude", "y_latitude", "qualite_xy"],
+        positions,
     )
     out = folder / "out.csv"
     written = write_establishments(folder, out, "fr-sirene", ["67", "2A"])
@@ -183,3 +198,11 @@ def test_its_address_activity_dates_and_state(kept):
 def test_a_closed_one_dated_its_older_activity_code_left_out(kept):
     row = kept["11111111100029"]
     assert row[4] == "" and row[9] == "1995-06-30"
+
+
+def test_what_the_filters_read_its_commune_legal_form_and_size(kept):
+    assert kept["11111111100011"][14:] == ["67300", "5710", "PME", "false"]
+
+
+def test_a_position_only_known_to_its_commune_is_rough(kept):
+    assert kept["11111111100029"][17] == "true"

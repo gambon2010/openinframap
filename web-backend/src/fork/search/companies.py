@@ -27,7 +27,7 @@ MIN_PREFIX = 3
 
 COLUMNS = """
     SELECT c.siret, c.name, c.legal_name, c.activity, a.label AS activity_label, c.address,
-           c.postcode, c.town, c.opened, c.closed, c.head_office, c.workforce, c.lon, c.lat,
+           c.postcode, c.town, c.opened, c.closed, c.head_office, c.workforce, c.lon, c.lat, c.rough,
            {match_rank} AS match_rank
       FROM extra.company c LEFT JOIN extra.activity a ON a.code = c.activity
 """
@@ -135,4 +135,6 @@ def company_details(row) -> dict:
         "closed": row["closed"].isoformat() if row["closed"] else None,
         "head_office": row["head_office"],
         "workforce": row["workforce"],
+        # INSEE only knows its commune: it can be kilometres from there.
+        "rough": bool(row["rough"]),
     }

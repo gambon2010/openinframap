@@ -66,8 +66,8 @@ export function RingsCard({ item, update }: { item: UserFeature; update: Update 
     measurePrefs.set({ radii: value })
   })
   return (
-    <div className="oim-ul-detail">
-      <span className="oim-ul-detail-name">{t('userlayers.ring-distances', 'Ring distances')}</span>
+    <div className="oim-form-row">
+      <span className="oim-form-label">{t('userlayers.ring-distances', 'Ring distances')}</span>
       <input type="text" data-field="radii" defaultValue={shown} ref={field} />
     </div>
   )
@@ -110,8 +110,8 @@ export function LegsCard({ measurement, setGeometry }: LegsCardProps) {
           setLength={(metres) => setLength(i, metres)}
         />
       ))}
-      <div className="oim-ul-detail">
-        <span className="oim-ul-detail-name">{t('userlayers.measure-total', 'In all')}</span>
+      <div className="oim-form-row">
+        <span className="oim-form-label">{t('userlayers.measure-total', 'In all')}</span>
         <strong>{summary(measurement, measurePrefs.north)}</strong>
       </div>
     </>
@@ -143,8 +143,8 @@ function LegRow({ number, length, bearing, fixed, setLength }: LegRowProps) {
   })
   const name = t('userlayers.leg-n', 'Leg {{n}}', { n: number })
   return (
-    <div className="oim-ul-detail oim-ul-leg">
-      <span className="oim-ul-detail-name">{name}</span>
+    <div className="oim-form-row oim-ul-leg">
+      <span className="oim-form-label">{name}</span>
       <input
         type="text"
         className="oim-ul-leg-length"

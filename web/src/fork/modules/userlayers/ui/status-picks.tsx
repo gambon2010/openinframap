@@ -81,7 +81,7 @@ export function PicksCard({ context }: { context: StatusContext }) {
       <fieldset className="oim-slot" disabled={!things.length || Boolean(setting)}>
         <StateChips current={setting ?? common?.state} onPick={pick} />
       </fieldset>
-      <div className="oim-ul-form">
+      <div className="oim-form">
         {common && (
           <StatusRows status={common} onChange={(changes) => changeStatuses(store, things, changes)} />
         )}

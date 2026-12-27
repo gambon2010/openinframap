@@ -5,6 +5,7 @@
 // company.py), filled in when they come.
 import { BACKEND_BASE_URL } from '../../config.ts'
 import { t } from '../../core/i18n.ts'
+import { workforceText } from '../../core/workforce.ts'
 import { debugMode } from '../../services/debug-mode.ts'
 import type { CompanyDetails } from '../../types.ts'
 import { DetailsCard, type DetailsRow } from '../../ui/details.tsx'
@@ -17,25 +18,6 @@ export type OpenCompany = (headOffice: CompanyFound) => void
 
 // A SIRET is its company's SIREN (9 digits) and the establishment's number.
 const SIREN_DIGITS = 9
-
-// INSEE's workforce bands (trancheEffectifs): employees, as a range.
-const WORKFORCE: { [band: string]: string } = {
-  '00': '0',
-  '01': '1–2',
-  '02': '3–5',
-  '03': '6–9',
-  '11': '10–19',
-  '12': '20–49',
-  '21': '50–99',
-  '22': '100–199',
-  '31': '200–249',
-  '32': '250–499',
-  '41': '500–999',
-  '42': '1,000–1,999',
-  '51': '2,000–4,999',
-  '52': '5,000–9,999',
-  '53': '10,000+'
-}
 
 interface CompanyCardProps {
   name: string
@@ -60,6 +42,10 @@ function companyRows(activity: string | undefined, company: CompanyDetails): Det
     [t('details.company.what', 'What'), activityText(activity, company.activity)],
     [t('details.company.company', 'Company'), company.legal_name ?? undefined],
     [t('details.company.address', 'Address'), company.address ?? undefined],
+    [
+      t('details.company.place', 'Place'),
+      company.rough ? t('details.company.rough', 'Approximate: INSEE only knows the town') : undefined
+    ],
     [t('details.company.state', 'State'), companyState(company)],
     [
       t('details.company.head-office', 'Head office'),
@@ -88,11 +74,6 @@ export function companyState(company: CompanyDetails): string {
   return opened
     ? t('details.company.open-since', 'Open since {{opened}}', { opened })
     : t('details.company.open', 'Open')
-}
-
-export function workforceText(band: string | null): string | undefined {
-  if (!band) return undefined
-  return WORKFORCE[band] ?? band
 }
 
 function year(date: string | null): string | undefined {

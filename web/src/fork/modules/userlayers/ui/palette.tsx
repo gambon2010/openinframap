@@ -19,7 +19,7 @@ import {
 import type { Entry, PaletteMode, Pick } from '../model/catalogue.types.ts'
 import { type UnitModifiers, symbolKind, withUnitModifiers } from '../model/sidc.ts'
 import type { PersonalSettings } from '../state/personal.ts'
-import { Select } from './editor/controls.tsx'
+import { Select } from '../../../ui/form.tsx'
 import { AFFILIATIONS, GEOMETRY_ICONS, MAX_RESULTS } from './palette.constants.ts'
 import { SymbolPicture, useSymbolsReady } from './symbol-picture.tsx'
 import { ToolIcon } from './tool-icons.tsx'

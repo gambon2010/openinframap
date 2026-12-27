@@ -21,33 +21,6 @@
 .oim-side-panel.oim-info-panel .oim-ul-card-header:has(.oim-ul-item-lock) {
   padding-right: 5.6rem;
 }
-.oim-ul-form {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 2px 0 8px;
-}
-.oim-ul-detail {
-  display: grid;
-  grid-template-columns: 7.5em minmax(0, 1fr) 1.4em;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  font-size: 0.88rem;
-}
-/* A grid cell doesn't shrink below its content by default. */
-.oim-ul-detail > * {
-  min-width: 0;
-}
-.oim-ul-detail-name {
-  color: var(--oim-text-color-light);
-}
-.oim-ul-detail > textarea {
-  resize: vertical;
-}
-.oim-ul-detail > input[type='color'] {
-  width: 3em;
-}
 /* A control and what goes with it (a unit, "Now", "Reset"): side by side, the
    first taking the room. */
 .oim-ul-control {
@@ -64,7 +37,7 @@
   width: auto;
 }
 /* A unit's marks (unit-marks.tsx): chips in one row, no wrapping. */
-.oim-ul-detail > .oim-ul-marks {
+.oim-form-row > .oim-ul-marks {
   flex-wrap: nowrap;
   margin: 0;
 }
@@ -79,25 +52,6 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-}
-/* A number outside what's allowed: not kept, its tooltip says why. */
-.oim-ul-detail .oim-ul-invalid {
-  border-color: var(--oim-error);
-  outline: 1px solid var(--oim-error);
-}
-.oim-ul-row-remove {
-  width: 1.4em;
-  height: 1.4em;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--oim-text-color-light);
-  font-size: 1.1rem;
-  line-height: 1;
-  cursor: pointer;
-}
-.oim-ul-row-remove:hover {
-  color: var(--oim-error);
 }
 .oim-ul-add-detail {
   color: var(--oim-link);
@@ -136,9 +90,9 @@
   margin-bottom: 8px;
 }
 
-/* An identity chosen with its frame (editor/controls.tsx IdentityChoice): looks like
+/* An identity chosen with its frame (editor/identity-choice.tsx): looks like
    the dropdowns beside it, its frame before the name, the arrow at the end. */
-.oim-ul-detail > .oim-ul-choice {
+.oim-form-row > .oim-ul-choice {
   display: flex;
   align-items: center;
   gap: 6px;

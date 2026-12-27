@@ -18,7 +18,8 @@ import {
 } from '../../model/sidc.ts'
 import { MarkChips, echelonOptions } from '../unit-marks.tsx'
 import { CONDITIONS } from './constants.ts'
-import { FormRow, IdentityChoice, type Option, Select } from './controls.tsx'
+import { FormRow, type Option, Select } from '../../../../ui/form.tsx'
+import { IdentityChoice } from './identity-choice.tsx'
 import type { Card } from './types.ts'
 
 /** The rows of a military item's choices (nothing for other items). */

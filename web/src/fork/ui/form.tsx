@@ -1,13 +1,10 @@
-// Fork: an item's card (editor/index.tsx): the controls its form is built from. Every
-// row is a label and its control, the control filling the rest, a × at the end of
-// the details that can be removed, a tooltip on each label saying what it is. Dates,
-// ratings and amounts with a unit: detail-controls.tsx.
+// Fork: what a form is built from (My layers' item card, the directory's filters): every
+// row is a label and its control, the control filling the rest, a × at the end of what
+// can be removed, a tooltip on each label saying what it is.
 import type { ReactNode } from 'react'
-import { t } from '../../../../core/i18n.ts'
-import { openContextMenuFor } from '../../../../ui/context-menu.tsx'
-import { useCommitted } from '../../../../ui/react/committed.ts'
-import { identityOptions } from '../../model/labels.ts'
-import { IdentityIcon } from '../identity-icons.tsx'
+import { t } from '../core/i18n.ts'
+import { useCommitted } from './react/committed.ts'
+import './form.css'
 
 /** A choice of a dropdown: its value, what it says, whether it can't be chosen. */
 export type Option = [value: string, label: string, disabled?: boolean]
@@ -22,19 +19,19 @@ interface FormRowProps {
   children: ReactNode
 }
 
-/** A row of the card's form. */
+/** A row of a form. */
 export function FormRow({ label, help, onRemove, children }: FormRowProps) {
-  const remove = t('userlayers.remove-detail', 'Remove')
+  const remove = t('form.remove', 'Remove')
   return (
-    <div className="oim-ul-detail">
-      <span className="oim-ul-detail-name" title={help}>
+    <div className="oim-form-row">
+      <span className="oim-form-label" title={help}>
         {label}
       </span>
       {children}
       {onRemove ? (
         <button
           type="button"
-          className="oim-ul-row-remove"
+          className="oim-form-remove"
           title={remove}
           aria-label={remove}
           onClick={onRemove}
@@ -48,7 +45,7 @@ export function FormRow({ label, help, onRemove, children }: FormRowProps) {
   )
 }
 
-interface ControlProps {
+export interface ControlProps {
   value: string
   onChange: (value: string) => void
   /** What it sets: how the control is found on the card (data-field). */
@@ -57,6 +54,7 @@ interface ControlProps {
 
 interface SelectProps extends ControlProps {
   options: Option[]
+  'aria-label'?: string
   title?: string
   className?: string
   disabled?: boolean
@@ -104,37 +102,4 @@ export function TextField({ value, onChange, field, placeholder }: TextFieldProp
 export function NoteField({ value, onChange, field }: ControlProps) {
   const input = useCommitted<HTMLTextAreaElement>(value, (text) => onChange(text.trim()))
   return <textarea rows={2} data-field={field} defaultValue={value} ref={input} />
-}
-
-const FRAME_SIZE = 16
-
-interface IdentityChoiceProps extends ControlProps {
-  /** Said for no value: several different ones. */
-  unchosen?: string
-}
-
-/** An identity chosen as from a dropdown, each with its frame (a dropdown's lines
- * can't hold pictures): a button showing the one chosen, opening the list of them. */
-export function IdentityChoice({ value, onChange, field, unchosen = '' }: IdentityChoiceProps) {
-  const options = identityOptions()
-  const chosen = options.find(([code]) => code === value)
-  const choices = options.map(([code, label]) => ({
-    label,
-    icon: <IdentityIcon code={code} size={FRAME_SIZE} />,
-    disabled: code === value,
-    run: () => onChange(code)
-  }))
-  return (
-    <button
-      type="button"
-      className="oim-ul-choice"
-      data-field={field}
-      aria-haspopup="menu"
-      onClick={(event) => openContextMenuFor(event.currentTarget, choices)}
-    >
-      {chosen && <IdentityIcon code={chosen[0]} size={FRAME_SIZE} />}
-      <span>{chosen ? chosen[1] : unchosen}</span>
-      <span className="oim-ul-choice-arrow">▾</span>
-    </button>
-  )
 }

@@ -6,7 +6,8 @@ import type { UserFeature, UserLayer } from '../../model/model.ts'
 import { identity, status, withIdentity, withStatus } from '../../model/sidc.ts'
 import { ActionButton } from '../buttons.tsx'
 import { statusOptions } from './choices.tsx'
-import { FormRow, IdentityChoice, type Option, PromptSelect, Select } from './controls.tsx'
+import { FormRow, type Option, PromptSelect, Select } from '../../../../ui/form.tsx'
+import { IdentityChoice } from './identity-choice.tsx'
 import { CardHeader } from './sections.tsx'
 import type { BulkActions } from './types.ts'
 
@@ -66,7 +67,7 @@ function CodeRows({ codes, updateEach }: CodeRowsProps) {
     updateEach((p) => (p.sidc ? { ...p, sidc: change(p.sidc) } : null))
   const mixed = t('userlayers.mixed', '(mixed)')
   return (
-    <div className="oim-ul-form">
+    <div className="oim-form">
       <FormRow label={t('userlayers.identity', 'Identity')}>
         <IdentityChoice
           value={shared(codes.map(identity))}

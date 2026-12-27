@@ -77,6 +77,7 @@ def company(name: str, role: str) -> dict:
         "workforce": "01",
         "lon": 7.49,
         "lat": 48.54,
+        "rough": False,
         "match_rank": 0,
     }
 

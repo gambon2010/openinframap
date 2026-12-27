@@ -1,0 +1,61 @@
+/* Fork: a form's rows (ui/form.tsx): a label, its control and a ×; every control one
+   height, one border. */
+.oim-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px 0 8px;
+}
+.oim-form-row {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr) 1.4em;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  font-size: 0.88rem;
+}
+/* A grid cell doesn't shrink below its content by default. */
+.oim-form-row > * {
+  min-width: 0;
+}
+.oim-form-label {
+  color: var(--oim-text-color-light);
+}
+.oim-form-row > input:not([type='checkbox'], [type='range'], [type='color']),
+.oim-form-row > select,
+.oim-form-row > textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 26px;
+  padding: 2px 5px;
+  border: 1px solid var(--oim-grey);
+  border-radius: var(--oim-radius-small);
+  background: #fff;
+  color: var(--oim-text-color);
+  font: inherit;
+}
+.oim-form-row > textarea {
+  resize: vertical;
+}
+.oim-form-row > input[type='color'] {
+  width: 3em;
+}
+/* A number outside what's allowed: not kept, its tooltip says why. */
+.oim-form-row .oim-form-invalid {
+  border-color: var(--oim-error);
+  outline: 1px solid var(--oim-error);
+}
+.oim-form-remove {
+  width: 1.4em;
+  height: 1.4em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--oim-text-color-light);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.oim-form-remove:hover {
+  color: var(--oim-error);
+}

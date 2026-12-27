@@ -1,7 +1,7 @@
 // Fork: small line icons drawn in the text's colour (currentColor), one set for
 // every button that needs a picture rather than a character (docs/STYLE.md): the eye
-// (shown / hidden), the map's buttons (Data layers, My layers, satellite imagery,
-// print, settings, your account). 24-unit outlines, 2 wide, round ends, as Lucide's.
+// (shown / hidden), the map's buttons (Data layers, My layers, companies and people,
+// satellite imagery, print, settings, your account). 24-unit outlines, 2 wide, round ends, as Lucide's.
 
 /** A line icon from its paths (24-unit outlines), in the text's colour. */
 export function Icon({ paths, size = 16 }: { paths: string[]; size?: number }) {
@@ -49,6 +49,20 @@ export function GearIcon() {
       paths={[
         'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
         'M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'
+      ]}
+    />
+  )
+}
+
+/** A briefcase: companies and people. */
+export function BriefcaseIcon({ size = BUTTON_ICON }: { size?: number }) {
+  return (
+    <Icon
+      size={size}
+      paths={[
+        'M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2',
+        'M4 6h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z',
+        'M2 13h20'
       ]}
     />
   )

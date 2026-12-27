@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { CompanyDetails } from '../../types.ts'
 import type { CompanyFound, CompanyOfficer } from './company.types.ts'
 import { debugMode } from '../../services/debug-mode.ts'
-import { CompanyCard, companyState, officerDetails, workforceText } from './company.tsx'
+import { CompanyCard, companyState, officerDetails } from './company.tsx'
 
 const company = (opened: string | null, closed: string | null): CompanyDetails => ({
   siret: '33015351100028',
@@ -14,6 +14,7 @@ const company = (opened: string | null, closed: string | null): CompanyDetails =
   opened,
   closed,
   head_office: true,
+  rough: false,
   workforce: null
 })
 
@@ -26,16 +27,6 @@ describe('companyState', () => {
   test('closed in a year, with the year it opened when known', () => {
     expect(companyState(company('1990-01-01', '1995-06-30'))).toBe('Closed in 1995 (opened in 1990)')
     expect(companyState(company(null, '1995-06-30'))).toBe('Closed in 1995')
-  })
-})
-
-describe('workforceText', () => {
-  test("INSEE's bands as ranges; an unknown band as given; none when not known", () => {
-    expect(workforceText('00')).toBe('0')
-    expect(workforceText('11')).toBe('10–19')
-    expect(workforceText('53')).toBe('10,000+')
-    expect(workforceText('99')).toBe('99')
-    expect(workforceText(null)).toBeUndefined()
   })
 })
 

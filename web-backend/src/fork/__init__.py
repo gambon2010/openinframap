@@ -13,6 +13,7 @@ from . import (
     background,
     building_numbers,
     company,
+    directory,
     elected,
     indoor,
     circuits,
@@ -63,6 +64,8 @@ routes: list[BaseRoute] = [
     *company.routes,
     # A commune's council and an elected official's mandates (the Interior's register).
     *elected.routes,
+    # Companies filtered, all on the map and listed (INSEE's SIRENE).
+    *directory.routes,
     # The terrain's elevation tiles, from every area downloaded (data/map/offline-maps/).
     *terrain.routes,
     # The satellite imagery the map shows (the list the scripts write).

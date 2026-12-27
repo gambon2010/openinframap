@@ -23,6 +23,7 @@ import search, { withDistance } from './modules/search/index.tsx'
 import layout from './modules/layout/index.tsx'
 import mapSources from './modules/map-sources/index.tsx'
 import userlayers from './modules/userlayers/index.tsx'
+import directory from './modules/directory/index.tsx'
 import details from './modules/details/index.tsx'
 import grid from './modules/grid/index.tsx'
 import satellite from './modules/satellite/index.ts'
@@ -58,6 +59,7 @@ const MODULES: ForkModule[] = [
   coordinates,
   layout,
   userlayers,
+  directory,
   // After layout: their header links go after Settings.
   view3d,
   print,

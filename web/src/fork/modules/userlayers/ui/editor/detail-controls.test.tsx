@@ -68,7 +68,7 @@ describe('a number outside what is allowed', () => {
     const { set, input } = rowFor(slow, '30 km/h')
     await give(input(), '500')
     expect(set).toEqual([])
-    expect(input().className).toBe('oim-ul-invalid')
+    expect(input().className).toBe('oim-form-invalid')
     expect(input().title).toMatch(/^At most 100/)
     expect(input().value).toBe('500')
     await give(input(), '50')
@@ -114,8 +114,8 @@ describe('a rating', () => {
 describe('its ×', () => {
   test("removes a detail added by mistake; a kind's own empty one has none", async () => {
     const added = rowFor(speed, ' ', true)
-    await userEvent.click(added.row.querySelector('.oim-ul-row-remove')!)
+    await userEvent.click(added.row.querySelector('.oim-form-remove')!)
     expect(added.set).toEqual([''])
-    expect(rowFor(date, '').row.querySelector('.oim-ul-row-remove')).toBeNull()
+    expect(rowFor(date, '').row.querySelector('.oim-form-remove')).toBeNull()
   })
 })

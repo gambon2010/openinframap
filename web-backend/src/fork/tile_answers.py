@@ -5,6 +5,7 @@ rules for all of them."""
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
@@ -14,7 +15,7 @@ GZIP_MAGIC = b"\x1f\x8b"
 MAX_ZOOM = 22  # past any file's: a request beyond it is a mistake
 
 
-def tile_coordinates(request: Request) -> tuple[int, int, int] | None:
+def tile_coordinates(request: Request[Any]) -> tuple[int, int, int] | None:
     """The request's tile (z, x, y), None if it isn't one."""
     try:
         z, x, y = (int(request.path_params[k]) for k in ("z", "x", "y"))

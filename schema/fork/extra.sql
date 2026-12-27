@@ -336,8 +336,17 @@ CREATE TABLE IF NOT EXISTS extra.company (
     head_office boolean NOT NULL,
     workforce text,                 -- INSEE's band ("00", "01", "11"...), none when not known
     lon real NOT NULL,
-    lat real NOT NULL
+    lat real NOT NULL,
+    commune text,                   -- its commune's INSEE code ("67300")
+    legal_form text,                -- its company's (extra.legal_form): "5710"
+    category text,                  -- its company's size: 'PME', 'ETI', 'GE'
+    rough boolean                   -- INSEE only knows its commune: placed anywhere in it
 );
+-- A database built before them: filled by the next import.
+ALTER TABLE extra.company ADD COLUMN IF NOT EXISTS commune text;
+ALTER TABLE extra.company ADD COLUMN IF NOT EXISTS legal_form text;
+ALTER TABLE extra.company ADD COLUMN IF NOT EXISTS category text;
+ALTER TABLE extra.company ADD COLUMN IF NOT EXISTS rough boolean;
 -- Its indexes are made by the import, after loading (sirene.py: COMPANY_INDEXES).
 -- The words a search matches: the name, the company's, the town and postcode, in lower
 -- case without accents (immutable, for the index: unaccent's own function isn't).
@@ -356,10 +365,32 @@ RETURNS tsvector LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
 $$;
 
 -- The NAF rév. 2 activities' labels ("56.10A": "Restauration traditionnelle"), for the
--- companies' cards.
+-- companies' cards, and the wider ones each is in (its section "I", its division "56"),
+-- for the companies' filters.
 CREATE TABLE IF NOT EXISTS extra.activity (
     code text PRIMARY KEY,
+    label text NOT NULL,
+    division text,
+    division_label text,
+    section text,
+    section_label text
+);
+ALTER TABLE extra.activity ADD COLUMN IF NOT EXISTS division text;
+ALTER TABLE extra.activity ADD COLUMN IF NOT EXISTS division_label text;
+ALTER TABLE extra.activity ADD COLUMN IF NOT EXISTS section text;
+ALTER TABLE extra.activity ADD COLUMN IF NOT EXISTS section_label text;
+
+-- Companies' legal forms ("5710": "SAS, société par actions simplifiée"): INSEE's codes,
+-- the first digits their group.
+CREATE TABLE IF NOT EXISTS extra.legal_form (
+    code text PRIMARY KEY,
     label text NOT NULL
+);
+
+-- Metropolitan France's départements ("67": "Bas-Rhin").
+CREATE TABLE IF NOT EXISTS extra.departement (
+    code text PRIMARY KEY,
+    name text NOT NULL
 );
 
 -- A person's number, made from what tells them apart (their key), so they keep it from

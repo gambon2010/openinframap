@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, test, vi } from 'vitest'
-import { IdentityChoice, PromptSelect, TextField } from './controls.tsx'
+import { IdentityChoice } from './identity-choice.tsx'
 
 describe('an identity chosen with its frame', () => {
   test('shows the one chosen, and lists the others with theirs', async () => {
@@ -23,22 +23,4 @@ describe('an identity chosen with its frame', () => {
     expect(button.textContent).toContain('(mixed)')
     expect(button.querySelector('svg')).toBeNull()
   })
-})
-
-test('a dropdown that adds something: back on its first line once chosen', async () => {
-  const added = vi.fn()
-  render(<PromptSelect prompt="+ Add…" options={[['Z', 'Speed']]} onChange={added} field="add" />)
-  const select = screen.getByRole<HTMLSelectElement>('combobox')
-  await userEvent.selectOptions(select, 'Z')
-  expect(added.mock.calls).toEqual([['Z']])
-  expect(select.value).toBe('')
-})
-
-test('a text: kept once left, without the spaces around it', async () => {
-  const kept = vi.fn()
-  render(<TextField value="" onChange={kept} field="title" />)
-  await userEvent.type(screen.getByRole('textbox'), ' 2nd Bn ')
-  expect(kept).not.toHaveBeenCalled()
-  await userEvent.tab()
-  expect(kept.mock.calls).toEqual([['2nd Bn']])
 })

@@ -24,6 +24,7 @@ import { layerOrder, sortLayers } from './ui/outliner/order.ts'
 import { LngLatBounds, type MapGeoJSONFeature } from 'maplibre-gl'
 import { ItemSearch } from './search.ts'
 import { Layer, LayerGroup, type LayerSwitcher } from '@russss/maplibregl-layer-switcher'
+import { type LayerAsked, makeLayer } from '../../services/requests.ts'
 import { STATUS_PREFIX, statusLayers, statusSource } from './map/status-layers.ts'
 import { STATES } from './model/status.constants.ts'
 import { stateName } from './model/status.ts'
@@ -63,6 +64,12 @@ class StatusEntry extends Changes implements StatusDisplay {
   shown = () => this.switcher._visible.includes(STATUS_SWITCHER_ID)
   show = () => this.switcher.setVisibility(STATUS_SWITCHER_ID, true)
 }
+
+/** A point another module asks a layer of, as a marker. */
+const markerAt = ({ name, notes, lon, lat }: LayerAsked['points'][number]) => ({
+  geometry: { type: 'Point' as const, coordinates: [lon, lat] },
+  properties: { kind: 'marker' as const, name, notes }
+})
 
 const userlayers: ForkModule = {
   // Copied buildings' floors (map/floors.ts), statuses on map features
@@ -116,6 +123,7 @@ const userlayers: ForkModule = {
     renderer.canEditItem = (feature) => store.view.canEditItem(store.layerOf(feature.id), feature)
     const tools = new Tools(map, store, renderer, primaryLayers)
     started = { store, tools }
+    makeLayer.answer(({ name, points }) => store.importLayer(name, points.map(markerAt)))
     connectFloors(
       map,
       (id) => {

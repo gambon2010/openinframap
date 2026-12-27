@@ -26,6 +26,7 @@ import { nothingClickableAt, selectNearLines } from './near-click.ts'
 import { wholeShape } from '../../core/whole-shape.ts'
 import { resultQuestion } from './whole-result.ts'
 import { mapMode } from '../../services/map-mode.ts'
+import { openResult } from '../../services/requests.ts'
 import { menuJustDismissed } from '../../ui/context-menu.tsx'
 import { deselectOnEmptyClicks } from './deselect.ts'
 import { circuitBelowDetails } from './circuit.ts'
@@ -145,21 +146,26 @@ class Details {
         void this.show(feature)
         return
       }
-      this.panel.show(
-        <SearchResultCard
-          result={result}
-          openCompany={(found) => this.openCompany(found)}
-          openPerson={(person, name) => this.openPerson(person, name)}
-        />,
-        () => this.closeSearchResult()
-      )
-      this.selected = null
-      if (backend?.outline) this.highlight.showShape(backend.outline)
-      else this.showWholeResult(result)
+      this.showResult(result)
     }
     // After the flight, once the tiles there have loaded (or after a few seconds).
     this.map.once('moveend', () => this.map.once('idle', open))
     setTimeout(open, 6000)
+  }
+
+  /** A result's card, now: the map stays where it is. */
+  showResult(result: SearchResult) {
+    this.panel.show(
+      <SearchResultCard
+        result={result}
+        openCompany={(found) => this.openCompany(found)}
+        openPerson={(person, name) => this.openPerson(person, name)}
+      />,
+      () => this.closeSearchResult()
+    )
+    this.selected = null
+    if (result.backend?.outline) this.highlight.showShape(result.backend.outline)
+    else this.showWholeResult(result)
   }
 
   /** A ring where a result is, then all of it once it comes: a street, a river... */
@@ -252,7 +258,9 @@ let details: Details | undefined
 
 const detailsModule: ForkModule = {
   init: (ctx) => {
-    details = new Details(ctx)
+    const shown = new Details(ctx)
+    details = shown
+    openResult.answer((result) => shown.showResult(result))
     selectNearLines(ctx.map, ctx.clickRouter)
   },
   popup: {

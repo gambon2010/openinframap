@@ -7,7 +7,7 @@ import { fromDtg, toDtg } from '../model/fields.ts'
 import { STATES } from '../model/status.constants.ts'
 import { stateName } from '../model/status.ts'
 import type { FeatureStatus, StatusState } from '../model/status.types.ts'
-import { FormRow } from './editor/controls.tsx'
+import { FormRow } from '../../../ui/form.tsx'
 import { DateControl } from './editor/detail-controls.tsx'
 import { StatusBadge } from './status-badge.tsx'
 

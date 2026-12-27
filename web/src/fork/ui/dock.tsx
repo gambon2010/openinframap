@@ -1,5 +1,5 @@
-// Fork: a panel opened with one of upstream's buttons on the right of the map (Data
-// layers): on a click, next to the buttons rather than over them.
+// Fork: a panel opened with one of the buttons on the right of the map (Data layers,
+// Companies and people): on a click, next to the buttons rather than over them.
 import { type ComponentType, type ReactNode, useEffect, useState } from 'react'
 import type { Map } from 'maplibre-gl'
 import { Changes } from '../core/changes.ts'
@@ -14,17 +14,22 @@ const EDGES = 20
 /** A panel docked on the right: it draws a <Panel>, `onClose` closes it. */
 type DockedPanel = ComponentType<{ onClose: () => void }>
 
-class Opened extends Changes {
+/** The panel opened last. */
+let inPlace: Opened | undefined
+
+/** Whether a docked panel is open. */
+export class Opened extends Changes {
   open = false
 
   set(open: boolean) {
+    if (open === this.open) return
     this.open = open
     this.notify()
   }
 }
 
-/** Docks a panel: `button` opens and closes it. */
-export function dockPanel(map: Map, button: HTMLElement, DockedPanel: DockedPanel) {
+/** Docks a panel: `button` opens and closes it, as does what it returns. */
+export function dockPanel(map: Map, button: HTMLElement, DockedPanel: DockedPanel): Opened {
   const opened = new Opened()
   // Capture phase, so upstream's own click handler on the button doesn't run.
   const toggle = (event: Event) => {
@@ -38,8 +43,17 @@ export function dockPanel(map: Map, button: HTMLElement, DockedPanel: DockedPane
     button.setAttribute('aria-expanded', String(opened.open))
   }
   opened.onChange(showState)
+  opened.onChange(() => closeOther(opened))
   showState()
   slotIn(map.getContainer(), <Dock map={map} opened={opened} DockedPanel={DockedPanel} />)
+  return opened
+}
+
+/** Only one at a time in the dock's place. */
+function closeOther(opened: Opened) {
+  if (!opened.open || inPlace === opened) return
+  inPlace?.set(false)
+  inPlace = opened
 }
 
 function Dock({ map, opened, DockedPanel }: { map: Map; opened: Opened; DockedPanel: DockedPanel }) {

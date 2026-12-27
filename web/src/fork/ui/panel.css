@@ -195,7 +195,8 @@ html button.oim-on {
   margin: auto;
 }
 /* The map's buttons (top right), in three groups, a wider gap between them: the view
-   (zoom, 3D), what's on the map (Data layers, My layers, satellite imagery), then
+   (zoom, 3D), what's on the map (Data layers, My layers, companies and people,
+   satellite imagery), then
    print, Settings and your account. Placed by order: the modules add them in any. */
 .maplibregl-ctrl-top-right {
   display: flex;
@@ -214,17 +215,20 @@ html button.oim-on {
 .maplibregl-ctrl-top-right > .maplibregl-ctrl-group:has(.oim-ul-control) {
   order: 4;
 }
-.maplibregl-ctrl-top-right > .maplibregl-ctrl-group:has(.oim-background-button) {
+.maplibregl-ctrl-top-right > .maplibregl-ctrl-group:has(.oim-directory-button) {
   order: 5;
 }
-.maplibregl-ctrl-top-right > .maplibregl-ctrl-group:has(.oim-print-button) {
+.maplibregl-ctrl-top-right > .maplibregl-ctrl-group:has(.oim-background-button) {
   order: 6;
 }
-.maplibregl-ctrl-top-right > .maplibregl-ctrl-group:has(.oim-settings-button) {
+.maplibregl-ctrl-top-right > .maplibregl-ctrl-group:has(.oim-print-button) {
   order: 7;
 }
-.maplibregl-ctrl-top-right > .maplibregl-ctrl-group:has(.oim-account-button) {
+.maplibregl-ctrl-top-right > .maplibregl-ctrl-group:has(.oim-settings-button) {
   order: 8;
+}
+.maplibregl-ctrl-top-right > .maplibregl-ctrl-group:has(.oim-account-button) {
+  order: 9;
 }
 /* Each group's first: the gap. */
 .maplibregl-ctrl-top-right > .maplibregl-ctrl-group.layer-switcher,

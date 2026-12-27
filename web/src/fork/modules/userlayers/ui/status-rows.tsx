@@ -6,7 +6,7 @@ import { useChanges } from '../../../ui/react/use-changes.ts'
 import type { UserLayer } from '../model/model.ts'
 import type { Store } from '../state/store.ts'
 import { ActionButton } from './buttons.tsx'
-import { FormRow, type Option, Select } from './editor/controls.tsx'
+import { FormRow, type Option, Select } from '../../../ui/form.tsx'
 import { type StatusContext, openLayers } from './status-set.ts'
 
 export function LayerRow({ store, layer }: { store: Store; layer: UserLayer }) {

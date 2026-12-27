@@ -48,14 +48,14 @@ The reference is My layers (`modules/userlayers/ui`); the shared pieces are in
 - **Chosen, on, selected:** class `oim-on`, the map selection's yellow background
   (`ui/panel.css`); the size and border never change, so nothing moves. The map's
   buttons when their panel is open: `oim-pressed`.
-- **A form** (My layers' item card, `ui/editor/`): one row per thing, a label in
+- **A form** (My layers' item card, the directory's filters; `ui/form.tsx`): one row per thing, a label in
   the light text colour on the left (one column width), its control filling the
-  rest, a × at the end of what can be removed (`.oim-ul-detail`, `FormRow`), the
+  rest, a × at the end of what can be removed (`.oim-form-row`, `FormRow`), the
   label's tooltip saying what it is. Every choice is a dropdown (an identity's lines
   begin with its frame as an emoji: dropdown lines hold text only), on/off things
   tick boxes, all controls one height and one border, no folded sections; a value
   with a unit has the unit's dropdown beside it; a value not allowed is outlined in
-  the error red, its tooltip saying why (`.oim-ul-invalid`). A locked item is
+  the error red, its tooltip saying why (`.oim-form-invalid`). A locked item is
   highlighted without its handles; the padlock is part of the title bar. The title bar says
   what the thing is, as every panel's; no picture of something already on the map,
   no hint saying what everyone knows (dragging).
@@ -141,7 +141,7 @@ The reference is My layers (`modules/userlayers/ui`); the shared pieces are in
   button's (Data layers a stack, My layers a pencil) nor a decoration added to tell
   two apart.
 - **The map's buttons (top right):** in groups with a gap between: the view (zoom,
-  3D), what's on the map (Data layers, My layers, satellite), then print, Settings and
+  3D), what's on the map (Data layers, My layers, companies and people, satellite), then print, Settings and
   your account (`ui/panel.css`, by order). A mode is a button pressed, not a setting.
 - **Text:** the page font (`--oim-font-family`); monospace only for raw data
   (debug) and coordinates.
@@ -248,6 +248,18 @@ metro (`modules/roads`), the same at every zoom over the map and imagery.
 - **Symbols to scale** (a layer's option, `userlayers/map/scale.ts`): zoomed out past
   a quarter of their size, small dots of the frame's fill colour (MIL-STD-2525C's
   light cyan, red, green, yellow) ringed in black.
+
+**Companies and people** (`modules/directory`, a panel docked beside the map's buttons;
+the dock takes one panel at a time):
+- The results are indigo (`FOUND_COLOUR`), a colour no other layer has: zoomed out, a circle with
+  its count in white, larger with each ten times as many, never two over each other's
+  numbers; closer, a dot each. Several at one address stay a circle with their count.
+- A place INSEE only knows the town of is a hollow dot (white, ringed); one closed for good
+  is grey.
+- The area a search is kept to (around a point, inside an area) is a dashed indigo line.
+- The panel's bottom always shows how many are found; picked values are lit chips with a ×
+  (`picker.tsx`), what's offered listed under the field. Closed, a chip under the search box
+  says what's on the map.
 
 **Statuses** (`userlayers/map/status-layers.ts`): the state's colour always comes with its
 sign, never alone. Where something is wrong stands out over what it affects: a pin on
