@@ -1,8 +1,9 @@
 # Landmarks for finding your way (plan, 2026-12-27)
 
 Asked (spec 10.84): marks that help find where you are by looking around: hilltops with
-their name and altitude, tall towers, amateur radio repeaters. Not started. The ANFR's
-radio sites are on the map already, and peaks and passes in the search.
+their name and altitude, tall towers, amateur radio repeaters. Built 2026-12-27, as planned but for what
+"As built" says. The ANFR's radio sites were on the map already, and peaks and passes in
+the search.
 
 ## What there is (France, measured 2026-12-27)
 
@@ -88,7 +89,15 @@ Checks that matter most:
 - **What can be seen from here:** which landmarks are in sight from a point. The line of
   sight already answers for one; all of them at once would be a feature of its own.
 
-## To decide
+## Decided (2026-12-27)
 
-1. Landmarks off at first (proposed), or on?
-2. Towers from 50 m (proposed: about 3,000), or from 30 m (many more, mostly mobile masts)?
+Off at first; towers from 50 m.
+
+## As built
+
+- The missing altitudes are read from the terrain when the database is built
+  (`terrain/peak_heights.py`), not when the map is drawn: they count in which peak
+  dominates.
+- An altitude or height that can't be (a peak above Mont Blanc, a water tower of 178 m)
+  is taken as not given: one would hide every peak around it.
+- Church towers of 50 m or more are in: both sources had them.

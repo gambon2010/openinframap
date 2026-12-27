@@ -26,7 +26,7 @@ const extra: ForkModule = {
       minzoom: 5,
       maxzoom: 17,
       attribution:
-        'Electricity and gas networks: <a href="https://opendata.agenceore.fr">Agence ORE</a> and network operators; classified installations: <a href="https://www.georisques.gouv.fr">Géorisques</a>; radio sites: <a href="https://www.anfr.fr">ANFR</a> (Licence Ouverte)'
+        'Electricity and gas networks: <a href="https://opendata.agenceore.fr">Agence ORE</a> and network operators; classified installations: <a href="https://www.georisques.gouv.fr">Géorisques</a>; radio sites: <a href="https://www.anfr.fr">ANFR</a> (Licence Ouverte); amateur repeaters: <a href="https://www.r-e-f.org">REF</a>'
     },
     // Agence ORE's lines and pipes: too many for the tile server, from their own tile
     // file (zooms 10 to 14, drawn larger beyond). Attributed with the source above.

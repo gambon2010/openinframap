@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { Layer, LayerGroup } from '@russss/maplibregl-layer-switcher'
 import extra from './modules/extra/index.tsx'
+import landmarks from './modules/landmarks/index.tsx'
 import sites from './modules/sites/index.tsx'
 import satellite from './modules/satellite/index.ts'
 import roads from './modules/roads/index.ts'
@@ -15,7 +16,7 @@ import indoor from './modules/indoor/index.tsx'
 import userlayers from './modules/userlayers/index.tsx'
 import { EXTRA_LINES_SOURCE } from './modules/extra/extra.constants.ts'
 
-const MODULES = [extra, sites, satellite, roads, grid, buildings, indoor]
+const MODULES = [extra, landmarks, sites, satellite, roads, grid, buildings, indoor]
 const BACKEND_SOURCES = ['basemap', 'transit', EXTRA_LINES_SOURCE]
 // Upstream's layer switcher entries that fork layers join (openinframap.ts).
 const UPSTREAM_PREFIXES = ['power_', 'petroleum_', 'boundaries_']

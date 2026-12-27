@@ -56,6 +56,8 @@ SOURCE_TABLES: dict[str, tuple[str, str]] = {
     "water_cabinet": ("osm_street_cabinet", "osm_id"),
     "extra_power_substation": ("extra.power_substation", "id"),
     "extra_facility": ("extra.facility", "id"),
+    "extra_repeater": ("extra.repeater_site", "id"),
+    "landmark": ("landmark", "id"),
     "sites_area": ("osm_site", "osm_id"),
     "sites_point": ("osm_site", "osm_id"),
 }

@@ -2945,3 +2945,33 @@ Shift).
   a map feature too): `canCopy` leaves the numbers out. And a tool put down gave
   the map's own Shift + drag zoom back, which would swallow Shift + click: it now stays
   off (`mapMode` no longer touches it).
+
+## Whole streets, roads, railways and contour lines (2026-12-27)
+
+`docs/plans/archive/whole-features.md` (asked: a click selected one piece of a street or
+of a contour line, which was confusing).
+
+- **Asked of the database, not joined on the screen:** zoomed out the tiles have no ids
+  and leave pieces out; the search had already grouped the streets by commune.
+- **The length:** a dual carriageway counted twice made the A 35 twice its length: lines
+  side by side count once.
+- **Contour lines are joined on the screen**, as far as they show: one near Sierentz
+  winds on for over 1,100 km.
+- **Found on the way:** most départementales had no number in our roads table (it
+  stopped at secondary roads); a railway's kilometre points and the road markers find
+  their road a little more often since. Clicking a path without a name lit every such
+  path of its tile, one feature there: now only the one clicked.
+
+## Landmarks (2026-12-27)
+
+`docs/plans/archive/landmarks.md`: peaks, tall towers, amateur repeaters.
+
+- **Which peaks first: the ones that dominate**, not the highest: by altitude alone
+  the Alps filled the map and the Grand Ballon waited for a close zoom.
+- **Mistaken heights:** one water tower had 178 m; one wrong peak altitude hides every
+  peak around it. What can't be is taken as not given.
+- **Two sources, one mast:** OpenStreetMap's and the ANFR's joined by the ANFR's number
+  when mapped, else by distance and a height that agrees.
+- **A town's name hid the cathedral** (Strasbourg): towers and repeaters, few, are drawn
+  whatever they overlap; peaks still wait for room.
+- **The REF's list** names each repeater's responsible person by callsign: not kept.

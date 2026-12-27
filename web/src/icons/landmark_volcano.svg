@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- Fork: a volcano (modules/landmarks), ringed in white to stand out over any background. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="35px" height="35px" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M9.3 6 12 8.5 14.7 6 21 19H3Z" fill="#fff" stroke="#fff" stroke-width="4" />
+  <path d="M9.3 6 12 8.5 14.7 6 21 19H3Z" fill="#6D4C2F" stroke="#6D4C2F" stroke-width="1" />
+</svg>

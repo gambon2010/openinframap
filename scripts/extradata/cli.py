@@ -4,6 +4,7 @@ import argparse
 import json
 import sys
 import time
+from collections.abc import Iterable
 
 import psycopg2
 import psycopg2.extras
@@ -11,6 +12,7 @@ import psycopg2.extras
 from database import DEFAULT_URL
 
 from . import SOURCES
+from .anfr import AnfrRadioSites
 from .base import (
     FEATURE_COUNT,
     REPO_ROOT,
@@ -118,18 +120,26 @@ def refresh_search(conn, cur) -> None:
         print(f"Search updated ({time.monotonic() - started:.0f} s).", flush=True)
 
 
-def refresh_place_search(conn, cur) -> None:
-    """The streets, waters and peaks the search finds are placed in their commune
-    (schema/fork/search-places.sql): made again after the communes change."""
-    cur.execute("SELECT to_regclass('search_place_more') IS NOT NULL")
-    if cur.fetchone()[0]:
+# The tables made from a source's data, by its id: what each is, its table and the file of
+# schema/fork/ that makes it. The streets, waters and peaks the search finds are placed
+# in their commune; a tall tower may be the ANFR's.
+MADE_FROM = {
+    FrenchCommunes.id: ("Streets' communes", "search_place_more", "search-places.sql"),
+    AnfrRadioSites.id: ("Landmarks", "landmark", "landmarks.sql"),
+}
+
+
+def refresh_made_from(conn, cur, source_ids: Iterable[str]) -> None:
+    """The tables made from these sources' data, made again."""
+    for source_id in MADE_FROM.keys() & set(source_ids):
+        what, table, file = MADE_FROM[source_id]
+        cur.execute("SELECT to_regclass(%s) IS NOT NULL", (table,))
+        if not cur.fetchone()[0]:
+            continue  # not built yet: the build makes it after the extra data
         started = time.monotonic()
-        cur.execute((REPO_ROOT / "schema" / "fork" / "search-places.sql").read_text())
+        cur.execute((REPO_ROOT / "schema" / "fork" / file).read_text())
         conn.commit()
-        print(
-            f"Streets' communes updated ({time.monotonic() - started:.0f} s).",
-            flush=True,
-        )
+        print(f"{what} updated ({time.monotonic() - started:.0f} s).", flush=True)
 
 
 def total_duplicates(cur, source_id: str) -> None:
@@ -195,8 +205,7 @@ def command_remove(conn, cur, source_id: str) -> None:
     conn.commit()
     print(f"Removed {source_id} ({cur.rowcount} source).")
     refresh_search(conn, cur)
-    if source_id == FrenchCommunes.id:
-        refresh_place_search(conn, cur)
+    refresh_made_from(conn, cur, [source_id])
 
 
 def command_list(sources, region_name: str) -> None:
@@ -290,8 +299,7 @@ def command_import(conn, cur, args, sources, region_name: str) -> None:
     for name in wanted - {s.id for s, _ in sources}:
         print(f"{name} doesn't cover {region_name}; nothing imported.")
     refresh_search(conn, cur)
-    if FrenchCommunes.id in wanted:
-        refresh_place_search(conn, cur)
+    refresh_made_from(conn, cur, wanted)
     # Tegola caches tiles up to zoom 13; recreating it drops the cache.
     print(
         "If the tile server is running, refresh it with: docker compose up -d --force-recreate tegola"

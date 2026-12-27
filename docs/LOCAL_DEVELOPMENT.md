@@ -110,7 +110,7 @@ listens on this computer; it passes the same requests to the same services.
   It also finds streets and paths ("rue de la gare", "rue de la gare molsheim": the
   nearest first), rivers, canals, streams and lakes, bridges and tunnels named as such
   ("pont de normandie", "tunnel du mont-blanc"), peaks and passes with their
-  altitude; picked, the map fits the whole street or river. In France, with the extra
+  altitude; picked, the map fits the whole street or river, lit whole. In France, with the extra
   data: communes by INSEE code ("67482") or postcode ("67000": every commune it
   covers), neighbourhoods by name ("neudorf"), code ("6748224") or the building
   numbers' start ("STR-NES"). A kind near a place: "pharmacie près de Molsheim",
@@ -329,7 +329,8 @@ imagery; *Contour lines* draws them as on military maps (every fifth line heavie
 with its height; 100 m apart zoomed out, then 50, 20 and 10 m closer in; dashed
 supplementary lines at half the interval on level ground; ticks inside hollows),
 made by the backend from the terrain; it unfolds into a tick box for each of those
-parts; *Relief in 3D* (on at first): in the 3D view, the ground rises with the
+parts; a click on one lights it as far as the map shows it, and further as the map
+moves; *Relief in 3D* (on at first): in the 3D view, the ground rises with the
 terrain; unticked, the 3D view stays flat (buildings still raised). The coordinates box at the bottom left shows, besides where the cursor is,
 the ground's height (Alt) and slope (degrees and per cent), the magnetic
 declination (Decl), and the distance and bearing from your last click on the map
@@ -337,6 +338,18 @@ declination (Decl), and the distance and bearing from your last click on the map
 a clicked thing's details show its height (an area's at its middle). Narrower
 windows leave out the latitude and longitude, phones all but the grid reference
 and the height.
+
+*Data layers → Landmarks* (off at first) helps find where you are by looking around:
+**Peaks and passes** with their altitude (the ones that dominate first, the others
+closer in; "about" when the altitude is the terrain's), **Tall towers** (masts, towers,
+church towers, water towers, lighthouses of 50 m or more, with their height) and
+**Amateur radio repeaters** (with `uv run --project scripts scripts/extra_data.py import
+fr-ref-repeaters`: the REF's list, 2 MB once; a click lists a place's repeaters with
+their frequencies, tone and mode; those off the air have a tick box, off at first).
+
+A click on a street, a numbered road or a railway selects all of it, with its length: a
+street within its commune, a motorway (A), a national road (N) or a railway line across
+France, another road as far as its pieces touch.
 
 ## Satellite imagery (offline)
 
@@ -724,7 +737,7 @@ supports in France: Data layers → Infrastructure → **Radio sites (ANFR)**, o
 first, each mast or roof coloured by what it's for: radio networks and their
 repeaters (PMR, TETRA), broadcasting, railway radio, maritime, aviation, radars,
 satellites, radio links, mobile networks; its card lists the systems, operators,
-structure, height, address and ANFR numbers; amateur radio isn't in it), and the communes'
+structure, height, address and ANFR numbers; amateur radio has its own list, above), and the communes'
 and neighbourhoods' outlines to number buildings (`import fr-communes`, 90 MB and
 IGN's IRIS once: Data layers → Background map → **Building numbers**, each building's
 number within its neighbourhood where INSEE splits the commune, "STR-NEU-12" in

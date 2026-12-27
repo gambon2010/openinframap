@@ -23,7 +23,11 @@
     "contours": "Contour lines",
     "building-numbers": "Building numbers",
     "relief": "Relief in 3D",
-    "extra-radio": "Radio sites (ANFR)"
+    "extra-radio": "Radio sites (ANFR)",
+    "peaks": "Peaks and passes",
+    "tall-towers": "Tall towers (50 m or more)",
+    "repeaters": "Amateur radio repeaters",
+    "landmarks": "Landmarks"
   },
   "search": {
     "place": {
@@ -963,7 +967,8 @@
     "tram": "Tram",
     "metro": "Metro",
     "light-rail": "Light rail",
-    "railway": "Railway"
+    "railway": "Railway",
+    "length": "Length"
   },
   "railways": {
     "main": "Main lines",
@@ -1103,5 +1108,28 @@
     "consfde": "Consular councillor",
     "afe": "Member of the Assembly of French Citizens Abroad",
     "cm": "Municipal councillor"
+  },
+  "landmarks": {
+    "peak": "Peak",
+    "volcano": "Volcano",
+    "pass": "Pass",
+    "mast": "Mast",
+    "tower": "Tower",
+    "steeple": "Church tower",
+    "water-tower": "Water tower",
+    "lighthouse": "Lighthouse",
+    "repeaters-source": "From the REF (r-e-f.org), the French amateur radio society.",
+    "about": "about {{height}}",
+    "altitude": "Altitude",
+    "height": "Height",
+    "place": "Place",
+    "locator": "Locator",
+    "beacon": "Beacon",
+    "off-air": "off the air",
+    "out": "out {{frequency}}",
+    "in": "in {{frequency}}",
+    "tone": "tone {{hertz}} Hz",
+    "repeater-off": "Off the air",
+    "repeater-on": "On the air"
   }
 }

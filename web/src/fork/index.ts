@@ -17,6 +17,7 @@ import { elementOf } from './ui/react/mount.tsx'
 import { mapMode } from './services/map-mode.ts'
 import { installTooltip } from './ui/tooltip.tsx'
 import extra from './modules/extra/index.tsx'
+import landmarks from './modules/landmarks/index.tsx'
 import sites from './modules/sites/index.tsx'
 import search, { withDistance } from './modules/search/index.tsx'
 import layout from './modules/layout/index.tsx'
@@ -48,6 +49,7 @@ const MODULES: ForkModule[] = [
   terrain,
   mapSources,
   extra,
+  landmarks,
   sites,
   // Before search: its search results' descriptions come first.
   search,

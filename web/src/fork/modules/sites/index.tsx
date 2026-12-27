@@ -4,7 +4,7 @@ import { t } from '../../core/i18n.ts'
 import { Layer, LayerGroup } from '@russss/maplibregl-layer-switcher'
 import type { MapGeoJSONFeature } from 'maplibre-gl'
 import { ForkModule, KeyRow, KeySection } from '../../types.ts'
-import { OIM_TILES } from '../../config.ts'
+import { OIM_ATTRIBUTION, OIM_TILES } from '../../config.ts'
 import { DetailsLine } from '../../ui/details.tsx'
 import { KeySprite } from '../../ui/key/key-data.tsx'
 import layers, {
@@ -24,9 +24,6 @@ import { facilityKey, facilityLayers, recolourFacilities } from './petroleum.tsx
 import { PART_ROOF_LAYER, followView3d, partLabel, partLayers, partsSummary } from './parts.ts'
 import { PART_ROOF_OPACITY } from './parts.constants.ts'
 
-const oim_attribution =
-  '<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://openinframap.org/copyright">Open Infrastructure Map</a>'
-
 const sites: ForkModule = {
   sources: () => ({
     sites: {
@@ -34,7 +31,7 @@ const sites: ForkModule = {
       tiles: [`${OIM_TILES}/sites/{z}/{x}/{y}.pbf`],
       minzoom: 4,
       maxzoom: 17,
-      attribution: oim_attribution
+      attribution: OIM_ATTRIBUTION
     }
   }),
 

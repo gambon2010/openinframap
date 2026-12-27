@@ -41,6 +41,9 @@ core/      no UI, imported by anything: i18n.ts (t()), changes.ts (Changes: what
            people; geo.ts's distance and area are Turf's too), elected.ts (what
            an elected official is, by the register's file; a list's share of the
            votes),
+           join-lines.ts (a line joined from its tiles' pieces), whole-shape.ts (a
+           street, road, railway or river whole, asked of the backend),
+           last-click.ts, batches.ts (many requests, a few at a time),
            north.ts (true, magnetic and grid north; magnetic declination, magvar),
            terrain.ts (the terrain's map sources)
 ui/        shared building blocks you see: dock (right), left column, details
@@ -67,6 +70,8 @@ modules/   one folder per feature, each a ForkModule, listed in MODULES:
   details      a clicked feature's details in the left panel
   grid         where a power line goes, tower numbers
   extra        data from outside OSM
+  landmarks    peaks and passes, tall towers, amateur radio repeaters (layers.ts: the
+               signs and what shows from where; card.tsx)
   sites        critical sites; petroleum.tsx: Oil & Natural Gas's facilities in their
                look (areas in the fuel colour, an icon from tegola's
                petroleum_facility, their key row); parts.ts: a military base's
@@ -90,7 +95,8 @@ modules/   one folder per feature, each a ForkModule, listed in MODULES:
                zoomed out); lane-layers.ts from zoom 12 LOOM's lanes, each line in its
                lane and colour (source "transit"); lane-highlight.ts a clicked line
                highlighted whole, with its stops (cleared with ui/highlight.ts's);
-               popup.tsx a clicked one's details: its title only ("A35 – Autoroute
+               whole-road.tsx a clicked street, road or railway whole (what's asked for
+               it, its length); popup.tsx its title ("A35 – Autoroute
                des Cigognes", "Tram B"); builder.ts how a layer is made, values by look
                and background; key.tsx the kinds as key rows under each entry
                (sidings and depots hidden at first); street names white over imagery
@@ -108,7 +114,8 @@ modules/   one folder per feature, each a ForkModule, listed in MODULES:
   terrain      hill shading from the terrain's elevations and the backend's contour
                lines (contours.ts; key.ts: a tick box per part), Data layers →
                Terrain; placement.ts: the shading under the background map's roads,
-               or over imagery (the lines go on top); details.tsx: a clicked thing's
+               or over imagery (the lines go on top); contour-highlight.ts: a clicked
+               line lit as far as the map shows it, contour-card.tsx; details.tsx: a clicked thing's
                height (services/elevation.ts, shared with the coordinates box)
   view3d       the 3D button: the map tilted, tilting and turning allowed, the relief
                and a sky (core/terrain.ts: the terrain's sources), buildings on, and
@@ -364,7 +371,9 @@ every route but logging in needs a session):
   appended, its roads replacing the background map's (`mvt.py`: a tile's layers,
   undecoded); the trams' and metros' lanes at `/background/transit` (`transit.py`);
   `buildings.py`, a building's whole outline from the zoom 15 tiles,
-  `/background/building/{id}`, for copies);
+  `/background/building/{id}`, for copies; `whole.py`, a street, road, railway or river
+  whole by its name or number and a place on it, `/background/whole`, with its length
+  (`ground_length.py`: carriageways and tracks side by side counted once));
 - `background_build/` (made once after a download, not served: run by
   scripts/offline_maps/ in the backend's image, `python -m
   src.fork.background_build.<module>`): `zoomed_out.py`, from the zoom 15 tiles, the
@@ -426,11 +435,13 @@ filter and the schema fingerprint builds and exports carry.
 
 - **The build's steps, in order:** region menu → download to `data/downloads/osm/` → osmium
   filter → `docker compose down -v` → imposm import → `views`, `distances`, `stats`,
-  `osm-objects` → the fork's OpenStreetMap objects (`load_osm_objects`) → `places`,
+  `osm-objects` → the fork's OpenStreetMap objects (`load_osm_objects`), the altitudes
+  of peaks mapped without one (`read_peak_heights`, from the terrain) → `places`,
   `sites` (from a temp copy of `osm_site`, indexed: through the view it ran for over
   20 minutes), `grid` (the power grid network), `tower-numbers` + `number_towers`,
   `indoor` → search indexes → buildings' interiors (`import_indoor`)
-  → extra data, `extra`, `search`, `poi`, `search-places` → EEZ →
+  → extra data, `extra`, `search`, `poi`, `search-places`, `search-markers`,
+  `military-units`, `landmarks` → EEZ →
   `local-stats` (a fast per-country stats snapshot) → `oim_build_info` → Tegola →
   the offline maps queued in the menu (a background map: made from the area's
   OpenStreetMap extract by Planetiler with Protomaps' profile, `offline_maps/basemap.py`
@@ -463,11 +474,15 @@ filter and the schema fingerprint builds and exports carry.
   grouped into streets, rivers, bridges, tunnels, natural features, with peaks and
   passes, each placed in its commune, and `search_town_hall`: each commune's town hall
   from OpenStreetMap, picked by `oim_town_hall_rank`, with its name's key
-  `oim_commune_key`; made again after the communes change),
+  `oim_commune_key`; made again after the communes change; each result's whole shape in
+  `search_place_shape`),
   `search-markers.sql` (`search_marker`: `osm_numbered_point`'s points, each with its
   road or line, its own or the nearest `osm_ref_way`, its number as a value and its
   commune), `military-units.sql` (`military_unit`, the Army's units and garrisons,
-  and `search_unit`, each at its garrison's site where that's certain),
+  and `search_unit`, each at its garrison's site where that's certain), `landmarks.sql`
+  (`landmark`: peaks, each from the zoom where it's the highest around, passes, and what
+  stands 50 m or more, OpenStreetMap's and the ANFR's as one; made again after the
+  ANFR's data changes),
   `eez.sql`, `local-stats.sql`. My layers' schema is the backend's numbered
   migrations (`userdata/migrations/`).
 - **Tegola (`tegola/`):** `config.toml` is generated from `tegola.yml`, `layers.yml`
@@ -623,7 +638,9 @@ filter and the schema fingerprint builds and exports carry.
   `extra.address_street` and its numbers in `extra.address`, for the search;
   `anfr.py`: the ANFR's radio sites, a row per support in `extra.radio_site` with its
   stations, services, systems and operators, drawn by Tegola's `extra_radio_site` and
-  `modules/extra/radio.ts`; `agence_ore.py` with `agence_ore_tiles.py`: its lines and pipes
+  `modules/extra/radio.ts`; `ref_repeaters.py`: the REF's amateur repeaters and beacons
+  (one web page), a row per place in `extra.repeater_site`, drawn by Tegola's
+  `extra_repeater` and `modules/landmarks`; `agence_ore.py` with `agence_ore_tiles.py`: its lines and pipes
   kept out of the database, compressed per dataset in
   `data/local/extra/agence-ore/`, made into `fr-agence-ore.pmtiles` by
   tippecanoe, `tools/tippecanoe`; `agence_ore_biomethane.py`: its biomethane

@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- Fork: a water tower (modules/landmarks), ringed in white to stand out over any background. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="35px" height="35px" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M5.5 4.5h13v4L14 12h-4L5.5 8.5Z M10.6 12h2.8l.8 9H9.8Z" fill="#fff" stroke="#fff" stroke-width="4" />
+  <path d="M5.5 4.5h13v4L14 12h-4L5.5 8.5Z M10.6 12h2.8l.8 9H9.8Z" fill="#37474F" stroke="#37474F" stroke-width="1" />
+</svg>

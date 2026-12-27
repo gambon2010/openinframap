@@ -177,8 +177,10 @@ metro (`modules/roads`), the same at every zoom over the map and imagery.
 - **Order:** tunnels, then roads from the smallest up, railways, trams, borders;
   bold layers over light ones; a highlight over everything of its kind.
 - **Highlight (what was clicked):** the yellow glow (`ui/highlight.ts`,
-  `#ffd400`), the thing itself redrawn over it in its own colour; a line
-  highlighted whole, its stops as white dots with a dark ring.
+  `#ffd400`), the thing itself redrawn over it in its own colour; a tram line
+  highlighted whole, its stops as white dots with a dark ring; a street, road or
+  railway whole (the piece clicked at once, the rest as it comes); a contour line as far
+  as the map shows it, further as the map moves.
 - **Labels:** dark text with a thin white halo (about 1.5 px), never a wide
   blurred one (it shows as a white box); over imagery white text on a dark halo.
   A label for something picked goes on top of every other label.
@@ -231,6 +233,15 @@ metro (`modules/roads`), the same at every zoom over the map and imagery.
   in greys). Those few services from zoom 8, larger and above the greys; the greys
   (most of the 93,000) from zoom 12. From zoom 14 the rarer ones carry their
   operators in the label style, 10 px, under the dot.
+- **Landmarks** (`modules/landmarks`, Data layers → Landmarks, off at first): signs
+  without a circle (a circle is a site), ringed in white, `web/src/icons/landmark_*.svg`:
+  peaks (a triangle), volcanoes and passes brown; masts, towers, church towers, water
+  towers and lighthouses, each its outline, dark slate; amateur repeaters raspberry, grey
+  off the air (hidden at first). Under each its name and altitude, its height, or (from
+  zoom 11) its callsigns. Zoomed out only what dominates: a peak from the zoom where
+  it's the highest around (50 km at zoom 6, 20 at 8, 8 at 10, 3 at 11, all from 13),
+  towers of 100 m from zoom 8, of 50 m from 10, passes from 12; where two peaks
+  overlap, the highest is drawn; towers and repeaters, few, are never left out.
 - **Building numbers** ("WIS-47", `modules/buildings/numbers.tsx`): in the map's
   label style (`text_paint`), 11 px, from zoom 16; where two would overlap, one waits
   for a closer zoom.

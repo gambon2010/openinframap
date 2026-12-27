@@ -89,6 +89,8 @@ import_osm() {
     # (scripts/osm_objects.py): the views after it read them.
     run_schema views distances stats osm-objects
     run_with_timer "Reading the fork's OpenStreetMap objects" load_osm_objects "$PBF_SOURCE"
+    run_with_timer --keep-going "Reading the peaks' missing altitudes from the terrain" read_peak_heights \
+        || warn "Reading the peaks' missing altitudes failed: those peaks show without one."
 
     section "Creating views..."
     run_schema places site-rules site-overrides site-kinds sites site-parts site-points grid tower-numbers indoor
@@ -107,7 +109,7 @@ import_osm() {
         || warn "Reading buildings' interiors failed; the map works without them. Retry with: bash scripts/import-indoor.sh"
     # Then everything with a name, for the search box (extra_data.py and
     # osm_objects.py refresh it when they change).
-    run_schema extra search poi search-places search-markers military-units
+    run_schema extra search poi search-places search-markers military-units landmarks
     put_back_my_layers
 }
 

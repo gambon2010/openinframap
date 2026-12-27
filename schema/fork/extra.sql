@@ -250,6 +250,23 @@ CREATE INDEX IF NOT EXISTS extra_radio_site_geometry ON extra.radio_site USING g
 CREATE INDEX IF NOT EXISTS extra_radio_site_support ON extra.radio_site (support);
 CREATE INDEX IF NOT EXISTS extra_radio_site_stations ON extra.radio_site USING gin (stations);
 
+-- Amateur radio repeaters and beacons (scripts/extradata/ref_repeaters.py), a row per
+-- place: what stands there is in its details (web/src/fork/modules/landmarks). Drawn by
+-- Tegola's extra_repeater.
+CREATE TABLE IF NOT EXISTS extra.repeater_site (
+    id bigserial PRIMARY KEY,
+    source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,
+    locator text NOT NULL,          -- its place as amateurs write it ("JN38OI12AB")
+    town text,
+    altitude integer,               -- metres, as given
+    callsigns text[] NOT NULL,      -- "F5ZAL"
+    active boolean NOT NULL,        -- one of them at least is said to be
+    -- Each: callsign, beacon, state, band, out and in (MHz), tone, mode, power.
+    repeaters jsonb NOT NULL,
+    geometry geometry(Point, 3857) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS extra_repeater_site_geometry ON extra.repeater_site USING gist (geometry);
+
 -- The radio sites' services in French and English, for "a kind near a place" (web-
 -- backend search/nearby.py: "relais près de Molsheim", "repeater near Colmar").
 DROP TABLE IF EXISTS extra.radio_service_word;

@@ -81,6 +81,7 @@ FEATURE_TABLES = [
     "neighbourhood",
     "postcode",
     "radio_site",
+    "repeater_site",
     "company",
     "company_officer",
     "elected_mandate",

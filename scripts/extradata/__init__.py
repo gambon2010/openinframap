@@ -14,6 +14,7 @@ from .france import FrenchSource
 from .georisques_icpe import GeorisquesICPE
 from .ign_sheets import IgnMapSheets
 from .inpi_rne import InpiOfficers
+from .ref_repeaters import AmateurRepeaters
 from .sirene import SireneCompanies
 
 SOURCES: dict[str, Source] = {
@@ -23,6 +24,7 @@ SOURCES: dict[str, Source] = {
         GeorisquesICPE(),
         FrenchCommunes(),
         AnfrRadioSites(),
+        AmateurRepeaters(),
         BanAddresses(),
         SireneCompanies(),
         InpiOfficers(),
@@ -33,6 +35,7 @@ SOURCES: dict[str, Source] = {
 
 __all__ = [
     "SOURCES",
+    "AmateurRepeaters",
     "AnfrRadioSites",
     "BanAddresses",
     "ElectedOfficials",

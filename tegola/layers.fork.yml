@@ -118,6 +118,46 @@ layers:
     where: >
       geometry && !BBOX! AND (!ZOOM! >= 12 OR service NOT IN ('mobile', 'link', 'other'))
 
+  # Amateur radio repeaters and beacons (scripts/extradata/ref_repeaters.py), a point per
+  # place; what stands there as JSON, for its card.
+  - name: extra_repeater
+    map:
+      - extra
+    geometry_type: Point
+    min_zoom: 7
+    field_sets: [geom]
+    fields:
+      - name: source
+      - name: locator
+      - name: town
+      - name: altitude
+      - name: active
+      - name: callsigns
+        sql: array_to_string(callsigns, ', ')
+      - name: repeaters
+        sql: repeaters::text
+    id_field: id
+    from: extra.repeater_site
+    where: geometry && !BBOX!
+
+  # Fork: landmarks (schema/fork/landmarks.sql), as their own map: peaks, passes, tall
+  # towers, each from the zoom the table gives it.
+  - name: landmark
+    map:
+      - landmarks
+    geometry_type: Point
+    min_zoom: 6
+    field_sets: [geom]
+    fields:
+      - name: kind
+      - name: name
+      - name: metres
+      - name: from_terrain
+      - name: operator
+    id_field: id
+    from: landmark
+    where: geometry && !BBOX! AND from_zoom <= !ZOOM!
+
   # Fork: critical sites (scripts/osm_object_kinds.py, schema/fork/sites.sql), as their own map.
   # Areas (military zones, ports, airports, landfills, hospitals...) from zoom 8,
   # 12 or 14 depending on how important they are, and one point per site (an

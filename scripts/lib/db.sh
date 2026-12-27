@@ -64,7 +64,7 @@ project_images() {
 # functions.sql when the database is created, eez.sql with the country boundaries,
 # the rest in build-region.sh. A test (scripts/tests) checks every schema file is
 # either here or in SCHEMA_NOT_BUILT, and that build-region.sh runs these in order.
-SCHEMA_FILES=(functions views distances stats osm-objects places site-rules site-overrides site-kinds sites site-parts site-points grid tower-numbers indoor extra search poi search-places search-markers military-units eez local-stats)
+SCHEMA_FILES=(functions views distances stats osm-objects places site-rules site-overrides site-kinds sites site-parts site-points grid tower-numbers indoor extra search poi search-places search-markers military-units landmarks eez local-stats)
 
 # Not part of a build: database creation (dev-init, prod-init) and production jobs.
 SCHEMA_NOT_BUILT=(dev-init prod-init refresh_matviews)
@@ -91,6 +91,7 @@ declare -A SCHEMA_LABELS=(
     [search-places]="Preparing the search for streets, waters, bridges and peaks"
     [search-markers]="Preparing the search for distance markers, level crossings and exits"
     [military-units]="Placing the Army's units at their garrisons"
+    [landmarks]="Finding the landmarks: peaks, tall towers"
     [local-stats]="Computing per-country stats"
 )
 
@@ -145,6 +146,13 @@ load_osm_objects() {
     [[ -n "$extract" ]] && args+=(--extract "$extract")
     scripts_python "$REPO_ROOT/scripts/osm_objects.py" \
         --db-url "postgresql://$DB_USER:osm@localhost:5432/$DB_NAME" "${args[@]}"
+}
+
+# read_peak_heights — the altitude of the peaks mapped without one, from the terrain
+# (web-backend/src/fork/terrain/peak_heights.py). After load_osm_objects, before
+# landmarks.sql.
+read_peak_heights() {
+    backend_python -m src.fork.terrain.peak_heights
 }
 
 # import_indoor [EXTRACT] — buildings' interiors (scripts/indoor.py fills osm_indoor

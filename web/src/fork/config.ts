@@ -92,3 +92,6 @@ export const EXTRA_LINES_TILES = `${BACKEND_BASE_URL}/extra/lines/{z}/{x}/{y}.mv
 // the local Tegola (VITE_TEGOLA_URL, at /maps/*), through the gate. No online
 // fallback: the map only shows local tiles.
 export const OIM_TILES = `${throughGate(import.meta.env.VITE_TEGOLA_URL || 'http://localhost:7800')}/maps`
+/** The credit of what those tiles draw from OpenStreetMap. */
+export const OIM_ATTRIBUTION =
+  '<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://openinframap.org/copyright">Open Infrastructure Map</a>'
