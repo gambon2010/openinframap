@@ -10,6 +10,7 @@ import { GeoJSONSource, LayerSpecification, Map as MapLibreMap } from 'maplibre-
 import { zoomFactor } from './scale.ts'
 import { LayerSpecificationWithZIndex } from '../../../../style/types.ts'
 import { UserFeature, UserLayer } from '../model/model.ts'
+import { onlyThere } from '../model/period.ts'
 import { kindOf } from '../kinds/index.ts'
 import { getLabelLevel } from './symbols.ts'
 import { ensureImage } from './icons.ts'
@@ -65,6 +66,9 @@ export class Renderer {
   /** Whether an item may be changed now (state/view.ts canEditItem, given by
    * index.ts): one that can't (locked, in a locked or view-only layer) gets no handles. */
   canEditItem?: (feature: UserFeature) => boolean
+  /** Whether an item is there at the moment shown (state/view.ts, given by index.ts):
+   * one that isn't is neither drawn nor highlighted. */
+  isThere: (feature: UserFeature) => boolean = () => true
   private orderKey = ''
 
   private graphicsZoom = -1
@@ -132,7 +136,8 @@ export class Renderer {
   }
 
   /** Show these layers (and nothing else of My layers). */
-  async render(layers: Map<string, UserLayer>, hidden: Set<string>) {
+  async render(all: Map<string, UserLayer>, hidden: Set<string>) {
+    const layers = onlyThere(all, this.isThere)
     this.last = { layers, hidden }
     if (!this.map.isStyleLoaded()) {
       this.renderWhenLoaded(layers, hidden)
@@ -274,7 +279,7 @@ export class Renderer {
     }
     this.selected = null
     this.ensureOverlays()
-    const shown = features.filter((f) => !this.inHiddenLayer(f))
+    const shown = features.filter((f) => !this.isAway(f))
     this.highlightItems(shown)
     ;(this.map.getSource(SELECTION) as GeoJSONSource).setData({
       type: 'FeatureCollection',
@@ -308,8 +313,10 @@ export class Renderer {
     return feature
   }
 
-  /** Whether an item's layer is hidden from the map (as the layers were last drawn). */
-  private inHiddenLayer(feature: UserFeature): boolean {
+  /** Whether an item isn't on the map: not there at the moment shown, or in a hidden
+   * layer (as the layers were last drawn). */
+  private isAway(feature: UserFeature): boolean {
+    if (!this.isThere(feature)) return true
     if (!this.last) return false
     for (const layer of this.last.layers.values())
       if (layer.features.has(feature.id)) return this.last.hidden.has(layer.id)
@@ -317,13 +324,13 @@ export class Renderer {
   }
 
   /** Highlight a feature (null: none); pictures, symbols and markers get a resize handle.
-   * Nothing is drawn for an item in a hidden layer, its handles neither (it stays
-   * selected: they come back when the layer is shown); one that can't be changed
+   * Nothing is drawn for an item that isn't on the map, its handles neither (it stays
+   * selected: they come back with it); one that can't be changed
    * (locked) is highlighted without its handles. */
   select(feature: UserFeature | null) {
     this.selected = feature
     this.ensureOverlays()
-    const shown = feature && !this.inHiddenLayer(feature) ? feature : null
+    const shown = feature && !this.isAway(feature) ? feature : null
     this.highlightItems(shown ? [shown] : [])
     const reshapable = shown !== null && kindOf(shown.properties).movable !== false
     const editable = reshapable && (this.canEditItem?.(shown) ?? true)

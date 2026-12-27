@@ -36,7 +36,7 @@ export function ItemRow({ list, item, layer }: ItemRowProps) {
   return (
     <Row
       as="li"
-      className={clsx('oim-ul-item', selected && 'oim-on')}
+      className={clsx('oim-ul-item', selected && 'oim-on', !store.view.isThere(item) && 'oim-ul-away')}
       draggable={store.view.canEditItem(layer, item)}
       aria-selected={selected}
       title={t(

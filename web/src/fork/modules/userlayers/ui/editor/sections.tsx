@@ -10,6 +10,7 @@ import { ActionButton } from '../buttons.tsx'
 import { ChoiceRows } from './choices.tsx'
 import { FormRow, NoteField, type Option, PromptSelect, Select, TextField } from '../../../../ui/form.tsx'
 import { DetailRow } from './detail-controls.tsx'
+import { PeriodRows } from './period-rows.tsx'
 import type { Card } from './types.ts'
 
 const DEFAULT_WIDTH = 3
@@ -56,6 +57,7 @@ export function CardForm({ card }: { card: Card }) {
       <ChoiceRows card={card} />
       <DetailRows card={card} />
       <AddDetailRow card={card} />
+      <PeriodRows period={card.p} onChange={card.update} />
       <NotesRow card={card} />
       <LookRows card={card} />
     </div>

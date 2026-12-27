@@ -3016,3 +3016,14 @@ all on the map). It replaced `/search/people`, which nothing in the app asked.
 - **A layer you made reloaded all of them:** the page was told that what it could see had
   changed, though the layer was already in the changes it had just been sent. Someone else's
   new layer still does: it may be shared after the page has passed its making in the log.
+
+## Dates on items (2026-12-28)
+
+Asked: "valid from / to" on an item, and a slider to see the map at a given moment.
+
+- **Not the history:** when something is there on the ground, not when it was drawn. So the
+  layers stay live and can be changed while a moment is shown: that's how a plan is made.
+- **Everything is shown until a moment is chosen**, what's over too: an item vanishing by
+  itself from the normal map would look like a loss.
+- **`valid_from` and `valid_to`, not `from` and `to`:** a copied route keeps
+  OpenStreetMap's tags, where those are the names of its ends.

@@ -102,6 +102,7 @@ export class Situations {
     const { store, tools, renderer, playback, timeline } = this.ws
     // A draft stays as it is: they come back with "Back to live".
     if (store.view.mode === 'playback') timeline.close()
+    this.ws.choice.close()
     await this.ws.run(t('userlayers.loading', 'Loading...'), async () => {
       await playback.load()
       playback.position = situationPosition(playback.changes, situation)

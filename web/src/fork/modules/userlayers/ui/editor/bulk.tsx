@@ -3,11 +3,13 @@
 import { t } from '../../../../core/i18n.ts'
 import { kindOf } from '../../kinds/index.ts'
 import type { UserFeature, UserLayer } from '../../model/model.ts'
+import type { Period } from '../../model/period.ts'
 import { identity, status, withIdentity, withStatus } from '../../model/sidc.ts'
 import { ActionButton } from '../buttons.tsx'
 import { statusOptions } from './choices.tsx'
 import { FormRow, type Option, PromptSelect, Select } from '../../../../ui/form.tsx'
 import { IdentityChoice } from './identity-choice.tsx'
+import { PeriodRows } from './period-rows.tsx'
 import { CardHeader } from './sections.tsx'
 import type { BulkActions } from './types.ts'
 
@@ -40,6 +42,14 @@ export function BulkCard({ items, layers, actions }: BulkCardProps) {
         </p>
       )}
       {codes.length > 0 && <CodeRows codes={codes} updateEach={actions.updateEach} />}
+      {open.length > 0 && (
+        <div className="oim-form">
+          <PeriodRows
+            period={sharedPeriod(open.map(({ feature }) => feature.properties))}
+            onChange={(changes) => actions.updateEach((p) => ({ ...p, ...changes }))}
+          />
+        </div>
+      )}
       <BulkFooter layers={layers} actions={actions} />
       <p className="oim-ul-hint">
         {t('userlayers.bulk-help', 'Shift-click on the map or in the list to add or remove items.')}
@@ -86,6 +96,14 @@ function CodeRows({ codes, updateEach }: CodeRowsProps) {
       </FormRow>
     </div>
   )
+}
+
+/** The dates they all have; none when they differ. */
+function sharedPeriod(periods: Period[]): Period {
+  return {
+    valid_from: shared(periods.map(({ valid_from }) => valid_from ?? '')) || undefined,
+    valid_to: shared(periods.map(({ valid_to }) => valid_to ?? '')) || undefined
+  }
 }
 
 /** The value they all have; '' when they differ. */

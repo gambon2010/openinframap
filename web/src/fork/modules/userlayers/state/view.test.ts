@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { View } from './view.ts'
-import { UserLayer } from '../model/model.ts'
+import type { UserFeature, UserLayer } from '../model/model.ts'
 
 const layer = (locked?: boolean): UserLayer => ({
   id: 'a',
@@ -44,4 +44,20 @@ describe('one item locked', () => {
     expect(view.canEditItem(layer, locked)).toBe(false)
     expect(view.canEdit(layer)).toBe(true)
   })
+})
+
+test('at a moment, only what is there then; everything in the past, whatever its dates', () => {
+  const view = new View()
+  const item: UserFeature = {
+    type: 'Feature',
+    id: 'a',
+    geometry: { type: 'Point', coordinates: [0, 0] },
+    properties: { kind: 'marker', valid_from: '2026-12-28T10:00:00Z' }
+  }
+  expect(view.isThere(item)).toBe(true)
+  view.moment = Date.parse('2026-12-28T09:00:00Z')
+  expect(view.isThere(item)).toBe(false)
+  expect(view.canEdit(layer())).toBe(true)
+  view.showPlayback()
+  expect(view.isThere(item)).toBe(true)
 })

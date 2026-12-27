@@ -247,7 +247,8 @@ same search, for everyone, and nothing is stored.
 model/   what items are: model.ts (Change, UserLayer...), sidc.ts (symbol codes),
          fields.ts (descriptive fields), units.ts (the units a detail is given in),
          labels.ts, the symbol catalogue, status.ts (a feature's status: what it's
-         about, which layer's is shown, the lines a pylon's affects)
+         about, which layer's is shown, the lines a pylon's affects), period.ts (when an item
+         is there: its own dates)
 state/   store.ts (the Store the UI uses: the changes one can make) on synced.ts (yours
          and the server's together: saved, on their way, waiting) and:
            changes.ts    pure: applying changes, steps, revertFields, differences
@@ -264,7 +265,8 @@ state/   store.ts (the Store the UI uses: the changes one can make) on synced.ts
            transport.ts  loading, what's new since, sending
            sender.ts     sends by itself, or keeps a draft; tries again when offline
            presence.ts   who else is there, what they've selected, where they point
-           view.ts       store.view: live, a situation or a history step;
+           view.ts       store.view: live (at a moment, if one is chosen), a situation
+                         or a history step;
                          canEdit(layer) is the one "may this be changed now?"
            playback.ts   the saved history, step by step; api.ts the backend;
          fake-server.ts, for the tests of several people

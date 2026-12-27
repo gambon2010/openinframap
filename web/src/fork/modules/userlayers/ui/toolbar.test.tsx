@@ -37,6 +37,7 @@ function workspace({ playback = false, people = [] as Person[] } = {}) {
     tools: { tool: { mode: 'select' } as Tool, setTool: vi.fn(), select: vi.fn() },
     store,
     timeline: { open: vi.fn(), close: vi.fn() },
+    choice: { moment: null, open: vi.fn(), close: vi.fn() },
     busy: '',
     presence: Object.assign(new Changes(), { people }),
     sender: Object.assign(new Changes(), { draft: false, state: 'saved' }),

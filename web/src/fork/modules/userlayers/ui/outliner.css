@@ -56,6 +56,10 @@
   color: var(--oim-text-color-light);
   text-decoration: line-through;
 }
+/* Not there at the moment shown (moment.tsx). */
+.oim-ul-item.oim-ul-away {
+  opacity: 0.5;
+}
 /* Small signs on a row: locked, drawing into it (their meaning in the tooltip). */
 .oim-ul-row-icon {
   flex: 0 0 auto;

@@ -193,7 +193,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 9.33 | No colour per layer: what has no colour of its own is black; the colour new items get is chosen in My layers' settings. | ✅ (2026-11-06) |
 | 9.35 | A layer's items sorted into groups that fold (by side: friendly units and graphics, hostile units and graphics, others; measurements, drawings and markers, pictures, copies); inside a group the same shapes and types together (arrows, lines, areas; then by type, then name), planned at the end. No hiding parts of a layer: a layer is hidden whole or not at all. | ✅ (2026-11-06) |
 | 9.36 | In the list, Ctrl-click adds an item to the selection; Shift-click selects everything between what's selected and the click. | ✅ (2026-11-06) |
-| 9.34 | Situations reworked so the history of all changes is kept (no deleting; a save makes one?); layers can be hidden while going through the history. To be discussed first. | backlog |
+| 9.34 | Situations reworked so the history of all changes is kept (no deleting; a save makes one?); layers can be hidden while going through the history. To be discussed first. | 📋 planned (2026-12-28) `docs/plans/situations.md`, four questions to decide |
 
 ## 12. Feature status and "what if" (docs/plans/archive/feature-status.md): removed 2026-11-06
 
@@ -214,7 +214,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.2 | Military grid coordinates (MGRS) under the cursor and in search; range rings; distance/area measuring. | ✅ `fork/modules/measure/` (2026-11-01) |
 | 10.3 | Terrain: hillshading and line of sight (Copernicus 30 m elevation, offline). | ✅ see 10.57 |
 | 10.4 | Grid what-if: what loses its connection if a substation is hit. | ✖ dropped (2026-12-23, no longer needed) |
-| 10.5 | Time on items: valid from/to and a timeline slider. | 🗂 |
+| 10.5 | Time on items: "valid from / to" dates on an item, and a slider to see the map at a given moment. | ✅ (2026-12-28) *+ Dates…* on any item's card (several at once too), the toolbar's calendar: a slider, ← → from date to date, play; items without dates always there; kept in GeoJSON and KML |
 | 10.6 | Users: a login page, user accounts (local only), access control per user (view the map; read or write each layer). The whole app behind login; admins create the accounts. | ✅ accounts, login and the gate (every call needs a session); owners and sharing per layer (view, modify) (2026-11-01, `docs/plans/archive/sync.md`) |
 | 10.6c | HTTPS without a certificate signed by anyone else. | ✅ the gate makes its own (self-signed, the browser warns once) (2026-11-01) |
 | 10.6b | Auto sync of My layers between users: layers update by themselves; field-by-field merge; conflicts one by one in a window that can be minimised (your version shown meanwhile), nothing sent until resolved; owners share layers to view or modify; a situation is only seen by those who can view all its layers. | ✅ sharing (view, modify), versions, field-by-field merge, the conflict window, live updates, per-user settings (folder, hidden, folded) (2026-11-01) |

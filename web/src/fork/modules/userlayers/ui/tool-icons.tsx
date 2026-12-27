@@ -31,6 +31,8 @@ const PATHS: Record<string, string[]> = {
   undo: ['M9 14L4 9l5-5', 'M4 9h11a5 5 0 0 1 0 10h-3'],
   redo: ['M15 14l5-5-5-5', 'M20 9H9a5 5 0 0 0 0 10h3'],
   history: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 7v5l3 2'],
+  // A calendar, a day marked.
+  moment: ['M4 5h16v16H4z', 'M4 10h16', 'M8 3v4', 'M16 3v4', 'M15 15.5h.01'],
   // Where new items go: the list's "you draw here" pencil.
   into: ['M15 4l5 5L9 20H4v-5z'],
   building: ['M3 21h18', 'M5 21V9l7-5 7 5v12', 'M10 21v-6h4v6'],

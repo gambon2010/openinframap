@@ -15,8 +15,13 @@ export const OWN = [
   'measure',
   'radii',
   'locked',
-  'status'
+  'status',
+  'valid_from',
+  'valid_to'
 ]
+
+// The property togeojson puts a KML's TimeSpan in.
+export const KML_PERIOD = 'timespan'
 
 // ---------------------------------------------------------------------------------
 // Export

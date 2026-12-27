@@ -28,6 +28,9 @@ export interface FeatureProps {
   measure?: 'distance' | 'area' | 'rings' | 'sight'
   /** measure, rings: their radii in metres. */
   radii?: number[]
+  /** When it's there (ISO 8601, any item): model/period.ts. */
+  valid_from?: string
+  valid_to?: string
   /** It can't be changed, moved or deleted until unlocked (any item). */
   locked?: boolean
   /** copy: the map layer it was copied from. */

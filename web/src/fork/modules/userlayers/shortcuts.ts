@@ -73,6 +73,11 @@ function elsewhereKeys(): Shortcut[] {
     },
     {
       keys: '← →',
+      does: t('shortcuts.moment-steps', 'The date before and the next'),
+      group: t('shortcuts.moment', 'My layers: a given moment')
+    },
+    {
+      keys: '← →',
       does: t('shortcuts.profile-steps', 'Along the line (Shift: finer)'),
       group: t('shortcuts.profile', 'Line of sight profile')
     }

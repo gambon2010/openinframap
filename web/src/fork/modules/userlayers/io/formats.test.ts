@@ -32,7 +32,13 @@ const road: Omit<UserFeature, 'type'> = {
       [7.31, 47.76, 260]
     ]
   },
-  properties: { kind: 'drawing', name: 'Road <closed> & "blocked"', color: '#ff0000', width: 4 }
+  properties: {
+    kind: 'drawing',
+    name: 'Road <closed> & "blocked"',
+    color: '#ff0000',
+    width: 4,
+    valid_from: '2026-12-28T10:00:00.000Z'
+  }
 }
 const area: Omit<UserFeature, 'type'> = {
   id: 'a1',
@@ -240,4 +246,11 @@ describe('measurements', () => {
       expect(d.properties).toEqual({ kind: 'measure', measure: 'distance', name: 'Road' })
     }
   })
+})
+
+test("a KML from elsewhere: its time span is the item's dates", () => {
+  const placemark = (span: string) =>
+    `<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><name>Camp</name>${span}<Point><coordinates>7,48</coordinates></Point></Placemark></Document></kml>`
+  const [item] = readFile('x.kml', placemark('<TimeSpan><begin>1944-06-06</begin></TimeSpan>'))
+  expect(item.properties).toEqual({ kind: 'marker', name: 'Camp', valid_from: '1944-06-06T00:00:00.000Z' })
 })

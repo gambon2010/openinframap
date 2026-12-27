@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react'
 import { t } from '../../../core/i18n.ts'
 import { type MenuItem, openContextMenuFor } from '../../../ui/context-menu.tsx'
 import { ActionButton } from './buttons.tsx'
+import type { MomentChoice } from './moment.tsx'
 import { Palette } from './palette.tsx'
 import { People } from './people.tsx'
 import { Sending } from './sending.tsx'
@@ -116,7 +117,7 @@ function GroupButton({ ws, group }: { ws: Workspace; group: ToolGroup }) {
   )
 }
 
-/** Undo, redo, and the history's playback (on or off). */
+/** Undo, redo, the history's playback and the moment shown (each on or off). */
 function UndoRedoHistory({ ws }: { ws: Workspace }) {
   const { store, timeline } = ws
   const { live, mode } = store.view
@@ -151,7 +152,27 @@ function UndoRedoHistory({ ws }: { ws: Workspace }) {
       >
         <ToolIcon id="history" />
       </ActionButton>
+      <MomentButton choice={ws.choice} />
     </>
+  )
+}
+
+/** The layers at a given moment (the items' own dates), or as they are. */
+function MomentButton({ choice }: { choice: MomentChoice }) {
+  const shown = choice.moment !== null
+  return (
+    <ActionButton
+      className="oim-ul-tool-icon"
+      title={
+        shown
+          ? t('userlayers.moment-exit', 'Show everything, whatever its dates')
+          : t('userlayers.moment-open', 'Show a given moment (the items’ dates)')
+      }
+      active={shown}
+      onClick={() => (shown ? choice.close() : choice.open())}
+    >
+      <ToolIcon id="moment" />
+    </ActionButton>
   )
 }
 

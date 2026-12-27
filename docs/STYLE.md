@@ -80,6 +80,10 @@ The reference is My layers (`modules/userlayers/ui`); the shared pieces are in
   your own yellow one; the place they point at a dot with spreading rings.
 - **What someone else just did to your work** is a line at the bottom of the map, gone
   after 15 seconds, with a button to undo it; never a window (it would stop the work).
+- **A bar for time** (the edits' history, the items' dates): at the bottom of the map, one
+  at a time: ◀ play ▶|, a slider, what it is and × at the end; a line under it says what
+  changes there. ← and → step. What isn't there at the moment shown is off the map and at
+  half opacity in the list.
 - **Questions** before what can't be undone (deleting, discarding): a window in the
   middle of the screen (`ui/ask.tsx`), never the browser's own boxes (confirm, prompt, alert); its buttons
   say what each does, the main one last. Windows opened once: `showModal`.

@@ -121,6 +121,7 @@ const userlayers: ForkModule = {
     // The layers are drawn in the list's order (yours: state/personal.ts).
     renderer.orderOf = () => layerOrder([...store.layers.values()], store.personal)
     renderer.canEditItem = (feature) => store.view.canEditItem(store.layerOf(feature.id), feature)
+    renderer.isThere = (feature) => store.view.isThere(feature)
     const tools = new Tools(map, store, renderer, primaryLayers)
     started = { store, tools }
     makeLayer.answer(({ name, points }) => store.importLayer(name, points.map(markerAt)))
@@ -128,7 +129,8 @@ const userlayers: ForkModule = {
       map,
       (id) => {
         const found = findFeature(store.layers, id)
-        return found && store.view.live && !store.hidden.has(found.layerId) ? found.feature : undefined
+        if (!found || !store.view.live || store.hidden.has(found.layerId)) return undefined
+        return store.view.isThere(found.feature) ? found.feature : undefined
       },
       () => void renderer.render(store.layers, store.hidden)
     )
@@ -183,7 +185,9 @@ const userlayers: ForkModule = {
         ),
         layerOrder([...store.layers.values()], store.personal)
       )
-      return userLegend(layers, bounds, (item) => !item.properties.status || display.shown())
+      return userLegend(layers, bounds, (item) => {
+        return store.view.isThere(item) && (!item.properties.status || display.shown())
+      })
     })
     void store.load()
     void store.personal.load()

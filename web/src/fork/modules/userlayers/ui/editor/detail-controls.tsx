@@ -5,7 +5,7 @@ import { useState } from 'react'
 import clsx from 'clsx'
 import { t } from '../../../../core/i18n.ts'
 import { useCommitted } from '../../../../ui/react/committed.ts'
-import { displayValue, fieldName, fromDtg, toDtg } from '../../model/fields.ts'
+import { fieldName, fromDtg, toDtg } from '../../model/fields.ts'
 import type { Field } from '../../model/fields.types.ts'
 import { UNITS } from '../../model/units.constants.ts'
 import {
@@ -18,7 +18,7 @@ import {
   splitValue
 } from '../../model/units.ts'
 import type { AllowedRange, Quantity, RangeProblem, Unit } from '../../model/units.types.ts'
-import { ActionButton } from '../buttons.tsx'
+import { DateControl } from './date-control.tsx'
 import { FormRow, type Option, Select, TextField } from '../../../../ui/form.tsx'
 
 /** A plain number's "unit": the number itself. */
@@ -56,7 +56,7 @@ interface DetailControlProps {
 
 function DetailControl(props: DetailControlProps) {
   const { detail, ...control } = props
-  if (detail.input === 'datetime') return <DateControl {...control} />
+  if (detail.input === 'datetime') return <DtgControl {...control} />
   if (detail.input === 'rating') return <RatingControl {...control} />
   if (detail.quantity === 'angle') return <AngleControl {...props} />
   if (detail.quantity) return <AmountControl {...props} quantity={detail.quantity} />
@@ -66,52 +66,16 @@ function DetailControl(props: DetailControlProps) {
 
 type PlainControlProps = Omit<DetailControlProps, 'detail'>
 
-/** A date: in words ("30 Oct 12:00Z"), turned into its input when clicked and back
- * into words when left; "Now" beside it. */
-export function DateControl({ value, onChange, field }: PlainControlProps) {
-  const [editing, setEditing] = useState(false)
+/** A date, kept as the standard's date-time group; what isn't one is shown as it is. */
+function DtgControl({ value, onChange, field }: PlainControlProps) {
   return (
-    <span className="oim-ul-control">
-      {editing ? (
-        <DateInput value={value} onChange={onChange} onLeave={() => setEditing(false)} />
-      ) : (
-        <button
-          type="button"
-          className="oim-ul-detail-value"
-          title={t('userlayers.edit', 'Change')}
-          data-field={field}
-          onClick={() => setEditing(true)}
-        >
-          {value ? displayValue('W', value) : '—'}
-        </button>
-      )}
-      <ActionButton onClick={() => onChange(toDtg(new Date()))}>{t('userlayers.now', 'Now')}</ActionButton>
-    </span>
+    <DateControl
+      date={fromDtg(value)}
+      onChange={(date) => onChange(date ? toDtg(date) : '')}
+      field={field}
+      otherwise={value || undefined}
+    />
   )
-}
-
-interface DateInputProps {
-  value: string
-  onChange: (value: string) => void
-  onLeave: () => void
-}
-
-function DateInput({ value, onChange, onLeave }: DateInputProps) {
-  const shown = dtgToInput(value)
-  const input = useCommitted<HTMLInputElement>(shown, (text) => onChange(text ? toDtg(new Date(text)) : ''))
-  return <input type="datetime-local" autoFocus defaultValue={shown} ref={input} onBlur={onLeave} />
-}
-
-const MS_PER_MINUTE = 60_000
-/** "2026-10-30T12:00": what a datetime-local input takes. */
-const INPUT_LENGTH = 16
-
-/** A datetime-local input's value (local time) for a DTG. */
-function dtgToInput(dtg: string): string {
-  const date = dtg ? fromDtg(dtg) : null
-  if (!date) return ''
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * MS_PER_MINUTE)
-  return local.toISOString().slice(0, INPUT_LENGTH)
 }
 
 /** The choices of half a rating, nothing first. */

@@ -5,7 +5,7 @@
 //   (inspector.tsx);
 // - the toolbar at the top of the map (toolbar.tsx) and the symbol picker under it;
 // - the hint at the bottom while a tool is in use (toast.tsx), the history timeline
-//   (timeline.tsx) and the banner while a situation is shown (situations.tsx);
+//   (timeline.tsx), the bar of the items' dates (moment.tsx) and the banner while a situation is shown (situations.tsx);
 // - the keyboard shortcuts.
 // What's shown and what may be changed is the store's view (state/view.ts). The
 // components are drawn again at each of its updates: after any change of the store, the
@@ -25,6 +25,7 @@ import { othersItems } from '../map/others.ts'
 import type { Renderer } from '../map/render.ts'
 import type { Tools } from '../map/tools.ts'
 import type { UserFeature } from '../model/model.ts'
+import { onlyThere } from '../model/period.ts'
 import { Playback } from '../state/playback.ts'
 import { Presence } from '../state/presence.ts'
 import { Sender } from '../state/sender.ts'
@@ -35,6 +36,7 @@ import { Inspector } from './inspector.tsx'
 import { offerCopy } from './lost.ts'
 import { PingAway, Pings } from './pings.tsx'
 import { ReplacedNotices } from './replaced-notices.tsx'
+import { MomentBar, MomentChoice } from './moment.tsx'
 import { outlinerActions } from './outliner/actions.ts'
 import { freeName } from './outliner/editing.ts'
 import { Outliner } from './outliner/outliner.ts'
@@ -54,6 +56,8 @@ export class Workspace extends Changes {
   readonly toolbox = new Toolbox(this)
   readonly situations = new Situations(this)
   readonly timeline = new Timeline(this)
+  /** The moment the layers are shown at (the items' own dates). */
+  readonly choice = new MomentChoice(this)
   readonly outliner: Outliner
   /** An item's right-click menu, given by index.tsx once the map's interactions exist
    * (map/item-menu.tsx). */
@@ -105,6 +109,7 @@ export class Workspace extends Changes {
     writeText(OPEN_KEY, open ? '1' : '0')
     if (!open) {
       this.situations.backToLive()
+      this.choice.close()
       this.toolbox.closePicker()
       if (this.tools.tool.mode !== 'select') this.tools.setTool({ mode: 'select' })
     }
@@ -155,7 +160,7 @@ export class Workspace extends Changes {
   private showOthers() {
     const { store, presence } = this
     const shown = this.isOpen && store.view.live ? presence.people : []
-    this.renderer.showOthers(othersItems(shown, store.layers, store.hidden))
+    this.renderer.showOthers(othersItems(shown, onlyThere(store.layers, this.renderer.isThere), store.hidden))
   }
 
   /** Make a layer (in a folder), its name ready to type in the list. */
@@ -222,6 +227,7 @@ function OnMap({ ws }: { ws: Workspace }) {
       {ws.isOpen && <Toolbar ws={ws} />}
       {ws.isOpen && <Picker ws={ws} />}
       <TimelineBar ws={ws} />
+      <MomentBar ws={ws} />
       <Toast tools={ws.tools} />
       <SituationBanner situations={ws.situations} />
       <ConflictWindow store={ws.store} />

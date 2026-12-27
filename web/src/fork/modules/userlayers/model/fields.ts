@@ -114,7 +114,11 @@ export function relativeTime(date: Date, now = new Date()): string {
 /** A date-time group for reading: "30 Oct 2026 12:00 · 2 h ago" (local time). */
 export function dtgText(dtg: string, now = new Date()): string {
   const date = fromDtg(dtg)
-  if (!date) return dtg
+  return date ? dateText(date, now) : dtg
+}
+
+/** A date for reading, the same. */
+export function dateText(date: Date, now = new Date()): string {
   const when = date.toLocaleString(undefined, {
     day: 'numeric',
     month: 'short',

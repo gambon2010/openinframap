@@ -77,7 +77,9 @@ export function changedFields(before: SavedState | null | undefined, after: Save
     ['notes', 'notes'],
     ['color', 'colour'],
     ['size', 'size'],
-    ['width', 'line width']
+    ['width', 'line width'],
+    ['valid_from', 'from'],
+    ['valid_to', 'until']
   ] as const) {
     if (a[key] !== b[key]) out.push(t(`userlayers.changed.${key}`, text))
   }

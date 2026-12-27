@@ -905,7 +905,23 @@
     },
     "people": "Also here",
     "person-here": "{{name}} has My layers open",
-    "notice-close": "Close"
+    "notice-close": "Close",
+    "dates-help": "When it’s there: the calendar in the toolbar shows a given moment",
+    "dates": "Dates",
+    "never-there": "It ends before it begins: it’s never there.",
+    "from": "From",
+    "from-help": "It’s there from then on",
+    "until": "Until",
+    "until-help": "It’s gone from then on",
+    "date-before": "The date before (←)",
+    "date-next": "The next date (→)",
+    "moment-exit": "Show everything, whatever its dates",
+    "moment": "Moment",
+    "no-dates": "Nothing shown has dates yet: give an item some on its card.",
+    "begins": "Begins: {{names}}",
+    "ends": "Ends: {{names}}",
+    "dated-count": "Items with dates: {{count}}",
+    "moment-open": "Show a given moment (the items’ dates)"
   },
   "tower": {
     "unnamed-line": "a line",
@@ -1086,7 +1102,9 @@
     "escape": "Close a menu or a window, stop a tool",
     "title": "Keyboard shortcuts",
     "select-several": "Select several; on things of the map: set their status",
-    "publish": "Publish your draft"
+    "publish": "Publish your draft",
+    "moment-steps": "The date before and the next",
+    "moment": "My layers: a given moment"
   },
   "indoor": {
     "floors": "Floor",

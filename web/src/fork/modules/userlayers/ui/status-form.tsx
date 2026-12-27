@@ -3,12 +3,11 @@
 // card (kinds/status.tsx).
 import { t } from '../../../core/i18n.ts'
 import { Chip } from '../../../ui/chip.tsx'
-import { fromDtg, toDtg } from '../model/fields.ts'
 import { STATES } from '../model/status.constants.ts'
 import { stateName } from '../model/status.ts'
 import type { FeatureStatus, StatusState } from '../model/status.types.ts'
 import { FormRow } from '../../../ui/form.tsx'
-import { DateControl } from './editor/detail-controls.tsx'
+import { DateControl } from './editor/date-control.tsx'
 import { StatusBadge } from './status-badge.tsx'
 
 /** What a form changes of a status (what it's about stays). */
@@ -52,8 +51,7 @@ interface StatusRowsProps {
 /** Confirmed or not, and when it was seen: a row each. */
 export function StatusRows({ status, onChange }: StatusRowsProps) {
   // As an item's other dates: in words, an input once clicked, "Now" beside it.
-  const seenAt = (dtg: string) => {
-    const date = fromDtg(dtg)
+  const seenAt = (date: Date | null) => {
     // Emptied: the time it had stays.
     if (date) onChange({ seen_at: date.toISOString() })
   }
@@ -74,7 +72,7 @@ export function StatusRows({ status, onChange }: StatusRowsProps) {
         />
       </FormRow>
       <FormRow label={t('userlayers.status.seen-at', 'Seen at')}>
-        <DateControl value={toDtg(new Date(status.seen_at))} onChange={seenAt} field="seen_at" />
+        <DateControl date={new Date(status.seen_at)} onChange={seenAt} field="seen_at" />
       </FormRow>
     </>
   )

@@ -3,6 +3,7 @@
 // store.view) and following the item it changed.
 import { clamp } from '../../../core/math.ts'
 import { t } from '../../../core/i18n.ts'
+import { onArrowKeys } from './arrow-keys.ts'
 import { ActionButton } from './buttons.tsx'
 import { allSaved } from './sending.tsx'
 import type { Workspace } from './workspace.tsx'
@@ -14,18 +15,10 @@ export class Timeline {
   follow = true
 
   constructor(private readonly ws: Workspace) {
-    // Before the map, which pans with the arrows.
-    document.addEventListener('keydown', (e) => this.stepOnKey(e), { capture: true })
-  }
-
-  /** ← and →: the previous and next change, while the history is shown. */
-  private stepOnKey(e: KeyboardEvent) {
-    if (this.ws.store.view.mode !== 'playback') return
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-    if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return
-    e.preventDefault()
-    e.stopPropagation()
-    this.goTo(this.ws.playback.position + (e.key === 'ArrowLeft' ? -1 : 1))
+    onArrowKeys(
+      () => ws.store.view.mode === 'playback',
+      (by) => this.goTo(ws.playback.position + by)
+    )
   }
 
   /** The history at a step (0: before the first change), shown on the map. */
@@ -45,6 +38,7 @@ export class Timeline {
       'Publish or discard your draft first: the history only has what was sent.'
     )
     if (!(await allSaved(this.ws, inDraft))) return
+    this.ws.choice.close()
     await this.ws.run(t('userlayers.history-loading', 'Loading the history'), async () => {
       await playback.load()
       tools.setTool({ mode: 'select' })

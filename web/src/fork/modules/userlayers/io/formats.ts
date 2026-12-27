@@ -7,10 +7,11 @@
 import { gpx, kml } from '@tmcw/togeojson'
 import { DEFAULT_COLOR, FeatureProps, UserLayer } from '../model/model.ts'
 import { KIND_IDS, kindOf } from '../kinds/index.ts'
+import { type Period, hasDates } from '../model/period.ts'
 import { statusWords } from '../model/status.ts'
 import { STATE_COLOURS } from '../model/status.constants.ts'
 import { parseHex } from '../../../core/colour.ts'
-import { OWN, NAME_KEYS, NOTE_KEYS, STYLE_KEYS } from './formats.constants.ts'
+import { KML_PERIOD, OWN, NAME_KEYS, NOTE_KEYS, STYLE_KEYS } from './formats.constants.ts'
 
 export type Format = 'geojson' | 'kml' | 'gpx'
 
@@ -89,6 +90,15 @@ function description(p: FeatureProps): string {
   return lines.join('\n')
 }
 
+/** An item's dates, for the time slider of the programs that read KML. */
+function kmlPeriod(period: Period): string {
+  if (!hasDates(period)) return ''
+  const { valid_from, valid_to } = period
+  const begin = valid_from ? `<begin>${escapeXml(valid_from)}</begin>` : ''
+  const end = valid_to ? `<end>${escapeXml(valid_to)}</end>` : ''
+  return `<TimeSpan>${begin}${end}</TimeSpan>`
+}
+
 /** One KML file: a folder per layer, each item with its colour. */
 function toKML(layers: UserLayer[], title = 'My layers'): string {
   const folders = layers.map((layer) => {
@@ -110,6 +120,7 @@ function toKML(layers: UserLayer[], title = 'My layers'): string {
         `<Style><IconStyle><color>${kmlColour(colour)}</color></IconStyle>` +
         `<LineStyle><color>${kmlColour(colour)}</color><width>${p.width ?? 3}</width></LineStyle>` +
         `<PolyStyle><color>${kmlColour(colour, '40')}</color></PolyStyle></Style>` +
+        kmlPeriod(p) +
         (own ? `<ExtendedData>${own}</ExtendedData>` : '') +
         kmlGeometry(f.geometry) +
         '</Placemark>'
@@ -199,6 +210,14 @@ function flat<T extends GeoJSON.Point | GeoJSON.LineString | GeoJSON.Polygon>(g:
   return { ...g, coordinates: (g as GeoJSON.Polygon).coordinates.map((r) => r.map(p2)) } as T
 }
 
+/** KML's TimeSpan, as togeojson reads it, as an item's dates. */
+function periodOf(span: unknown): Period {
+  const { begin, end } = (span ?? {}) as { begin?: string; end?: string }
+  const iso = (text = '') => (Number.isNaN(Date.parse(text)) ? undefined : new Date(text).toISOString())
+  const period = { valid_from: iso(begin), valid_to: iso(end) }
+  return hasDates(period) ? period : {}
+}
+
 /** A file's feature as an item of My layers. */
 export function toItem(geometry: GeoJSON.Geometry, raw: Record<string, unknown>): Imported {
   // KML's ExtendedData (oim:...), as togeojson reads it, or GeoJSON's own keys.
@@ -226,7 +245,7 @@ export function toItem(geometry: GeoJSON.Geometry, raw: Record<string, unknown>)
     const properties: FeatureProps =
       kindOf({ kind: kind as FeatureProps['kind'] }).drawn === 'copy'
         ? (Object.fromEntries(
-            Object.entries(raw).filter(([k]) => k !== 'layer' && !k.startsWith('oim:'))
+            Object.entries(raw).filter(([k]) => k !== 'layer' && k !== KML_PERIOD && !k.startsWith('oim:'))
           ) as FeatureProps)
         : { kind: kind as FeatureProps['kind'] }
     for (const key of OWN) if (read(key) !== undefined) properties[key] = read(key)
@@ -243,11 +262,12 @@ export function toItem(geometry: GeoJSON.Geometry, raw: Record<string, unknown>)
     (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)
   )
   if (colour) properties.color = colour as string
+  Object.assign(properties, periodOf(raw[KML_PERIOD]))
   // The other fields, in the notes.
   const others = Object.entries(raw)
     .filter(
       ([k, v]) =>
-        ![...NAME_KEYS, ...NOTE_KEYS, 'layer'].includes(k) &&
+        ![...NAME_KEYS, ...NOTE_KEYS, 'layer', KML_PERIOD].includes(k) &&
         !k.startsWith('oim:') &&
         !STYLE_KEYS.test(k) &&
         v !== null &&
