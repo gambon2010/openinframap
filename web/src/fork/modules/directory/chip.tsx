@@ -11,7 +11,7 @@ export function DirectoryChip({ directory, panel }: { directory: Directory; pane
   useChanges(directory)
   useChanges(panel)
   if (!directory.found || panel.open) return null
-  const text = `${countText(directory.found.result.count)}: ${directory.title}`
+  const text = `${countText(directory.found)}: ${directory.title}`
   return (
     <div className="maplibregl-ctrl oim-directory-chip">
       <button type="button" title={text} onClick={() => panel.set(true)}>

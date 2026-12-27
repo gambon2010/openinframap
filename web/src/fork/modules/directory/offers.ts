@@ -1,5 +1,6 @@
 // Fork: what the filters offer for what's typed: the activities at every level, the
-// companies' legal forms, the places.
+// companies' legal forms, what people are in them, the offices, the places.
+import { electedTitle } from '../../core/elected.ts'
 import { t } from '../../core/i18n.ts'
 import { type Choice, areasNamed, filterChoices } from './backend.ts'
 import type { Offered } from './picker.tsx'
@@ -45,6 +46,28 @@ export async function offerForms(typed: string): Promise<Offered[]> {
   const wide = wideForms()
   const forms = (await filterChoices()).legal_forms.filter(({ code }) => code !== wide[0].code)
   return matching([...wide, ...forms], typed).map(withCode)
+}
+
+export async function offerRoles(typed: string): Promise<Offered[]> {
+  return matching((await filterChoices()).roles, typed)
+}
+
+export async function offerLabels(typed: string): Promise<Offered[]> {
+  return matching((await filterChoices()).political_labels, typed)
+}
+
+/** The register's files whose members have no other office asked for (web-backend
+ * directory/filters.py OFFICE). */
+const ELECTED_KINDS = ['cm', 'epci', 'ca', 'cd', 'cr', 'ma', 'dep', 'sen', 'rpe', 'consfde', 'afe']
+
+const offices = (): Choice[] => [
+  { code: 'mayor', label: t('directory.elected.mayor', 'Mayor') },
+  { code: 'deputy_mayor', label: t('directory.elected.deputy-mayor', 'Deputy mayor') },
+  ...ELECTED_KINDS.map((kind) => ({ code: kind, label: electedTitle(kind) }))
+]
+
+export function offerOffices(typed: string): Promise<Offered[]> {
+  return Promise.resolve(matching(offices(), typed))
 }
 
 export async function offerAreas(typed: string): Promise<Offered[]> {

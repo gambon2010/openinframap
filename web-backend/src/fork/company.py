@@ -17,14 +17,14 @@ from starlette.routing import Route
 
 from .. import Request, get_db
 from ..util import cache_for
+from .people import person_name
 from .search.companies import COLUMNS, numbers_between
 from .search.companies import result as company_result
 from .search.matching import table_exists
-from .search.officers import person_name
 
 OFFICERS = """
     SELECT o.role, r.label AS role_label, o.since, p.last_name, p.used_name, p.first_names,
-           p.born, o.officer_siren, o.officer_name
+           p.born, p.id AS person, p.companies, o.officer_siren, o.officer_name
       FROM extra.company_officer o
       LEFT JOIN extra.person p ON p.id = o.person
       LEFT JOIN extra.officer_role r ON r.code = o.role
@@ -82,6 +82,9 @@ def officer(mandate, head_office: Optional[dict]) -> dict:
         "role_code": mandate["role"],
         "since": mandate["since"].isoformat() if mandate["since"] else None,
         "born": mandate["born"],
+        # Opens their card (directory/people_pages.py); as text, too long for JavaScript.
+        "person": str(mandate["person"]) if mandate["person"] is not None else None,
+        "companies": mandate["companies"],
         "head_office": head_office,
     }
 

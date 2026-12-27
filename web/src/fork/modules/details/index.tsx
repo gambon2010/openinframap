@@ -30,10 +30,11 @@ import { openResult } from '../../services/requests.ts'
 import { menuJustDismissed } from '../../ui/context-menu.tsx'
 import { deselectOnEmptyClicks } from './deselect.ts'
 import { circuitBelowDetails } from './circuit.ts'
-import { CompanyCard, type OpenCompany } from './company.tsx'
+import { CompanyCard, type OpenCompany, type OpenManager } from './company.tsx'
 import type { CompanyFound } from './company.types.ts'
 import { CouncilSection, type OpenPerson } from './council.tsx'
 import { ElectedCard } from './elected.tsx'
+import { PersonCard } from './person.tsx'
 
 // How close the map flies to a company opened from another's card (as the search box
 // flies to a result: search/search.ts).
@@ -159,7 +160,8 @@ class Details {
       <SearchResultCard
         result={result}
         openCompany={(found) => this.openCompany(found)}
-        openPerson={(person, name) => this.openPerson(person, name)}
+        openManager={(person, name) => this.openManager(person, name)}
+        openElected={(person, name) => this.openElected(person, name)}
       />,
       () => this.closeSearchResult()
     )
@@ -185,8 +187,16 @@ class Details {
 
   /** A councillor clicked on a commune's card: their card instead, the map where it
    * is (their commune's). */
-  openPerson(person: string, name: string) {
+  openElected(person: string, name: string) {
     this.panel.show(<ElectedCard name={name} person={person} />, () => this.closeSearchResult())
+  }
+
+  /** Someone running the company shown, clicked on its card: theirs, the same way. */
+  openManager(person: string, name: string) {
+    this.panel.show(
+      <PersonCard name={name} person={person} openCompany={(found) => this.openCompany(found)} />,
+      () => this.closeSearchResult()
+    )
   }
 
   /** A company running the one shown, clicked on its card: its own card, the map
@@ -201,23 +211,35 @@ class Details {
 interface SearchResultCardProps {
   result: SearchResult
   openCompany: OpenCompany
-  openPerson: OpenPerson
+  openManager: OpenManager
+  openElected: OpenPerson
 }
 
-/** A picked search result's card: a company's, a point of interest's, else its name and
+/** A picked search result's card: a company's, a person's, a point of interest's, else its name and
  * what it is, with its council when it's a commune or a town. */
-function SearchResultCard({ result, openCompany, openPerson }: SearchResultCardProps) {
+function SearchResultCard({ result, openCompany, openManager, openElected }: SearchResultCardProps) {
   const { name, description, backend, longitude, latitude } = result
   if (backend?.company) {
     const { company, subtype } = backend
-    return <CompanyCard name={name} activity={subtype} company={company} openCompany={openCompany} />
+    return (
+      <CompanyCard
+        name={name}
+        activity={subtype}
+        company={company}
+        openCompany={openCompany}
+        openManager={openManager}
+      />
+    )
   }
+  if (backend?.officer)
+    return <PersonCard name={name} person={backend.officer.person} openCompany={openCompany} />
+  if (backend?.elected) return <ElectedCard name={name} person={backend.elected.person} />
   if (backend?.details) return <PoiCard name={name} description={description} details={backend.details} />
   return (
     <DetailsCard title={name}>
       {description && <p>{description}</p>}
       {namesACommune(result) && (
-        <CouncilSection longitude={longitude} latitude={latitude} openPerson={openPerson} />
+        <CouncilSection longitude={longitude} latitude={latitude} openPerson={openElected} />
       )}
     </DetailsCard>
   )

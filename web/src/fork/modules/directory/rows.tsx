@@ -55,7 +55,7 @@ interface PickedRowProps extends RowProps {
 export function PickedRow({ directory, filter, label, help, placeholder, offer }: PickedRowProps) {
   const picked = codesOf(directory.filters[filter]).map((code) => ({
     code,
-    label: directory.names.get(code) ?? code
+    label: directory.nameOf(filter, code)
   }))
   return (
     <FormRow label={label} help={help}>

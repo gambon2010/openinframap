@@ -12,9 +12,12 @@ import { DetailsCard, type DetailsRow } from '../../ui/details.tsx'
 import { useChanges } from '../../ui/react/use-changes.ts'
 import { useLoaded } from '../../ui/react/use-loaded.ts'
 import type { CompanyFound, CompanyOfficer } from './company.types.ts'
+import { showCompaniesOf } from './person.tsx'
 
 /** Opens a company's card: its head office, as the search finds it. */
 export type OpenCompany = (headOffice: CompanyFound) => void
+/** Opens the card of someone running companies. */
+export type OpenManager = (person: string, name: string) => void
 
 // A SIRET is its company's SIREN (9 digits) and the establishment's number.
 const SIREN_DIGITS = 9
@@ -25,14 +28,17 @@ interface CompanyCardProps {
   company: CompanyDetails
   /** Opens another company's card (one running this one). */
   openCompany: OpenCompany
+  openManager: OpenManager
 }
 
 /** The company's card, its people once they come. */
-export function CompanyCard({ name, activity, company, openCompany }: CompanyCardProps) {
+export function CompanyCard({ name, activity, company, openCompany, openManager }: CompanyCardProps) {
   const officers = useLoaded(officersOf, company.siret.slice(0, SIREN_DIGITS))
   return (
     <DetailsCard title={name} rows={companyRows(activity, company)}>
-      {officers?.length ? <People officers={officers} openCompany={openCompany} /> : null}
+      {officers?.length ? (
+        <People officers={officers} openCompany={openCompany} openManager={openManager} />
+      ) : null}
     </DetailsCard>
   )
 }
@@ -95,10 +101,12 @@ async function officersOf(siren: string): Promise<CompanyOfficer[] | null> {
 interface PeopleProps {
   officers: CompanyOfficer[]
   openCompany: OpenCompany
+  openManager: OpenManager
 }
 
-/** "People": a line each, a company running it clickable to its own card. */
-function People({ officers, openCompany }: PeopleProps) {
+/** "People": a line each, opening its own card; the other companies someone runs are
+ * shown on the map from it. */
+function People({ officers, openCompany, openManager }: PeopleProps) {
   useChanges(debugMode)
   return (
     <section className="oim-company-people oim-details-section">
@@ -106,8 +114,9 @@ function People({ officers, openCompany }: PeopleProps) {
       <ul>
         {officers.map((officer, at) => (
           <li key={at}>
-            <OfficerName officer={officer} openCompany={openCompany} />
+            <OfficerName officer={officer} openCompany={openCompany} openManager={openManager} />
             {officerDetails(officer)}
+            <OtherCompanies officer={officer} />
           </li>
         ))}
       </ul>
@@ -115,13 +124,37 @@ function People({ officers, openCompany }: PeopleProps) {
   )
 }
 
-function OfficerName({ officer, openCompany }: { officer: CompanyOfficer; openCompany: OpenCompany }) {
-  const headOffice = officer.head_office
-  if (!headOffice) return officer.name
+interface OfficerNameProps {
+  officer: CompanyOfficer
+  openCompany: OpenCompany
+  openManager: OpenManager
+}
+
+function OfficerName({ officer, openCompany, openManager }: OfficerNameProps) {
+  const { name, person, head_office } = officer
+  if (!head_office && !person) return name
+  const open = () => {
+    if (head_office) openCompany(head_office)
+    else if (person) openManager(person, name)
+  }
   return (
-    <button type="button" className="oim-details-link" onClick={() => openCompany(headOffice)}>
-      {officer.name}
+    <button type="button" className="oim-details-link" onClick={open}>
+      {name}
     </button>
+  )
+}
+
+/** "Other companies (3)": all those they run, on the map. */
+function OtherCompanies({ officer: { person, companies, name } }: { officer: CompanyOfficer }) {
+  const others = (companies ?? 0) - 1
+  if (!person || others < 1) return null
+  return (
+    <>
+      {' · '}
+      <button type="button" className="oim-details-link" onClick={() => showCompaniesOf(person, name)}>
+        {t('details.company.others', 'Other companies ({{count}})', { count: others })}
+      </button>
+    </>
   )
 }
 

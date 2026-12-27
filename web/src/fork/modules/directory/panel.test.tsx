@@ -8,6 +8,7 @@ import { Directory } from './state.ts'
 
 const FOUND = {
   count: 2304,
+  unplaced: 0,
   bounds: [7, 48, 8, 49],
   departements: [
     { code: '59', name: 'Nord', count: 1800 },
@@ -26,7 +27,12 @@ const ANSWERS: Record<string, unknown> = {
   found: FOUND,
   page: { count: 1, results: [BAKERY] },
   areas: [{ area: 'commune:67482', name: 'Strasbourg', within: 'Bas-Rhin' }],
-  choices: { activities: [{ code: '10.71C', label: 'Boulangerie' }], legal_forms: [] }
+  choices: {
+    activities: [{ code: '10.71C', label: 'Boulangerie' }],
+    legal_forms: [],
+    roles: [],
+    political_labels: []
+  }
 }
 
 let asked: string[]
@@ -86,7 +92,7 @@ test('many found: the départements with the most, one click to keep to it', asy
   act(() => directory.set('name', 'paul'))
   await userEvent.click(await screen.findByRole('button', { name: 'Nord 1,800' }))
   expect(directory.filters.area).toBe('departement:59')
-  expect(directory.names.get('departement:59')).toBe('Nord')
+  expect(directory.nameOf('area', 'departement:59')).toBe('Nord')
 })
 
 test('the list: a line opens the card; copied, a marker each in a new layer', async () => {
@@ -127,4 +133,40 @@ test('a period that is none is outlined, not searched', async () => {
   await userEvent.type(from, '03/2010')
   await userEvent.tab()
   expect(directory.filters).toEqual({ opened: '2010-03..' })
+})
+
+test('from companies to people and back: the filters stay', async () => {
+  const directory = panel()
+  act(() => directory.set('name', 'paul'))
+  await screen.findByText('2,304 companies')
+  ANSWERS.found = { ...FOUND, unplaced: 12 }
+  await userEvent.click(screen.getByRole('button', { name: 'People' }))
+  await screen.findByText('2,304 people')
+  expect(screen.getByText(/12 not on the map/)).toBeTruthy()
+  expect(directory.filters).toEqual({ name: 'paul', people: 'work' })
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Shown' }), 'Where they live')
+  expect(directory.filters.people).toBe('home')
+  await userEvent.click(screen.getByRole('button', { name: 'Companies' }))
+  expect(directory.filters).toEqual({ name: 'paul' })
+  ANSWERS.found = FOUND
+})
+
+test('many people at home: kept to a département they live in', async () => {
+  const directory = panel()
+  act(() => directory.replace({ filters: { people: 'home', person: 'martin' }, names: {} }))
+  await screen.findByText('To find fewer: Born, Role, Activity.')
+  await userEvent.click(screen.getByRole('button', { name: 'Nord 1,800' }))
+  expect(directory.filters.home).toBe('departement:59')
+})
+
+test('at least so many companies: a whole number only', async () => {
+  const directory = panel()
+  act(() => directory.replace({ filters: { people: 'work' }, names: {} }))
+  const runs = screen.getByRole('spinbutton', { name: 'Runs at least' })
+  await userEvent.type(runs, '-2')
+  await userEvent.tab()
+  expect(directory.filters.runs).toBeUndefined()
+  await userEvent.type(runs, '3')
+  await userEvent.tab()
+  expect(directory.filters.runs).toBe('3')
 })

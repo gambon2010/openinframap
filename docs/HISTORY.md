@@ -2975,3 +2975,24 @@ of a contour line, which was confusing).
 - **A town's name hid the cathedral** (Strasbourg): towers and repeaters, few, are drawn
   whatever they overlap; peaks still wait for room.
 - **The REF's list** names each repeater's responsible person by callsign: not kept.
+
+## Companies and people (2026-12-27)
+
+`docs/plans/archive/companies-and-people.md` (asked: filter companies and people, see them
+all on the map). It replaced `/search/people`, which nothing in the app asked.
+
+- **Kept in memory, not in the database:** a map asks for dozens of tiles of one search;
+  the query is run once, the rest reads arrays. MapLibre's own grouping would have needed
+  every point in the browser, up to 14 million.
+- **Sole traders are people too:** the first import had left them out as SIRENE names
+  them, so a search by year of birth missed every craftsperson. 12.6 million added (22.2
+  million people in all); those who asked INSEE not to publish their name stay out.
+- **The database's shared memory:** 128 MB in upstream's file; large joins shared between
+  processes failed for want of it, and unshared took 18 to 28 seconds. With 2 GB and six
+  processes, 5 to 14.
+- **A person's name in whole words:** "martin" matched Martine and Martinez, 160,000
+  people instead of 65,000. A company's last word may still be a start of one.
+- **Deputies in the middle of their département:** without a town hall they weren't on
+  the map at all.
+- **Two lists of codes, one name:** "30" is a role and a branch of activity; names are
+  kept by filter and code.

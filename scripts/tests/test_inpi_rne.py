@@ -119,9 +119,34 @@ def test_a_farm_run_as_a_company_has_officers_too():
     assert len(list(officers_of(record(person(), kind="exploitation")))) == 1
 
 
-def test_a_sole_trader_gives_no_mandate():
-    # The person is the business, already named by SIRENE.
-    assert list(officers_of(record(person(), kind="personnePhysique"))) == []
+def sole_trader(published: str = "O", **more) -> dict:
+    """A sole trader's record: the person is the business."""
+    owner = person(**more)["individu"]
+    business = {
+        "adresseEntreprise": {"adresse": {"codeInseeCommune": "67300"}},
+        "identite": {"entrepreneur": owner},
+    }
+    return {
+        "updatedAt": "2025-09-30T10:16:01+02:00",
+        "formality": {
+            "siren": "123456789",
+            "diffusionINSEE": published,
+            "content": {"personnePhysique": business},
+        },
+    }
+
+
+def test_a_sole_trader_runs_their_own_business():
+    [row] = officers_of(sole_trader())
+    trader = values(row)
+    assert (trader["siren"], trader["role"]) == (123456789, "EI")
+    assert (trader["last_name"], trader["home_commune"]) == ("MARTIN", "67300")
+    assert in_areas(sole_trader(), ["67"])
+
+
+def test_a_sole_trader_who_asked_not_to_be_published_is_left_out():
+    assert list(officers_of(sole_trader(published="N"))) == []
+    assert list(officers_of(sole_trader(published="P"))) == []
 
 
 def test_companies_are_kept_by_their_commune_s_departement():

@@ -1,9 +1,9 @@
 # Companies and people: filter them, see them all on the map (plan, 2026-12-27)
 
 Asked (spec 10.128, 10.131, 10.132): filter France's companies and the people running
-them, then show everything found on the map. Not started. The data is imported already:
-INSEE's companies (`archive/company-officers.md` and `extradata/sirene.py`), the people
-running them, and the elected officials (`archive/elected-officials.md`).
+them, then show everything found on the map. **Done 2026-12-27.** The data was imported already:
+INSEE's companies (`company-officers.md` and `extradata/sirene.py`), the people
+running them, and the elected officials (`elected-officials.md`).
 
 Replaces the plan of 2026-12-03 (companies only): the two share their filters, their
 list and their map, so they're one panel.
@@ -205,7 +205,26 @@ companies are only registered.
 - Companies: every establishment at first, a filter for head offices only.
 - Elected officials are in the same panel.
 
-## To decide
+- People at first where they work, with a switch to their home town.
 
-- People at first where they work (proposed: a real address), or where they live (the
-  commune only)?
+## As built, where it differs
+
+- **Memory:** 24 bytes a result, about 340 MB for everything open in France; the latest
+  searches are kept up to 600 MB. The time limit is 30 seconds, not 15: everything in
+  France takes 17 to 20.
+- **"In view"** is a tick box of the list, not a filter: the search doesn't start again as
+  the map moves. "Inside an area" is asked from the area's right-click menu in My layers.
+- **Companies and people together** take 2 to 6 seconds, 14 at most (restaurants and shops
+  of all France with who runs them), once the database container had 2 GB of shared
+  memory and the joins were shared between six processes. Before, 6 to 28.
+- **Sole traders:** 12.6 million of the 16 million; people and mandates went from 2.9 to
+  6.5 GB. Their month of birth and home are known for about a third.
+- **Deputies, senators and departmental councillors** have no town hall: they're in the
+  middle of their département, as a rough place. Those of a region, of the metropolis of
+  Lyon or of the French abroad are only counted.
+- **An official** is kept to an area by their town hall. Asked anything only a company or
+  its manager has (an activity, a role, a home), officials are left out.
+- **A person's name** is searched in whole words.
+- **Packages:** `downshift` for the fields that offer choices.
+- **Not made:** `services/directory.ts`: what one module asks of another is
+  `services/requests.ts`.

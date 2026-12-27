@@ -6,8 +6,9 @@ is a point where it is."""
 import mapbox_vector_tile  # type: ignore[import-untyped]
 import numpy as np
 
-from .found import CLOSED, ROUGH, Found
+from .found import Found
 from .places import CODE_ZOOM, positions, tile_codes
+from .query import CLOSED, ROUGH
 
 LAYER = "found"
 EXTENT = 4096

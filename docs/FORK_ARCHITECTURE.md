@@ -52,7 +52,7 @@ ui/        shared building blocks you see: dock (right), left column, details
            the tooltip, the right-click menu (context-menu.tsx: contextMenuHandlers),
            fade.ts (data layers fading in and out as their entry is ticked),
            line icons (icons.tsx: the eye, the map's buttons), chips on or off
-           (chip.tsx), the key's checkboxes
+           (chip.tsx), a form's rows and controls (form.tsx), the key's checkboxes
            and its rows on prints (key/; counted-groups.ts: a group's count of the
            kinds the key shows), a building's floors (floor-chips.tsx);
            react/: where React meets the page (below)
@@ -65,7 +65,9 @@ services/  shared state and registries, nothing drawn: live updates (live.ts),
            the 3D view on or off (view3d.ts), the ground's height at a point
            (elevation.ts), your measuring preferences: the north bearings are
            from, range rings' distances (measure-prefs.ts), whether debug info is
-           shown (debug-mode.ts: switched by the debug module, read by others)
+           shown (debug-mode.ts: switched by the debug module, read by others),
+           what one module asks of another (requests.ts: open a result's card, search
+           the companies and people, make a layer)
 modules/   one folder per feature, each a ForkModule, listed in MODULES:
   details      a clicked feature's details in the left panel
   grid         where a power line goes, tower numbers
@@ -80,6 +82,11 @@ modules/   one folder per feature, each a ForkModule, listed in MODULES:
                fitted to a picked one's extent), recent searches (recent.ts), the
                "In view" chip (in-view.tsx), Settings → Search (settings.tsx: how far
                "near" reaches), Photon
+  directory    companies and people (the briefcase button): state.ts the search (its
+               filters, what it found), filters.ts what a filter's value is written as,
+               the panel (panel.tsx; all-filters.tsx, company-filters.tsx,
+               person-filters.tsx, rows.tsx, picker.tsx), the list (list.tsx,
+               result-text.ts), the map (layers.ts, clicks.ts), the chip
   coordinates  the cursor's position and MGRS, the ground's height and slope (ground.ts),
                the declination and distance and bearing from the last click
                (readings.ts); MGRS in search, and Lambert-93 and UTM coordinates
@@ -212,6 +219,28 @@ place needs (distances, storage, clamping) go in `core/`, never copied.
 Values are never HTML-escaped, because React puts text on the page as text. `npm run fork-strings` adds new keys to `en.json`, and a test fails if
 one is missing.
 
+### Companies and people: `modules/directory/`, backend `directory/`
+
+A search is its filters, written as the address's parameters: the same filters are the
+same search, for everyone, and nothing is stored.
+
+- `filters.py` reads and checks them; `query.py` (companies) and `people_query.py` (those
+  running companies, the elected officials) make one SQL query of them, values always
+  bound, giving numbers only: which one, where, when, how large.
+- `found.py` runs it (asyncpg's binary COPY) into NumPy arrays sorted by place
+  (`places.py`), 24 bytes a result; `kept.py` keeps the latest, 600 MB together.
+- Everything else reads the arrays: `/directory/found` (the count, its départements, how
+  many have no place), `/directory/tiles/...` (`tiles.py`: circles with their count, each
+  place on its own from zoom 15), `/directory/page` and `/directory/file` (`pages.py`,
+  `people_pages.py`: the names, read for the lines asked only).
+- `/directory/person/{number}` is a person's card, `/directory/areas` and
+  `/directory/choices` what the filters offer.
+- A person is drawn at the company asked for, else their main one (open first, newest); at
+  home, at their town's town hall. An elected official: their town hall; a deputy, a
+  senator or a departmental councillor, the middle of their département.
+- Limits: 30 seconds, 16 million results. The joins are shared between processes, in the
+  shared memory `docker-compose.override.yml` gives the database (`shm_size`).
+
 ### My layers: `modules/userlayers/`
 
 ```
@@ -271,7 +300,7 @@ ui/      workspace.tsx (opens, keyboard, wiring) and its components: toolbar,
          sidebar, inspector (the card), situations, timeline, toast,
          preferences.tsx (My layers' part of Settings); editor/ (the card:
          index.tsx builds it from sections.tsx, choices.tsx a military item's
-         dropdowns, controls.tsx the rows and inputs, detail-controls.tsx a detail's
+         dropdowns, identity-choice.tsx a unit's identity, detail-controls.tsx a detail's
          amount, date or rating; bulk.tsx the card of several items),
          outliner/ (the list: outliner.ts what it keeps, tree.ts what it shows (pure),
          actions.ts what it asks the workspace; index.tsx, rows/ item, layer, folder;
@@ -311,15 +340,7 @@ every route but logging in needs a session):
   `communes.py`: communes by INSEE code and postcode, neighbourhoods by name, code and
   short codes, from the extra data; `companies.py`: companies' establishments by
   SIRET, SIREN or words (full-text, nearest first), closed ones on request;
-  `people.py`: people by name, at their own route (`/search/people`, for a screen of
-  their own), not in the search box: `officers.py`, those running companies, the query
-  read three ways (all a name; the last or first word a town), a result per person with
-  the companies they run, the nearest home first, a name over 100,000 people have left
-  unsearched, and
-  `elected.py`, the elected officials by office and commune ("maire de molsheim",
-  "adjoints 67300"), else by name as `officers.py` reads it, each at their commune's
-  town hall (`search_town_hall`), without a place for deputies, senators, departmental
-  and regional councillors; `sheets.py`:
+  `sheets.py`:
   IGN's 1:25 000 sheets by number or title, with the outline the highlight draws;
   `airports.py`: airports by ICAO or IATA code, from the sites' tags; `markers.py`: distance markers, exits, kilometre points and level crossings by
   number; `ids.py`: OpenStreetMap and Wikidata ids; `units.py`: the Army's units;
@@ -349,7 +370,8 @@ every route but logging in needs a session):
   in its outline, the same left out as the search's, `poi.sql`; `/plan`, its floor
   plan for My layers' copy to keep), `company.py` (a company's card: its officers,
   `/company/{siren}/officers`, a company running it with its head office as the
-  search finds it), `elected.py` (elected officials' cards: a commune's council at a
+  search finds it), `directory/` (companies and people filtered, below), `people.py` (how
+  a person is written, their number), `elected.py` (elected officials' cards: a commune's council at a
   point, `/elected/council`, and a person's mandates, `/elected/person/{number}`, the
   number `extra.elected_number`, so only the year of birth leaves the database),
   `database.py`
@@ -615,8 +637,9 @@ filter and the schema fingerprint builds and exports carry.
   communes' neighbourhoods from INSEE's IRIS, for building numbers and the search;
   `ign_sheets.py`: IGN's 1:25 000 sheets from the SCAN 25's mosaic graph (Géoplateforme
   WFS), each sheet's tiles joined in `extra.map_sheet`; `sirene.py`: France's companies' establishments from INSEE's SIRENE (three Parquet
-  files joined by DuckDB into one COPY) in `extra.company`, the activities' labels in
-  `extra.activity`; `inpi_rne.py`: the companies' officers from INPI's national
+  files joined by DuckDB into one COPY) in `extra.company`, the activities' labels and
+  levels in `extra.activity`, the legal forms in `extra.legal_form`, the départements in
+  `extra.departement`; `inpi_rne.py`: the companies' officers from INPI's national
   business register (RNE: one 15 GB zip of JSON files on INPI's FTP server, its login in
   `data/local/inpi-login.txt`; each file read from the zip in parallel, only the current
   mandates kept): the people each once in `extra.person` (month and year of birth, home town; one
@@ -624,7 +647,9 @@ filter and the schema fingerprint builds and exports carry.
   town's name only without a commune code or postcode; their number made from those, so
   it's the same after another import), linked to the
   companies they run by `extra.company_officer` (a person's mandate, or a company's;
-  `inpi_rne_load.py` loads both), the roles' labels in `extra.officer_role`; the annual
+  `inpi_rne_load.py` loads both; sole traders too, role "EI", those INSEE publishes the
+  name of), each person with where their main company is and how many they have
+  (`people.py`, run again when the companies are imported), the roles' labels in `extra.officer_role`; the annual
   accounts' stock downloaded beside it, not imported; `elected.py`: France's elected
   officials from the Ministry of the Interior's register (Répertoire national des
   élus: a CSV file per kind of mandate, their addresses read from data.gouv.fr's
@@ -634,7 +659,7 @@ filter and the schema fingerprint builds and exports carry.
   municipal and community councillors with their list in the 2026 election
   (`elected_lists.py`: the candidates' and results' files, joined by commune and names
   as the mandates are loaded) and its political label (`extra.political_label`),
-  found by the backend's `search/elected.py`; `ban.py`: France's addresses from the Base Adresse Nationale, each street once in
+  found by the backend's `directory/`; `ban.py`: France's addresses from the Base Adresse Nationale, each street once in
   `extra.address_street` and its numbers in `extra.address`, for the search;
   `anfr.py`: the ANFR's radio sites, a row per support in `extra.radio_site` with its
   stations, services, systems and operators, drawn by Tegola's `extra_radio_site` and

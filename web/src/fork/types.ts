@@ -56,6 +56,10 @@ export interface BackendSearchResult {
   details?: PoiDetails
   /** A company's establishment's (kind "company", web-backend search/companies.py). */
   company?: CompanyDetails
+  /** Someone running companies (kind "officer", web-backend directory/people_pages.py). */
+  officer?: ManagerDetails
+  /** An elected official (kind "elected", the same). */
+  elected?: ElectedDetails
   /** A peak's or pass's altitude (metres, as mapped), a commune's INSEE code, a postcode,
    * a neighbourhood's code (web-backend search/streets.py, communes.py). */
   detail?: string | null
@@ -93,6 +97,34 @@ export interface CompanyDetails {
   rough: boolean
   /** INSEE's workforce band ("00", "01", "11"...). */
   workforce: string | null
+}
+
+/** Someone running companies (INPI's register). */
+export interface ManagerDetails {
+  /** Their number, as text: JavaScript's numbers can't hold it. */
+  person: string
+  /** Month and year ("1964-03"). */
+  born: string | null
+  /** All of them; `companies` can have only the first. */
+  companies_count: number
+  companies: RunCompany[]
+}
+
+/** A company someone runs: what they are in it ("Gérant"), its head office as the search
+ * finds it. */
+export interface RunCompany {
+  role: string | null
+  head_office: BackendSearchResult & { name: string; geometry: { coordinates: number[] } }
+}
+
+/** An elected official (the Interior's register): what they're elected to. */
+export interface ElectedDetails {
+  person: string
+  /** The register's file (core/elected.ts). */
+  kind: string
+  area: string | null
+  /** The year. */
+  born: string | null
 }
 
 export interface ForkModule {

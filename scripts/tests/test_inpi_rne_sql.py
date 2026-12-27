@@ -11,7 +11,8 @@ from conftest import SCRIPTS
 
 from extradata import inpi_rne_load
 from extradata.inpi_rne import InpiOfficers
-from extradata.inpi_rne_load import COLUMNS, load_officers
+from extradata.inpi_rne_load import COLUMNS, SOLE_TRADER, load_officers
+from extradata.people import place_people
 
 SCHEMA = SCRIPTS.parent / "schema" / "fork"
 TEST_DATABASE = "oimtest_inpi"
@@ -213,3 +214,65 @@ def test_removing_the_source_removes_its_people_and_mandates(connection, tmp_pat
         cur.execute("SELECT count(*) FROM extra.person")
         assert cur.fetchone() == (0,)
     assert companies_by_person(connection) == []
+
+
+def add_company(connection, siren: int, **more) -> None:
+    """A company's head office, as sirene.py loads it."""
+    values = {
+        "siret": siren * 100000 + 10,
+        "source": InpiOfficers.id,
+        "name": "BOULANGERIE",
+        "legal_name": None,
+        "head_office": True,
+        "opened": "2010-01-01",
+        "closed": None,
+        "lon": 7.5,
+        "lat": 48.5,
+        "commune": "67300",
+        "rough": False,
+    } | more
+    with connection.cursor() as cur:
+        cur.execute(
+            f"""INSERT INTO extra.company ({", ".join(values)})
+                VALUES ({", ".join(["%s"] * len(values))})""",
+            list(values.values()),
+        )
+
+
+def main_company(connection) -> list[tuple]:
+    with connection.cursor() as cur:
+        cur.execute("SELECT companies, siret / 100000, lon, closed FROM extra.person")
+        return cur.fetchall()
+
+
+def test_a_person_is_placed_at_their_newest_open_company(connection, tmp_path):
+    add_company(connection, 1, opened="1990-01-01")
+    add_company(connection, 2, opened="2000-01-01", lon=2)
+    add_company(connection, 3, opened="2020-01-01", closed="2021-01-01")
+    load(connection, tmp_path, person(1), person(2), person(3), person(3, role="73"))
+    assert main_company(connection) == [(3, 2, 2.0, False)]
+
+
+def test_people_are_placed_again_when_the_companies_are_imported(connection, tmp_path):
+    load(connection, tmp_path, person(1))
+    assert main_company(connection) == [(1, None, None, None)]
+    first = numbers(connection)
+    add_company(connection, 1)
+    with connection.cursor() as cur:
+        place_people(connection, cur)
+    assert main_company(connection) == [(1, 1, 7.5, False)]
+    assert numbers(connection) == first
+    assert companies_by_person(connection) == [[1]]
+
+
+def test_a_sole_trader_is_kept_only_when_insee_publishes_their_name(
+    connection, tmp_path
+):
+    add_company(connection, 1)
+    add_company(connection, 2, name="LE FOURNIL", legal_name="[ND]")
+    traders = [
+        person(siren, role=SOLE_TRADER, first_names=name)
+        for siren, name in ((1, "ANNE"), (2, "MARIE"), (3, "LUC"))
+    ]
+    load(connection, tmp_path, *traders)
+    assert list(numbers(connection)) == ["ANNE"]

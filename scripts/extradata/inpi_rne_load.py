@@ -6,6 +6,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .people import PERSON_COLUMNS, forget_people, write_people
+
+# The role a sole trader has in their own business (INPI's own codes are numbers).
+SOLE_TRADER = "EI"
+
 # A mandate's values, as inpi_rne.py reads them.
 COLUMNS = [
     "siren",
@@ -21,16 +26,6 @@ COLUMNS = [
     "officer_siren",
     "officer_name",
 ]
-# A person's columns (extra.person).
-PERSON_COLUMNS = [
-    "last_name",
-    "used_name",
-    "first_names",
-    "born",
-    "home_commune",
-    "home_postcode",
-    "home_town",
-]
 # What tells people apart: the same person has them all the same, capitals aside
 # ("Molsheim", "MOLSHEIM"). Accents count: communes differ by one (Abbécourt, Abbecourt).
 # A town's name only without its commune's code and postcode: those tell towns apart.
@@ -44,20 +39,23 @@ SAME_PERSON = [
     "CASE WHEN home_commune IS NULL AND home_postcode IS NULL THEN upper(home_town) END",
 ]
 # A person's number (extra.sql), from their key: what tells them apart (SAME_PERSON), and
-# their company when that's too little. Two of 10 million people have the same number about
-# once in 300,000 imports, and the import stops then (check_numbers).
+# their company when that's too little. Two of 22 million people have the same number about
+# once in 75,000 imports, and the import stops then (check_numbers).
 PERSON_NUMBER = "extra.person_number(person_key)"
 # Made after loading (faster than kept up to date row by row); dropped before.
 OFFICER_INDEXES = {
     "extra_company_officer_siren": "extra.company_officer (siren)",
     "extra_company_officer_officer": "extra.company_officer (officer_siren)",
     "extra_company_officer_person": "extra.company_officer (person)",
-    "extra_person_words": """extra.person
-           USING gin (extra.officer_words(last_name, used_name, first_names))""",
 }
-# The mandates' link to their person (extra.sql), made after loading too: checked row by
-# row it took 5 minutes.
-PERSON_LINK = "company_officer_person_fkey"
+# A sole trader is kept when SIRENE publishes their name: those who asked INSEE not to are
+# out of extra.company, or there under their shop's sign only.
+NOT_PUBLISHED = f"""
+    role = '{SOLE_TRADER}' AND NOT EXISTS (
+        SELECT 1 FROM extra.company c
+         WHERE c.siret / 100000 = o.siren AND c.head_office
+           AND coalesce(c.legal_name, c.name) <> '[ND]')
+"""
 
 
 def load_officers(conn, cur, csv_path: Path, source_id: str) -> None:
@@ -86,25 +84,25 @@ def create_officer_load(cur) -> None:
 
 def replace_officers(conn, cur, source_id: str) -> None:
     """officer_load's mandates, in place of those there."""
+    cur.execute("ANALYZE officer_load")
+    cur.execute(f"DELETE FROM officer_load o WHERE {NOT_PUBLISHED}")
+    print(
+        f"      {cur.rowcount} sole traders left out: SIRENE doesn't publish their names",
+        flush=True,
+    )
     number_people(cur)
     for index in OFFICER_INDEXES:
         cur.execute(f"DROP INDEX IF EXISTS extra.{index}")
-    cur.execute(
-        f"ALTER TABLE extra.company_officer DROP CONSTRAINT IF EXISTS {PERSON_LINK}"
-    )
-    cur.execute("TRUNCATE extra.company_officer, extra.person")
+    forget_people(cur)
+    cur.execute("TRUNCATE extra.company_officer")
     person_columns = ", ".join(PERSON_COLUMNS)
     # Each person written as the first of their spellings (capitals) in alphabetical
-    # order; stored in name order, so a name's people are read together (their numbers
-    # are as good as random: the searches took a quarter longer).
+    # order.
     cur.execute(
-        f"""INSERT INTO extra.person (id, source, {person_columns})
-            SELECT * FROM (
-                SELECT DISTINCT ON (person) person, %s, {person_columns}
-                  FROM officer_numbered WHERE person IS NOT NULL
-                 ORDER BY person, {person_columns}
-            ) spelled
-            ORDER BY last_name, first_names, born""",
+        f"""CREATE TEMP TABLE person_known AS
+            SELECT DISTINCT ON (person) person AS id, %s AS source, {person_columns}
+              FROM officer_numbered WHERE person IS NOT NULL
+             ORDER BY person, {person_columns}""",
         (source_id,),
     )
     cur.execute(
@@ -115,15 +113,12 @@ def replace_officers(conn, cur, source_id: str) -> None:
         (source_id,),
     )
     cur.execute("DROP TABLE officer_load, officer_numbered")
-    conn.commit()
+    cur.execute("ANALYZE extra.company_officer")
+    # Kept together with their people: stopped before, the last import's stay.
+    write_people(conn, cur)
     print("      loaded; indexing", flush=True)
     for index, columns in OFFICER_INDEXES.items():
         cur.execute(f"CREATE INDEX {index} ON {columns}")
-    cur.execute(
-        f"""ALTER TABLE extra.company_officer ADD CONSTRAINT {PERSON_LINK}
-                FOREIGN KEY (person) REFERENCES extra.person ON DELETE CASCADE"""
-    )
-    cur.execute("ANALYZE extra.person, extra.company_officer")
     conn.commit()
 
 

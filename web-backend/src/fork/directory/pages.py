@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import csv
 import io
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Iterable, Mapping
 from dataclasses import dataclass
 
 import numpy as np
@@ -15,8 +15,9 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ..search.companies import COLUMNS as COMPANY_COLUMNS
 from ..search.companies import result as company_result
-from .filters import WrongFilter, numbers
+from .filters import Filters, WrongFilter, numbers
 from .found import Found
+from .people_pages import FILE_HEADER, Place, file_lines, people_results
 from .places import degrees, kilometres
 
 SORTS = ("near", "newest", "oldest", "largest")
@@ -29,11 +30,29 @@ COMPANIES = COMPANY_COLUMNS.format(match_rank="0") + " WHERE c.siret = ANY(:ids)
 # A CSV file is read from the database this many at a time.
 FILE_PART = 5000
 MOST_IN_FILE = 500_000
-FILE_COMPANIES = """
-    SELECT c.siret, c.name, coalesce(c.legal_name, c.name) AS company, c.activity,
-           a.label AS activity_label, f.label AS legal_form, c.category AS size,
-           c.workforce AS employees_band, c.address, c.postcode, c.town, c.commune, c.opened,
-           c.closed, c.head_office, c.lon, c.lat, c.rough AS place_approximate
+COMPANY_COLUMNS_IN_FILE = {
+    "siret": "c.siret",
+    "name": "c.name",
+    "company": "coalesce(c.legal_name, c.name)",
+    "activity": "c.activity",
+    "activity_label": "a.label",
+    "legal_form": "f.label",
+    "size": "c.category",
+    "employees_band": "c.workforce",
+    "address": "c.address",
+    "postcode": "c.postcode",
+    "town": "c.town",
+    "commune": "c.commune",
+    "opened": "c.opened",
+    "closed": "c.closed",
+    "head_office": "c.head_office",
+    "lon": "c.lon",
+    "lat": "c.lat",
+    "place_approximate": "c.rough",
+}
+COMPANY_HEADER = tuple(COMPANY_COLUMNS_IN_FILE)
+FILE_COMPANIES = f"""
+    SELECT {", ".join(COMPANY_COLUMNS_IN_FILE.values())}
       FROM extra.company c
       LEFT JOIN extra.activity a ON a.code = c.activity
       LEFT JOIN extra.legal_form f ON f.code = c.legal_form
@@ -80,15 +99,21 @@ def read_view(parameters: Mapping[str, str]) -> View:
         ) from None
 
 
-def ids_of(found: Found, view: View) -> tuple[int, list[int]]:
-    """How many are in the part asked for, and the ids of the page."""
+def page_of(found: Found, view: View) -> tuple[int, NDArray[np.intp]]:
+    """How many are in the part asked for, and which are on the page."""
     part = part_of(found, view)
     wanted = min((view.page + 1) * view.size, len(part))
     keys = sort_keys(found, part, view)
     # Only the first pages are put in order: sorting millions takes a second.
     first = np.argpartition(keys, wanted - 1)[:wanted] if 0 < wanted < len(part) else np.arange(len(part))
     ordered = part[first[np.argsort(keys[first], kind="stable")]]
-    return len(part), found.ids[ordered[view.page * view.size :]].tolist()
+    return len(part), ordered[view.page * view.size :]
+
+
+def places_of(found: Found, which: NDArray[np.intp]) -> list[Place]:
+    """Where some of the results are."""
+    lon, lat = degrees(found.codes[which])
+    return list(zip(lon.tolist(), lat.tolist()))
 
 
 def part_of(found: Found, view: View) -> NDArray[np.intp]:
@@ -114,8 +139,8 @@ def sort_keys(found: Found, part: NDArray[np.intp], view: View) -> NDArray[np.fl
     return np.where(days == 0, np.inf, days if view.sort == "oldest" else -days)
 
 
-async def results(database: AsyncConnection, ids: list[int]) -> list[dict]:
-    """The results of these ids, in their order."""
+async def company_results(database: AsyncConnection, ids: list[int]) -> list[dict]:
+    """The companies of these ids, in their order."""
     rows = await database.execute(text(COMPANIES), {"ids": ids})
     by_id = {row.siret: company_result(row._mapping) for row in rows}
     for result in by_id.values():
@@ -123,18 +148,34 @@ async def results(database: AsyncConnection, ids: list[int]) -> list[dict]:
     return [by_id[one] for one in ids if one in by_id]
 
 
-async def csv_file(database: AsyncConnection, ids: list[int]) -> AsyncIterator[str]:
+async def results(
+    database: AsyncConnection, found: Found, which: NDArray[np.intp], filters: Filters
+) -> list[dict]:
+    """Some of what was found, in their order."""
+    ids = found.ids[which].tolist()
+    if filters.people:
+        return await people_results(database, ids, places_of(found, which), offices=filters.office)
+    return await company_results(database, ids)
+
+
+async def csv_file(database: AsyncConnection, found: Found, filters: Filters) -> AsyncIterator[str]:
     """The results as a CSV file, a part at a time; its first character tells Excel it's
     UTF-8."""
-    yield "\ufeff"
-    for start in range(0, len(ids), FILE_PART):
-        rows = await database.execute(text(FILE_COMPANIES), {"ids": ids[start : start + FILE_PART]})
-        lines = io.StringIO()
-        writer = csv.writer(lines)
-        if start == 0:
-            writer.writerow(rows.keys())
-        writer.writerows(tuple(safe_cell(value) for value in row) for row in rows)
-        yield lines.getvalue()
+    yield "\ufeff" + csv_text([FILE_HEADER if filters.people else COMPANY_HEADER])
+    for start in range(0, len(found), FILE_PART):
+        which = np.arange(start, min(start + FILE_PART, len(found)))
+        ids = found.ids[which].tolist()
+        if filters.people:
+            lines = await file_lines(database, ids, places_of(found, which), filters.office)
+        else:
+            lines = [tuple(row) for row in await database.execute(text(FILE_COMPANIES), {"ids": ids})]
+        yield csv_text(lines)
+
+
+def csv_text(lines: Iterable[Iterable]) -> str:
+    written = io.StringIO()
+    csv.writer(written).writerows([safe_cell(value) for value in line] for line in lines)
+    return written.getvalue()
 
 
 def safe_cell(value):

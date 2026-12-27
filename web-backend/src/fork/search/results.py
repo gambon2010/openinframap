@@ -18,7 +18,7 @@ def feature_result(
     **more: Any,
 ) -> dict:
     """A result of type "feature": what it is (source, kind, subtype), its names, who
-    runs it, its town, where it is (None: a person without a place, people.py), how well
+    runs it, its town, where it is (None: nowhere on the map), how well
     it matched (ranking.py; removed before answering), and what its kind adds (`more`:
     detail, extent, outline, company...)."""
     return {

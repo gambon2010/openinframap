@@ -5,7 +5,7 @@ company (presidents, managers, directors...), with an estimate of the space it t
 and how it fits the code. Done (2026-12-03): the register imported, a company's card
 lists its people, the search box finds a person. The searches that use it further (a
 person's other companies, holding chains, filters) are planned apart:
-`../companies-and-people.md` (10.128).
+`companies-and-people.md` (10.128).
 Other people sources and the leak databases are in the backlog, not here.
 
 ## What there is (measured 2026-12-03)

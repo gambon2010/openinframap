@@ -402,11 +402,11 @@ $$;
 
 -- The people running France's companies (INPI's national business register, RNE:
 -- scripts/extradata/inpi_rne.py; docs/plans/archive/company-officers.md), each once
--- (about 10 million), whatever the number of companies they run. The register gives
--- people no identifier: one person is the mandates whose fields here are all the same,
--- capitals aside, the town's name only without a commune code or postcode (someone who
--- moved between two filings is there twice). Without a birth date
--- or first name, a person is one company's only.
+-- (about 22 million, sole traders included), whatever the number of companies they run.
+-- The register gives people no identifier: one person is the mandates whose fields here
+-- are all the same, capitals aside, the town's name only without a commune code or
+-- postcode (someone who moved between two filings is there twice). Without a birth date or
+-- first name, a person is one company's only.
 CREATE TABLE IF NOT EXISTS extra.person (
     id bigint PRIMARY KEY,          -- made from what tells them apart: the same from one import to the next
     source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,
@@ -416,15 +416,33 @@ CREATE TABLE IF NOT EXISTS extra.person (
     born text,                      -- "1964-03": month and year only
     home_commune text,              -- where they live (never the street): the commune's INSEE code...
     home_postcode text,
-    home_town text                  -- ...and name (abroad: no code)
+    home_town text,                 -- ...and name (abroad: no code)
+    -- Their companies (extradata/people.py, from extra.company): how many, and the main
+    -- one's head office, an open one's if any, the newest; none when SIRENE hasn't it.
+    companies integer NOT NULL DEFAULT 0,
+    siret bigint,
+    lon real,
+    lat real,
+    commune text,
+    opened date,
+    closed boolean,
+    rough boolean
 );
--- Who runs each company: one row per current mandate (about 14 million), ceased
+ALTER TABLE extra.person ADD COLUMN IF NOT EXISTS companies integer NOT NULL DEFAULT 0;
+ALTER TABLE extra.person ADD COLUMN IF NOT EXISTS siret bigint;
+ALTER TABLE extra.person ADD COLUMN IF NOT EXISTS lon real;
+ALTER TABLE extra.person ADD COLUMN IF NOT EXISTS lat real;
+ALTER TABLE extra.person ADD COLUMN IF NOT EXISTS commune text;
+ALTER TABLE extra.person ADD COLUMN IF NOT EXISTS opened date;
+ALTER TABLE extra.person ADD COLUMN IF NOT EXISTS closed boolean;
+ALTER TABLE extra.person ADD COLUMN IF NOT EXISTS rough boolean;
+-- Who runs each company: one row per current mandate (about 26 million), ceased
 -- companies' too, held by a person or by a company (its SIREN, none for a foreign one,
 -- and name).
 CREATE TABLE IF NOT EXISTS extra.company_officer (
     siren integer NOT NULL,         -- the company run
     source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,
-    role text NOT NULL,             -- INPI's code (extra.officer_role): "30" gérant
+    role text NOT NULL,             -- INPI's code (extra.officer_role): "30" gérant; "EI" a sole trader
     since date,                     -- seldom given
     person bigint REFERENCES extra.person ON DELETE CASCADE,
     officer_siren integer,          -- a company: its SIREN (none if foreign)...

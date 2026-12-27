@@ -10,7 +10,8 @@
 -- nearest town), a point, its extent (the map fits it) and its whole shape
 -- (search_place_shape: lit when it's picked or clicked, web-backend background/whole.py).
 -- And each commune's town
--- hall (search_town_hall), where the search places its elected officials.
+-- hall (search_town_hall), where the directory places the elected officials
+-- and the people by their home.
 --
 -- A table, made of temp tables (a materialized view can't read them), made again whole
 -- by this file. After extra.sql (the communes) and places.sql (the towns); run by the
@@ -268,12 +269,11 @@ SELECT DISTINCT ON (c.code) c.code AS commune, o.point
 
 DROP TABLE IF EXISTS search_town_hall;
 CREATE TABLE search_town_hall AS
-SELECT c.code AS commune, c.name, oim_commune_key(c.name) AS name_key,
+SELECT c.code AS commune, c.name,
        ST_X(ST_Transform(coalesce(f.point, ST_PointOnSurface(c.geometry)), 4326)) AS lon,
        ST_Y(ST_Transform(coalesce(f.point, ST_PointOnSurface(c.geometry)), 4326)) AS lat
   FROM extra.commune c
   LEFT JOIN town_hall_found f ON f.commune = c.code
  WHERE NOT extra.is_arrondissement(c.code);
 ALTER TABLE search_town_hall ADD PRIMARY KEY (commune);
-CREATE INDEX search_town_hall_name ON search_town_hall (name_key text_pattern_ops);
 ANALYZE search_town_hall;

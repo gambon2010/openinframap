@@ -4,7 +4,7 @@ import { Changes } from '../../core/changes.ts'
 import { t } from '../../core/i18n.ts'
 import type { DirectoryAsked } from '../../services/requests.ts'
 import { Refused, type Found, askFound } from './backend.ts'
-import { type FilterName, type Filters, codesOf, describe, narrows, withFilter } from './filters.ts'
+import { type FilterName, type Filters, codesOf, describe, nameKey, narrows, withFilter } from './filters.ts'
 
 export type Sort = 'near' | 'newest' | 'oldest' | 'largest'
 
@@ -18,15 +18,21 @@ export interface ListView {
   place?: string
 }
 
+/** A search answered. */
+export interface FoundSearch {
+  filters: Filters
+  result: Found
+}
+
 const FIRST_VIEW: ListView = { sort: 'near', page: 0, inView: false }
 
 export class Directory extends Changes {
   filters: Filters = {}
-  /** What the filters' codes are called. */
+  /** What the filters' codes are called (filters.ts nameKey). */
   readonly names = new Map<string, string>()
   /** The last search's results, and its filters: what's on the map. The filters may have
    * changed since, the new answer on its way. */
-  found: { filters: Filters; result: Found } | null = null
+  found: FoundSearch | null = null
   searching = false
   /** Why the last search failed. */
   problem = ''
@@ -44,7 +50,7 @@ export class Directory extends Changes {
 
   /** Adds a code to a filter that takes several. */
   add(name: FilterName, code: string, label: string) {
-    this.names.set(code, label)
+    this.names.set(nameKey(name, code), label)
     const codes = codesOf(this.filters[name])
     if (!codes.includes(code)) this.set(name, [...codes, code].join(','))
   }
@@ -54,18 +60,23 @@ export class Directory extends Changes {
     this.set(name, others.join(','))
   }
 
+  nameOf(name: FilterName, code: string): string {
+    return this.names.get(nameKey(name, code)) ?? code
+  }
+
   /** Another search in this one's place (asked by a card, My layers...). */
   replace({ filters, names }: DirectoryAsked) {
     this.filters = filters
-    for (const [code, name] of Object.entries(names)) this.names.set(code, name)
+    for (const [key, name] of Object.entries(names)) this.names.set(key, name)
     this.list = null
     this.replaced++
     void this.search()
   }
 
-  /** No filters, nothing on the map. */
+  /** No filters, nothing on the map; still listing companies, or people. */
   clear() {
-    this.replace({ filters: {}, names: {} })
+    const { people } = this.filters
+    this.replace({ filters: people ? { people } : {}, names: {} })
   }
 
   show(view: Partial<ListView>) {

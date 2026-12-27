@@ -15,6 +15,7 @@ from starlette.routing import Route
 
 from ... import Request, get_db
 from ..background import MEDIA_TYPE
+from ..people import person_number
 from ..search.connection import set_up_connection
 from ..search.matching import table_exists
 from ..tile_answers import tile_coordinates
@@ -23,7 +24,8 @@ from .choices import choices
 from .filters import Filters, WrongFilter, read_filters, search_key
 from .found import MOST_FOUND, Found, TooMany, find, summary
 from .kept import KeptSearches
-from .pages import MOST_IN_FILE, VIEW_PARAMETERS, View, csv_file, ids_of, read_view, results
+from .pages import MOST_IN_FILE, VIEW_PARAMETERS, View, csv_file, page_of, read_view, results
+from .people_pages import person_card
 from .tiles import tile
 
 MOST_DEPARTEMENTS = 5
@@ -31,9 +33,9 @@ MOST_DEPARTEMENTS = 5
 SETTINGS = [
     # Reading every company takes 2 to 5 seconds, longer from the disk.
     "SET LOCAL statement_timeout = '30s'",
-    # Large joins shared between processes ran out of the database container's shared
-    # memory, and failed.
-    "SET LOCAL enable_parallel_hash = off",
+    # Two processes more per query, the default, took two to three times as long. (Their
+    # shared memory: docker-compose.override.yml, shm_size.)
+    "SET LOCAL max_parallel_workers_per_gather = 6",
 ]
 # When the data was last imported: a search kept from before isn't used again.
 IMPORTED = """
@@ -64,13 +66,17 @@ def explains_refusals(answer: Answer) -> Answer:
     return explained
 
 
+def filters_of(request: Request) -> Filters:
+    asked = request.query_params.items()
+    return read_filters({name: value for name, value in asked if name not in VIEW_PARAMETERS})
+
+
 async def search_of(request: Request) -> tuple[Found, View]:
     """What the address's filters find, and the part of it asked for."""
-    asked = request.query_params
-    filters = read_filters({name: value for name, value in asked.items() if name not in VIEW_PARAMETERS})
+    filters = filters_of(request)
     if not filters.narrowed:
         raise WrongFilter("at least one filter")
-    view = read_view(asked)
+    view = read_view(request.query_params)
     database = get_db(request)
     if not await table_exists(database, "extra.company"):
         raise HTTPException(404, "No companies here: import fr-sirene.")
@@ -111,8 +117,9 @@ async def found_tile(request: Request) -> Response:
 @explains_refusals
 async def found_page(request: Request) -> Response:
     search, view = await search_of(request)
-    count, ids = await run_in_threadpool(ids_of, search, view)
-    return JSONResponse({"count": count, "results": await results(get_db(request), ids)})
+    count, which = await run_in_threadpool(page_of, search, view)
+    listed = await results(get_db(request), search, which, filters_of(request))
+    return JSONResponse({"count": count, "results": listed})
 
 
 @explains_refusals
@@ -120,11 +127,19 @@ async def found_file(request: Request) -> Response:
     search, _ = await search_of(request)
     if len(search) > MOST_IN_FILE:
         raise HTTPException(413, f"Over {MOST_IN_FILE:,} found: too many for a file.")
+    filters = filters_of(request)
+    name = "people" if filters.people else "companies"
     return StreamingResponse(
-        csv_file(get_db(request), search.ids.tolist()),
+        csv_file(get_db(request), search, filters),
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": 'attachment; filename="companies.csv"'},
+        headers={"Content-Disposition": f'attachment; filename="{name}.csv"'},
     )
+
+
+async def person(request: Request) -> Response:
+    """A person running companies, with all of them; null when there's no such one."""
+    number = person_number(request.path_params["person"])
+    return JSONResponse(await person_card(get_db(request), number) if number is not None else None)
 
 
 async def areas_named(request: Request) -> Response:
@@ -143,6 +158,7 @@ routes = [
     Route("/directory/tiles/{z}/{x}/{y}.mvt", found_tile),
     Route("/directory/page", found_page),
     Route("/directory/file", found_file),
+    Route("/directory/person/{person}", person),
     Route("/directory/areas", areas_named),
     Route("/directory/choices", filter_choices),
 ]

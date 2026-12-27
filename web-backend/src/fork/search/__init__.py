@@ -19,8 +19,7 @@ and everything else with a name (schema/fork/search.sql), ranked together.
 - results.py: the shape of a result every search but places and stations gives;
 - ranking.py: the order of everything found together.
 
-People aren't in the search box: people.py finds them by name (officers.py: those
-running companies; elected.py: the elected officials), at its own route.
+People aren't in the search box: the directory finds them (../directory/).
 """
 
 import asyncio
@@ -52,7 +51,6 @@ from .nearby import DEFAULT_KM, MAX_KM, search_nearby
 from .radio import search_radio_sites
 from .addresses import search_addresses
 from .companies import search_companies
-from .people import search_people
 from .sheets import search_sheets
 from .airports import search_airports
 from .markers import search_markers
@@ -77,17 +75,6 @@ async def search(request: Request) -> Response:
         results = await everything_found(database, query, language, request, limit)
     end = time.monotonic_ns()
     return JSONResponse({"time": (end - start) / 1e9, "results": results})
-
-
-@cache_for(86400)
-@says_when_too_long
-async def people(request: Request) -> Response:
-    """The people the query names (people.py)."""
-    database = get_db(request)
-    query, _, limit = read_request(request)
-    await set_up_connection(database)
-    near, closed = map_centre(request), closed_wanted(request)
-    return JSONResponse({"results": await search_people(database, query, near, limit, closed=closed)})
 
 
 def read_request(request: Request) -> tuple[str, str, int]:
@@ -185,5 +172,4 @@ def map_centre(request: Request) -> tuple[float, float]:
 
 routes = [
     Route("/search/typeahead", endpoint=search),
-    Route("/search/people", endpoint=people),
 ]

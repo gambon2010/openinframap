@@ -14,6 +14,8 @@ export interface FoundDepartement {
 /** What a search found, in short. */
 export interface Found {
   count: number
+  /** Found too, but nowhere on the map. */
+  unplaced: number
   /** West, south, east, north; null when nothing's found. */
   bounds: [number, number, number, number] | null
   /** Those with the most. */
@@ -37,6 +39,8 @@ export interface Choice {
 export interface Choices {
   activities: Choice[]
   legal_forms: Choice[]
+  roles: Choice[]
+  political_labels: Choice[]
 }
 
 /** A place to keep a search to, and what tells it from another of the same name. */
@@ -81,7 +85,7 @@ let choices: Promise<Choices> | undefined
 export function filterChoices(): Promise<Choices> {
   choices ??= answer<Choices>(`${BACKEND_BASE_URL}/directory/choices`).catch(() => {
     choices = undefined
-    return { activities: [], legal_forms: [] }
+    return { activities: [], legal_forms: [], roles: [], political_labels: [] }
   })
   return choices
 }

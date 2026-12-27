@@ -8,6 +8,7 @@ from dataclasses import dataclass, fields
 from typing import Any
 from urllib.parse import urlencode
 
+from ..people import LARGEST_NUMBER
 from ..search.companies import query_words
 
 # A list of codes longer than this is a mistake.
@@ -26,10 +27,25 @@ PERIOD = re.compile(r"^(1[89]|20)\d{2}(-(0[1-9]|1[0-2]))?$")
 
 # These alone find every company in France: not a search yet (modules/directory/filters.ts
 # has the same; its test checks).
-NOT_NARROWING = ("state", "head_offices", "exact_places")
+NOT_NARROWING = ("people", "state", "head_offices", "exact_places")
+# Those that ask something of the company: the people listed are then the ones running it.
+ONLY_COMPANY = ("name", "activity", "opened", "closed", "employees", "form", "category", "run_by")
+PLACES = ("area", "near", "inside")
+ABOUT_COMPANY = ONLY_COMPANY + PLACES
+# Those about the people running companies, and those only elected officials have.
+ABOUT_MANAGER = ("person", "born", "home", "role", "runs")
+ABOUT_ELECTED = ("office", "label")
 
 STATES = ("open", "closed", "all")
+# Where people are drawn: at their company, or in the town they live in.
+PEOPLE_AT = ("work", "home")
 CATEGORIES = ("PME", "ETI", "GE")
+# INPI's codes for what someone is in a company (extra.officer_role).
+ROLE = re.compile(r"^(\d{1,3}|EI)$")
+# An elected official's office: a mayor, a deputy mayor, else the register's file.
+OFFICE = re.compile(r"^(mayor|deputy_mayor|cm|epci|ca|cd|cr|ma|dep|sen|rpe|consfde|afe)$")
+POLITICAL_LABEL = re.compile(r"^L[A-Z]{2,4}$")
+MOST_COMPANIES_RUN = 10_000
 
 
 class WrongFilter(ValueError):
@@ -71,6 +87,8 @@ class Near:
 class Filters:
     """A search's filters, by their parameter's name; an empty one isn't used."""
 
+    # What's listed: companies, or people (PEOPLE_AT says where they are).
+    people: str = ""
     name: str = ""
     activity: tuple[str, ...] = ()
     area: tuple[str, ...] = ()
@@ -84,15 +102,26 @@ class Filters:
     category: tuple[str, ...] = ()
     head_offices: bool = False
     exact_places: bool = False
+    run_by: int | None = None  # a person's number
+    person: str = ""
+    born: Period | None = None
+    home: tuple[str, ...] = ()
+    role: tuple[str, ...] = ()
+    runs: int = 0  # at least this many companies
+    office: tuple[str, ...] = ()
+    label: tuple[str, ...] = ()
+
+    def asks(self, names: tuple[str, ...]) -> bool:
+        """Whether any of these filters is set."""
+        return any(
+            getattr(self, field.name) != field.default for field in fields(self) if field.name in names
+        )
 
     @property
     def narrowed(self) -> bool:
         """Whether it asks for something: without, it's every company in France."""
-        return any(
-            getattr(self, field.name) != field.default
-            for field in fields(self)
-            if field.name not in NOT_NARROWING
-        )
+        ignored = NOT_NARROWING if self.people else NOT_NARROWING + ABOUT_ELECTED
+        return self.asks(tuple(field.name for field in fields(self) if field.name not in ignored))
 
 
 def read_name(value: str) -> str:
@@ -170,6 +199,15 @@ def read_inside(value: str) -> tuple[tuple[float, float], ...]:
     return corners
 
 
+def read_number(most: int) -> Callable[[str], int]:
+    def read(value: str) -> int:
+        if not re.fullmatch(r"-?\d{1,19}", value) or abs(int(value)) > most:
+            raise WrongFilter(f"not a number it can be: {value[:100]}")
+        return int(value)
+
+    return read
+
+
 def read_yes(value: str) -> bool:
     if value != "1":
         raise WrongFilter("1, or nothing")
@@ -177,6 +215,7 @@ def read_yes(value: str) -> bool:
 
 
 READERS: dict[str, Callable[[str], Any]] = {
+    "people": one_of(*PEOPLE_AT),
     "name": read_name,
     "activity": codes(ACTIVITY),
     "area": codes(AREA),
@@ -190,6 +229,14 @@ READERS: dict[str, Callable[[str], Any]] = {
     "category": codes(re.compile(f"^({'|'.join(CATEGORIES)})$")),
     "head_offices": read_yes,
     "exact_places": read_yes,
+    "run_by": read_number(LARGEST_NUMBER),
+    "person": read_name,
+    "born": read_period,
+    "home": codes(AREA),
+    "role": codes(ROLE),
+    "runs": read_number(MOST_COMPANIES_RUN),
+    "office": codes(OFFICE),
+    "label": codes(POLITICAL_LABEL),
 }
 
 

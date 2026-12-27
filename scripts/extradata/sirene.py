@@ -20,6 +20,7 @@ from offline_maps.departements import DEPARTEMENTS
 
 from .base import EXTRA_DIR, downloaded_on
 from .france import FrenchSource
+from .people import place_people
 
 COMPANIES_DATASET = "https://www.data.gouv.fr/api/1/datasets/base-sirene-des-entreprises-et-de-leurs-etablissements-siren-siret/"
 POSITIONS_DATASET = "https://www.data.gouv.fr/api/1/datasets/geolocalisation-des-etablissements-du-repertoire-sirene-pour-les-etudes-statistiques/"
@@ -147,6 +148,7 @@ class SireneCompanies(FrenchSource):
             kept = write_establishments(self.FOLDER, csv, self.id, areas)
             print(f"      {kept} establishments with a position", flush=True)
             load_establishments(conn, cur, csv)
+            place_people(conn, cur)
         finally:
             csv.unlink(missing_ok=True)  # 6 GB for France: made again from the files
         return kept

@@ -1,7 +1,7 @@
-// Fork: companies and people (docs/plans/companies-and-people.md): a panel to filter
-// France's companies, everything found drawn on the map and listed. The button among the
-// map's opens it (panel.tsx); the search is state.ts's, run by the backend
-// (web-backend/src/fork/directory/).
+// Fork: companies and people (docs/plans/archive/companies-and-people.md): a panel to
+// filter France's companies, the people running them and the elected officials, everything
+// found drawn on the map and listed. The button among the map's opens it (panel.tsx); the
+// search is state.ts's, run by the backend (web-backend/src/fork/directory/).
 import { addLegend } from '../../services/legend.ts'
 import { searchDirectory } from '../../services/requests.ts'
 import type { ForkModule } from '../../types.ts'
@@ -48,7 +48,7 @@ const directoryModule: ForkModule = {
 /** The printed map's line for them. */
 function legendOf({ found, title }: Directory) {
   if (!found) return []
-  const label = `${title} (${countText(found.result.count)})`
+  const label = `${title} (${countText(found)})`
   return [{ title: directoryTitle(), entries: [{ label, colour: FOUND_COLOUR, shape: 'dot' as const }] }]
 }
 

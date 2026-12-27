@@ -1085,7 +1085,8 @@
       "since": "since {{year}}",
       "born": "(born {{year}})",
       "place": "Place",
-      "rough": "Approximate: INSEE only knows the town"
+      "rough": "Approximate: INSEE only knows the town",
+      "others": "Other companies ({{count}})"
     },
     "council": {
       "title": "Council of {{commune}}",
@@ -1097,6 +1098,14 @@
       "profession": "Profession",
       "mandates": "Mandates",
       "since": "since {{year}}"
+    },
+    "person": {
+      "born": "Born",
+      "home": "Lives in",
+      "companies": "Companies ({{count}})",
+      "missing": "{{count}} more, not in INSEE’s register.",
+      "show": "Show them on the map",
+      "closed": "closed"
     }
   },
   "elected": {
@@ -1194,7 +1203,9 @@
       "newest": "Newest first",
       "oldest": "Oldest first",
       "largest": "Most employees first",
-      "label": "Order"
+      "label": "Order",
+      "youngest": "Youngest first",
+      "most-companies": "Most companies first"
     },
     "in-view": "In view",
     "closed-line": "closed",
@@ -1226,6 +1237,48 @@
     "copied_one": "{{count}} marker added to My layers, in “{{name}}”.",
     "copied_other": "{{count}} markers added to My layers, in “{{name}}”.",
     "companies_one": "{{number}} company",
-    "companies_other": "{{number}} companies"
+    "companies_other": "{{number}} companies",
+    "company": "The company",
+    "person": {
+      "title": "Who runs the company",
+      "born": "Born",
+      "role": "Role",
+      "name": "Their name",
+      "name-help": "Last name, first names, or both",
+      "name-example": "jean martin",
+      "born-help": "Known for all but two thirds of the sole traders",
+      "home": "Lives in",
+      "role-help": "What they are in the company",
+      "role-example": "gérant, président",
+      "runs": "Runs at least",
+      "runs-unit": "companies",
+      "run-by": "Run by"
+    },
+    "elected": {
+      "title": "Elected officials",
+      "mayor": "Mayor",
+      "deputy-mayor": "Deputy mayor",
+      "label": "Political label",
+      "office": "Office",
+      "office-example": "mayor, deputy",
+      "label-help": "Of the list they were elected on, where known",
+      "label-example": "divers centre"
+    },
+    "shown": "Shown",
+    "at-work": "Where they work",
+    "at-home": "Where they live",
+    "listed": "What to list",
+    "list-companies": "Companies",
+    "list-people": "People",
+    "shown-help": "At their company’s address, or in the town they live in (the street isn’t known). Elected officials are at their town hall, or in the middle of their département.",
+    "born-in": "born {{period}}",
+    "runs-many": "at least {{count}} companies",
+    "run-by": "run by {{name}}",
+    "unplaced": "+ {{number}} not on the map: their place isn’t known",
+    "would-help": "To find fewer: {{filters}}.",
+    "and-more": "{{company}} and {{others}} more",
+    "born-line": "born {{year}}",
+    "people_one": "{{number}} person",
+    "people_other": "{{number}} people"
   }
 }

@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { matching } from './offers.ts'
+import { matching, offerOffices } from './offers.ts'
 
 const CHOICES = [
   { code: 'I', label: 'Hébergement et restauration' },
@@ -17,4 +18,11 @@ test('every word typed, wherever it is, accents and capitals or not', () => {
 test('a code; everything when nothing is typed', () => {
   expect(found('56.1')).toEqual(['56.10A'])
   expect(found('')).toHaveLength(3)
+})
+
+test('the offices offered are those the backend takes', async () => {
+  const python = readFileSync('../web-backend/src/fork/directory/filters.py', 'utf8')
+  const taken = /OFFICE = re.compile\(r"\^\(([^)]*)\)/.exec(python)![1].split('|')
+  const offered = (await offerOffices('')).map(({ code }) => code)
+  expect(new Set(offered)).toEqual(new Set(taken))
 })

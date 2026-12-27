@@ -3,6 +3,7 @@
 import { t } from '../../core/i18n.ts'
 
 export type FilterName =
+  | 'people'
   | 'name'
   | 'activity'
   | 'area'
@@ -16,22 +17,51 @@ export type FilterName =
   | 'category'
   | 'head_offices'
   | 'exact_places'
+  | 'run_by'
+  | 'person'
+  | 'born'
+  | 'home'
+  | 'role'
+  | 'runs'
+  | 'office'
+  | 'label'
 
 export type Filters = Partial<Record<FilterName, string>>
 
 /** Those that alone find every company in France: not a search yet (filters.py
  * `narrowed`; a test checks they agree). */
-export const NOT_NARROWING: FilterName[] = ['state', 'head_offices', 'exact_places']
+export const NOT_NARROWING: FilterName[] = ['people', 'state', 'head_offices', 'exact_places']
+/** Those about the company. */
+export const ABOUT_COMPANY: FilterName[] = [
+  'name',
+  'activity',
+  'opened',
+  'closed',
+  'employees',
+  'form',
+  'category',
+  'area',
+  'near',
+  'inside'
+]
+/** Those about the people running companies, and those only elected officials have (not
+ * used when it's companies that are listed). */
+export const ABOUT_MANAGER: FilterName[] = ['person', 'born', 'home', 'role', 'runs']
+export const ABOUT_ELECTED: FilterName[] = ['office', 'label']
 
 /** Those whose value is a list of codes, each with a name. */
-const NAMED: FilterName[] = ['activity', 'form', 'area']
+const NAMED: FilterName[] = ['activity', 'form', 'area', 'role', 'home', 'office', 'label']
 
 /** The shortest name searched (search/companies.py query_words). */
 export const SHORTEST_NAME = 3
 
 export function narrows(filters: Filters): boolean {
-  return Object.keys(filters).some((name) => !NOT_NARROWING.includes(name as FilterName))
+  const ignored = filters.people ? NOT_NARROWING : [...NOT_NARROWING, ...ABOUT_ELECTED]
+  return Object.keys(filters).some((name) => !ignored.includes(name as FilterName))
 }
+
+/** What a filter's code is known by among the names: "30" is a role and an activity. */
+export const nameKey = (filter: FilterName, code: string): string => `${filter}:${code}`
 
 /** The filters with one set, or taken out when empty. */
 export function withFilter(filters: Filters, name: FilterName, value: string): Filters {
@@ -93,12 +123,25 @@ export function cornersOf(value: string | undefined): [number, number][] {
 /** What a search is about, in a few words ("Boulangerie, Bas-Rhin"): the codes by
  * their names. */
 export function describe(filters: Filters, names: ReadonlyMap<string, string>): string {
-  const words = filters.name ? [`“${filters.name}”`] : []
-  for (const filter of NAMED) {
-    words.push(...codesOf(filters[filter]).map((code) => names.get(code) ?? code))
+  const typed = [filters.name, filters.person].filter(Boolean)
+  const words = typed.map((text) => `“${text}”`)
+  for (const filter of filters.people ? NAMED : NAMED.filter((name) => !ABOUT_ELECTED.includes(name))) {
+    words.push(...codesOf(filters[filter]).map((code) => names.get(nameKey(filter, code)) ?? code))
   }
+  words.push(...aboutPerson(filters, names))
   if (filters.near)
     words.push(t('directory.within', 'within {{km}} km of a point', { km: nearOf(filters.near)?.km }))
   if (filters.inside) words.push(names.get('inside') ?? t('directory.inside-area', 'inside an area'))
   return words.join(', ')
+}
+
+function aboutPerson({ born, runs, run_by }: Filters, names: ReadonlyMap<string, string>): string[] {
+  const words: string[] = []
+  if (born) words.push(t('directory.born-in', 'born {{period}}', { period: spanOf(born).join('–') }))
+  if (runs) words.push(t('directory.runs-many', 'at least {{count}} companies', { count: Number(runs) }))
+  if (run_by) {
+    const name = names.get(nameKey('run_by', run_by)) ?? run_by
+    words.push(t('directory.run-by', 'run by {{name}}', { name }))
+  }
+  return words
 }

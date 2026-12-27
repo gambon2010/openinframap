@@ -2,7 +2,12 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Found } from './backend.ts'
 import { Directory } from './state.ts'
 
-const result = (count: number): Found => ({ count, bounds: null, departements: [] })
+const result = (count: number): Found => ({
+  count,
+  unplaced: 0,
+  bounds: null,
+  departements: []
+})
 
 /** Each request made, answered when the test says. */
 let asked: { url: string; answer: (response: unknown) => void }[]
@@ -57,4 +62,14 @@ test('a search refused says why', async () => {
   asked[0].answer({ ok: false, status: 504 })
   await vi.waitFor(() => expect(directory.problem).toContain('takes too long'))
   expect(directory.found).toBeNull()
+})
+
+test('cleared, it still lists people; what was asked is a name by its filter', () => {
+  const directory = new Directory()
+  directory.replace({ filters: { people: 'home', role: '30' }, names: { 'role:30': 'Gérant' } })
+  expect(directory.nameOf('role', '30')).toBe('Gérant')
+  expect(directory.nameOf('activity', '30')).toBe('30')
+  directory.clear()
+  expect(directory.filters).toEqual({ people: 'home' })
+  expect(directory.searching).toBe(false)
 })

@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe as group, expect, test } from 'vitest'
 import {
+  ABOUT_ELECTED,
+  ABOUT_MANAGER,
   NOT_NARROWING,
   cornersOf,
   describe,
@@ -26,10 +28,19 @@ group('a filter set or emptied', () => {
     expect(narrows({ state: 'closed', name: 'paul' })).toBe(true)
   })
 
-  test("the backend's not narrowing are the same", () => {
+  test('an office is a search for people, not for companies', () => {
+    expect(narrows({ office: 'mayor' })).toBe(false)
+    expect(narrows({ office: 'mayor', people: 'work' })).toBe(true)
+    expect(narrows({ people: 'work' })).toBe(false)
+  })
+
+  test.each([
+    ['NOT_NARROWING', NOT_NARROWING],
+    ['ABOUT_MANAGER', ABOUT_MANAGER],
+    ['ABOUT_ELECTED', ABOUT_ELECTED]
+  ])("the backend's %s are the same", (group, names) => {
     const python = readFileSync('../web-backend/src/fork/directory/filters.py', 'utf8')
-    const names = /NOT_NARROWING = \(([^)]*)\)/.exec(python)![1].match(/\w+/g)
-    expect(names).toEqual(NOT_NARROWING)
+    expect(new RegExp(`${group} = \\(([^)]*)\\)`).exec(python)![1].match(/\w+/g)).toEqual(names)
   })
 })
 
@@ -63,9 +74,18 @@ test('a point and its distance, an area: as text and back', () => {
 
 test('what a search is about, its codes by their names', () => {
   const names = new Map([
-    ['56.10A', 'Restauration traditionnelle'],
-    ['departement:67', 'Bas-Rhin']
+    ['activity:56.10A', 'Restauration traditionnelle'],
+    ['area:departement:67', 'Bas-Rhin'],
+    ['office:mayor', 'Mayor'],
+    ['run_by:7', 'Jean MARTIN']
   ])
   const filters = { name: 'paul', activity: '56.10A', area: 'departement:67', state: 'all' }
   expect(describe(filters, names)).toBe('“paul”, Restauration traditionnelle, Bas-Rhin')
+  expect(describe({ people: 'work', person: 'jean', office: 'mayor', born: '1950..' }, names)).toBe(
+    '“jean”, Mayor, born 1950–'
+  )
+  // An office says nothing of the companies.
+  expect(describe({ office: 'mayor', run_by: '7', runs: '3' }, names)).toBe(
+    'at least 3 companies, run by Jean MARTIN'
+  )
 })

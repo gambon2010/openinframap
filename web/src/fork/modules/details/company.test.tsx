@@ -4,6 +4,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { CompanyDetails } from '../../types.ts'
 import type { CompanyFound, CompanyOfficer } from './company.types.ts'
 import { debugMode } from '../../services/debug-mode.ts'
+import { searchDirectory } from '../../services/requests.ts'
 import { CompanyCard, companyState, officerDetails } from './company.tsx'
 
 const company = (opened: string | null, closed: string | null): CompanyDetails => ({
@@ -36,6 +37,8 @@ const officer = (more: Partial<CompanyOfficer> = {}): CompanyOfficer => ({
   role_code: '30',
   since: '2012-05-01',
   born: '1958-03',
+  person: null,
+  companies: null,
   head_office: null,
   ...more
 })
@@ -71,9 +74,15 @@ describe("the card's people", () => {
     geometry: { coordinates: [7.5, 48.5] }
   }
 
-  const card = (open: (found: CompanyFound) => void) =>
+  const card = (openCompany: (found: CompanyFound) => void, openManager = vi.fn()) =>
     render(
-      <CompanyCard name="BOULANGERIE" activity={undefined} company={company(null, null)} openCompany={open} />
+      <CompanyCard
+        name="BOULANGERIE"
+        activity={undefined}
+        company={company(null, null)}
+        openCompany={openCompany}
+        openManager={openManager}
+      />
     )
   const lines = () => [...document.querySelectorAll('.oim-company-people li')].map((li) => li.textContent)
 
@@ -103,7 +112,26 @@ describe("the card's people", () => {
     expect(lines()).toEqual(['Paul BOEHLER, gérant, since 2012 (born 1958)', 'HOLDING B, président'])
   })
 
-  test("a company running it opens its own card; a person's name is no link", async () => {
+  test('a person opens their card, their other companies the map', async () => {
+    backendWith([
+      officer({ person: '-7', companies: 3 }),
+      officer({ name: 'Luc', person: '8', companies: 1 })
+    ])
+    const openManager = vi.fn()
+    const asked = vi.fn()
+    searchDirectory.answer(asked)
+    card(vi.fn(), openManager)
+    await userEvent.click(await screen.findByRole('button', { name: 'Paul BOEHLER' }))
+    expect(openManager).toHaveBeenCalledWith('-7', 'Paul BOEHLER')
+    // Luc has no other.
+    await userEvent.click(screen.getByRole('button', { name: /Other companies/ }))
+    expect(asked).toHaveBeenCalledWith({
+      filters: { run_by: '-7', state: 'all', head_offices: '1' },
+      names: { 'run_by:-7': 'Paul BOEHLER' }
+    })
+  })
+
+  test('a company running it opens its own card; someone without a number is no link', async () => {
     backendWith([officer(), officer({ name: 'HOLDING B', head_office: headOffice })])
     const open = vi.fn()
     card(open)

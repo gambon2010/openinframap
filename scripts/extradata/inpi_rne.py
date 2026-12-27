@@ -5,7 +5,7 @@ docs/plans/archive/company-officers.md).
 INPI publishes the register's stock as one zip of JSON files on an FTP server (a login
 from data.inpi.fr, kept in data/local/inpi-login.txt): 5,470 files of 5,000 companies,
 177 GB unzipped. Each file is read straight from the zip, in parallel, and only the
-companies' current mandates kept (a few hundred bytes of each company's file): one CSV
+companies' current mandates and the sole traders kept (a few hundred bytes of each company's file): one CSV
 file, loaded by one COPY. The roles' labels come from the Annuaire des entreprises (the
 State's company directory, its search-infra repository, MIT). The annual accounts' stock
 is downloaded beside it and kept for later, not imported (the owner's wish).
@@ -30,7 +30,7 @@ import netsafe
 
 from .base import EXTRA_DIR, downloaded_on
 from .france import FrenchSource
-from .inpi_rne_load import load_officers
+from .inpi_rne_load import SOLE_TRADER, load_officers
 
 SERVER = "ftp://www.inpi.net/"
 LOGIN_FILE = data_folders.LOCAL_DIR / "inpi-login.txt"
@@ -39,9 +39,13 @@ LOGIN_FILE = data_folders.LOCAL_DIR / "inpi-login.txt"
 OFFICERS_STOCK = re.compile(r"^stock_RNE_formalites_.*\.zip$")
 ACCOUNTS_STOCK = re.compile(r"^stock_RNE_comptes_annuels_.*\.zip$")
 ROLES = "https://raw.githubusercontent.com/annuaire-entreprises-data-gouv-fr/search-infra/main/helpers/labels/roles_dirigeants.json"
-# The record kinds with officers: companies, and farms run as companies (a GAEC). A
-# sole trader's (personnePhysique) is the person SIRENE already names.
+# The record kinds with officers: companies, and farms run as companies (a GAEC).
 COMPANY_KINDS = ("personneMorale", "exploitation")
+# A sole trader's record: the person is the business.
+SOLE_TRADER_KIND = "personnePhysique"
+SOLE_TRADER_LABEL = "Entrepreneur individuel"
+# INPI's word for a person who didn't ask INSEE to keep their name unpublished.
+PUBLISHED = "O"
 # Files read at once: each worker holds one file's JSON (38 MB, a few hundred MB as
 # Python objects).
 WORKERS = max(1, min(8, (os.cpu_count() or 2) - 1))
@@ -81,7 +85,7 @@ class InpiOfficers(FrenchSource):
             (
                 "officers",
                 self.CHOICES["officers"][0],
-                f"{cost}; about 3 GB in the database for all of France",
+                f"{cost}; about 6 GB in the database for all of France",
             )
         ]
 
@@ -160,8 +164,9 @@ def import_roles(conn, cur) -> None:
     if data is None:
         raise SystemExit(f"INPI: the roles' labels are gone from {ROLES}.")
     cur.execute("TRUNCATE extra.officer_role")
+    labels = {**json.loads(data), SOLE_TRADER: SOLE_TRADER_LABEL}
     psycopg2.extras.execute_values(
-        cur, "INSERT INTO extra.officer_role VALUES %s", list(json.loads(data).items())
+        cur, "INSERT INTO extra.officer_role VALUES %s", list(labels.items())
     )
     conn.commit()
 
@@ -221,7 +226,7 @@ def in_areas(record: dict, areas: list[str]) -> bool:
 
 def company_commune(content: dict) -> str | None:
     """The INSEE code of the commune the company is registered in."""
-    for kind in COMPANY_KINDS:
+    for kind in (*COMPANY_KINDS, SOLE_TRADER_KIND):
         if kind in content:
             address = content[kind].get("adresseEntreprise", {}).get("adresse", {})
             return address.get("codeInseeCommune")
@@ -242,6 +247,18 @@ def officers_of(record: dict) -> Iterator[tuple]:
             role = power.get("roleEntreprise")
             if row and role:
                 yield (int(siren), role, *row)
+    trader = sole_trader(record["formality"], content.get(SOLE_TRADER_KIND, {}))
+    if trader:
+        yield (int(siren), SOLE_TRADER, *trader)
+
+
+def sole_trader(formality: dict, business: dict) -> tuple | None:
+    """A sole trader's own values after the role (COLUMNS); None if not one, or if they
+    asked for their name not to be published."""
+    owner = business.get("identite", {}).get("entrepreneur")
+    if not owner or formality.get("diffusionINSEE") != PUBLISHED:
+        return None
+    return person_mandate({"individu": owner})
 
 
 def person_mandate(power: dict) -> tuple | None:

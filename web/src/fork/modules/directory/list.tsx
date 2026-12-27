@@ -12,6 +12,7 @@ import { type FoundResult, type Page, askPage, directoryUrl } from './backend.ts
 import { openFound } from './clicks.ts'
 import { MOST_COPIED, MOST_IN_FILE, PER_PAGE } from './directory.constants.ts'
 import type { Filters } from './filters.ts'
+import { detailsOf, keyOf, notesOf } from './result-text.ts'
 import type { Directory, ListView, Sort } from './state.ts'
 
 /** How close the map comes to a result it didn't show. */
@@ -33,7 +34,7 @@ export function ResultList({ directory, map, view, filters }: ListProps) {
   const page = useLoaded(pageOf, question)
   return (
     <>
-      <ListControls directory={directory} view={view} />
+      <ListControls directory={directory} view={view} sorts={sortsOf(filters)} />
       {view.place && (
         <p className="oim-directory-note">
           {t('directory.at-place', 'Those at this address.')}{' '}
@@ -50,7 +51,7 @@ export function ResultList({ directory, map, view, filters }: ListProps) {
         <>
           <ul className="oim-directory-list">
             {page.results.map((result) => (
-              <ResultLine key={result.company?.siret} result={result} map={map} />
+              <ResultLine key={keyOf(result)} result={result} map={map} />
             ))}
           </ul>
           <Pages directory={directory} page={view.page} count={page.count} />
@@ -111,13 +112,32 @@ const boundsOf = (map: Map): string =>
     .map((degrees) => degrees.toFixed(5))
     .join('~')
 
-function ListControls({ directory, view }: { directory: Directory; view: ListView }) {
-  const sorts: [Sort, string][] = [
+/** The orders a list can have: people by when they were born and how many companies they
+ * run, companies by when they opened and their employees. */
+function sortsOf({ people }: Filters): [Sort, string][] {
+  return [
     ['near', t('directory.sort.near', 'Nearest first')],
-    ['newest', t('directory.sort.newest', 'Newest first')],
+    [
+      'newest',
+      people ? t('directory.sort.youngest', 'Youngest first') : t('directory.sort.newest', 'Newest first')
+    ],
     ['oldest', t('directory.sort.oldest', 'Oldest first')],
-    ['largest', t('directory.sort.largest', 'Most employees first')]
+    [
+      'largest',
+      people
+        ? t('directory.sort.most-companies', 'Most companies first')
+        : t('directory.sort.largest', 'Most employees first')
+    ]
   ]
+}
+
+interface ListControlsProps {
+  directory: Directory
+  view: ListView
+  sorts: [Sort, string][]
+}
+
+function ListControls({ directory, view, sorts }: ListControlsProps) {
   return (
     <div className="oim-directory-controls">
       <Select
@@ -146,13 +166,11 @@ function ResultLine({ result, map }: { result: FoundResult; map: Map }) {
       map.flyTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), RESULT_ZOOM) })
     openFound(result)
   }
-  const closed = result.company?.closed && t('directory.closed-line', 'closed')
-  const under = [result.subtype, result.company?.address, closed].filter(Boolean).join(' · ')
   return (
     <li>
       <button type="button" onClick={open}>
         <span>{result.name}</span>
-        <small>{under}</small>
+        <small>{detailsOf(result)}</small>
       </button>
     </li>
   )
@@ -229,9 +247,8 @@ async function copyToLayer(filters: Filters, name: string) {
   )
 }
 
-/** A result as a marker: what it does, its address and SIRET in its notes. */
-function pointOf({ name, subtype, company, geometry }: FoundResult) {
-  const [lon, lat] = geometry.coordinates
-  const siret = company && `SIRET ${company.siret}`
-  return { name, notes: [subtype, company?.address, siret].filter(Boolean).join('\n'), lon, lat }
+/** A result as a marker, what's known of it in its notes. */
+function pointOf(result: FoundResult) {
+  const [lon, lat] = result.geometry.coordinates
+  return { name: result.name, notes: notesOf(result), lon, lat }
 }

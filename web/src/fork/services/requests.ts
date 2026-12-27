@@ -22,7 +22,8 @@ export const openResult = new Request<SearchResult>()
 export interface DirectoryAsked {
   /** By parameter, as the backend takes them (web-backend directory/filters.py). */
   filters: Record<string, string>
-  /** What the codes in them are called ("commune:67447": "Schiltigheim"). */
+  /** What the codes in them are called, by filter ("area:commune:67447": "Schiltigheim",
+   * "inside": "Quarry"; modules/directory/filters.ts nameKey). */
   names: Record<string, string>
 }
 export const searchDirectory = new Request<DirectoryAsked>()

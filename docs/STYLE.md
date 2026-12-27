@@ -257,7 +257,9 @@ the dock takes one panel at a time):
 - A place INSEE only knows the town of is a hollow dot (white, ringed); one closed for good
   is grey.
 - The area a search is kept to (around a point, inside an area) is a dashed indigo line.
-- The panel's bottom always shows how many are found; picked values are lit chips with a ×
+- People are drawn the same way. Where they live only the town is known: a hollow dot or a
+  circle at its town hall, never a dot that looks like a house.
+- The panel's bottom always shows how many are found, and how many have no place; picked values are lit chips with a ×
   (`picker.tsx`), what's offered listed under the field. Closed, a chip under the search box
   says what's on the map.
 

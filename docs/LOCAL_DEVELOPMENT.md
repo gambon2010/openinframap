@@ -723,8 +723,8 @@ points (`--only biomethane`), plus the classified installations (ICPE, Seveso
 sites among them) from Géorisques (`import fr-georisques-icpe`), France's addresses
 and companies, and IGN's 1:25 000 sheets, for the search box (`import fr-ign-sheets`:
 20 MB; `import fr-sirene`: INSEE's SIRENE, 3.8 GB once,
-9.3 GB in the database for France; `import fr-inpi-rne`: the companies' officers from
-INPI's business register, 15 GB once plus 4 GB of annual accounts kept for later, 2 GB
+10 GB in the database for France; `import fr-inpi-rne`: the people running them, from
+INPI's business register, 15 GB once plus 4 GB of annual accounts kept for later, 6.5 GB
 in the database; it needs a free data.inpi.fr account with "Accès au serveur SFTP –
 Entreprises" granted, its user and password written in `data/local/inpi-login.txt` as
 `user=...` and `password=...` lines; `import fr-elected`: the elected officials from

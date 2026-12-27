@@ -23,10 +23,14 @@ from starlette.routing import Route
 
 from .. import Request, get_db
 from ..util import cache_for
-from .search.elected import OFFICE_NUMBER, OFFICE_RANK
+from .people import person_name, person_number
 from .search.matching import table_exists
-from .search.officers import person_name
 
+# A commune's council: its mayor, its deputy mayors in order ("1er adjoint au Maire"),
+# then the others.
+OFFICE_RANK = """CASE WHEN m.office = 'Maire' THEN 0
+                      WHEN m.office ILIKE '%adjoint au maire' THEN 1 ELSE 2 END"""
+OFFICE_NUMBER = "substring(m.office FROM '^[0-9]+')::integer"
 COMMUNE_AT = """
     SELECT code, name FROM extra.commune
      WHERE NOT extra.is_arrondissement(code)
@@ -54,20 +58,25 @@ COUNCIL_MEMBERS = f"""
      GROUP BY 1, m.last_name, m.first_name, m.born
      ORDER BY min({OFFICE_RANK}), min({OFFICE_NUMBER}) NULLS LAST, m.last_name, m.first_name
 """
-PERSON_MANDATES = """
-    SELECT m.kind, m.office, m.area_name, m.area_code, t.name AS town, m.mandate_since, m.office_since,
-           m.label, l.label AS label_text, m.list_name, m.list_votes_pct, m.elected_round,
-           m.last_name, m.first_name, m.born, m.profession
+# What a mandate is for; a constituency's or a canton's name says little without its
+# département ("1ère circonscription, Cher").
+AREA_NAME = """CASE m.kind WHEN 'dep' THEN concat_ws(', ', lower(m.area_name), d.name)
+                           WHEN 'cd' THEN concat_ws(', ', m.area_name, d.name)
+                           ELSE m.area_name END"""
+AREA_DEPARTEMENT = "LEFT JOIN extra.departement d ON d.code = left(m.area_code, 2)"
+PERSON_MANDATES = f"""
+    SELECT m.kind, m.office, {AREA_NAME} AS area_name, m.area_code, t.name AS town,
+           m.mandate_since, m.office_since, m.label, l.label AS label_text, m.list_name,
+           m.list_votes_pct, m.elected_round, m.last_name, m.first_name, m.born, m.profession
       FROM extra.elected_mandate m
       LEFT JOIN search_town_hall t ON t.commune = m.commune
       LEFT JOIN extra.political_label l ON l.code = m.label
+      {AREA_DEPARTEMENT}
      WHERE extra.elected_number(m.last_name, m.first_name, m.born) = :person
 """
 # A person's mandates in this order: their commune's, then the wider ones (the
 # register's files).
 KIND_ORDER = ["cm", "ca", "epci", "cd", "cr", "ma", "dep", "sen", "rpe", "consfde", "afe"]
-# A person's number: 64 bits, signed (extra.person_number).
-LARGEST_NUMBER = 2**63 - 1
 
 
 @cache_for(86400)
@@ -104,15 +113,6 @@ async def person(request: Request) -> Response:
         return JSONResponse(None)
     rows = await database.execute(text(PERSON_MANDATES), {"person": number})
     return JSONResponse(person_card([row._mapping for row in rows]))
-
-
-def person_number(asked: str) -> Optional[int]:
-    """A person's number from the address, None if it can't be one."""
-    try:
-        number = int(asked)
-    except ValueError:
-        return None
-    return number if -LARGEST_NUMBER - 1 <= number <= LARGEST_NUMBER else None
 
 
 def council_list(row) -> dict:

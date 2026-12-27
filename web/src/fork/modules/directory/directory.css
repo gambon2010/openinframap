@@ -31,6 +31,21 @@
   font-size: 0.85rem;
 }
 
+.oim-directory-unplaced,
+.oim-directory-narrower small {
+  display: block;
+  clear: both;
+  color: var(--oim-text-color-light);
+}
+
+/* The filters by subject, foldable (all-filters.tsx). */
+.oim-directory-section > summary {
+  padding: 4px 0;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
 /* Tick boxes under the other controls' start. */
 .oim-directory .oim-form-row > input[type='checkbox'] {
   justify-self: start;

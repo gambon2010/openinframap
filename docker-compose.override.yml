@@ -3,6 +3,9 @@
 
 services:
   db:
+    # What the processes of one query share (upstream's 128 MB: the joins of France's
+    # companies and people ran out of it, and failed). Only taken when used.
+    shm_size: 2gb
     # The database port on the host, for the web-backend when it runs outside
     # Docker (uvicorn): postgresql://osm:osm@localhost:5432/osm.
     # This computer only: from the network, everything goes through the gate.

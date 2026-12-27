@@ -14,6 +14,8 @@ def mandate(**more) -> dict:
         "used_name": None,
         "first_names": None,
         "born": None,
+        "person": None,
+        "companies": None,
         "officer_siren": None,
         "officer_name": None,
         **more,
@@ -21,13 +23,22 @@ def mandate(**more) -> dict:
 
 
 def test_a_person_their_name_role_birth_and_since():
-    row = mandate(last_name="BOEHLER", first_names="PAUL", born="1958-03", since=datetime.date(2012, 5, 1))
+    row = mandate(
+        last_name="BOEHLER",
+        first_names="PAUL",
+        born="1958-03",
+        since=datetime.date(2012, 5, 1),
+        person=-7,
+        companies=3,
+    )
     assert officer(row, None) == {
         "name": "Paul BOEHLER",
         "role": "Gérant",
         "role_code": "30",
         "since": "2012-05-01",
         "born": "1958-03",
+        "person": "-7",
+        "companies": 3,
         "head_office": None,
     }
 

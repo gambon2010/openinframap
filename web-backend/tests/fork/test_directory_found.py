@@ -9,10 +9,10 @@ import mapbox_vector_tile  # type: ignore[import-untyped]
 import numpy as np
 import pytest
 
-from src.fork.directory.filters import Filters, Near, WrongFilter
+from src.fork.directory.filters import WrongFilter
 from src.fork.directory.found import COPY_HEADER, ROW, Found, read_rows, sorted_by_place, summary
 from src.fork.directory.kept import KeptSearches
-from src.fork.directory.pages import View, ids_of, read_view, safe_cell
+from src.fork.directory.pages import View, page_of, read_view, safe_cell
 from src.fork.directory.places import degrees, place_codes
 from src.fork.directory.tiles import PLACES_ZOOM, tile
 
@@ -33,8 +33,13 @@ def rows(*results: tuple[float, ...]) -> np.ndarray:
     return found
 
 
-def search(*results, **filters) -> Found:
-    return sorted_by_place(rows(*results), Filters(**filters))
+def search(*results) -> Found:
+    return sorted_by_place(rows(*results))
+
+
+def ids_of(found: Found, view: View) -> tuple[int, list[int]]:
+    count, which = page_of(found, view)
+    return count, found.ids[which].tolist()
 
 
 def around_strasbourg(count: int) -> Found:
@@ -103,11 +108,12 @@ def test_no_tile_where_nothing_was_found():
     assert tile(search(), 0, 0, 0) is None
 
 
-def test_only_what_s_near_or_inside_is_kept():
-    results = [(1, 7.75, 48.58), (2, 7.76, 48.58), (3, 8.5, 48.58)]
-    assert set(search(*results, near=Near(7.75, 48.58, 2)).ids) == {1, 2}
-    corners = ((7.755, 48), (9, 48), (9, 49), (7.755, 49))
-    assert set(search(*results, inside=corners).ids) == {2, 3}
+def test_someone_without_a_place_is_counted_apart():
+    nowhere = float("nan")
+    found = search((1, 7.75, 48.58), (2, nowhere, nowhere))
+    assert (list(found.ids), found.unplaced) == ([1], 1)
+    assert summary(found, 1)["unplaced"] == 1
+    assert summary(search((2, nowhere, nowhere)), 1)["count"] == 0
 
 
 def test_the_summary_counts_and_names_the_departements_with_the_most():
