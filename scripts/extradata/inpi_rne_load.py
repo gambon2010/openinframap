@@ -1,5 +1,5 @@
 """Fork: extra data (scripts/extra_data.py): the mandates read from INPI's register
-(inpi_rne.py) loaded into the database: the people each once (extra.person), linked to the
+(inpi_rne_read.py) loaded into the database: the people each once (extra.person), linked to the
 companies they run (extra.company_officer)."""
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from .people import PERSON_COLUMNS, forget_people, write_people
 # The role a sole trader has in their own business (INPI's own codes are numbers).
 SOLE_TRADER = "EI"
 
-# A mandate's values, as inpi_rne.py reads them.
+# A mandate's values, as inpi_rne_read.py reads them.
 COLUMNS = [
     "siren",
     "role",

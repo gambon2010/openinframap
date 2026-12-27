@@ -1,19 +1,15 @@
-"""scripts/extradata/inpi_rne.py: the mandates read from INPI's register's records (the
-stock's JSON, made-up companies), which are kept, and the stock's newest file."""
+"""scripts/extradata/inpi_rne_read.py and inpi_rne.py: the mandates read from INPI's
+register's records (the stock's JSON, made-up companies), which are kept, and the stock's
+newest file."""
 
 import csv
 import json
 import re
 import zipfile
 
-from extradata.inpi_rne import (
-    OFFICERS_STOCK,
-    in_areas,
-    newest_name,
-    officers_of,
-    write_officers,
-)
+from extradata.inpi_rne import OFFICERS_STOCK, newest_name
 from extradata.inpi_rne_load import COLUMNS
+from extradata.inpi_rne_read import in_areas, officers_of, write_officers
 
 
 def person(

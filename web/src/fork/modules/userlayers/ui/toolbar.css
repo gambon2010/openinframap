@@ -21,6 +21,14 @@
   background: var(--oim-content-background);
   box-shadow: var(--oim-drop-shadow);
 }
+/* Where the toolbar would reach over a panel opened on the right (ui/dock.tsx), the panel
+   starts under it. */
+@media (max-width: 1500px) {
+  .maplibregl-map:has(.oim-ul-toolbar) .oim-dock {
+    top: 60px;
+    max-height: calc(100% - 70px);
+  }
+}
 .oim-ul-toolbar-group {
   display: flex;
   align-items: center;

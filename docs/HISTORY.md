@@ -2406,7 +2406,7 @@ be played back step by step. The "My layers" button (top right) opens the panel.
   Terra Draw prototyped for My layers' plain lines and areas (the
   prototype not kept): it removed none of our drawing code (graphics and measurements
   need it), added 140 lines and a second way of drawing, and made six tests impossible.
-  tokml writes no styles. Both kept ours; the reasons in `docs/plans/reuse-review.md`.
+  tokml writes no styles. Both kept ours; the reasons in `docs/plans/archive/reuse-review.md`.
 
 ### Version 3: one workspace (docs/plans/my-layers-v3.md)
 

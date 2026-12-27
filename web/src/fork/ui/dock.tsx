@@ -7,9 +7,8 @@ import { slotIn } from './react/mount.tsx'
 import { useChanges } from './react/use-changes.ts'
 import './panel.css'
 
-/** Room between the panel and the buttons, and kept above and below it. */
+/** Room between the panel and the buttons. */
 const BUTTONS_GAP = 6
-const EDGES = 20
 
 /** A panel docked on the right: it draws a <Panel>, `onClose` closes it. */
 type DockedPanel = ComponentType<{ onClose: () => void }>
@@ -66,12 +65,11 @@ function Dock({ map, opened, DockedPanel }: { map: Map; opened: Opened; DockedPa
   )
 }
 
-/** The dock's place: left of the buttons (their column can change width), as high as the
- * map allows. */
+/** The dock's place: left of the buttons (their column can change width). */
 function DockPlace({ map, children }: { map: Map; children: ReactNode }) {
-  const [place, setPlace] = useState(() => placeIn(map))
+  const [right, setRight] = useState(() => leftOfButtons(map))
   useEffect(() => {
-    const move = () => setPlace(placeIn(map))
+    const move = () => setRight(leftOfButtons(map))
     map.on('resize', move)
     return () => {
       map.off('resize', move)
@@ -79,14 +77,13 @@ function DockPlace({ map, children }: { map: Map; children: ReactNode }) {
   }, [map])
   // The wheel scrolls the panel, not the map's zoom.
   return (
-    <div className="oim-dock" style={place} onWheel={(event) => event.stopPropagation()}>
+    <div className="oim-dock" style={{ right }} onWheel={(event) => event.stopPropagation()}>
       {children}
     </div>
   )
 }
 
-function placeIn(map: Map): { right: number; maxHeight: number } {
-  const container = map.getContainer()
-  const buttons = container.querySelector('.maplibregl-ctrl-top-right')?.getBoundingClientRect()
-  return { right: (buttons?.width ?? 0) + BUTTONS_GAP, maxHeight: container.clientHeight - EDGES }
+function leftOfButtons(map: Map): number {
+  const buttons = map.getContainer().querySelector('.maplibregl-ctrl-top-right')
+  return (buttons?.getBoundingClientRect().width ?? 0) + BUTTONS_GAP
 }

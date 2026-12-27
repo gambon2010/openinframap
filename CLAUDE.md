@@ -66,7 +66,7 @@ invent:
    be reused.
 
 Write down what was looked at (the plan, or `docs/HISTORY.md`), so the next person
-doesn't search again. Parts written before this rule: `docs/plans/reuse-review.md`.
+doesn't search again. Parts written before this rule: `docs/plans/archive/reuse-review.md`.
 
 ## Code is written for a human reader
 

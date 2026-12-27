@@ -641,8 +641,8 @@ filter and the schema fingerprint builds and exports carry.
   levels in `extra.activity`, the legal forms in `extra.legal_form`, the départements in
   `extra.departement`; `inpi_rne.py`: the companies' officers from INPI's national
   business register (RNE: one 15 GB zip of JSON files on INPI's FTP server, its login in
-  `data/local/inpi-login.txt`; each file read from the zip in parallel, only the current
-  mandates kept): the people each once in `extra.person` (month and year of birth, home town; one
+  `data/local/inpi-login.txt`; `inpi_rne_read.py` reads each file from the zip in
+  parallel, keeping only the current mandates): the people each once in `extra.person` (month and year of birth, home town; one
   person is the mandates whose personal fields are all the same, capitals aside, the
   town's name only without a commune code or postcode; their number made from those, so
   it's the same after another import), linked to the

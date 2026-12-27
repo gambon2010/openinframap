@@ -10,6 +10,7 @@
   top: 10px;
   z-index: 3;
   display: flex;
+  max-height: calc(100% - 20px);
 }
 
 .oim-dock > .oim-panel {
