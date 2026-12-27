@@ -21,8 +21,11 @@ function files(dir: string): string[] {
   })
 }
 
+/** A test, or what only tests use (fake-map.ts, test-setup.ts). */
+const isForTests = (file: string) => /\.test\.tsx?$|\/(fake|test)-[^/]+$/.test(file)
+
 /** The fork's code, without its tests. */
-const sources = () => files(FORK).filter((file) => !/\.test\.tsx?$/.test(file))
+const sources = () => files(FORK).filter((file) => !isForTests(file))
 
 /** The fork files a file imports (relative imports only), as paths from src/fork. */
 function forkImports(file: string): string[] {

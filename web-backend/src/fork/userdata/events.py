@@ -6,7 +6,9 @@ changes). As soon as something is saved or shared (bell.py):
 
 - "changes": new saved changes on layers the user can see: the log's last (what changed
   is asked for: news.py);
-- "access": what the user can see changed (a layer shared with them, or not any more);
+- "access": what the user can see changed (a layer shared with them, or not any more),
+  the page loads everything again; not for a layer they've just made, which is in the
+  changes;
 - "people", "point": who else is there, and a place one of them points at (presence.py).
 
 The event id is the last change seen: a page that reconnects (the browser does it by
@@ -23,7 +25,7 @@ from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from starlette.responses import Response, StreamingResponse
 
 from ... import Request
@@ -54,10 +56,27 @@ class Look:
     last: int
     # Whether the user can see any of those since the last look.
     changed: bool
-    # What they can see, and how: "<layer>=<level>,...".
-    seen: str
+    # The layers they can see, and how.
+    seen: dict[str, access.Level]
+    # Their own layers made since the last look.
+    made: set[str]
     people: list[dict]
     points: list[Point]
+
+
+async def layers_changed(db: AsyncConnection, since: int, last: int) -> tuple[set[str], set[str]]:
+    """The layers changed after `since` and up to `last`, and those of them made then."""
+    if last <= since:
+        return set(), set()
+    rows = await db.execute(
+        text(
+            """SELECT layer_id, bool_or(op = 'layer_create') AS made FROM userdata.change
+                WHERE id > :since AND id <= :last GROUP BY layer_id"""
+        ),
+        {"since": since, "last": last},
+    )
+    made_by_layer = {str(r.layer_id): r.made for r in rows}
+    return set(made_by_layer), {layer for layer, made in made_by_layer.items() if made}
 
 
 async def look(engine: AsyncEngine, user: User, since: int, last_point: int = 0) -> Look:
@@ -69,29 +88,32 @@ async def look(engine: AsyncEngine, user: User, since: int, last_point: int = 0)
         last = await last_change(db)
         levels = await access.levels(db, user, deleted=True)
         seen = {layer: level for layer, level in levels.items() if access.at_least(level, "view")}
-        changed: set[str] = set()
-        if last > since:
-            rows = await db.execute(
-                text("SELECT DISTINCT layer_id FROM userdata.change WHERE id > :since AND id <= :last"),
-                {"since": since, "last": last},
-            )
-            changed = {str(r.layer_id) for r in rows}
+        changed, made = await layers_changed(db, since, last)
         told_of = {here.user_id for here in others} | {point.user_id for point in points}
         theirs = await access.seen_by(db, told_of)
     return Look(
         last=last,
         changed=not changed.isdisjoint(seen),
-        seen=",".join(sorted(f"{layer}={level}" for layer, level in seen.items())),
+        seen=seen,
+        # Not someone else's: it may have been shared after the page had heard of its making.
+        made={layer for layer in made if seen.get(layer) == "owner"},
         people=people_json(others, set(seen), theirs),
         points=[point for point in points if not theirs.get(point.user_id, set()).isdisjoint(seen)],
     )
+
+
+def sees_differently(before: Look, now: Look) -> bool:
+    """Whether what they can see changed, other than by layers they've just made."""
+    just_made = now.made - before.seen.keys()
+    others = {layer: level for layer, level in now.seen.items() if layer not in just_made}
+    return others != before.seen
 
 
 def told(before: Look, now: Look) -> Iterator[str]:
     """What to tell a page, from one look to the next."""
     if now.changed:
         yield event("changes", {"last": now.last}, now.last)
-    if now.seen != before.seen:
+    if sees_differently(before, now):
         yield event("access", {}, now.last)
     if now.people != before.people:
         yield event("people", {"people": now.people})

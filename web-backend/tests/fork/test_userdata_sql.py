@@ -12,7 +12,7 @@ import pytest
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from src.fork.userdata import events, layers
-from src.fork.userdata.events import look
+from src.fork.userdata.events import look, told
 from src.fork.userdata.presence import Presence, Selected
 from src.fork.userdata.schema import ensure_schema
 from src.fork.userdata.users import User
@@ -130,7 +130,7 @@ def test_a_change_refused_is_said_by_its_place_and_nothing_is_saved(run):
         status, answer = await server.save(BOB, [own, item("feature_update")])
         assert status == 403 and answer["change"] == 1
         now = await look(server.engine, BOB, 0)
-        assert now.last == 2 and now.seen == ""
+        assert now.last == 2 and now.seen == {}
 
     run(test)
 
@@ -175,5 +175,27 @@ def test_people_are_seen_once_they_share_a_layer(run, monkeypatch):
         assert now.people == [{"id": "1", "name": "Ann", "selected": selected}]
         assert [point.lon for point in now.points] == [7.75]
         assert (await look(server.engine, BOB, 0, here.last_point)).points == []
+
+    run(test)
+
+
+def test_a_layer_you_make_is_only_a_change_one_shared_with_you_is_access(run):
+    def kinds(before: events.Look, now: events.Look) -> list[str]:
+        return [each.split("event: ")[1].split("\n")[0] for each in told(before, now)]
+
+    async def test(server: Server) -> None:
+        anns, bobs = await look(server.engine, ANN, 2), await look(server.engine, BOB, 2)
+        own = str(uuid.uuid4())
+        await server.save(ANN, [{"op": "layer_create", "layer_id": own, "data": {}, "made_at": AT}])
+        async with server.engine.begin() as db:
+            await db.exec_driver_sql(
+                f"INSERT INTO userdata.layer_access (layer_id, user_id, level) VALUES ('{own}', 2, 'view')"
+            )
+        assert kinds(anns, await look(server.engine, ANN, anns.last)) == ["changes"]
+        shared = await look(server.engine, BOB, bobs.last)
+        assert kinds(bobs, shared) == ["changes", "access"]
+        async with server.engine.begin() as db:
+            await db.exec_driver_sql("DELETE FROM userdata.layer_access")
+        assert kinds(shared, await look(server.engine, BOB, shared.last)) == ["access"]
 
     run(test)

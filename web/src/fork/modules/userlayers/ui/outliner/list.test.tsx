@@ -1,6 +1,6 @@
 // What My layers' list draws and does, through its outside only (the list, clicks,
 // right-click menus, renaming, drag and drop), on a real store.
-import { act, createEvent, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { Store } from '../../state/store.ts'
@@ -13,6 +13,7 @@ import { Outliner } from './outliner.ts'
 import type { OutlinerActions } from './types.ts'
 import { closeContextMenu } from '../../../../ui/context-menu.tsx'
 import { ITEMS_SHOWN } from './constants.ts'
+import { describeList, drop, menuOf } from './list-reader.ts'
 
 const point = (x = 0): GeoJSON.Point => ({ type: 'Point', coordinates: [x, 0] })
 const line: GeoJSON.LineString = {
@@ -30,54 +31,8 @@ let footer: HTMLElement
 const updates = new Changes()
 let actions: OutlinerActions & { selected: string[] }
 
-/** What a row says: its own text (not its picture's or buttons'), and its state. */
-function rowText(row: Element): string {
-  const parts: string[] = []
-  for (const child of row.children) {
-    if (child.matches('button, .oim-ul-thumb, ul')) continue
-    const text = child.textContent?.trim()
-    if (text) parts.push(text)
-  }
-  const flags = [
-    row.classList.contains('active') ? 'active' : '',
-    row.classList.contains('oim-on') ? 'selected' : '',
-    row.getAttribute('aria-expanded') === 'false' ? 'closed' : ''
-  ].filter(Boolean)
-  return parts.join(' | ') + (flags.length ? `  [${flags.join(', ')}]` : '')
-}
-
-/** The list as lines, indented by depth. */
-function describeList(): string[] {
-  const lines: string[] = []
-  const walk = (list: Element, depth: number) => {
-    for (const li of list.children) {
-      const header = li.querySelector(':scope > .oim-ul-folder-row, :scope > .oim-ul-layer-row')
-      const hidden = li.classList.contains('hidden') ? '  [hidden]' : ''
-      lines.push(
-        '  '.repeat(depth) + (header ? rowText(header) + hidden : rowText(li) || li.textContent?.trim())
-      )
-      for (const sub of li.querySelectorAll(':scope > ul')) walk(sub, depth + 1)
-    }
-  }
-  const tree = list.querySelector('.oim-ul-tree')
-  if (tree) walk(tree, 0)
-  else lines.push(list.textContent?.trim() ?? '')
-  return lines
-}
-
 function footerTitles(): string[] {
   return [...footer.querySelectorAll('button')].map((b) => b.title || b.textContent || '')
-}
-
-/** The right-click menu of a row: its entries' text. */
-function menuOf(row: Element): string[] {
-  fireEvent.contextMenu(row)
-  const menu = document.querySelector('.oim-context-menu')
-  const entries = [...(menu?.querySelectorAll('h4, button, summary, hr') ?? [])].map((e) =>
-    e.tagName === 'HR' ? '---' : (e.textContent?.trim() ?? '')
-  )
-  act(() => closeContextMenu())
-  return entries
 }
 
 function rowNamed(name: string): HTMLElement {
@@ -94,18 +49,6 @@ function itemNamed(name: string): HTMLElement {
   )
   if (!row) throw new Error(`no item ${name}`)
   return row
-}
-
-/** A drag carrying an item or a layer, dropped on a row (`clientY`: where on it; the
- * rows are at 0, without a height, here). */
-function drop(row: HTMLElement, type: 'item' | 'layer', id: string, clientY = 1) {
-  const data = { [`application/x-oim-${type}`]: id }
-  const dataTransfer = { types: Object.keys(data), getData: (each: string) => data[each] ?? '' }
-  for (const kind of ['dragOver', 'drop'] as const) {
-    const event = createEvent[kind](row)
-    Object.defineProperties(event, { dataTransfer: { value: dataTransfer }, clientY: { value: clientY } })
-    fireEvent(row, event)
-  }
 }
 
 /** The list and its buttons, drawn again at each update, as the sidebar does. */
@@ -188,7 +131,7 @@ const layerNames = () => [...store.layers.values()].map((layer) => layer.name)
 
 describe('what the list shows', () => {
   test('nothing yet', () => {
-    expect(describeList().join('\n')).toMatch(/No layer yet/)
+    expect(describeList(list).join('\n')).toMatch(/No layer yet/)
     expect(footerTitles()).toEqual([
       'New layer',
       'A folder to drag layers into',
@@ -199,16 +142,16 @@ describe('what the list shows', () => {
   test('folders, layers, groups and items', () => {
     const { units } = sampleLayers()
     expand(units)
-    expect(describeList()).toMatchSnapshot()
+    expect(describeList(list)).toMatchSnapshot()
     expect(footerTitles()).toMatchSnapshot()
   })
 
   test('a search shows what matches, every group open', async () => {
     sampleLayers()
     await userEvent.type(screen.getByRole('searchbox'), 'bridge')
-    expect(describeList()).toMatchSnapshot()
+    expect(describeList(list)).toMatchSnapshot()
     await userEvent.type(screen.getByRole('searchbox'), ' of sighs')
-    expect(describeList()).toEqual([expect.stringMatching(/Nothing matches/)])
+    expect(describeList(list)).toEqual([expect.stringMatching(/Nothing matches/)])
   })
 
   test('a filter: only what it keeps, said on its button', async () => {
@@ -345,7 +288,7 @@ describe('renaming in place', () => {
     act(() => newFolder(outliner))
     expect(nameField()!.value).toBe('New folder')
     await userEvent.keyboard('Later{Enter}')
-    expect(describeList().join('\n')).toMatch(/Later/)
+    expect(describeList(list).join('\n')).toMatch(/Later/)
   })
 })
 
@@ -408,7 +351,7 @@ describe('drag and drop', () => {
     expect(store.personal.folderOf(store.layers.get(hidden)!)).toBe('Ops')
     expect(actions.reordered).toHaveBeenCalled()
     drop(rowNamed('Plans'), 'layer', hidden, -1) // the row's upper half
-    const order = describeList().filter((line) => /Plans|Hidden one/.test(line))
+    const order = describeList(list).filter((line) => /Plans|Hidden one/.test(line))
     expect(order[0]).toMatch(/Hidden one/)
     expect(store.personal.folderOf(store.layers.get(plans)!)).toBe('Ops')
   })

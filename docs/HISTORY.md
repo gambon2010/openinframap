@@ -3013,3 +3013,6 @@ all on the map). It replaced `/search/people`, which nothing in the app asked.
   same in the browser, and order isn't compared.
 - **A refused change held all the next ones back** (a batch is all or nothing): that layer's
   are set aside, and a copy in a layer of yours is offered.
+- **A layer you made reloaded all of them:** the page was told that what it could see had
+  changed, though the layer was already in the changes it had just been sent. Someone else's
+  new layer still does: it may be shared after the page has passed its making in the log.
