@@ -22,7 +22,7 @@ there.** The log, versions, merge and access rules stay.
 
 ## What you'd see
 
-- **You move a unit; the others see it move in under half a second.** A change is sent when
+- **You move a unit; the others see it move at once** (the aim: under half a second). A change is sent when
   it's finished: the mouse released, a field left, an item placed. Not each letter, nor the
   path of a drag.
 - **No Save button.** In its place, a word: *Saved*, *Sending…*, or *Offline: 3 changes
@@ -49,7 +49,7 @@ work nobody looked at.
 
 Deleted by one while the other changed it: deleted, with the same line, and **Put it back**.
 
-## Two faults found while planning (to fix first)
+## Faults found while planning (to fix first)
 
 Checked with throwaway tests, both failing today:
 
@@ -70,9 +70,9 @@ And one read in the code, not reproduced:
 
 ### Sending (browser, `state/`)
 
-- `sender.ts` (new): takes the finished changes, sends one batch at a time, half a second at
-  most after the last one; what's added meanwhile goes in the next. No answer: tries again,
-  waiting longer each time up to 30 s, and at once when the connection is back.
+- `sender.ts` (new): sends a finished change at once, one batch at a time; what's added while
+  one is on its way goes in the next. No answer: tries again, waiting longer each time up to
+  30 s, and at once when the connection is back.
 - The unsaved changes become two lists: **on their way** and **waiting**. Only the first is
   dropped when the server answers. That's fault 1.
 - **A change refused for good** (access taken away, layer deleted) is set aside, not sent
