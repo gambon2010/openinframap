@@ -1,7 +1,8 @@
 # A click selects the whole thing (plan, 2026-12-27)
 
 Asked (spec 10.108): clicking a street or a contour line selects all of it, not the piece
-under the pointer. Not started.
+under the pointer. Built 2026-12-27, as planned but
+for what "As built" says.
 
 ## What's cut today, and why
 
@@ -94,7 +95,17 @@ Checks that matter most:
 - **Renaming a copied street** (asked with it): roads can't be copied since 2026-11-26,
   so there's nothing to rename. To be taken up if copying them comes back.
 
-## To decide
+## Decided (2026-12-27)
 
-- A motorway clicked: all of it, across France (proposed), or only its part in this
-  commune, as a street?
+A motorway clicked: all of it, across France.
+
+## As built
+
+- **The shapes in a table of their own** (`search_place_shape`), not a column: the search
+  reads `search_place_more` whole pages at a time, and they're twice its size.
+- **Tertiary roads' numbers too** (`osm_ref_way`): most départementales are tertiary, and
+  weren't there.
+- **What's one road by its number:** a motorway's (A) or national road's (N) number and a
+  railway line's code are France's only one: all its pieces, wherever they are. Each
+  département has its own D 1: the pieces touching the one clicked.
+- **The length** counts a dual carriageway or a station's tracks once.

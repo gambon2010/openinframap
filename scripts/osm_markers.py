@@ -4,7 +4,8 @@ objects (one read), named or not: road distance markers ("D 422, PR 12"), railwa
 kilometre points ("PK 412.3"), level crossings ("PN 12") and motorway exits ("A 35,
 exit 4"), into osm_numbered_point; and the numbered main roads and the railways, into
 osm_ref_way, for the points that don't say which road or line they're on
-(schema/fork/search-markers.sql finds the nearest).
+(schema/fork/search-markers.sql finds the nearest) and for a click on one, which
+selects all of it (web-backend background/whole.py).
 """
 
 import re
@@ -13,8 +14,9 @@ import re
 ROAD_MARKER, RAIL_MARKER = "road_marker", "rail_marker"
 LEVEL_CROSSING, MOTORWAY_EXIT = "level_crossing", "motorway_exit"
 ROAD, RAILWAY = "road", "railway"
-# Roads numbered by the State and the départements: those markers and exits are on.
-NUMBERED_ROADS = ("motorway", "trunk", "primary", "secondary")
+# Roads numbered by the State and the départements: those markers and exits are on, and
+# a click selects whole by their number (web-backend background/whole.py).
+NUMBERED_ROADS = ("motorway", "trunk", "primary", "secondary", "tertiary")
 AREAS_AND_LINES = ("LineString", "MultiLineString")
 
 # A road's number as written ("D 422", "D422", "A 35", "N 4", "RN 4", "M 35", "D 906b"),

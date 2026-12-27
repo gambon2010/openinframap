@@ -20,6 +20,7 @@ import { roadCard } from './popup.tsx'
 import { roadsKey } from './key.tsx'
 import { ROADS_PREFIX, roadLayers } from './layers.ts'
 import { RAILWAYS_PREFIX, TRANSIT_KINDS, TRANSIT_PREFIX } from './rail-layers.ts'
+import { selectWholeRoads } from './whole-road.tsx'
 import { NAME_COLOUR, NAME_HALO_COLOUR, NAME_HALO_WIDTH } from './roads.constants.ts'
 
 const ROADS = roadLayers()
@@ -193,6 +194,7 @@ const roads: ForkModule = {
     if (map.isStyleLoaded()) loaded()
     else map.once('load', loaded)
     highlightWholeLines(map)
+    selectWholeRoads(map)
   }
 }
 

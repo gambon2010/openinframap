@@ -23,6 +23,8 @@ import type { Details as DetailsPanel } from '../../ui/details-panel.tsx'
 import { FeatureHighlight } from '../../ui/highlight.ts'
 import { leftColumn } from '../../ui/left-column.tsx'
 import { nothingClickableAt, selectNearLines } from './near-click.ts'
+import { wholeShape } from '../../core/whole-shape.ts'
+import { resultQuestion } from './whole-result.ts'
 import { mapMode } from '../../services/map-mode.ts'
 import { menuJustDismissed } from '../../ui/context-menu.tsx'
 import { deselectOnEmptyClicks } from './deselect.ts'
@@ -153,11 +155,20 @@ class Details {
       )
       this.selected = null
       if (backend?.outline) this.highlight.showShape(backend.outline)
-      else this.highlight.showPoint(result.longitude, result.latitude)
+      else this.showWholeResult(result)
     }
     // After the flight, once the tiles there have loaded (or after a few seconds).
     this.map.once('moveend', () => this.map.once('idle', open))
     setTimeout(open, 6000)
+  }
+
+  /** A ring where a result is, then all of it once it comes: a street, a river... */
+  private showWholeResult(result: SearchResult) {
+    this.highlight.showPoint(result.longitude, result.latitude)
+    const stillWanted = this.highlight.begin()
+    void wholeShape(resultQuestion(result)).then((whole) => {
+      if (whole && stillWanted()) this.highlight.showShape(whole.geometry)
+    })
   }
 
   /** What closing a search result's card does: its highlight goes. */

@@ -7,7 +7,9 @@
 -- the pieces on or in it that it names ("Pont de Normandie", "Tunnel du Mont-Blanc":
 -- not every road over a stream), a lake its water, a peak or pass its point with its
 -- altitude. Each with where it is (its commune: France's, extra.commune; else the
--- nearest town), a point and its extent (the map fits it). And each commune's town
+-- nearest town), a point, its extent (the map fits it) and its whole shape
+-- (search_place_shape: lit when it's picked or clicked, web-backend background/whole.py).
+-- And each commune's town
 -- hall (search_town_hall), where the search places its elected officials.
 --
 -- A table, made of temp tables (a materialized view can't read them), made again whole
@@ -140,6 +142,7 @@ ANALYZE grouped;
 -- piece's), commune, a point on its longest piece and its extent; peaks and passes
 -- their point and altitude ("2962": the mapped value's number).
 CREATE TEMP TABLE place_result AS
+SELECT row_number() OVER () AS id, r.* FROM (
 SELECT (array_agg(name ORDER BY ST_Length(geometry) DESC))[1] AS name,
        -- A river with water between its banks is a river; water alone a lake.
        CASE WHEN bool_or(kind = 'waterway') THEN 'waterway' ELSE min(kind) END AS kind,
@@ -149,12 +152,14 @@ SELECT (array_agg(name ORDER BY ST_Length(geometry) DESC))[1] AS name,
        NULL::text AS detail,
        (array_agg(point ORDER BY ST_Length(geometry) DESC, ST_Area(geometry) DESC))[1] AS point,
        -- ST_Extent's box has no SRID of its own.
-       ST_SetSRID(ST_Extent(geometry)::geometry, 3857) AS extent
+       ST_SetSRID(ST_Extent(geometry)::geometry, 3857) AS extent,
+       ST_Collect(geometry) AS shape
   FROM grouped
  GROUP BY partition, cluster
 UNION ALL
-SELECT name, kind, nullif(type, ''), commune, commune_name, substring(ele FROM '^-?[0-9]+'), point, NULL
-  FROM piece WHERE kind IN ('peak', 'pass') OR (kind = 'nature' AND ST_Dimension(geometry) = 0);
+SELECT name, kind, nullif(type, ''), commune, commune_name, substring(ele FROM '^-?[0-9]+'), point, NULL, NULL
+  FROM piece WHERE kind IN ('peak', 'pass') OR (kind = 'nature' AND ST_Dimension(geometry) = 0)
+) r;
 ANALYZE place_result;
 
 -- The bridges and tunnels found, by name: a road of one's name near it is its
@@ -167,7 +172,8 @@ ANALYZE named_structure;
 DROP TABLE IF EXISTS search_place_more;
 CREATE TABLE search_place_more AS
 WITH kept AS (
-    SELECT r.* FROM place_result r
+    SELECT r.id, r.name, r.kind, r.subtype, r.commune, r.town, r.detail, r.point, r.extent
+      FROM place_result r
      WHERE NOT (r.kind = 'street' AND (oim_names_structure('bridge', r.name) OR oim_names_structure('tunnel', r.name))
                 AND EXISTS (SELECT 1 FROM named_structure s
                              WHERE s.name = lower(r.name)
@@ -185,7 +191,7 @@ WITH kept AS (
 )
 -- Its extent as four numbers (degrees; float4: about a metre), not a polygon (120
 -- bytes a row); none for a point.
-SELECT row_number() OVER () AS id, name, kind, subtype, commune, place AS town, detail,
+SELECT id, name, kind, subtype, commune, place AS town, detail,
        ST_Transform(point, 4326) AS geometry,
        ST_XMin(box)::real AS west, ST_YMin(box)::real AS south, ST_XMax(box)::real AS east, ST_YMax(box)::real AS north,
        -- How large a landmark it is, the larger first among equals (search/streets.py,
@@ -205,6 +211,14 @@ CREATE INDEX search_place_more_name_variants ON search_place_more USING gin (nam
 CREATE INDEX search_place_more_name_town ON search_place_more USING gin (name_town gin_trgm_ops);
 CREATE INDEX search_place_more_geometry ON search_place_more USING gist (geometry);
 ANALYZE search_place_more;
+
+-- Their whole shapes (a point has none), in a table of their own: the search reads
+-- search_place_more whole pages at a time, and these are twice its size.
+DROP TABLE IF EXISTS search_place_shape;
+CREATE TABLE search_place_shape AS
+SELECT r.id, r.shape FROM place_result r JOIN search_place_more p USING (id) WHERE r.shape IS NOT NULL;
+ALTER TABLE search_place_shape ADD PRIMARY KEY (id);
+ANALYZE search_place_shape;
 
 -- The communes by INSEE code and postcode, the neighbourhoods by code (search/communes.py).
 CREATE INDEX IF NOT EXISTS extra_commune_code ON extra.commune (code);

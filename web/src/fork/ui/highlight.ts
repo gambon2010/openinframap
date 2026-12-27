@@ -29,6 +29,17 @@ const WHOLE_SHAPE_WAIT = 400
 const PARALLEL_SPACING = 14
 const PARALLEL_MIN_ZOOM = 10
 
+/** A feature's whole shape, which the map's tiles only have in pieces; null: none. */
+type LoadWhole = (feature: MapGeoJSONFeature) => Promise<Geometry | null>
+
+const wholeShapes: { prefix: string; load: LoadWhole }[] = []
+
+/** For a module's own layers (ids starting with `prefix`): how to get the whole of a
+ * clicked piece, lit in its place once it comes. */
+export function addWholeShape(prefix: string, load: LoadWhole) {
+  wholeShapes.push({ prefix, load })
+}
+
 export class FeatureHighlight {
   _map: Map
   _request = 0
@@ -94,6 +105,10 @@ export class FeatureHighlight {
     const id = feature.properties['osm_id']
     if (id === undefined || !feature.sourceLayer) {
       this.setData(pieces)
+      const own = wholeShapes.find(({ prefix }) => feature.layer.id.startsWith(prefix))
+      void own?.load(feature).then((geometry) => {
+        if (geometry && stillWanted()) this.setData([{ type: 'Feature', geometry, properties: {} }])
+      })
       return
     }
     this.setData([])

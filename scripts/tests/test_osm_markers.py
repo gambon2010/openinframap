@@ -87,6 +87,7 @@ def test_numbered_roads_and_railways_as_lines():
         "",
         "",
     ]
+    assert marker_kind({"highway": "tertiary", "ref": "D 21"}, "LineString") == "road"
     assert marker_kind({"highway": "residential", "ref": "D 422"}, "LineString") is None
     assert marker_kind({"highway": "primary"}, "LineString") is None
     line = {"railway": "rail", "ref:FR:SNCF_Reseau": "070000", "name": "LGV Est"}

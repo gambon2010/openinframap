@@ -19,7 +19,7 @@ def carried(monkeypatch, passing: list[int], traced: dict[int, set[int]], tower:
 
     class Database:
         async def execute(self, statement, params=None):
-            if "tower_number" in str(statement):
+            if "tower_number" in f"{statement} {params}":
                 # Whether there are numbers, then this tower's.
                 return SimpleNamespace(scalar=lambda: "48")
             assert "osm_power_tower" in str(statement)

@@ -28,6 +28,7 @@ from . import (
 from .auth import LoginMiddleware
 from .background import buildings as background_buildings
 from .background import transit as background_transit
+from .background import whole as background_whole
 from .paths import IMAGES_DIR
 from .userdata.events import STREAMING as events_streaming
 
@@ -51,6 +52,8 @@ routes: list[BaseRoute] = [
     *background.routes,
     *background_buildings.routes,
     *background_transit.routes,
+    # A street, road, railway or river whole, from a click on a piece of it.
+    *background_whole.routes,
     # Agence ORE's lines and pipes (data/map/offline-maps/fr-agence-ore.pmtiles).
     *extra_lines.routes,
     # Numbers for the buildings of a commune ("WIS-47"), kept for everyone.

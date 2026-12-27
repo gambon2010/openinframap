@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse, Response
 
 from ... import Request, get_db
+from ..search.matching import table_exists
 from .line import line_alone, trace, traced_line
 
 # A tower is a point of the lines it carries: this close (metres) is on it.
@@ -85,7 +86,7 @@ async def written_number(database: AsyncConnection, osm_id: int) -> str | None:
 
 async def has_numbers(database: AsyncConnection) -> bool:
     """False for a database built before towers were numbered."""
-    return (await database.execute(text("SELECT to_regclass('tower_number') IS NOT NULL"))).scalar()
+    return await table_exists(database, "tower_number")
 
 
 async def ways_carried(database: AsyncConnection, osm_id: int) -> list[int]:

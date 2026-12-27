@@ -63,6 +63,12 @@ export function nearestPiece(point: Position, pieces: LinePiece[], reach: number
   return best?.piece
 }
 
+/** The place on some pieces nearest a point (their first without one); null: no pieces. */
+export function placeOn(pieces: LinePiece[], point: Position | null): Position | null {
+  const nearest = point && nearestPiece(point, pieces, Infinity)
+  return nearest ? nearestOnPiece(point, nearest).place : (pieces[0]?.points[0] ?? null)
+}
+
 function boxesTouch(a: LinePiece, b: LinePiece, gap: number): boolean {
   return (
     a.west <= b.east + gap && b.west <= a.east + gap && a.south <= b.north + gap && b.south <= a.north + gap

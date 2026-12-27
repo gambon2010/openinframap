@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS osm_numbered_point (
     geometry geometry(Point, 3857) NOT NULL
 );
 -- The numbered main roads and the railways, for those points that don't say which
--- they're on (search-markers.sql finds the nearest).
+-- they're on (search-markers.sql finds the nearest), and to select one whole.
 CREATE TABLE IF NOT EXISTS osm_ref_way (
     osm_id text NOT NULL,            -- 'w4487769'
     kind text NOT NULL,              -- road, railway
@@ -55,6 +55,12 @@ CREATE TABLE IF NOT EXISTS osm_ref_way (
     geometry geometry(Geometry, 3857) NOT NULL    -- simplified (osm_markers.py)
 );
 CREATE INDEX IF NOT EXISTS osm_ref_way_geometry ON osm_ref_way USING gist (geometry);
+-- The altitude of the peaks and passes mapped without one: the terrain's there
+-- (web-backend terrain/peak_heights.py; landmarks.sql).
+CREATE TABLE IF NOT EXISTS osm_peak_height (
+    osm_id text PRIMARY KEY,         -- osm_named_way's
+    metres real NOT NULL
+);
 
 -- A way's or relation's id on the background map (Protomaps' FeatureId): way 4487769
 -- is 2·2^44 + 4487769, a relation 3·2^44 + its id.

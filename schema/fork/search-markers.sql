@@ -30,6 +30,9 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
     SELECT regexp_replace(lower(regexp_replace(road, '\s', '', 'g')), '^r(?=[adnm])', '')
 $$;
 
+-- A clicked road's or railway's pieces, by its number (web-backend background/whole.py).
+CREATE INDEX IF NOT EXISTS osm_ref_way_number ON osm_ref_way (kind, oim_road_key(ref));
+
 -- The communes cut small, for a fast point-in-commune (as search-places.sql: Paris,
 -- Lyon and Marseille whole).
 CREATE TEMP TABLE marker_commune AS
