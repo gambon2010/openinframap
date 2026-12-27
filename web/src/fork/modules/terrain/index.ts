@@ -17,6 +17,8 @@ import { background, followBackground } from '../../services/background.ts'
 import { addDetailsExtra } from '../../ui/details.tsx'
 import { ForkModule } from '../../types.ts'
 import { CONTOUR_LAYERS, CONTOUR_LINE_LAYERS, LABEL_LAYER, contourLayers } from './contours.ts'
+import { contourCard } from './contour-card.tsx'
+import { highlightWholeContours } from './contour-highlight.ts'
 import { HeightRow } from './details.tsx'
 import { contoursKey } from './key.tsx'
 import { shadingBefore } from './placement.ts'
@@ -112,6 +114,8 @@ const terrain: ForkModule = {
   // Under Contour lines, a tick box for each part of them.
   key: async () => [contoursKey(contoursName())],
 
+  popup: { card: contourCard },
+
   init: ({ map }) => {
     const apply = () => place(map)
     map.on('style.load', apply)
@@ -124,6 +128,7 @@ const terrain: ForkModule = {
     followBackground(map, HILLSHADE_LAYER, 'hillshade-highlight-color', SHADING_COLOURS.highlights)
     for (const id of CONTOUR_LINE_LAYERS) followBackground(map, id, 'line-color', CONTOUR_COLOUR)
     addDetailsExtra('row', HeightRow)
+    highlightWholeContours(map)
   }
 }
 

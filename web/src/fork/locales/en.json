@@ -999,7 +999,9 @@
     "heights": "Heights on index contours",
     "intermediate": "Intermediate contours",
     "supplementary": "Supplementary contours (level ground)",
-    "depressions": "Depression ticks (hollows)"
+    "depressions": "Depression ticks (hollows)",
+    "hollow": "Contour line (hollow)",
+    "line": "Contour line"
   },
   "shortcuts": {
     "grid-reference": "Copy the grid reference under the pointer",
