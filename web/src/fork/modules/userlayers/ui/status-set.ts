@@ -1,6 +1,6 @@
 // Fork: a status given to things of the map, one (its details: status-details.tsx) or
 // several at once (status-picks.tsx): made, changed or taken off in the layer new items
-// go into, as one undo step. Sent with Save, like any item.
+// go into, as one undo step. Sent like any item.
 import { useState } from 'react'
 import type { MapGeoJSONFeature } from 'maplibre-gl'
 import { inBatches } from '../../../core/batches.ts'

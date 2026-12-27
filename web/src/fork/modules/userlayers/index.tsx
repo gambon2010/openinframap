@@ -186,9 +186,13 @@ const userlayers: ForkModule = {
     })
     void store.load()
     void store.personal.load()
-    // Others' saved changes, as they come (docs/plans/archive/sync.md, phase 4).
-    onLive('changes', () => void store.refresh())
-    onLive('access', () => void store.refresh())
+    // Others' changes, as they come (docs/plans/archive/live-sync.md).
+    onLive('changes', ({ last }) => void store.refresh(last))
+    onLive('access', () => void store.load())
+    onLive('ready', ({ last }) => {
+      workspace.sender.tryNow()
+      void store.refresh(last)
+    })
   }
 }
 

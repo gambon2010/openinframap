@@ -19,7 +19,7 @@ function itemKeys(): Shortcut[] {
   return [
     { keys: 'Ctrl+Z', does: t('shortcuts.undo', 'Undo'), group },
     { keys: 'Ctrl+Shift+Z, Ctrl+Y', does: t('shortcuts.redo', 'Redo'), group },
-    { keys: 'Ctrl+S', does: t('shortcuts.save', 'Save'), group },
+    { keys: 'Ctrl+S', does: t('shortcuts.publish', 'Publish your draft'), group },
     { keys: 'F2', does: t('shortcuts.rename', 'Rename the selected item'), group },
     { keys: 'Ctrl+D', does: t('shortcuts.duplicate', 'Duplicate it'), group },
     { keys: 'Ctrl+C, Ctrl+V', does: t('shortcuts.copy-paste', 'Copy it, paste under the pointer'), group },

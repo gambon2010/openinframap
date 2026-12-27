@@ -1,6 +1,6 @@
 // Fork: the "Status" section of a map feature's details (docs/plans/archive/statuses.md): what
 // your layer says of it, set and changed there, and what the other layers shown say.
-// Goes into the layer new items go into; sent with Save, like any item.
+// Goes into the layer new items go into; sent like any item.
 import { useMemo } from 'react'
 import type { MapGeoJSONFeature } from 'maplibre-gl'
 import { t } from '../../../core/i18n.ts'

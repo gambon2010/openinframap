@@ -48,7 +48,7 @@ export function Sidebar({ ws }: { ws: Workspace }) {
   )
 }
 
-/** The layers can't be loaded or saved, or the unsaved changes kept in this browser. */
+/** The layers can't be loaded, or the unsent changes kept in this browser. */
 function Troubles({ store }: { store: Store }) {
   return (
     <>
@@ -61,11 +61,11 @@ function Troubles({ store }: { store: Store }) {
           )}
         </p>
       )}
-      {store.keepTrouble && store.pending.length > 0 && (
+      {store.keepTrouble && store.hasUnsent && (
         <p className="oim-ul-error">
           {t(
             'userlayers.not-kept',
-            "Your unsaved changes can't be kept in this browser ({{error}}): if the page is reloaded or closed before you Save, they're lost. Save now.",
+            "Changes not sent yet can't be kept in this browser ({{error}}): they're lost if the page is closed or reloaded before they are.",
             { error: store.keepTrouble }
           )}
         </p>

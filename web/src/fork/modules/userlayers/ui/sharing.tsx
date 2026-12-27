@@ -1,6 +1,6 @@
 // Fork: sharing a layer (docs/plans/archive/sync.md, "Owners and sharing"), from its menu
 // (outliner/menus.tsx), for its owner: every other account, with no access, view or modify.
-// Saved at once (backend: userdata/sharing.py); no Save needed.
+// Saved at once (backend: userdata/sharing.py), in a draft too.
 import { useEffect, useState } from 'react'
 import { t } from '../../../core/i18n.ts'
 import { showModal } from '../../../ui/modal.tsx'

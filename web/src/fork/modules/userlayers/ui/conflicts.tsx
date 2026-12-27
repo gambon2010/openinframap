@@ -1,8 +1,8 @@
-// Fork: the conflict window (docs/plans/archive/sync.md, "The conflict window"): items both
-// you and someone else changed, one at a time: who changed it and when, the fields
+// Fork: the conflict window (docs/plans/archive/live-sync.md): items both you and someone
+// else changed while yours waited (offline, a draft: state/settle.ts), one at a time: who changed it and when, the fields
 // that differ (yours and theirs side by side), Keep mine / Take theirs, Back /
 // Next, or all at once. It folds to a bar ("3 conflicts: resolve") to go on
-// working; meanwhile the map shows your version, marked, and Save waits.
+// working; meanwhile the map shows your version, marked, and nothing is sent.
 import { useState } from 'react'
 import { t, tn } from '../../../core/i18n.ts'
 import { type FeatureState, type LayerState, featureFields, layerFields } from '../state/merge.ts'

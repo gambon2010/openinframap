@@ -1,4 +1,4 @@
-// Fork: merging what someone else saved with your unsaved changes, field by field
+// Fork: merging what someone else saved with your unsent changes, field by field
 // (docs/plans/archive/sync.md, "Merging what arrives with what you're doing"). Pure: the
 // store gives, for each item you changed, how it was when you started (base),
 // yours, and theirs (the server's now).
@@ -14,6 +14,7 @@
 // layer's name and each of its style's keys. Deleting counts as changing every
 // field: deleted on one side and changed on the other is a conflict.
 import { FeatureProps, UserFeature, UserLayer } from '../model/model.ts'
+import { same } from './same.ts'
 
 /** An item as merged: the feature and the layer it's in. */
 export interface FeatureState {
@@ -29,8 +30,6 @@ export interface Merged<T> {
   /** The fields both changed differently ("deleted" if one side deleted it); none: merged. */
   conflicts: string[]
 }
-
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 // The symbol code's parts (model/sidc.ts): each merged on its own.
 const SIDC_PARTS: [string, number, number][] = [
@@ -129,8 +128,11 @@ function mergeStates<T>(
   toFields: (s: T) => Record<string, unknown>,
   fromFields: (f: Record<string, unknown>) => T
 ): Merged<T> {
-  if (same(mine, base)) return { merged: theirs, conflicts: [] }
-  if (same(theirs, base) || same(mine, theirs)) return { merged: mine, conflicts: [] }
+  // By their fields: the server's also carries its version and who saved it.
+  const fieldsOf = (state: T | null) => state && toFields(state)
+  const [was, yours, its] = [fieldsOf(base), fieldsOf(mine), fieldsOf(theirs)]
+  if (same(yours, was)) return { merged: theirs, conflicts: [] }
+  if (same(its, was) || same(yours, its)) return { merged: mine, conflicts: [] }
   // Both changed it. Deleted on one side (or made on both, from nothing): the whole of it.
   if (!base || !mine || !theirs) return { merged: mine, conflicts: ['deleted'] }
   const { fields, conflicts } = mergeFields(toFields(base), toFields(mine), toFields(theirs))

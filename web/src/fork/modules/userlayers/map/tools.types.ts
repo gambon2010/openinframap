@@ -42,6 +42,8 @@ export type DrawingTool = Extract<Tool, { points: [number, number][] }>
  * and the handle's distance from it at size 1); move: the whole item, where it
  * was grabbed and its shape then. */
 export interface Dragging {
+  /** The item as it was grabbed, and as it's dragged. */
+  from: UserFeature
   feature: UserFeature
   layerId: string
   index?: number
@@ -52,7 +54,8 @@ export interface Dragging {
 /** An item being resized with Shift + scroll: shown as it changes, kept as one
  * change once the scrolling stops. */
 export interface Resizing {
-  layerId: string
+  /** The item before the first scroll. */
+  from: UserFeature
   feature: UserFeature
   timer: ReturnType<typeof setTimeout>
 }

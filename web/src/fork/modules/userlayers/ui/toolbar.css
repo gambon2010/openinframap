@@ -68,6 +68,13 @@
 .oim-ul-tool-more:hover:not(:disabled) {
   background: var(--oim-grey);
 }
+/* Whether your changes have reached the others: a word, not a button. */
+.oim-ul-sending {
+  min-width: 4.5em;
+  color: var(--oim-text-color-light);
+  font-size: 0.85rem;
+  text-align: center;
+}
 /* Where new items go: the pencil (as the list's "you draw here"), then the layer. */
 .oim-ul-into {
   color: var(--oim-text-color-light);

@@ -10,6 +10,7 @@ import { controlPoints, moveVertex, sizeFromDrag, translateGeometry } from '../g
 import { graphicGeometry } from './drawing.ts'
 import type { ToolsContext } from '../tools.types.ts'
 import type { UserFeature } from '../../model/model.ts'
+import { sameItem } from '../../state/changes.ts'
 
 /** A selection handle (resize or point) under the pointer, if any. */
 function handleAt(c: ToolsContext, point: { x: number; y: number }, layer: string) {
@@ -43,6 +44,7 @@ export function startDrag(c: ToolsContext, e: MapMouseEvent) {
       c.map.dragPan.disable()
       const centre = c.map.project(pointOf(feature))
       c.dragging = {
+        from: feature,
         feature: structuredClone(feature),
         layerId: layer.id,
         // In screen pixels: its layer may be drawn to scale (bigger or smaller now).
@@ -69,6 +71,7 @@ export function startDrag(c: ToolsContext, e: MapMouseEvent) {
     e.preventDefault()
     c.map.dragPan.disable()
     c.dragging = {
+      from: feature,
       feature: structuredClone(feature),
       layerId: layer.id,
       index: Number(handle.properties.index)
@@ -83,6 +86,7 @@ export function startDrag(c: ToolsContext, e: MapMouseEvent) {
   // The whole item (grabbed anywhere on it), moved on a copy, saved as one change
   // on mouseup.
   c.dragging = {
+    from: feature,
     feature: structuredClone(feature),
     layerId: layer.id,
     move: { from: [e.lngLat.lng, e.lngLat.lat], geometry: structuredClone(feature.geometry) }
@@ -138,15 +142,10 @@ export function dragTo(c: ToolsContext, e: MapMouseEvent) {
 /** Released: the change kept (a click without a move isn't one). */
 export function endDrag(c: ToolsContext) {
   if (!c.dragging) return
-  const { feature, layerId } = c.dragging
+  const { from, feature, layerId } = c.dragging
   c.dragging = null
   c.map.dragPan.enable()
-  const stored = c.store.layers.get(layerId)?.features.get(feature.id)
-  const same =
-    stored &&
-    JSON.stringify(stored.geometry) === JSON.stringify(feature.geometry) &&
-    JSON.stringify(stored.properties) === JSON.stringify(feature.properties)
-  if (!same) c.store.updateFeature(layerId, feature)
-  else c.renderer.preview(layerId, stored)
+  if (sameItem(from, feature)) c.renderer.preview(layerId, from)
+  else c.store.updateFrom(from, feature)
   c.select(feature.id)
 }

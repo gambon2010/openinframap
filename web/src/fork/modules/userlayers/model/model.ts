@@ -82,7 +82,7 @@ export function isOwner(layer: Pick<UserLayer, 'access'>): boolean {
 export type ChangeOp =
   'layer_create' | 'layer_update' | 'layer_delete' | 'feature_create' | 'feature_update' | 'feature_delete'
 
-/** One change, as kept until saved and as sent with "Save". */
+/** One change, as kept until sent and as sent. */
 export interface Change {
   op: ChangeOp
   layer_id: string

@@ -1,12 +1,12 @@
-// Fork: what My layers keeps in this browser: the unsaved changes (so a reload or
+// Fork: what My layers keeps in this browser: the unsent changes (so a reload or
 // crash doesn't lose them) and what they started from (the hidden layers and
 // folders are personal.ts).
 //
-// The unsaved changes go in IndexedDB, which has room for big imported files
+// The unsent changes go in IndexedDB, which has room for big imported files
 // (localStorage, used before, holds about 5 MB per site); the first time, what
 // localStorage had is moved there. Where there's no IndexedDB, localStorage. When
 // they can't be kept (storage full or blocked, a private window), `trouble` says
-// why and the page warns: they last only until the page closes, so Save.
+// why and the page warns: they last only until the page closes.
 import { Change } from '../model/model.ts'
 import type { Bases } from './reconcile.ts'
 
@@ -159,7 +159,7 @@ if (typeof window !== 'undefined') {
 }
 
 export const local = {
-  /** The unsaved changes and their bases, as kept (once, when the page opens).
+  /** The unsent changes and their bases, as kept (once, when the page opens).
    * Until then nothing is written: the caller merges what it has with these and
    * sets them again. */
   async load(): Promise<Kept> {
@@ -176,12 +176,12 @@ export const local = {
     current = { ...current, pending }
     keep()
   },
-  // How what the unsaved changes touch was when they started (reconcile.ts).
+  // How what the unsent changes touch was when they started (reconcile.ts).
   setBases(bases: Bases) {
     current = { ...current, bases }
     keep()
   },
-  /** Why the unsaved changes can't be kept in this browser (null: they are). */
+  /** Why the unsent changes can't be kept in this browser (null: they are). */
   trouble: null as string | null,
   onTrouble(listener: () => void) {
     troubleListeners.push(listener)

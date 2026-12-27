@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { Change, UserLayer } from '../model/model.ts'
+import { FakeServer } from './fake-server.ts'
 import { Store } from './store.ts'
 import { applyChange, revertFields } from './changes.ts'
 
@@ -250,27 +251,11 @@ test('an update that changes nothing is not a change', () => {
 })
 
 describe('undo after a save', () => {
-  // A backend that keeps what's saved, like the real one.
-  let saved: Change[]
+  let server: FakeServer
   beforeEach(() => {
     localStorage.clear()
-    saved = []
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (_url: string, init?: RequestInit) => {
-        if (init?.method === 'POST') {
-          saved.push(...(JSON.parse(String(init.body)).changes as Change[]))
-          return new Response(JSON.stringify({ ok: true }))
-        }
-        const layers = new Map<string, UserLayer>()
-        for (const change of saved) applyChange(layers, change)
-        return new Response(
-          JSON.stringify({
-            layers: [...layers.values()].map((l) => ({ ...l, features: [...l.features.values()] }))
-          })
-        )
-      })
-    )
+    server = new FakeServer()
+    vi.stubGlobal('fetch', server.fetchAs('me'))
     return () => vi.unstubAllGlobals()
   })
 
@@ -285,7 +270,7 @@ describe('undo after a save', () => {
       properties: { kind: 'marker', name: 'two' }
     })
     await store.save()
-    const sent = saved.length
+    const sent = server.log.length
 
     store.undo() // the rename, saved
     expect(store.layers.get(layer)!.features.get(id)!.properties.name).toBe('one')
@@ -294,13 +279,13 @@ describe('undo after a save', () => {
     store.undo() // the new item, saved
     expect(store.layers.get(layer)!.features.has(id)).toBe(false)
     expect(store.pending.map((c) => c.op)).toEqual(['feature_update', 'feature_delete'])
-    expect(saved.length).toBe(sent) // nothing sent until Save
+    expect(server.log.length).toBe(sent) // nothing sent until Save
 
     store.redo()
     expect(store.layers.get(layer)!.features.get(id)!.properties.name).toBe('one')
     expect(store.pending.length).toBe(1)
     await store.save()
-    expect(saved.at(-1)!.op).toBe('feature_update')
+    expect(server.log.at(-1)!.op).toBe('feature_update')
     // The undo is saved: the next one goes on from there, to the new layer.
     store.undo()
     expect(store.layers.get(layer)!.features.has(id)).toBe(false)
@@ -369,23 +354,8 @@ describe('undo after a save puts back only what that step changed', () => {
 
   test("a colleague's newer rename stays when a move is undone", async () => {
     localStorage.clear()
-    let server: Change[] = []
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (_url: string, init?: RequestInit) => {
-        if (init?.method === 'POST') {
-          server.push(...(JSON.parse(String(init.body)).changes as Change[]))
-          return new Response(JSON.stringify({ ok: true }))
-        }
-        const layers = new Map<string, UserLayer>()
-        for (const change of server) applyChange(layers, change)
-        return new Response(
-          JSON.stringify({
-            layers: [...layers.values()].map((l) => ({ ...l, features: [...l.features.values()] }))
-          })
-        )
-      })
-    )
+    const server = new FakeServer()
+    vi.stubGlobal('fetch', server.fetchAs('me'))
     const store = new Store()
     await store.load()
     const layer = store.createLayer('A')
@@ -394,92 +364,20 @@ describe('undo after a save puts back only what that step changed', () => {
     const moved: GeoJSON.Point = { type: 'Point', coordinates: [8, 49] }
     store.updateFeature(layer, { ...store.layers.get(layer)!.features.get(id)!, geometry: moved })
     await store.save()
-    // A colleague renames it and saves; we load their change.
-    server = [
-      ...server,
-      {
-        op: 'feature_update',
-        layer_id: layer,
-        feature_id: id,
-        data: { geometry: moved, properties: { kind: 'marker', name: 'renamed' } },
-        made_at: at
-      }
-    ]
-    await store.load()
+    // A colleague renames it; we hear of it.
+    server.apply('Bob', {
+      op: 'feature_update',
+      layer_id: layer,
+      feature_id: id,
+      data: { geometry: moved, properties: { kind: 'marker', name: 'renamed' } },
+      made_at: at
+    })
+    await store.refresh()
     store.undo()
     const feature = store.layers.get(layer)!.features.get(id)!
     expect(feature.geometry).toEqual(point) // the move undone
     expect(feature.properties.name).toBe('renamed') // their rename kept
     vi.unstubAllGlobals()
-  })
-})
-
-describe('live updates (refresh)', () => {
-  /** The server's layers: one item, its name and version. */
-  const serve = (name: string, version: number) =>
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(
-        async () =>
-          new Response(
-            JSON.stringify({
-              last_save: version,
-              layers: [
-                {
-                  id: 'L',
-                  name: 'Grid',
-                  style: {},
-                  access: 'owner',
-                  owner: 'me',
-                  version: 1,
-                  updated_by: 'me',
-                  updated_at: at,
-                  features: [
-                    {
-                      type: 'Feature',
-                      id: 'F',
-                      geometry: point,
-                      properties: { kind: 'marker', name },
-                      version,
-                      updated_by: 'Bob',
-                      updated_at: at
-                    }
-                  ]
-                }
-              ]
-            })
-          )
-      )
-    )
-
-  test('with nothing unsaved, what others saved is shown', async () => {
-    localStorage.clear()
-    serve('Alpha', 1)
-    const store = new Store()
-    await store.load()
-    serve('Bravo', 2)
-    await store.refresh()
-    expect(store.layers.get('L')!.features.get('F')!.properties.name).toBe('Bravo')
-    expect(store.pending).toEqual([])
-  })
-
-  test('with unsaved changes, merged; a conflict stays until resolved', async () => {
-    localStorage.clear()
-    serve('Alpha', 1)
-    const store = new Store()
-    await store.load()
-    const item = store.layers.get('L')!.features.get('F')!
-    store.updateFeature('L', { ...item, properties: { ...item.properties, name: 'Charlie' } })
-    serve('Bravo', 2)
-    await store.refresh()
-    expect(store.conflicts.map((c) => c.key)).toEqual(['feature:F'])
-    expect(store.canSave).toBe(false)
-    // Another update meanwhile: the conflict is still there.
-    await store.refresh()
-    expect(store.conflicts).toHaveLength(1)
-    store.resolve('feature:F', 'theirs')
-    expect(store.layers.get('L')!.features.get('F')!.properties.name).toBe('Bravo')
-    expect(store.pending).toEqual([])
   })
 })
 
@@ -517,7 +415,7 @@ describe('kept in this browser', () => {
   test('a reload: the unsaved changes come back at load, before any made since', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => ({ ok: true, json: async () => ({ layers: [] }) }))
+      vi.fn(async () => ({ ok: true, json: async () => ({ last_change: 0, layers: [] }) }))
     )
     // Kept by the page before the reload.
     localStorage.setItem(

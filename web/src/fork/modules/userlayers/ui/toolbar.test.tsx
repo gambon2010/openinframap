@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { Changes } from '../../../core/changes.ts'
 import type { Tool } from '../map/tools.types.ts'
 import type { UserLayer } from '../model/model.ts'
 import { Toolbar } from './toolbar.tsx'
@@ -14,7 +15,7 @@ const layer = (id: string, locked = false): UserLayer => ({
   features: new Map()
 })
 
-function workspace({ pending = 0, playback = false } = {}) {
+function workspace({ playback = false } = {}) {
   const store = {
     layers: new Map([layer('A'), layer('B', true)].map((l) => [l.id, l])),
     activeLayer: 'A',
@@ -25,11 +26,10 @@ function workspace({ pending = 0, playback = false } = {}) {
     },
     canUndo: true,
     canRedo: false,
-    unsavedCount: pending,
+    unsavedCount: 0,
     conflicts: [],
     setActive: vi.fn(),
-    undo: vi.fn(),
-    discard: vi.fn()
+    undo: vi.fn()
   }
   const ws = {
     map: { getContainer: () => document.body },
@@ -37,8 +37,7 @@ function workspace({ pending = 0, playback = false } = {}) {
     store,
     timeline: { open: vi.fn(), close: vi.fn() },
     busy: '',
-    canSave: () => pending > 0,
-    save: vi.fn(),
+    sender: Object.assign(new Changes(), { draft: false, state: 'saved' }),
     run: (_label: string, task: () => Promise<void>) => task(),
     update: vi.fn(),
     newLayer: vi.fn()
@@ -47,12 +46,11 @@ function workspace({ pending = 0, playback = false } = {}) {
   return { ...ws, toolbox }
 }
 
-function drawn(options?: { pending?: number; playback?: boolean }) {
+function drawn(options?: { playback?: boolean }) {
   const ws = workspace(options)
   const { container } = render(<Toolbar ws={ws as unknown as Workspace} />)
   return { ws, bar: container }
 }
-const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
 const layerChoice = () => screen.getByRole<HTMLSelectElement>('combobox')
 
 beforeEach(() => localStorage.clear())
@@ -100,24 +98,7 @@ describe('where new items go', () => {
   })
 })
 
-describe('keeping it', () => {
-  test('changes waiting: Save says how many; Discard asks first', async () => {
-    const { ws } = drawn({ pending: 3 })
-    await userEvent.click(button('Save (3)'))
-    expect(ws.save).toHaveBeenCalledOnce()
-    await userEvent.click(button('Discard'))
-    expect(ws.store.discard).not.toHaveBeenCalled()
-    const question = within(screen.getByRole('dialog'))
-    await userEvent.click(question.getByRole('button', { name: 'Discard' }))
-    expect(ws.store.discard).toHaveBeenCalledOnce()
-  })
-
-  test('nothing waiting: Saved, Discard off', () => {
-    drawn()
-    expect(button('Saved').disabled).toBe(true)
-    expect(button('Discard').disabled).toBe(true)
-  })
-
+describe('taking back', () => {
   test('undo and redo: on when there is something to take back or do again', async () => {
     const { ws, bar } = drawn()
     const [undo, redo] = bar.querySelectorAll<HTMLButtonElement>('.oim-ul-tool-icon:not([aria-pressed])')

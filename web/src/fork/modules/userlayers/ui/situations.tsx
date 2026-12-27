@@ -62,10 +62,12 @@ export class Situations {
       t('userlayers.save', 'Save')
     )
     if (!name) return
-    // A situation is made of saved changes: offer to save the unsaved ones first.
-    const includePending = store.unsavedCount > 0 && (await askToSaveFirst(store.unsavedCount))
+    // A situation is made of what was sent: a draft is offered to be, the rest goes.
+    const inDraft = this.ws.sender.draft && store.unsavedCount > 0
+    const included = !inDraft || (await askToPublishFirst(store.unsavedCount))
     await this.ws.run(t('userlayers.saving', 'Saving'), async () => {
-      if (includePending) await store.save()
+      if (included && !(await this.ws.sender.publish()))
+        throw new Error(this.ws.sender.trouble || t('userlayers.sending.offline', 'Offline'))
       // The layers shown on the map (saved ones: the server knows them).
       const shown = [...store.layers.values()]
         .filter((l) => !store.hidden.has(l.id) && l.access !== undefined)
@@ -98,7 +100,7 @@ export class Situations {
   /** Show the layers as they were at a situation, read-only. */
   private async view(situation: Situation) {
     const { store, tools, renderer, playback, timeline } = this.ws
-    // Unsaved changes stay as they are: they come back with "Back to live".
+    // A draft stays as it is: they come back with "Back to live".
     if (store.view.mode === 'playback') timeline.close()
     await this.ws.run(t('userlayers.loading', 'Loading...'), async () => {
       await playback.load()
@@ -121,16 +123,16 @@ export class Situations {
   }
 }
 
-function askToSaveFirst(pending: number): Promise<boolean> {
+function askToPublishFirst(pending: number): Promise<boolean> {
   return askToConfirm(
     t('userlayers.situation-save', 'Save situation'),
     tn(
-      'userlayers.situation-include-pending',
-      'Save your unsaved change first, so it is in the situation?',
-      'Save your {{count}} unsaved changes first, so they are in the situation?',
+      'userlayers.situation-include-draft',
+      'Publish the change in your draft first, so it is in the situation?',
+      'Publish the {{count}} changes in your draft first, so they are in the situation?',
       pending
     ),
-    t('userlayers.save-first', 'Save first'),
+    t('userlayers.publish-first', 'Publish first'),
     t('userlayers.leave-out', 'Leave out')
   )
 }

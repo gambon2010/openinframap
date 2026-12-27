@@ -14,6 +14,22 @@ export interface LoadedLayer {
   features: UserFeature[]
 }
 
+/** The layers you can see, and the log's last change they include. */
+export interface Everything {
+  last_change: number
+  layers: LoadedLayer[]
+}
+
+/** What changed since a change of the log, as it is now (userdata/news.py). */
+export interface News {
+  last: number
+  layers: Omit<LoadedLayer, 'features'>[]
+  features: (UserFeature & { layer_id: string })[]
+  gone_layers: string[]
+  /** And who changed them last. */
+  gone_features: { id: string; by: string | null }[]
+}
+
 /** A named moment: the layers as they were after a saved change (userdata.situation). */
 export interface Situation {
   id: number

@@ -2,9 +2,20 @@
 // URLs: the dev server proxies /userdata to the backend (vite.config.ts), which
 // keeps the requests same-origin (the backend only allows GET across origins).
 import { Change, SavedChange } from '../model/model.ts'
-import type { LoadedLayer, Situation, LayerSharing } from './api.types.ts'
+import type { Everything, LayerSharing, News, Situation } from './api.types.ts'
 
 const BASE = '/userdata'
+
+/** The answers that trying again wouldn't change. */
+const REFUSALS = new Set([400, 403, 404, 409])
+
+interface Refusal {
+  error: string
+  /** The place of the change refused. */
+  change?: number
+  /** What someone else saved meanwhile. */
+  conflicts?: string[]
+}
 
 async function json<T>(response: Response): Promise<T> {
   if (!response.ok) {
@@ -15,28 +26,48 @@ async function json<T>(response: Response): Promise<T> {
   return response.json() as Promise<T>
 }
 
-export async function loadAll(): Promise<{ last_save: number | null; layers: LoadedLayer[] }> {
+export async function loadAll(): Promise<Everything> {
   return json(await fetch(BASE))
 }
 
-/** Save was refused: someone else saved some of these items meanwhile. */
+export async function loadNews(since: number): Promise<News> {
+  return json(await fetch(`${BASE}/changes?since=${since}`))
+}
+
+/** Not sent: someone else saved some of these items meanwhile. */
 export class StaleError extends Error {
   constructor(readonly items: string[]) {
     super('Changed by someone else meanwhile')
   }
 }
 
-/** Send changes with the versions they started from (bases: "feature:<id>" -> version). */
+/** Refused for good (access taken away, layer deleted): the change that was, by its place. */
+export class RefusedError extends Error {
+  constructor(
+    message: string,
+    readonly place: number
+  ) {
+    super(message)
+  }
+}
+
+/** Send changes with the versions they started from (bases: "feature:<id>" -> version);
+ * gives what's new since the change `since`, these included. */
 export async function saveChanges(
   changes: Change[],
-  bases: Record<string, number>
-): Promise<{ save_id: number }> {
+  bases: Record<string, number>,
+  since: number
+): Promise<News> {
   const response = await fetch(`${BASE}/save`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ changes, bases })
+    body: JSON.stringify({ changes, bases, since })
   })
-  if (response.status === 409) throw new StaleError((await response.json()).conflicts ?? [])
+  if (REFUSALS.has(response.status)) {
+    const { error, change, conflicts } = (await response.json()) as Refusal
+    if (conflicts) throw new StaleError(conflicts)
+    throw new RefusedError(error, change ?? 0)
+  }
   return json(response)
 }
 

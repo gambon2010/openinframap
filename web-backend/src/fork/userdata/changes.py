@@ -32,6 +32,16 @@ def parse_uuid(value: Any, what: str) -> uuid.UUID:
         raise HTTPException(400, f"Invalid {what}")
 
 
+# Saves take turns, so the log's numbers come out in the order the saves finish: a page
+# asking for "everything after the last I have" misses none.
+SAVE_LOCK = 7_301_958
+
+
+async def one_at_a_time(db: AsyncConnection) -> None:
+    """Wait for a save under way; the next waits for this one to be committed."""
+    await db.execute(text("SELECT pg_advisory_xact_lock(:lock)"), {"lock": SAVE_LOCK})
+
+
 async def layer_json(db: AsyncConnection, layer_id: uuid.UUID) -> dict | None:
     row = (
         await db.execute(
@@ -231,10 +241,22 @@ async def log_change(
     )
 
 
+# What's deleted, or in a deleted layer, doesn't exist for a browser (version 0): it can
+# be made again.
+VERSIONS = {
+    "layer": """SELECT id, CASE WHEN deleted THEN 0 ELSE version END AS version
+                  FROM userdata.layer WHERE id = ANY(:ids)""",
+    "feature": """SELECT f.id, CASE WHEN f.deleted OR l.deleted THEN 0 ELSE f.version END AS version
+                    FROM userdata.feature AS f JOIN userdata.layer AS l ON l.id = f.layer_id
+                   WHERE f.id = ANY(:ids)""",
+}
+
+
 async def stale(db: AsyncConnection, bases: dict) -> list[str]:
     """The items whose version on the server isn't the one the browser's changes
     started from ({"layer:<id>": 3, "feature:<id>": 1}; 0: didn't exist): someone
-    else saved them meanwhile. Locks them until the end of the transaction."""
+    else saved them meanwhile. Saves take turns (one_at_a_time), so none changes until
+    this one is done."""
     ids: dict[str, list[uuid.UUID]] = {"layer": [], "feature": []}
     for key in bases:
         kind, _, raw = str(key).partition(":")
@@ -242,10 +264,8 @@ async def stale(db: AsyncConnection, bases: dict) -> list[str]:
             raise HTTPException(400, f"Invalid version key: {key}")
         ids[kind].append(parse_uuid(raw, f"{kind} id"))
     now: dict[str, int] = {}
-    for kind, table in (("layer", "userdata.layer"), ("feature", "userdata.feature")):
+    for kind, versions in VERSIONS.items():
         if ids[kind]:
-            rows = await db.execute(
-                text(f"SELECT id, version FROM {table} WHERE id = ANY(:ids) FOR UPDATE"), {"ids": ids[kind]}
-            )
+            rows = await db.execute(text(versions), {"ids": ids[kind]})
             now.update({f"{kind}:{r.id}": r.version for r in rows})
     return [key for key, version in bases.items() if now.get(str(key), 0) != version]

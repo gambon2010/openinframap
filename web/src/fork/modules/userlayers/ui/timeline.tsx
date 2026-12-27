@@ -3,8 +3,8 @@
 // store.view) and following the item it changed.
 import { clamp } from '../../../core/math.ts'
 import { t } from '../../../core/i18n.ts'
-import { tell } from '../../../ui/ask.tsx'
 import { ActionButton } from './buttons.tsx'
+import { allSaved } from './sending.tsx'
 import type { Workspace } from './workspace.tsx'
 
 const SPEEDS = [0.5, 1, 2, 4]
@@ -40,15 +40,11 @@ export class Timeline {
 
   async open() {
     const { store, tools, playback } = this.ws
-    if (store.unsavedCount) {
-      void tell(
-        t(
-          'userlayers.history-save-first',
-          'Save or discard your changes first: the history only has saved ones.'
-        )
-      )
-      return
-    }
+    const inDraft = t(
+      'userlayers.history-draft-first',
+      'Publish or discard your draft first: the history only has what was sent.'
+    )
+    if (!(await allSaved(this.ws, inDraft))) return
     await this.ws.run(t('userlayers.history-loading', 'Loading the history'), async () => {
       await playback.load()
       tools.setTool({ mode: 'select' })

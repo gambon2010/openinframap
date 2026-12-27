@@ -1,12 +1,12 @@
 // Fork: My layers' toolbar at the top of the map: the tools (their keys: toolbar-tools.ts),
-// the layer new things go into, undo / redo, history and Save; the symbol picker
-// opens under it. What choosing a tool does: toolbox.ts.
+// the layer new things go into, undo / redo, history, and whether it's sent
+// (sending.tsx); the symbol picker opens under it. What choosing a tool does: toolbox.ts.
 import { useEffect, useRef } from 'react'
-import { t, tn } from '../../../core/i18n.ts'
-import { askToConfirm } from '../../../ui/ask.tsx'
+import { t } from '../../../core/i18n.ts'
 import { type MenuItem, openContextMenuFor } from '../../../ui/context-menu.tsx'
 import { ActionButton } from './buttons.tsx'
 import { Palette } from './palette.tsx'
+import { Sending } from './sending.tsx'
 import { ToolIcon } from './tool-icons.tsx'
 import { TOOLS, TOOL_GROUPS, type ToolGroup } from './toolbar-tools.ts'
 import type { Workspace } from './workspace.tsx'
@@ -35,7 +35,7 @@ export function Toolbar({ ws }: { ws: Workspace }) {
         <LayerChoice ws={ws} />
       </div>
       <div className="oim-ul-toolbar-group">
-        <DiscardAndSave ws={ws} />
+        <Sending ws={ws} />
       </div>
     </div>
   )
@@ -178,68 +178,6 @@ function LayerChoice({ ws }: { ws: Workspace }) {
       <option value="">{`+ ${t('userlayers.new-layer', 'New layer')}`}</option>
     </select>
   )
-}
-
-/** Discard and Save, with how many changes are waiting. */
-function DiscardAndSave({ ws }: { ws: Workspace }) {
-  const { store, busy } = ws
-  const pending = store.unsavedCount
-  const inPlayback = store.view.mode === 'playback'
-  return (
-    <>
-      <ActionButton
-        disabled={!pending || !!busy || inPlayback}
-        title={t('userlayers.discard', 'Discard unsaved changes')}
-        onClick={() => void discard(ws, pending)}
-      >
-        {t('userlayers.discard-button', 'Discard')}
-      </ActionButton>
-      <ActionButton
-        primary={pending > 0}
-        disabled={!ws.canSave()}
-        title={saveTitle(store.conflicts.length)}
-        onClick={() => ws.save()}
-      >
-        {busy || saveLabel(pending)}
-      </ActionButton>
-    </>
-  )
-}
-
-function saveLabel(pending: number): string {
-  if (!pending) return t('userlayers.saved', 'Saved')
-  return t('userlayers.save-n', 'Save ({{count}})', { count: pending })
-}
-
-function saveTitle(conflicts: number): string {
-  if (conflicts)
-    return tn(
-      'userlayers.save-conflicts',
-      'Resolve the conflict first',
-      'Resolve the {{count}} conflicts first',
-      conflicts
-    )
-  return t(
-    'userlayers.save-title',
-    'Send your changes to the database (Ctrl+S; they can then be played back)'
-  )
-}
-
-/** Forgets the unsaved changes, once the person says so (in the middle of the screen). */
-async function discard(ws: Workspace, pending: number) {
-  const sure = await askToConfirm(
-    t('userlayers.discard', 'Discard unsaved changes'),
-    tn(
-      'userlayers.discard-confirm',
-      'Forget the unsaved change?',
-      'Forget the {{count}} unsaved changes?',
-      pending
-    ),
-    t('userlayers.discard-button', 'Discard')
-  )
-  if (!sure) return
-  ws.tools.select(null)
-  await ws.run(t('userlayers.discarding', 'Discarding'), () => ws.store.discard())
 }
 
 /** The symbol picker, under the toolbar while a symbol or a graphic is chosen. */

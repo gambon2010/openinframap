@@ -125,6 +125,7 @@ def test_routes_are_where_they_were():
     assert paths == {
         "/userdata",
         "/userdata/save",
+        "/userdata/changes",
         "/userdata/history",
         "/userdata/events",
         "/userdata/settings/{key}",
@@ -148,14 +149,25 @@ def test_the_logged_in_user_or_anyone_without_the_middleware():
 
 
 def test_live_events_are_server_sent_events():
-    from src.fork.userdata.events import STREAMING, event, summary
+    from src.fork.userdata.events import STREAMING, event
 
     assert event("changes", {"changes": []}, 12) == 'id: 12\nevent: changes\ndata: {"changes": []}\n\n'
     assert event("ready", {}).startswith("event: ready\n")
     assert "/userdata/events" in STREAMING
-    changes = [
-        {"layer_id": "b", "author": "Bob"},
-        {"layer_id": "a", "author": None},
-        {"layer_id": "b", "author": "Bob"},
-    ]
-    assert summary(changes) == {"count": 3, "layers": ["a", "b"], "authors": ["Bob"]}
+
+
+def test_the_bell_wakes_who_listens_and_keeps_a_ring_heard_while_busy():
+    from src.fork.userdata.bell import Bell, wait_for
+
+    async def ring() -> None:
+        bell = Bell()
+        event = bell.listen()
+        assert not await wait_for(event, 0.01)
+        bell.ring()  # nobody waiting just now
+        assert await wait_for(event, 0.01)
+        assert not await wait_for(event, 0.01)
+        bell.leave(event)
+        bell.ring()
+        assert not await wait_for(event, 0.01)
+
+    asyncio.run(ring())

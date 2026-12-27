@@ -95,7 +95,8 @@ function resizeSelected(c: ToolsContext, factor: number) {
   c.renderer.preview(target.layerId, feature)
   c.renderer.select(feature)
   if (c.resizing) clearTimeout(c.resizing.timer)
-  c.resizing = { layerId: target.layerId, feature, timer: setTimeout(() => keepResize(c), 500) }
+  const from = c.resizing?.from ?? target.feature
+  c.resizing = { from, feature, timer: setTimeout(() => keepResize(c), 500) }
 }
 
 /** The resize so far, kept (one change). */
@@ -105,6 +106,6 @@ export function keepResize(c: ToolsContext) {
   clearTimeout(resizing.timer)
   c.resizing = null
   c.message = c.hint
-  c.store.updateFeature(resizing.layerId, resizing.feature)
+  c.store.updateFrom(resizing.from, resizing.feature)
   c.notify()
 }

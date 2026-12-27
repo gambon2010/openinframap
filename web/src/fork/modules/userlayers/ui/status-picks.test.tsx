@@ -11,6 +11,7 @@ import type { StatusContext } from './status-set.ts'
 
 class FakeWorkspace extends Changes {
   isOpen = true
+  canPublish = () => false
   map = {}
   tools = { picked: new PickedThings(), activeLayer: () => this.store.activeLayer!, setTool: vi.fn() }
   constructor(readonly store: Store) {

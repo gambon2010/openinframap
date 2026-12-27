@@ -5,7 +5,7 @@
 //   status, condition, echelon... as dropdowns: choices.tsx), the details that matter
 //   for its kind plus any filled in (fields.ts), "+ Add detail…" for the rest, notes;
 // - what its kind adds, appearance, layer, duplicate / delete.
-// Each change is a change of the feature (undoable, saved with Save, in the history).
+// Each change is a change of the feature (undoable, sent at once, in the history).
 // Several items' card: bulk.tsx.
 import { t } from '../../../../core/i18n.ts'
 import { kindOf } from '../../kinds/index.ts'

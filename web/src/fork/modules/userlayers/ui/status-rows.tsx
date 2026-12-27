@@ -1,6 +1,6 @@
 // Fork: what setting a status shows around its form, for one thing (status-details.tsx)
 // or several (status-picks.tsx): the layer it goes into, and that the statuses are hidden
-// or not saved yet.
+// or still in your draft.
 import { t } from '../../../core/i18n.ts'
 import { useChanges } from '../../../ui/react/use-changes.ts'
 import type { UserLayer } from '../model/model.ts'
@@ -25,11 +25,11 @@ export function LayerRow({ store, layer }: { store: Store; layer: UserLayer }) {
   )
 }
 
-/** That the map doesn't show the statuses; that it isn't saved, when My layers' Save
- * isn't on screen. */
+/** That the map doesn't show the statuses; that it's in your draft, when My layers'
+ * Publish isn't on screen. */
 export function Hints({ context: { ws, display } }: { context: StatusContext }) {
   useChanges(display)
-  const unsaved = ws.store.unsavedCount > 0 && !ws.isOpen
+  const inDraft = ws.canPublish() && !ws.isOpen
   return (
     <>
       {!display.shown() && (
@@ -39,11 +39,11 @@ export function Hints({ context: { ws, display } }: { context: StatusContext }) 
           onClick={() => display.show()}
         />
       )}
-      {unsaved && (
+      {inDraft && (
         <Hint
-          text={t('userlayers.status.unsaved', 'Not saved yet.')}
-          action={t('userlayers.save', 'Save')}
-          onClick={() => ws.save()}
+          text={t('userlayers.status.in-draft', 'In your draft: only you see it.')}
+          action={t('userlayers.publish', 'Publish')}
+          onClick={() => void ws.publish()}
         />
       )}
     </>

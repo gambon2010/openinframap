@@ -24,12 +24,14 @@ import { useChanges } from '../../../ui/react/use-changes.ts'
 import type { Renderer } from '../map/render.ts'
 import type { Tools } from '../map/tools.ts'
 import type { UserFeature } from '../model/model.ts'
-import { StaleError } from '../state/api.ts'
 import { Playback } from '../state/playback.ts'
+import { Sender } from '../state/sender.ts'
 import type { Store } from '../state/store.ts'
 import { ConflictWindow } from './conflicts.tsx'
 import { DragBoxOutline } from './drag-box-outline.tsx'
 import { Inspector } from './inspector.tsx'
+import { offerCopy } from './lost.ts'
+import { ReplacedNotices } from './replaced-notices.tsx'
 import { outlinerActions } from './outliner/actions.ts'
 import { freeName } from './outliner/editing.ts'
 import { Outliner } from './outliner/outliner.ts'
@@ -54,7 +56,9 @@ export class Workspace extends Changes {
    * (map/item-menu.tsx). */
   itemMenu?: (feature: UserFeature, layerId: string) => MenuItem[]
   private readonly inspector = new Inspector(this)
-  /** What's being done ("Saving"), shown on the Save button. */
+  /** Sends the changes as they're made, or keeps them in a draft. */
+  readonly sender: Sender
+  /** What's being done ("Publishing"), shown on the Publish button. */
   busy = ''
   isOpen = false
 
@@ -65,9 +69,13 @@ export class Workspace extends Changes {
     readonly renderer: Renderer
   ) {
     super()
+    this.sender = new Sender(store)
     this.playback = new Playback(map)
     this.outliner = new Outliner(store, outlinerActions(this))
-    store.onChange(() => this.update())
+    store.onChange(() => {
+      this.update()
+      void offerCopy(store)
+    })
     tools.onChange(() => this.update())
     document.addEventListener('keydown', (e) => this.keydown(e))
   }
@@ -95,35 +103,32 @@ export class Workspace extends Changes {
     this.update()
   }
 
-  /** Whether Save can run now: changes to send, nothing else running, no conflict
-   * left to resolve, the present shown (not the history). */
-  canSave(): boolean {
-    const { store } = this
-    return store.unsavedCount > 0 && !this.busy && store.view.live && store.conflicts.length === 0
+  /** Whether the draft can be published now: changes in it, nothing else running, no
+   * conflict left to settle, the present shown (not the history). */
+  canPublish(): boolean {
+    const { store, sender } = this
+    const isFree = !this.busy && store.view.live && store.conflicts.length === 0
+    return sender.draft && store.unsavedCount > 0 && isFree
   }
 
-  /** Sends the changes to the database (Save, Ctrl+S). */
-  save() {
-    if (this.canSave()) void this.run(t('userlayers.saving', 'Saving'), () => this.store.save())
+  /** Sends the draft to the others (Publish, Ctrl+S). */
+  async publish() {
+    if (!this.canPublish()) return
+    await this.run(t('userlayers.publishing', 'Publishing'), async () => {
+      const sent = await this.sender.publish()
+      if (!sent && !this.store.conflicts.length)
+        throw new Error(this.sender.trouble || t('userlayers.sending.offline', 'Offline'))
+    })
   }
 
-  /** Run a task with its name on the Save button; an error is shown to the user. */
+  /** Run a task with its name on the Publish button; an error is shown to the user. */
   async run(label: string, task: () => Promise<void>) {
     this.busy = label
     this.update()
     try {
       await task()
     } catch (e) {
-      if (e instanceof StaleError) {
-        // Merged with what they saved: the conflict window shows what's left to choose.
-        if (!this.store.conflicts.length)
-          void tell(
-            t(
-              'userlayers.stale-merged',
-              'Someone else saved some of these items meanwhile. Their changes and yours were put together: check, then Save again.'
-            )
-          )
-      } else void tell(`${label}: ${(e as Error).message ?? e}`)
+      void tell(`${label}: ${(e as Error).message ?? e}`)
     } finally {
       this.busy = ''
       this.update()
@@ -149,10 +154,11 @@ export class Workspace extends Changes {
   private keydown(e: KeyboardEvent) {
     if (!this.isOpen || !this.store.view.live) return
     const mod = e.ctrlKey || e.metaKey
-    // Ctrl+S saves even while typing (the browser would offer to save the page).
+    // Ctrl+S, even while typing: publishes a draft, else nothing's left to save (the
+    // browser would offer to save the page).
     if (mod && e.key.toLowerCase() === 's') {
       e.preventDefault()
-      this.save()
+      void this.publish()
       return
     }
     const target = e.target as HTMLElement
@@ -202,6 +208,7 @@ function OnMap({ ws }: { ws: Workspace }) {
       <Toast tools={ws.tools} />
       <SituationBanner situations={ws.situations} />
       <ConflictWindow store={ws.store} />
+      <ReplacedNotices ws={ws} />
       <DragBoxOutline box={ws.tools.dragBox} />
     </>
   )

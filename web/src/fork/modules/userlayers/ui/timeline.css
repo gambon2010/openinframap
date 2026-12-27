@@ -1,7 +1,10 @@
-/* Fork: My layers. The hint while a tool is in use (toast.tsx) and the history timeline (timeline.tsx), at the bottom of the map. */
+/* Fork: My layers. The hint while a tool is in use (toast.tsx), the notices of what others
+   replaced (replaced-notices.tsx) and the history timeline (timeline.tsx), at the bottom of the map. */
 
-/* Hint while a tool is in use, and the history timeline: bottom of the map. */
+/* Hint while a tool is in use, someone replacing your change (replaced-notices.tsx), and
+   the history timeline: bottom of the map. */
 .oim-ul-toast,
+.oim-ul-replaced,
 .oim-ul-timeline {
   position: absolute;
   left: 50%;
@@ -21,6 +24,22 @@
   padding: 6px 10px;
   font-size: 0.9rem;
 }
+/* Above the hint. */
+.oim-ul-replaced {
+  bottom: 84px;
+  padding: 2px 10px;
+  font-size: 0.9rem;
+}
+.oim-ul-replaced-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+.oim-ul-replaced-line span {
+  flex: 1;
+}
+.oim-ul-replaced button,
 .oim-ul-toast button {
   border: 1px solid var(--oim-grey);
   border-radius: var(--oim-radius-small);

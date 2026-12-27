@@ -17,6 +17,7 @@ from starlette.responses import JSONResponse, Response
 
 from ... import Request, get_db
 from . import access
+from .bell import bell
 from .changes import parse_uuid
 from .layers import read_json
 from .schema import ensure_schema
@@ -97,4 +98,5 @@ async def layer_access(request: Request) -> Response:
             {"layer": layer_id, "user": user_id, "level": level},
         )
     await db.commit()
+    bell.ring()
     return await people(db, layer_id)

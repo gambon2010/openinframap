@@ -1,17 +1,12 @@
-// Fork: "My layers" state. Every edit is a Change: applied here at once, kept as
-// unsaved (in this browser too, local.ts) and sent with "Save", in order
-// (transport.ts). The backend logs each one, which is the history that can be
-// played back (playback.ts). Undo and redo: undo.ts; the changes themselves:
-// changes.ts.
-import { Changes } from '../../../core/changes.ts'
-import { Change, ChangeOp, FeatureProps, UserFeature, UserLayer, uuid } from '../model/model.ts'
-import { applyChange, changesNothing, cloneLayers, differences, sameItem } from './changes.ts'
-import { local } from './local.ts'
-import { loadSaved, send } from './transport.ts'
-import { StaleError } from './api.ts'
-import { Bases, Conflict, baseOf, changeKey, featureKey, reconcile, yoursOn } from './reconcile.ts'
+// Fork: "My layers" state: the changes you can make, each shown at once and sent
+// (synced.ts, sender.ts). The backend logs each one, which is the history that can be
+// played back (playback.ts). Undo and redo: undo.ts; the changes themselves: changes.ts.
+import { Change, FeatureProps, UserFeature, UserLayer, uuid } from '../model/model.ts'
+import { changesNothing, sameItem } from './changes.ts'
+import { mergeFeature } from './merge.ts'
 import { PersonalSettings } from './personal.ts'
-import { UndoHistory } from './undo.ts'
+import { type Notice, putBack } from './replaced.ts'
+import { SyncedLayers } from './synced.ts'
 import { View } from './view.ts'
 
 type ItemContent = Pick<UserFeature, 'geometry' | 'properties'>
@@ -20,24 +15,13 @@ type InLayer<T> = { layerId: string; feature: T }
 /** What a change keeps of an item. */
 const contentOf = ({ geometry, properties }: UserFeature): ItemContent => ({ geometry, properties })
 
-export class Store extends Changes {
-  layers = new Map<string, UserLayer>()
-  /** The unsaved changes (kept in this browser: local.ts; back when the page opens,
-   * at the first load()). */
-  pending: Change[] = []
-  /** How what the pending changes touch was when they started (reconcile.ts). */
-  private bases: Bases = {}
-  private restored = false
-  /** Items both you and someone else changed: Save waits until they're resolved. */
-  conflicts: Conflict[] = []
-  private history = new UndoHistory()
+export class Store extends SyncedLayers {
   /** What the map shows (live or a past version) and what may be changed. */
   readonly view = new View()
-  // The layers as saved (before the pending changes), to rebuild them after an undo.
-  private saved = new Map<string, UserLayer>()
   /** Your own folders, hidden layers... (personal.ts): not changes, never shared. */
   readonly personal = new PersonalSettings()
   hidden = new Set<string>(this.personal.data.hidden)
+
   /** The layer new items go into: yours (personal.ts), else the first there is. */
   get activeLayer(): string | null {
     const chosen = this.personal.data.active
@@ -48,10 +32,6 @@ export class Store extends Changes {
   set activeLayer(id: string | null) {
     this.personal.setActive(id)
   }
-  loaded = false
-  error: string | null = null
-  // Many changes at once (an imported file): kept and shown once, at the end.
-  private quiet = false
 
   constructor() {
     super()
@@ -62,270 +42,107 @@ export class Store extends Changes {
     })
     // Your measuring preferences follow your account (personal.ts).
     this.personal.keepMeasurePrefs()
-    // The unsaved changes can't be kept in this browser (or can again): the page says so.
-    local.onTrouble(() => this.notify())
-  }
-
-  /** Why the unsaved changes can't be kept in this browser (null: they are). */
-  get keepTrouble(): string | null {
-    return local.trouble
-  }
-
-  /** The unsaved changes this browser kept (a reload, a crash), before any made since. */
-  private async restore() {
-    if (this.restored) return
-    this.restored = true
-    const kept = await local.load()
-    if (kept.pending.length) {
-      this.pending = [...kept.pending, ...this.pending]
-      // A base kept is older than one noted since for the same thing: it wins.
-      this.bases = { ...this.bases, ...kept.bases }
-    }
-    // Written now (nothing was before: it would have overwritten what was kept).
-    local.setBases(this.bases)
-    local.setPending(this.pending)
-  }
-
-  /** The saved layers, with the unsaved changes on top (merged with what others
-   * saved meanwhile, if there are any: reconcile.ts). */
-  async load() {
-    await this.restore()
-    try {
-      this.takeSaved(await loadSaved())
-      this.error = null
-    } catch (e) {
-      this.error = String((e as Error).message ?? e)
-    }
-    this.loaded = true
-    this.notify()
-  }
-
-  /**
-   * Someone saved something you can see (a live update, ui/live.ts): fetch the
-   * layers again. With no unsaved changes, they're simply shown; with some, they're
-   * merged with yours (conflicts not yet resolved stay).
-   */
-  async refresh() {
-    if (this.saving) {
-      this.refreshAfterSave = true
-      return
-    }
-    let fresh: Map<string, UserLayer>
-    try {
-      fresh = await loadSaved()
-    } catch {
-      return // offline for a moment: the next update tries again
-    }
-    if (this.saving) {
-      this.refreshAfterSave = true
-      return
-    }
-    this.takeSaved(fresh)
-    this.notify()
-  }
-
-  /** The layers as the server has them now, the pending changes on top. */
-  private takeSaved(fresh: Map<string, UserLayer>) {
-    if (this.pending.length && Object.keys(this.bases).length) {
-      this.bringUpToDate(fresh)
-      return
-    }
-    this.saved = fresh
-    this.rebuild()
-  }
-
-  /** The layers from the saved ones and the pending changes. */
-  private rebuild() {
-    this.layers = cloneLayers(this.saved)
-    for (const change of this.pending) applyChange(this.layers, change)
-  }
-
-  // A Save is under way: a live update waits for it (and comes after).
-  private saving = false
-  private refreshAfterSave = false
-
-  /** Bring the pending changes onto the server's layers, merged; conflicts noted. */
-  private bringUpToDate(fresh: Map<string, UserLayer>) {
-    const out = reconcile(this.bases, this.pending, yoursOn(fresh, this.bases, this.pending), fresh)
-    this.saved = fresh
-    this.bases = out.bases
-    // Conflicts not resolved yet stay, while you still have changes to them (their
-    // base is now the server's, so merging again wouldn't find them).
-    const still = this.conflicts.filter(
-      (old) =>
-        !out.conflicts.some((c) => c.key === old.key) && out.pending.some((c) => changeKey(c) === old.key)
-    )
-    this.conflicts = [...still, ...out.conflicts]
-    this.history.reset()
-    local.setBases(this.bases)
-    this.setPending(out.pending)
-  }
-
-  /** Whether an item or layer is in conflict (shown as such on the map and in the list). */
-  inConflict(key: string): boolean {
-    return this.conflicts.some((c) => c.key === key)
-  }
-
-  isFeatureInConflict(featureId: string): boolean {
-    return this.inConflict(featureKey(featureId))
-  }
-
-  /** Settle a conflict: keep your version (saved with the next Save), or take theirs. */
-  resolve(key: string, keep: 'mine' | 'theirs') {
-    this.conflicts = this.conflicts.filter((c) => c.key !== key)
-    if (keep === 'theirs') this.setPending(this.pending.filter((c) => changeKey(c) !== key))
-    else this.notify()
-  }
-
-  resolveAll(keep: 'mine' | 'theirs') {
-    for (const { key } of [...this.conflicts]) this.resolve(key, keep)
-  }
-
-  private record(op: ChangeOp, layer_id: string, feature_id?: string, data?: Change['data'], batch?: string) {
-    const change: Change = { op, layer_id, feature_id, data, made_at: new Date().toISOString() }
-    if (batch) change.batch = batch
-    // The first change to something: note how it's saved (and its version).
-    const key = changeKey(change)
-    if (!(key in this.bases)) {
-      this.bases[key] = baseOf(this.saved, key)
-      local.setBases(this.bases)
-    }
-    applyChange(this.layers, change)
-    this.pending.push(change)
-    this.history.done()
-    if (this.quiet) return
-    local.setPending(this.pending)
-    this.notify()
-  }
-
-  /** New pending changes (after an undo or redo): rebuild the layers from them. */
-  private setPending(pending: Change[]) {
-    this.pending = pending
-    this.rebuild()
-    local.setPending(this.pending)
-    this.notify()
-  }
-
-  /**
-   * How many layers and items differ from what's saved: what Save would really
-   * change. Changes that cancel out (lock then unlock) count for nothing.
-   */
-  get unsavedCount(): number {
-    return differences(this.saved, this.layers)
-  }
-
-  get canUndo(): boolean {
-    return this.history.canUndo(this.pending)
-  }
-
-  get canRedo(): boolean {
-    return this.history.canRedo
-  }
-
-  /**
-   * Take back the last change (all of it, if it was several at once). An unsaved
-   * one is dropped; a saved one is put back by a new change, for the next Save.
-   */
-  undo() {
-    const pending = this.history.undo(this.pending, this.layers)
-    if (pending) this.setPending(pending)
-  }
-
-  /** Do again what undo took back. */
-  redo() {
-    const pending = this.history.redo(this.pending)
-    if (pending) this.setPending(pending)
   }
 
   createLayer(name: string, folder?: string): string {
     const id = uuid()
     if (folder) this.personal.setFolder(id, folder)
-    this.record('layer_create', id, undefined, { name, style: {} })
     this.activeLayer = id
-    this.notify()
+    this.commit([this.change('layer_create', id, undefined, { name, style: {} })])
     return id
   }
 
   updateLayer(id: string, changes: { name?: string; style?: UserLayer['style'] }) {
     const current = this.layers.get(id)
     if (current && changesNothing(current, changes)) return
-    this.record('layer_update', id, undefined, changes)
+    this.commit([this.change('layer_update', id, undefined, changes)])
   }
 
   deleteLayer(id: string) {
-    this.record('layer_delete', id)
-    this.notify()
+    this.commit([this.change('layer_delete', id)])
   }
 
-  /** Several changes as one: one undo step, told and kept once. */
-  private together(changes: (batch: string) => void) {
-    this.quiet = true
-    try {
-      changes(uuid())
-    } finally {
-      this.quiet = false
-    }
-    local.setPending(this.pending)
-    this.notify()
-  }
-
-  /** A new layer with items (an imported file): one change, undone at once. */
+  /** A new layer with items (an imported file): one step, undone at once. */
   importLayer(name: string, items: ItemContent[]): string {
     const id = uuid()
-    this.together((batch) => {
-      this.record('layer_create', id, undefined, { name, style: {} }, batch)
-      for (const item of items) this.record('feature_create', id, uuid(), item, batch)
-      this.activeLayer = id
-    })
+    this.activeLayer = id
+    this.commit([
+      this.change('layer_create', id, undefined, { name, style: {} }),
+      ...items.map(({ geometry, properties }) =>
+        this.change('feature_create', id, uuid(), { geometry, properties })
+      )
+    ])
     return id
   }
 
   addFeature(layerId: string, geometry: GeoJSON.Geometry, properties: FeatureProps): string {
     const id = uuid()
-    this.record('feature_create', layerId, id, { geometry, properties })
+    this.commit([this.change('feature_create', layerId, id, { geometry, properties })])
     return id
+  }
+
+  private updating({ layerId, feature }: InLayer<UserFeature>): Change {
+    return this.change('feature_update', layerId, feature.id, contentOf(feature))
   }
 
   updateFeature(layerId: string, feature: UserFeature) {
     // Nothing different (the same value picked or typed again): no change.
     const current = this.layers.get(layerId)?.features.get(feature.id)
     if (current && sameItem(current, feature)) return
-    this.record('feature_update', layerId, feature.id, contentOf(feature))
+    this.commit([this.updating({ layerId, feature })])
+  }
+
+  /** An item changed from how it was (`from`: when a drag began) to how it is: only what
+   * changed, put into how it is now (someone may have renamed it meanwhile). */
+  updateFrom(from: UserFeature, feature: UserFeature) {
+    const layer = this.layerOf(feature.id)
+    const current = layer?.features.get(feature.id)
+    if (!layer || !current) return
+    const at = (each: UserFeature) => ({ layerId: layer.id, feature: each })
+    const { merged } = mergeFeature(feature.id, at(from), at(feature), at(current))
+    if (merged) this.updateFeature(layer.id, merged.feature)
   }
 
   /** Change several features at once, and add others: one undo step. */
   updateFeatures(changed: InLayer<UserFeature>[], added: InLayer<ItemContent>[] = []) {
-    this.together((batch) => {
-      for (const { layerId, feature } of changed)
-        this.record('feature_update', layerId, feature.id, contentOf(feature), batch)
-      for (const { layerId, feature } of added) this.record('feature_create', layerId, uuid(), feature, batch)
-    })
+    this.commit([
+      ...changed.map((item) => this.updating(item)),
+      ...added.map(({ layerId, feature }) => this.change('feature_create', layerId, uuid(), feature))
+    ])
   }
 
   /** Delete several features at once: one undo step. */
   deleteFeatures(ids: string[]) {
-    this.together((batch) => {
-      for (const id of ids) {
+    this.commit(
+      ids.flatMap((id) => {
         const layer = this.layerOf(id)
-        if (layer) this.record('feature_delete', layer.id, id, undefined, batch)
-      }
-    })
+        return layer ? [this.change('feature_delete', layer.id, id)] : []
+      })
+    )
   }
 
   /** Move several features to a layer at once: one undo step. */
   moveFeatures(ids: string[], toLayerId: string) {
-    this.together((batch) => {
-      for (const id of ids) this.moveInBatch(id, toLayerId, batch)
-    })
+    this.commit(ids.flatMap((id) => this.moving(id, toLayerId)))
   }
 
   /** Two changes: out of one layer, into the other. */
-  private moveInBatch(featureId: string, toLayerId: string, batch: string) {
+  private moving(featureId: string, toLayerId: string): Change[] {
     const from = this.layerOf(featureId)
     const feature = from?.features.get(featureId)
-    if (!from || !feature || from.id === toLayerId || !this.layers.has(toLayerId)) return
-    this.record('feature_delete', from.id, featureId, undefined, batch)
-    this.record('feature_create', toLayerId, featureId, contentOf(feature), batch)
+    if (!from || !feature || from.id === toLayerId || !this.layers.has(toLayerId)) return []
+    return [
+      this.change('feature_delete', from.id, featureId),
+      this.change('feature_create', toLayerId, featureId, contentOf(feature))
+    ]
+  }
+
+  /** Put yours back over what someone replaced or deleted (as long as its layer is there). */
+  putBack(notice: Notice) {
+    const { layerId, feature } = putBack(notice, this.layers)
+    if (!this.layers.has(layerId)) return
+    if (this.layerOf(feature.id)) this.updateFeature(layerId, feature)
+    else this.commit([this.change('feature_create', layerId, feature.id, contentOf(feature))])
   }
 
   /** Which layer a feature is in. */
@@ -344,57 +161,5 @@ export class Store extends Changes {
   setActive(layerId: string) {
     this.activeLayer = layerId
     this.notify()
-  }
-
-  /** Whether Save can go: something to save, and no conflict left. */
-  get canSave(): boolean {
-    return this.pending.length > 0 && this.conflicts.length === 0
-  }
-
-  /**
-   * Send the unsaved changes; they're logged on the server for the history. If
-   * someone else saved some of the same items meanwhile, nothing is saved: they're
-   * fetched and merged with yours (StaleError, for a message), to save again.
-   */
-  async save() {
-    if (!this.pending.length) return
-    if (this.conflicts.length) throw new Error('Resolve the conflicts first')
-    // Everything cancelled out: nothing to send (and nothing new to load).
-    const changed = this.unsavedCount > 0
-    this.saving = true
-    try {
-      if (changed) {
-        try {
-          await send(this.pending, this.bases)
-        } catch (e) {
-          if (e instanceof StaleError) this.bringUpToDate(await loadSaved())
-          throw e
-        }
-      }
-      this.history.saved(this.pending, this.saved)
-      this.pending = []
-      this.bases = {}
-      local.setPending([])
-      local.setBases({})
-      if (changed) await this.load()
-      else this.notify()
-    } finally {
-      this.saving = false
-      if (this.refreshAfterSave) {
-        this.refreshAfterSave = false
-        void this.refresh()
-      }
-    }
-  }
-
-  /** Forget the unsaved changes and go back to what's saved. */
-  async discard() {
-    this.history.discarded()
-    this.pending = []
-    this.bases = {}
-    this.conflicts = []
-    local.setPending([])
-    local.setBases({})
-    await this.load()
   }
 }

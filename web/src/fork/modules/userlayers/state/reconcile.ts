@@ -1,10 +1,11 @@
-// Fork: bringing your unsaved changes up to date with what's saved on the server
+// Fork: bringing your unsent changes up to date with what's saved on the server
 // (docs/plans/archive/sync.md): for every item and layer you changed, merge (merge.ts)
 // how it was when you started (its base), yours, and the server's now. The result:
 // the server's layers as the new saved ones, your changes rewritten on top of them,
 // new bases (the server's versions), and the conflicts left to resolve. Pure.
 import { Change, UserFeature, UserLayer } from '../model/model.ts'
 import { applyChange, cloneLayers } from './changes.ts'
+import { same } from './same.ts'
 import { FeatureState, LayerState, mergeFeature, mergeLayer } from './merge.ts'
 
 /** How an item or layer was when your changes to it started: its version and state. */
@@ -70,8 +71,6 @@ function plain(f: UserFeature): UserFeature {
   return { type: 'Feature', id: f.id, geometry: f.geometry, properties: f.properties }
 }
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
-
 /** The changes that turn `from` into `to` for one item or layer. */
 function changesFor(key: string, from: Base['state'], to: Base['state'], made_at: string): Change[] {
   const id = key.slice(key.indexOf(':') + 1)
@@ -101,17 +100,19 @@ function changesFor(key: string, from: Base['state'], to: Base['state'], made_at
 }
 
 /**
- * Your unsaved changes (pending, made on top of the bases) brought onto the
- * server's layers (fresh): the new pending changes, bases and conflicts.
+ * Your unsent changes (pending, made on top of the bases) brought onto the
+ * server's layers (fresh): the new pending changes, bases and conflicts; and the items
+ * whose layer is gone, or not yours to change any more, left out.
  */
 export function reconcile(
   bases: Bases,
   pending: Change[],
   current: Map<string, UserLayer>,
   fresh: Map<string, UserLayer>
-): { pending: Change[]; bases: Bases; conflicts: Conflict[] } {
+): { pending: Change[]; bases: Bases; conflicts: Conflict[]; lost: FeatureState[] } {
   const keys = [...new Set(pending.map(changeKey))]
-  const made_at = new Date().toISOString()
+  // When you last changed each: that's when it was made, not now.
+  const made = new Map(pending.map((change) => [changeKey(change), change.made_at]))
   const merged = new Map<string, Base['state']>()
   const conflicts: Conflict[] = []
   const newBases: Bases = {}
@@ -147,7 +148,7 @@ export function reconcile(
   }
   // Layers made first, items next, layers deleted last (their items go with them).
   const changes = keys.flatMap((key) =>
-    changesFor(key, baseOf(fresh, key).state, merged.get(key) ?? null, made_at)
+    changesFor(key, baseOf(fresh, key).state, merged.get(key) ?? null, made.get(key)!)
   )
   const rank = (c: Change) => (c.op === 'layer_create' ? 0 : c.op === 'layer_delete' ? 2 : 1)
   changes.sort((a, b) => rank(a) - rank(b))
@@ -157,10 +158,15 @@ export function reconcile(
     ...fresh.keys(),
     ...changes.filter((c) => c.op === 'layer_create').map((c) => c.layer_id)
   ])
-  const kept = changes.filter(
-    (c) => !c.op.startsWith('feature_') || c.op === 'feature_delete' || layers.has(c.layer_id)
-  )
-  return { pending: kept, bases: newBases, conflicts }
+  const isLost = (c: Change) => /^feature_(create|update)$/.test(c.op) && !layers.has(c.layer_id)
+  const lost = changes.filter(isLost)
+  const lostKeys = new Set(lost.map(changeKey))
+  return {
+    pending: changes.filter((c) => !lostKeys.has(changeKey(c))),
+    bases: newBases,
+    conflicts: conflicts.filter((c) => !lostKeys.has(c.key)),
+    lost: lost.map((c) => merged.get(changeKey(c)) as FeatureState)
+  }
 }
 
 /**
@@ -189,6 +195,10 @@ export function yoursOn(
       if (state) shell(state.layerId).features.set(id, state.feature)
     }
   }
-  for (const change of pending) applyChange(layers, change)
+  for (const change of pending) {
+    // Into a layer they deleted: still yours, to be told about (reconcile's `lost`).
+    if (change.op === 'feature_create' || change.op === 'feature_update') shell(change.layer_id)
+    applyChange(layers, change)
+  }
   return layers
 }
