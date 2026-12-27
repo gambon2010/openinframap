@@ -72,6 +72,14 @@ The reference is My layers (`modules/userlayers/ui`); the shared pieces are in
   categories in a column on the left and the choices on the right as equal tiles (the
   picture, its name under it); no hint text, no credits, no tooltip repeating a name
   written on screen.
+- **Saved or not** (My layers' toolbar): a word in the light text colour, never a button
+  or an icon; *Draft* beside it, lit when on, brings Publish (the main action) and Discard.
+- **The others there:** each account a colour (`model/people.ts`: eight, dark enough for
+  white text, none the selection's yellow), the same for everyone: their initials in a
+  disc in the toolbar, a 4-pixel outline and their name round what they've selected, under
+  your own yellow one; the place they point at a dot with spreading rings.
+- **What someone else just did to your work** is a line at the bottom of the map, gone
+  after 15 seconds, with a button to undo it; never a window (it would stop the work).
 - **Questions** before what can't be undone (deleting, discarding): a window in the
   middle of the screen (`ui/ask.tsx`), never the browser's own boxes (confirm, prompt, alert); its buttons
   say what each does, the main one last. Windows opened once: `showModal`.

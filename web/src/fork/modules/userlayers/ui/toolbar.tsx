@@ -1,11 +1,12 @@
 // Fork: My layers' toolbar at the top of the map: the tools (their keys: toolbar-tools.ts),
-// the layer new things go into, undo / redo, history, and whether it's sent
-// (sending.tsx); the symbol picker opens under it. What choosing a tool does: toolbox.ts.
+// the layer new things go into, undo / redo, history, who else is there
+// (people.tsx), and whether it's sent (sending.tsx); the symbol picker opens under it. What choosing a tool does: toolbox.ts.
 import { useEffect, useRef } from 'react'
 import { t } from '../../../core/i18n.ts'
 import { type MenuItem, openContextMenuFor } from '../../../ui/context-menu.tsx'
 import { ActionButton } from './buttons.tsx'
 import { Palette } from './palette.tsx'
+import { People } from './people.tsx'
 import { Sending } from './sending.tsx'
 import { ToolIcon } from './tool-icons.tsx'
 import { TOOLS, TOOL_GROUPS, type ToolGroup } from './toolbar-tools.ts'
@@ -34,6 +35,7 @@ export function Toolbar({ ws }: { ws: Workspace }) {
         <ToolIcon id="into" size={SMALL_ICON} />
         <LayerChoice ws={ws} />
       </div>
+      <People presence={ws.presence} />
       <div className="oim-ul-toolbar-group">
         <Sending ws={ws} />
       </div>

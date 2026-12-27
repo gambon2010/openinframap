@@ -2996,3 +2996,20 @@ all on the map). It replaced `/search/people`, which nothing in the app asked.
   the map at all.
 - **Two lists of codes, one name:** "30" is a role and a branch of activity; names are
   kept by filter and code.
+
+## My layers live, without Save (2026-12-27)
+
+`docs/plans/archive/live-sync.md` (asked: several people on the same layers at once).
+
+- **The last one wins, not a window each time:** both see the item move and can talk; the
+  window stays for what waited (a draft, offline), as nobody had looked at it.
+- **Not a CRDT:** there's always a server, which must check who may change what and log who
+  did it; field by field merging was there already.
+- **Faults a Save button had hidden:** an edit made while a save was on its way was lost;
+  someone else's change emptied the undo; two saves at the same moment could hide one from
+  the others (a change's number was given before its save was finished).
+- **The server's own answer looked like someone else's edit:** PostGIS gives coordinates
+  back with 9 decimals, and jsonb its keys in another order. Coordinates are rounded the
+  same in the browser, and order isn't compared.
+- **A refused change held all the next ones back** (a batch is all or nothing): that layer's
+  are set aside, and a copy in a layer of yours is offered.

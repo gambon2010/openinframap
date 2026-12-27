@@ -895,7 +895,17 @@
     "draft-end-confirm_one": "Your change will be published: the others will see it.",
     "draft-end-confirm_other": "Your {{count}} changes will be published: the others will see them.",
     "situation-include-draft_one": "Publish the change in your draft first, so it is in the situation?",
-    "situation-include-draft_other": "Publish the {{count}} changes in your draft first, so they are in the situation?"
+    "situation-include-draft_other": "Publish the {{count}} changes in your draft first, so they are in the situation?",
+    "ping": {
+      "show": "Show the others this place",
+      "you": "You",
+      "send": "Look here",
+      "away": "{{name}} points at a place out of view",
+      "go": "Go there"
+    },
+    "people": "Also here",
+    "person-here": "{{name}} has My layers open",
+    "notice-close": "Close"
   },
   "tower": {
     "unnamed-line": "a line",

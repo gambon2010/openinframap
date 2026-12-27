@@ -147,6 +147,7 @@ const userlayers: ForkModule = {
     connectStatusDetails(statuses)
     connectStatusPicks(statuses)
     const interactions = new Interactions(map, store, tools, renderer, () => workspace.isOpen)
+    interactions.pointing = workspace.pings
     workspace.itemMenu = (feature, layerId) => interactions.itemMenu(feature, layerId)
     slotIn(map.getContainer(), <ItemTooltip pointed={interactions.pointed} />)
 

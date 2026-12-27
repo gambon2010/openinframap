@@ -11,6 +11,9 @@ export const HIGHLIGHT = '#ffd600'
 
 export const HANDLE = '#b88a00'
 
+// What the others have selected ("user_selection…": kept with the selection).
+export const OTHERS = 'user_selection_others'
+
 export const DRAFT = 'user_draft'
 
 // What a placing tool would put down, faint under the cursor ("user_draft…": kept

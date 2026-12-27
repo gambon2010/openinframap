@@ -6,7 +6,8 @@ changes). As soon as something is saved or shared (bell.py):
 
 - "changes": new saved changes on layers the user can see: the log's last (what changed
   is asked for: news.py);
-- "access": what the user can see changed (a layer shared with them, or not any more).
+- "access": what the user can see changed (a layer shared with them, or not any more);
+- "people", "point": who else is there, and a place one of them points at (presence.py).
 
 The event id is the last change seen: a page that reconnects (the browser does it by
 itself, with Last-Event-ID) is told what it missed. The stream holds no database
@@ -18,7 +19,8 @@ connection (main.py's middleware skips it, STREAMING): it takes one for each che
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
+from dataclasses import dataclass
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -28,6 +30,7 @@ from ... import Request
 from . import access
 from .bell import bell, wait_for
 from .news import last_change
+from .presence import Point, people_json, presence
 from .schema import ensure_schema
 from .users import User, current_user
 
@@ -43,9 +46,24 @@ def event(kind: str, data: dict, event_id: int | None = None) -> str:
     return f"{head}event: {kind}\ndata: {json.dumps(data)}\n\n"
 
 
-async def look(engine: AsyncEngine, user: User, since: int) -> tuple[int, bool, str]:
-    """What's new since change `since`: the last change of all, whether the user can see
-    any of the new ones, what they can see (as a fingerprint)."""
+@dataclass(frozen=True)
+class Look:
+    """How things are for a user."""
+
+    # The log's last change of all.
+    last: int
+    # Whether the user can see any of those since the last look.
+    changed: bool
+    # What they can see, and how: "<layer>=<level>,...".
+    seen: str
+    people: list[dict]
+    points: list[Point]
+
+
+async def look(engine: AsyncEngine, user: User, since: int, last_point: int = 0) -> Look:
+    """What's new since change `since` (and the point `last_point`)."""
+    others = presence.others(user)
+    points = presence.points_after(user, last_point)
     async with engine.connect() as db:
         await ensure_schema(db)
         last = await last_change(db)
@@ -58,29 +76,47 @@ async def look(engine: AsyncEngine, user: User, since: int) -> tuple[int, bool, 
                 {"since": since, "last": last},
             )
             changed = {str(r.layer_id) for r in rows}
-    fingerprint = ",".join(sorted(f"{layer}={level}" for layer, level in seen.items()))
-    return last, not changed.isdisjoint(seen), fingerprint
+        told_of = {here.user_id for here in others} | {point.user_id for point in points}
+        theirs = await access.seen_by(db, told_of)
+    return Look(
+        last=last,
+        changed=not changed.isdisjoint(seen),
+        seen=",".join(sorted(f"{layer}={level}" for layer, level in seen.items())),
+        people=people_json(others, set(seen), theirs),
+        points=[point for point in points if not theirs.get(point.user_id, set()).isdisjoint(seen)],
+    )
+
+
+def told(before: Look, now: Look) -> Iterator[str]:
+    """What to tell a page, from one look to the next."""
+    if now.changed:
+        yield event("changes", {"last": now.last}, now.last)
+    if now.seen != before.seen:
+        yield event("access", {}, now.last)
+    if now.people != before.people:
+        yield event("people", {"people": now.people})
+    for point in now.points:
+        yield event("point", {"id": point.user_id, "name": point.name, "lon": point.lon, "lat": point.lat})
 
 
 async def stream(engine: AsyncEngine, user: User, since: int | None) -> AsyncIterator[str]:
     rung = bell.listen()
+    last_point = presence.last_point
     try:
-        last, _, seen = await look(engine, user, 0)
         # A reconnection: what was missed since the last event it had.
-        if since is not None and since < last:
-            last, changed, seen = await look(engine, user, since)
-            if changed:
-                yield event("changes", {"last": last}, last)
-        yield event("ready", {"last": last}, last)
+        now = await look(engine, user, 0 if since is None else since, last_point)
+        if since is not None and now.changed:
+            yield event("changes", {"last": now.last}, now.last)
+        yield event("ready", {"last": now.last}, now.last)
+        yield event("people", {"people": now.people})
         while True:
-            told = await wait_for(rung, LOOK_ANYWAY)
-            new_last, changed, new_seen = await look(engine, user, last)
-            if changed:
-                yield event("changes", {"last": new_last}, new_last)
-            if new_seen != seen:
-                yield event("access", {}, new_last)
-            last, seen = new_last, new_seen
-            if not told:
+            is_rung = await wait_for(rung, LOOK_ANYWAY)
+            before, seen_point = now, last_point
+            last_point = presence.last_point
+            now = await look(engine, user, before.last, seen_point)
+            for each in told(before, now):
+                yield each
+            if not is_rung:
                 yield ": still here\n\n"
     finally:
         bell.leave(rung)

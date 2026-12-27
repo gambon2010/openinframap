@@ -12,15 +12,9 @@ import type { Workspace } from './workspace.tsx'
 const SHOWN_MS = 15_000
 
 export function ReplacedNotices({ ws }: { ws: Workspace }) {
-  const { notices } = ws.store.replaced
-  if (!notices.length) return null
-  return (
-    <div className="oim-ul-replaced" role="status">
-      {notices.map((notice) => (
-        <Line key={notice.mine.feature.id} ws={ws} notice={notice} />
-      ))}
-    </div>
-  )
+  return ws.store.replaced.notices.map((notice) => (
+    <Line key={notice.mine.feature.id} ws={ws} notice={notice} />
+  ))
 }
 
 function Line({ ws, notice }: { ws: Workspace; notice: Notice }) {
@@ -31,7 +25,7 @@ function Line({ ws, notice }: { ws: Workspace; notice: Notice }) {
   }, [ws, notice])
   const isPlaced = store.layers.has(notice.mine.layerId)
   return (
-    <div className="oim-ul-replaced-line">
+    <div className="oim-ul-notice-line">
       <span>{said(notice)}</span>
       {isPlaced && (
         <button
@@ -48,7 +42,7 @@ function Line({ ws, notice }: { ws: Workspace; notice: Notice }) {
       )}
       <button
         type="button"
-        aria-label={t('userlayers.replaced.close', 'Close')}
+        aria-label={t('userlayers.notice-close', 'Close')}
         onClick={() => dismiss(ws, notice)}
       >
         ×

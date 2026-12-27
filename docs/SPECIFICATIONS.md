@@ -158,7 +158,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 |---|---|---|
 | 9.1 | Add your own objects to the map: symbols, images, icons. | ✅ |
 | 9.2 | Make your own layer, add (copy) map features such as power lines to it, hide the grid but not your layer: the copies stay drawn. | ✅ |
-| 9.3 | Saved in the database with a Save button that sends the local changes. | ✅ |
+| 9.3 | Saved in the database with a Save button that sends the local changes. | ✖ replaced (2026-12-27): changes are sent by themselves (10.138) |
 | 9.4 | Change tracking that can be played back step by step. | ✅ |
 | 9.5 | Symbols from ODIN (syncpoint/ODINv2): military and emergency symbols. | ✅ point symbols via `@syncpoint/signs` (MIT); ODIN's code not used (AGPL) |
 | 9.6 | ODIN's "actions": tactical graphics (axes of advance, attack directions, boundaries, phase lines, task symbols...). Use mil-sym-ts if it covers them, else write our own inspired by ODIN. | ✅ mil-sym-ts (`fork/modules/userlayers/map/graphics.ts`); 197 point + 212 line/area graphics |
@@ -169,7 +169,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 9.12 | Arrows (e.g. main attack) easy to draw and good-looking: drawn as a path; the size has its own handle (the 4th point), not part of the highlighted path, that only changes the width. Old arrows converted. | ✅ |
 | 9.13 | Rework the whole My layers panel for easier access and better display (not ODIN's style). | ✅ `docs/plans/my-layers-v3.md` |
 | 9.14 | Left sidebar shared with search, feature details and the grid route; tools on the map; default details per kind; situations (named moments) shown with one line and a banner; layer folders that fold. | ✅ all built; not done: situations as marks on the history bar, box selection |
-| 9.15 | Undo (Ctrl+Z) goes on after a Save without rolling back the server: undoing a saved change is a new change, saved like any other, that puts back only the fields that change touched (others' later edits stay); undoing a change that cancels another (lock, unlock) doesn't count as unsaved. | ✅ `Store.undo`, `unsavedCount` |
+| 9.15 | Undo (Ctrl+Z) goes on after a change is sent without rolling back the server: undoing a saved change is a new change, saved like any other, that puts back only the fields that change touched (others' later edits stay); undoing a change that cancels another (lock, unlock) doesn't count as unsaved. | ✅ `Store.undo`, `unsavedCount` |
 | 9.16 | Layer folders in the layer list: "+ New folder", drag a layer onto a folder or a layer, or ⋯ → Move to folder (a list of folders). | ✅ `outliner.ts` |
 | 9.11 | Resize pictures (and symbols, markers) shown on the map: a handle on the map, and a Size setting (20–800 %). | ✅ |
 | 9.17 | Polish the list (2026-11-05): folder lock only on your layers; folder buttons off while a situation is shown; singular counts; search layers and folders by name; reorder layers by dragging (drawing order follows); names typed in place; zoom to a layer; drop zone only while dragging; long layers show 200 items first; keyboard. | ✅ |
@@ -217,7 +217,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.5 | Time on items: valid from/to and a timeline slider. | 🗂 |
 | 10.6 | Users: a login page, user accounts (local only), access control per user (view the map; read or write each layer). The whole app behind login; admins create the accounts. | ✅ accounts, login and the gate (every call needs a session); owners and sharing per layer (view, modify) (2026-11-01, `docs/plans/archive/sync.md`) |
 | 10.6c | HTTPS without a certificate signed by anyone else. | ✅ the gate makes its own (self-signed, the browser warns once) (2026-11-01) |
-| 10.6b | Auto sync of My layers between users: layers update by themselves; edits sent with Save; field-by-field merge; conflicts one by one in a window that can be minimised (your version shown meanwhile), Save blocked until resolved; owners share layers to view or modify; a situation is only seen by those who can view all its layers. | ✅ sharing (view, modify), versions, field-by-field merge, the conflict window, live updates, per-user settings (folder, hidden, folded) (2026-11-01) |
+| 10.6b | Auto sync of My layers between users: layers update by themselves; field-by-field merge; conflicts one by one in a window that can be minimised (your version shown meanwhile), nothing sent until resolved; owners share layers to view or modify; a situation is only seen by those who can view all its layers. | ✅ sharing (view, modify), versions, field-by-field merge, the conflict window, live updates, per-user settings (folder, hidden, folded) (2026-11-01) |
 | 10.2c | Measurements are My layers items (saved, shared, lockable), made with tools in the layer toolbar; editable after placing, and lockable; marks along distances like a ruler (labelled, e.g. "5 km"), finer when zoomed in (down to 10 m), never a mass of tiny marks when zoomed out. | ✅ `userlayers/kinds/measure.tsx`, `measure/ticks.ts` (2026-11-03) |
 | 10.2d | Measuring, refined: marks on the line at any zoom, one plain mark between labelled ones on full values, a mark at the start, "18 km 450 m" when zoomed in and whole km when not, no marks while drawing or when zoomed far out; labels along the line beside it; each leg's length editable on the card; points moved, not added. | ✅ (2026-11-03) |
 | 10.2e | Areas can't be drawn crossing themselves. | ✅ `model/shapes.ts` (2026-11-03) |
@@ -357,7 +357,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.135 | Buildings without a height 5 m tall everywhere (3D, line of sight). | ✅ (2026-12-23) `core/buildings.ts`, `terrain/obstacles.py` |
 | 10.136 | A search that takes too long is stopped in the database too (15 s). | ✅ (2026-12-23) `search/connection.py` |
 | 10.137 | One kind of person number for elected officials and company officers. | ✅ (2026-12-23) `extra.person_number` |
-| 10.138 | My layers live between users: changes sent without Save, seen by the others at once, who else is there. | 📋 planned (2026-12-27) `docs/plans/live-sync.md`: four choices to make first |
+| 10.138 | My layers live between users: changes sent without Save, seen by the others at once, who else is there. | ✅ (2026-12-27) `docs/plans/archive/live-sync.md`: sent as each change is finished, a Draft switch, the last one wins with "Put mine back", the others' initials and selections, "Look here" |
 
 ## 11. Quality
 

@@ -14,12 +14,14 @@ points in that history) and images people put on the map.
 - news.py: only what changed since the last change a page has
 - situations.py, images.py
 - access.py: who may see and change which layer; sharing.py: sharing a layer
-- events.py: live updates (Server-Sent Events); bell.py: tells them at once; settings.py: personal settings
+- events.py: live updates (Server-Sent Events); bell.py: tells them at once
+- presence.py: who else is there, what they've selected, where they point
+- settings.py: personal settings
 """
 
 from starlette.routing import Route
 
-from . import events, images, layers, news, settings, sharing, situations
+from . import events, images, layers, news, presence, settings, sharing, situations
 
 routes = [
     Route("/userdata", endpoint=layers.everything),
@@ -33,4 +35,5 @@ routes = [
     Route("/userdata/images", endpoint=images.add_image, methods=["POST"]),
     Route("/userdata/images/{image_id}", endpoint=images.get_image),
     Route("/userdata/layers/{layer_id}/access", endpoint=sharing.layer_access, methods=["GET", "PUT"]),
+    *presence.routes,
 ]

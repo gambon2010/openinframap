@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { Changes } from '../../../core/changes.ts'
+import type { Person } from '../../../services/live.ts'
 import type { Tool } from '../map/tools.types.ts'
 import type { UserLayer } from '../model/model.ts'
 import { Toolbar } from './toolbar.tsx'
@@ -15,7 +16,7 @@ const layer = (id: string, locked = false): UserLayer => ({
   features: new Map()
 })
 
-function workspace({ playback = false } = {}) {
+function workspace({ playback = false, people = [] as Person[] } = {}) {
   const store = {
     layers: new Map([layer('A'), layer('B', true)].map((l) => [l.id, l])),
     activeLayer: 'A',
@@ -37,6 +38,7 @@ function workspace({ playback = false } = {}) {
     store,
     timeline: { open: vi.fn(), close: vi.fn() },
     busy: '',
+    presence: Object.assign(new Changes(), { people }),
     sender: Object.assign(new Changes(), { draft: false, state: 'saved' }),
     run: (_label: string, task: () => Promise<void>) => task(),
     update: vi.fn(),
@@ -46,7 +48,7 @@ function workspace({ playback = false } = {}) {
   return { ...ws, toolbox }
 }
 
-function drawn(options?: { playback?: boolean }) {
+function drawn(options?: Parameters<typeof workspace>[0]) {
   const ws = workspace(options)
   const { container } = render(<Toolbar ws={ws as unknown as Workspace} />)
   return { ws, bar: container }
@@ -106,4 +108,12 @@ describe('taking back', () => {
     expect(ws.store.undo).toHaveBeenCalledOnce()
     expect(redo.disabled).toBe(true)
   })
+})
+
+test('the others there: their initials, those past the fourth counted', () => {
+  const names = ['Alex Martin', 'bo', 'Cy', 'Dee', 'Eli', 'Flo']
+  drawn({ people: names.map((name, i) => ({ id: String(i), name, selected: [] })) })
+  const people = screen.getByLabelText('Also here')
+  expect(people.textContent).toBe('AMBOCYDE+2')
+  expect(screen.getByTitle('Eli, Flo')).toBeDefined()
 })

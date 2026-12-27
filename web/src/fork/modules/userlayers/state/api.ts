@@ -126,3 +126,24 @@ export async function shareLayer(
 export async function deleteSituation(id: number): Promise<void> {
   await json(await fetch(`${BASE}/situations/${id}`, { method: 'DELETE' }))
 }
+
+async function post(path: string, body: unknown): Promise<void> {
+  const response = await fetch(`${BASE}/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    // Still sent when the page closes.
+    keepalive: true
+  })
+  if (!response.ok) throw new Error((await response.text().catch(() => '')) || response.statusText)
+}
+
+/** This page has My layers open, with this selected (null: closed). */
+export function sayHere(page: string, selected: { layer: string; item: string }[] | null): Promise<void> {
+  return post('presence', { page, selected })
+}
+
+/** "Look here", to those you share a layer with. */
+export function sendPoint(lon: number, lat: number): Promise<void> {
+  return post('point', { lon, lat })
+}

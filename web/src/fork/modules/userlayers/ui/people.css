@@ -1,0 +1,85 @@
+/* Fork: My layers. The others there: their initials in the toolbar (people.tsx), and the
+   places they point at (pings.tsx). */
+
+.oim-ul-person {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: bold;
+  cursor: default;
+}
+.oim-ul-people-more {
+  color: var(--oim-text-color-light);
+  font-size: 0.85rem;
+}
+
+/* "Look here": a dot, rings spreading from it, and who. */
+.oim-ul-ping {
+  position: relative;
+  width: 0;
+  height: 0;
+  color: var(--oim-ping-colour);
+  pointer-events: none;
+}
+.oim-ul-ping::before,
+.oim-ul-ping::after {
+  content: '';
+  position: absolute;
+  left: -60px;
+  top: -60px;
+  width: 120px;
+  height: 120px;
+  box-sizing: border-box;
+  border: 6px solid currentcolor;
+  border-radius: 50%;
+  animation: oim-ul-ping 1.5s ease-out infinite;
+}
+.oim-ul-ping::after {
+  animation-delay: 0.75s;
+}
+.oim-ul-ping i {
+  position: absolute;
+  left: -7px;
+  top: -7px;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: currentcolor;
+}
+.oim-ul-ping span {
+  position: absolute;
+  top: 12px;
+  left: 0;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: var(--oim-radius-small);
+  background: currentcolor;
+  white-space: nowrap;
+}
+.oim-ul-ping b {
+  color: #fff;
+  font-size: 0.8rem;
+}
+@keyframes oim-ul-ping {
+  from {
+    transform: scale(0.1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oim-ul-ping::before,
+  .oim-ul-ping::after {
+    animation: none;
+  }
+}

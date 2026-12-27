@@ -52,6 +52,27 @@ async def levels(database: AsyncConnection, user: User, deleted: bool = False) -
     return {str(r.id): level_of(user, r.owner_id, r.level) for r in rows}
 
 
+async def seen_by(database: AsyncConnection, users: set[str]) -> dict[str, set[str]]:
+    """The layers each of these accounts can see."""
+    if not users:
+        return {}
+    rows = await database.execute(
+        text(
+            """SELECT owner_id AS user_id, id AS layer_id FROM userdata.layer
+                WHERE NOT deleted AND owner_id = ANY(:users)
+               UNION
+               SELECT a.user_id, a.layer_id FROM userdata.layer_access AS a
+                 JOIN userdata.layer AS l ON l.id = a.layer_id
+                WHERE NOT l.deleted AND a.user_id = ANY(:users)"""
+        ),
+        {"users": [int(user) for user in users]},
+    )
+    seen: dict[str, set[str]] = {}
+    for r in rows:
+        seen.setdefault(str(r.user_id), set()).add(str(r.layer_id))
+    return seen
+
+
 async def require(database: AsyncConnection, user: User, layer_id: uuid.UUID, needed: Level) -> None:
     """Refuse (403) unless the user has that access to the layer; a layer that
     doesn't exist yet passes (it's being made, and will be theirs)."""

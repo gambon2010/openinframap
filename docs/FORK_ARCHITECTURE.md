@@ -248,19 +248,26 @@ model/   what items are: model.ts (Change, UserLayer...), sidc.ts (symbol codes)
          fields.ts (descriptive fields), units.ts (the units a detail is given in),
          labels.ts, the symbol catalogue, status.ts (a feature's status: what it's
          about, which layer's is shown, the lines a pylon's affects)
-state/   store.ts (the Store the UI uses) on top of:
+state/   store.ts (the Store the UI uses: the changes one can make) on synced.ts (yours
+         and the server's together: saved, on their way, waiting) and:
            changes.ts    pure: applying changes, steps, revertFields, differences
-           undo.ts       undo / redo, including undo after Save
+           undo.ts       undo / redo, of what was sent too
            merge.ts      field-by-field merge (yours, theirs, the base)
-           reconcile.ts  your unsaved changes brought onto the server's layers (yoursOn:
+           same.ts       are two values the same, once kept by the server?
+           reconcile.ts  your unsent changes brought onto the server's layers (yoursOn:
                          them on the layers they started from)
-           local.ts      what's kept in the browser (unsaved changes: IndexedDB)
+           settle.ts     a conflict: the last one sent wins, or it waited: asked
+           replaced.ts   what of yours someone just replaced ("Put mine back")
+           local.ts      what's kept in the browser (unsent changes: IndexedDB)
            personal.ts   yours only, per account (folders, hidden, draw into, favourites,
                          the measuring preferences: keepMeasurePrefs)
-           transport.ts  load and Save (live sync will plug in here)
+           transport.ts  loading, what's new since, sending
+           sender.ts     sends by itself, or keeps a draft; tries again when offline
+           presence.ts   who else is there, what they've selected, where they point
            view.ts       store.view: live, a situation or a history step;
                          canEdit(layer) is the one "may this be changed now?"
-           playback.ts   the saved history, step by step; api.ts the backend
+           playback.ts   the saved history, step by step; api.ts the backend;
+         fake-server.ts, for the tests of several people
 kinds/   the kinds of item, one file each (symbol, graphic, image, marker,
          drawing, building, measure, copy, status); types.ts says what a kind defines, index.ts lists them
          and has kindOf(properties)
@@ -270,7 +277,8 @@ map/     render.ts (the Renderer: when layers are drawn, selection, handles; how
          graphics' in render-graphics.ts; drafts.ts what the tools draw before
          anything is put down: renderer.drafts; icon-frames.ts where the items' images
          are on screen: outlines, the resize handle), overlay-layers.ts (the
-         selection's, drafts' and ghost's map layers), layers.ts (the map
+         selection's, the others', drafts' and ghost's map layers), others.ts (what the
+         others have selected), layers.ts (the map
          style layers, as functions), geometry.ts (pure: control points, moving,
          boxes), symbols.ts (drawing the images), icons.ts (adding them to the
          map, by the kinds' prefixes), tools.ts (what a click does: wires the
@@ -313,14 +321,19 @@ ui/      workspace.tsx (opens, keyboard, wiring) and its components: toolbar,
          statuses made, changed, taken off), status-rows.tsx (what both show), status-line.tsx
          (a power line's: its marked pylons), status-form.tsx (the states and rows, the
          card's too);
+         sending.tsx (the state word, the draft's buttons), people.tsx (who's there),
+         pings.tsx ("Look here"), replaced-notices.tsx, lost.ts (what can't be saved where
+         it is);
          userlayers.css lists the CSS files in order (order matters)
 ```
 
-Every edit is a `Change`. It's applied at once, kept unsaved (in the browser too) and
-sent with Save. The backend logs each one, and that log is the history. Users,
-sharing and live sync are designed in `plans/archive/sync.md`. They plug into
-`state/transport.ts`, `state/view.ts` (`canEdit`) and the backend's
-`userdata/users.py`.
+Every edit is a `Change`. It's applied at once, kept in the browser and sent by itself
+(`sender.ts`), one batch at a time; in a draft, when published. A batch carries the version
+of each thing it started from: someone else saved it since, and nothing is taken; the page
+fetches what's new, merges field by field and sends again. The backend logs each change,
+that log is the history, and its numbers say what a page is missing
+(`/userdata/changes?since=`). Live work: `plans/archive/live-sync.md`; users and sharing:
+`plans/archive/sync.md` (`state/view.ts` `canEdit`, the backend's `userdata/users.py`).
 
 ## Backend: `web-backend/src/fork/`
 
@@ -430,7 +443,11 @@ every route but logging in needs a session):
   Wikidata cache; the same folders as `scripts/data_folders.py`);
 - `userdata/`, My layers:
   - `schema.py` and `migrations/` (numbered, run once each: `userdata.schema_version`);
-  - `changes.py` (applying and logging, no HTTP);
+  - `changes.py` (applying and logging, no HTTP; saves take turns, so the log's numbers
+    come out in order);
+  - `news.py` (what changed since a change of the log), `events.py` (each open page's
+    connection, Server-Sent Events), `bell.py` (wakes them; in the process: there's one),
+    `presence.py` (who's there, in memory);
   - `layers.py`, `situations.py`, `images.py`;
   - `users.py`, where `current_user()` is the one place login and access control
     will go.

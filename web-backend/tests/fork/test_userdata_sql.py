@@ -11,8 +11,9 @@ import asyncpg  # type: ignore[import-untyped]
 import pytest
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from src.fork.userdata import layers
+from src.fork.userdata import events, layers
 from src.fork.userdata.events import look
+from src.fork.userdata.presence import Presence, Selected
 from src.fork.userdata.schema import ensure_schema
 from src.fork.userdata.users import User
 
@@ -128,8 +129,8 @@ def test_a_change_refused_is_said_by_its_place_and_nothing_is_saved(run):
         own = {"op": "layer_create", "layer_id": str(uuid.uuid4()), "data": {}, "made_at": AT}
         status, answer = await server.save(BOB, [own, item("feature_update")])
         assert status == 403 and answer["change"] == 1
-        last, _, seen = await look(server.engine, BOB, 0)
-        assert last == 2 and seen == ""
+        now = await look(server.engine, BOB, 0)
+        assert now.last == 2 and now.seen == ""
 
     run(test)
 
@@ -139,18 +140,40 @@ def test_saves_at_the_same_moment_are_heard_of_in_order(run):
         async def follow(heard: list[int]) -> None:
             since = 2
             while since < 42:
-                last, changed, _ = await look(server.engine, ANN, since)
-                if changed:
+                now = await look(server.engine, ANN, since)
+                if now.changed:
                     async with server.engine.connect() as db:
                         rows = await db.exec_driver_sql(
-                            f"SELECT id FROM userdata.change WHERE id > {since} AND id <= {last}"
+                            f"SELECT id FROM userdata.change WHERE id > {since} AND id <= {now.last}"
                         )
                         heard.extend(r.id for r in rows)
-                since = last
+                since = now.last
 
         heard: list[int] = []
         saves = [server.save(ANN, [item("feature_create", str(uuid.uuid4()))]) for _ in range(40)]
         await asyncio.gather(follow(heard), *saves)
         assert sorted(heard) == list(range(3, 43))
+
+    run(test)
+
+
+def test_people_are_seen_once_they_share_a_layer(run, monkeypatch):
+    here = Presence()
+    monkeypatch.setattr(events, "presence", here)
+
+    async def test(server: Server) -> None:
+        here.say(ANN, "page", (Selected(LAYER, ITEM),))
+        here.point(ANN, 7.75, 48.58)
+        now = await look(server.engine, BOB, 0)
+        assert now.people == [] and now.points == []
+        async with server.engine.begin() as db:
+            await db.exec_driver_sql(
+                f"INSERT INTO userdata.layer_access (layer_id, user_id, level) VALUES ('{LAYER}', 2, 'view')"
+            )
+        now = await look(server.engine, BOB, 0)
+        selected = [{"layer": LAYER, "item": ITEM}]
+        assert now.people == [{"id": "1", "name": "Ann", "selected": selected}]
+        assert [point.lon for point in now.points] == [7.75]
+        assert (await look(server.engine, BOB, 0, here.last_point)).points == []
 
     run(test)

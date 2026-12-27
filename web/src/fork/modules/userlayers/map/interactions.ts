@@ -1,6 +1,7 @@
 // Fork: working on My layers' items directly on the map (docs/plans/my-layers-v3.md):
 // - hover: a tooltip with the item's name, type and status;
-// - right-click: the item's menu (item-menu.tsx, the list's too);
+// - right-click: the item's menu (item-menu.tsx, the list's too), and showing the place
+//   to the others there;
 // - double-click: rename (opens the card with the name ready to type);
 // - Ctrl+C / Ctrl+V: copy the selected item, paste it where the pointer is.
 import { Map, MapGeoJSONFeature, MapMouseEvent, PointLike } from 'maplibre-gl'
@@ -11,6 +12,7 @@ import { geometryCentre, translateGeometry } from './geometry.ts'
 import { UserFeature, UserLayer } from '../model/model.ts'
 import { kindOf } from '../kinds/index.ts'
 import { featureLabelParts } from '../model/labels.ts'
+import { t } from '../../../core/i18n.ts'
 import { openContextMenu, type MenuItem } from '../../../ui/context-menu.tsx'
 import { PointedItem } from '../ui/item-tooltip.tsx'
 import { itemMenu } from './item-menu.tsx'
@@ -23,6 +25,8 @@ export class Interactions {
   private isOpen: () => boolean
   /** The item under the pointer, said beside it (ui/item-tooltip.tsx). */
   readonly pointed = new PointedItem()
+  /** Showing the others a place (ui/pings.tsx, given by index.tsx). */
+  pointing?: { readonly possible: boolean; point(lon: number, lat: number): Promise<void> }
   private clipboard: UserFeature | null = null
   private pointer: [number, number] | null = null
 
@@ -86,16 +90,29 @@ export class Interactions {
 
   /** On the map, the menu says which item it's for (the list's row already does). */
   private contextMenu(e: MapMouseEvent) {
-    const item = this.itemAt(e.point)
-    if (!item || !this.tools.enabled) return
+    if (!this.tools.enabled) return
+    const [ofItem, ofPlace] = [this.itemEntries(this.itemAt(e.point)), this.pointEntries(e.lngLat)]
+    const both = ofItem.length && ofPlace.length
+    const items: MenuItem[] = both ? [...ofItem, 'separator', ...ofPlace] : [...ofItem, ...ofPlace]
+    if (!items.length) return
     e.preventDefault()
     e.originalEvent.preventDefault()
     this.pointed.hide()
+    openContextMenu(e.originalEvent.clientX, e.originalEvent.clientY, items)
+  }
+
+  private itemEntries(item: ReturnType<Interactions['itemAt']>): MenuItem[] {
+    if (!item) return []
     const { name, what } = featureLabelParts(item.feature)
-    openContextMenu(e.originalEvent.clientX, e.originalEvent.clientY, [
-      { heading: name || what },
-      ...this.itemMenu(item.feature, item.layerId)
-    ])
+    return [{ heading: name || what }, ...this.itemMenu(item.feature, item.layerId)]
+  }
+
+  /** "Look here", when there's someone to look. */
+  private pointEntries({ lng, lat }: MapMouseEvent['lngLat']): MenuItem[] {
+    const { pointing } = this
+    if (!pointing?.possible || !this.isOpen() || this.tools.tool.mode !== 'select') return []
+    const label = t('userlayers.ping.show', 'Show the others this place')
+    return [{ label, run: () => void pointing.point(lng, lat) }]
   }
 
   // --- Rename, copy and paste --------------------------------------------------------------

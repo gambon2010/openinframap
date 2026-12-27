@@ -176,6 +176,7 @@ describe('two at once', () => {
     await bob.hear()
     expect(bob.store.lost.map((item) => item.properties.name)).toEqual(['new'])
     expect(bob.store.pending).toEqual([])
+    expect(bob.store.replaced.notices).toEqual([])
   })
 
   test('a drag keeps the rename that came meanwhile', async () => {

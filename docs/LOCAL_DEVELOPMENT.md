@@ -871,8 +871,8 @@ on the My layers workspace; click it again to close it. It has two parts:
   close it; its outline can't cross itself. Bearings from true, magnetic (compass) or grid
   north: in the list's settings.
   **Import a file…** under the list puts a GeoJSON, KML or GPX file in a new layer;
-  Until you Save, what you import or draw is kept in this browser (big files too:
-  if it ever can't be, the panel tells you to Save now).
+  Until it's sent, what you import or draw is kept in this browser (big files too:
+  if it ever can't be, the panel says so).
   **Export…** saves the layers shown as one (⋯ → Export as: one layer). GPX keeps
   only points and lines; KML and GeoJSON exported here come back with their symbols. Each layer: ◉ show/hide, 🔒 lock (its
   items can't be changed or moved), colour, its items (click the name), ⋯ to draw
@@ -885,8 +885,9 @@ on the My layers workspace; click it again to close it. It has two parts:
 - **The toolbar at the top of the map**: six tool buttons (Select, Symbol, Graphic,
   Draw, Copy, Measure; Draw and Measure each hold several tools: the button repeats
   the one used last, its small ▾ lists the others with their keys); undo, redo,
-  history; then the layer new things go into (after the ✎), **Discard** (asks first)
-  and **Save (n)**. Each tool has a key:
+  history; then the layer new things go into (after the ✎), who else is there
+  (their initials), whether your changes are saved, and **Draft** (see "Working at the
+  same time"). Each tool has a key:
 
 | Key | Tool |
 |---|---|
@@ -900,17 +901,16 @@ on the My layers workspace; click it again to close it. It has two parts:
 | T | Set statuses: click pylons, substations, sites, buildings... (again: take one out) or **Shift + drag** a box, then choose one status for all of them (working, threatened, damaged, destroyed), or remove theirs; what's picked is listed by kind, a click takes a kind out. **Shift + click** on a thing of the map starts it, no tool needed. Not lines: mark their pylons |
 
 Esc stops a tool. **Ctrl+Z** undoes the last change and **Ctrl+Shift+Z** redoes
-it. Undo goes on past a Save: a saved change isn't removed from the server, undoing
-it is a new change that puts back only what that change did (a move, a name...),
-saved with the next **Save** like any other; what others changed since stays (the
-history keeps everything).
+it. A change already sent isn't removed from the server: undoing it is a new change that
+puts back only what that change did (a move, a name...); what others changed since stays
+(the history keeps everything).
 
 **Arrows** (axis of advance, main or supporting attack...) are drawn like a line:
 click where the arrow starts, along its path, and double-click where it points to.
 Drag the **handle** at the arrowhead's corner to make it wider or narrower
 (only the width changes, so it stays a proper arrow), and the points of its path to
 move or bend it. Arrows drawn the old way (four free points) are turned into paths
-the next time the map is opened, keeping their width (an unsaved change each: Save).
+the next time the map is opened, keeping their width (a change each).
 
 **The item card** (click one of your items):
 
@@ -957,9 +957,23 @@ situation…" names the current state ("Morning brief"); choosing one later show
 map as it was then, read-only, with a banner to go **Back to live**. They take no
 space: they're rebuilt from the history.
 
-Changes are kept in your browser until you press **Save**, which stores them in the
-database. **🕘** opens a timeline at the bottom of the map that steps through every
-saved change and says what changed. Rebuilding or importing a region keeps your
+**Working at the same time:** there's no Save. A change is sent when it's finished (the
+mouse released, a field left) and those who share the layer see it at once. The toolbar
+says *Saved*, *Sending…* or *Offline: 3 changes waiting*: those stay in your browser and go
+when the connection is back.
+
+- **Draft** (at the toolbar's end) keeps your changes yours until **Publish** (or Ctrl+S);
+  **Discard** forgets them.
+- **Two people changing the same thing:** different fields are both kept; on the same field
+  the last one wins, and the other gets a line with **Put mine back**. What waited (a draft,
+  offline) is asked about, side by side.
+- **Who's there:** the others with My layers open are initials in the toolbar, and what
+  they've selected is outlined in their colour with their name. Nothing is locked.
+- **Show the others this place** (right-click on the map, when someone's there): it flashes
+  on their maps.
+
+**🕘** opens a timeline at the bottom of the map that steps through every
+change and says what changed. Rebuilding or importing a region keeps your
 layers.
 
 **Credits:** military symbols by [@syncpoint/signs](https://github.com/syncpoint/signs)

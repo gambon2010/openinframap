@@ -26,11 +26,12 @@ import { measurePrefs } from '../../../services/measure-prefs.ts'
 import { MeasureDrawer, type MeasureView } from './render-measures.ts'
 import { graphicFeatures, type GraphicsView } from './render-graphics.ts'
 import { Drafts } from './drafts.ts'
+import { type OthersItem, signed } from './others.ts'
 import { STATUS_MARK_LAYERS, drawStatuses } from './status-layers.ts'
 import { overlayLayers } from './overlay-layers.ts'
 import { graphicsLibrary } from '../graphics/graphics.ts'
 import { mapScale, zoomForScale } from '../../../core/geo.ts'
-import { DRAFT, GHOST, SELECTION } from './render.constants.ts'
+import { DRAFT, GHOST, OTHERS, SELECTION } from './render.constants.ts'
 import { glows, isGraphic, isMeasure, resizable, selectionFeatures, withoutHandles } from './geometry.ts'
 import {
   copyLayers,
@@ -70,6 +71,8 @@ export class Renderer {
   // The selected feature, to keep the resize handle at its corner when the map moves.
   private selected: UserFeature | null = null
 
+  private others: OthersItem[] = []
+
   constructor(map: MapLibreMap, primaryLayers: () => LayerSpecificationWithZIndex[]) {
     this.map = map
     this.primaryLayers = primaryLayers
@@ -81,6 +84,7 @@ export class Renderer {
     })
     map.on('move', () => {
       if (resizable(this.selected)) this.select(this.selected)
+      if (this.others.length) this.drawOthers()
     })
     // Measurements' marks depend on the zoom and what's in view; their bearings on
     // the north chosen.
@@ -144,6 +148,7 @@ export class Renderer {
     // The selection drawn again as its item is now: its layer may have been hidden or
     // shown, and a resize handle needs the image, which may only be loaded now.
     if (this.selected) this.select(this.storedVersion(this.selected))
+    this.drawOthers()
     this.renderMeasures()
     await this.renderGraphics()
   }
@@ -237,7 +242,7 @@ export class Renderer {
   private ensureOverlays() {
     const map = this.map
     const empty: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
-    for (const id of [SELECTION, DRAFT, GHOST]) {
+    for (const id of [SELECTION, OTHERS, DRAFT, GHOST]) {
       if (!map.getSource(id)) map.addSource(id, { type: 'geojson', data: empty })
     }
     for (const spec of overlayLayers()) if (!map.getLayer(spec.id)) map.addLayer(spec)
@@ -277,6 +282,21 @@ export class Renderer {
         (f) => this.frames.outline(f, this.onScreenSize(f)) ?? selectionFeatures(f).slice(0, glows(f) ? 0 : 1)
       )
     })
+  }
+
+  /** What the others have selected. */
+  showOthers(items: OthersItem[]) {
+    this.others = items
+    this.drawOthers()
+  }
+
+  /** Again when the map moves: a box round an image is made on screen. */
+  private drawOthers() {
+    const source = this.map.getSource(OTHERS) as GeoJSONSource | undefined
+    const features = this.others.flatMap((item) =>
+      signed(this.frames.outline(item.feature, this.onScreenSize(item.feature)) ?? [item.feature], item)
+    )
+    source?.setData({ type: 'FeatureCollection', features })
   }
 
   /** An item as the layers last drawn hold it (itself if they don't). */

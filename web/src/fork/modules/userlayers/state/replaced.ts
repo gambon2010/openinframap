@@ -74,18 +74,21 @@ export class Replaced {
       const replaced = theirs ? fields.filter((field) => !same(current[field], wanted[field])) : []
       if (theirs && !replaced.length) continue
       this.recent.delete(id)
+      // Gone with its layer (deleted, not shared any more): the list shows that.
+      if (!theirs && !layers.has(mine.layerId)) continue
       const by = theirs ? (theirs.feature as Signed).updated_by : deletedBy.get(id)
       this.notices.push({ mine, fields: replaced, by: by ?? null })
     }
   }
 
   /** They deleted what you were changing. */
-  deleted(conflicts: Conflict[], { deletedBy }: Saved) {
+  deleted(conflicts: Conflict[], { layers, deletedBy }: Saved) {
     for (const { key, mine } of conflicts) {
       if (!key.startsWith('feature:') || !mine) continue
       const state = mine as FeatureState
       const { id } = state.feature
       this.recent.delete(id)
+      if (!layers.has(state.layerId)) continue
       this.notices.push({ mine: state, fields: [], by: deletedBy.get(id) ?? null })
     }
   }

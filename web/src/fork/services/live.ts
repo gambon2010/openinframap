@@ -3,6 +3,23 @@
 // browser reconnects by itself after a disconnection, and the backend then says
 // what was missed.
 
+/** Someone else with My layers open, who shares a layer with you. */
+export interface Person {
+  /** Their account's. */
+  id: string
+  name: string
+  /** What they've selected, in the layers you both see. */
+  selected: { layer: string; item: string }[]
+}
+
+/** A place someone points at. */
+export interface PointedAt {
+  id: string
+  name: string
+  lon: number
+  lat: number
+}
+
 /** What can be heard, and what comes with it. */
 interface Live {
   /** Connected (again): the server can be reached. */
@@ -11,6 +28,9 @@ interface Live {
   changes: { last: number }
   /** What you can see changed. */
   access: Record<string, never>
+  /** Who else is there now. */
+  people: { people: Person[] }
+  point: PointedAt
 }
 
 type Listener<K extends keyof Live> = (data: Live[K]) => void

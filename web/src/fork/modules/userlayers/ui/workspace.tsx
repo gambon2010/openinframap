@@ -21,16 +21,19 @@ import { LEFT_ORDER, leftColumn } from '../../../ui/left-column.tsx'
 import { MapButton, addMapButton } from '../../../ui/map-button.tsx'
 import { slotIn } from '../../../ui/react/mount.tsx'
 import { useChanges } from '../../../ui/react/use-changes.ts'
+import { othersItems } from '../map/others.ts'
 import type { Renderer } from '../map/render.ts'
 import type { Tools } from '../map/tools.ts'
 import type { UserFeature } from '../model/model.ts'
 import { Playback } from '../state/playback.ts'
+import { Presence } from '../state/presence.ts'
 import { Sender } from '../state/sender.ts'
 import type { Store } from '../state/store.ts'
 import { ConflictWindow } from './conflicts.tsx'
 import { DragBoxOutline } from './drag-box-outline.tsx'
 import { Inspector } from './inspector.tsx'
 import { offerCopy } from './lost.ts'
+import { PingAway, Pings } from './pings.tsx'
 import { ReplacedNotices } from './replaced-notices.tsx'
 import { outlinerActions } from './outliner/actions.ts'
 import { freeName } from './outliner/editing.ts'
@@ -58,6 +61,9 @@ export class Workspace extends Changes {
   private readonly inspector = new Inspector(this)
   /** Sends the changes as they're made, or keeps them in a draft. */
   readonly sender: Sender
+  /** Who else is there, and the places they point at. */
+  readonly presence = new Presence()
+  readonly pings: Pings
   /** What's being done ("Publishing"), shown on the Publish button. */
   busy = ''
   isOpen = false
@@ -70,6 +76,8 @@ export class Workspace extends Changes {
   ) {
     super()
     this.sender = new Sender(store)
+    this.pings = new Pings(map, this.presence, () => this.isOpen)
+    this.presence.onChange(() => this.showOthers())
     this.playback = new Playback(map)
     this.outliner = new Outliner(store, outlinerActions(this))
     store.onChange(() => {
@@ -138,7 +146,16 @@ export class Workspace extends Changes {
   /** Everything drawn again from the store and the tools. */
   update() {
     this.inspector.sync()
+    this.presence.tell(this.isOpen ? this.tools.selection() : null, (id) => this.store.layerOf(id))
+    this.showOthers()
     this.notify()
+  }
+
+  /** What the others have selected, outlined on the map (not in the past, nor closed). */
+  private showOthers() {
+    const { store, presence } = this
+    const shown = this.isOpen && store.view.live ? presence.people : []
+    this.renderer.showOthers(othersItems(shown, store.layers, store.hidden))
   }
 
   /** Make a layer (in a folder), its name ready to type in the list. */
@@ -208,7 +225,10 @@ function OnMap({ ws }: { ws: Workspace }) {
       <Toast tools={ws.tools} />
       <SituationBanner situations={ws.situations} />
       <ConflictWindow store={ws.store} />
-      <ReplacedNotices ws={ws} />
+      <div className="oim-ul-notices" role="status">
+        <ReplacedNotices ws={ws} />
+        <PingAway pings={ws.pings} />
+      </div>
       <DragBoxOutline box={ws.tools.dragBox} />
     </>
   )

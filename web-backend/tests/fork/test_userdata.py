@@ -128,6 +128,8 @@ def test_routes_are_where_they_were():
         "/userdata/changes",
         "/userdata/history",
         "/userdata/events",
+        "/userdata/presence",
+        "/userdata/point",
         "/userdata/settings/{key}",
         "/userdata/situations",
         "/userdata/situations/{situation_id}",

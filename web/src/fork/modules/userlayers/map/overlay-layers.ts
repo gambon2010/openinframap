@@ -2,6 +2,7 @@
 // render.ts adds them, ensureOverlays): the selection (its outline, handles), what's
 // being drawn (drafts.ts) and the faint ghost of what a placing tool would put down.
 import { FilterSpecification, LayerSpecification } from 'maplibre-gl'
+import { font } from '../../../../style/common.ts'
 import {
   DRAFT,
   DRAFT_COLOUR,
@@ -9,13 +10,43 @@ import {
   HANDLE,
   HIGHLIGHT,
   MEASURE_LABEL_LAYOUT,
+  OTHERS,
   POINT,
   SELECTION
 } from './render.constants.ts'
 
+/** What the others have selected: outlined in their colour, with their name. */
+function othersLayers(): LayerSpecification[] {
+  return [
+    {
+      id: `${OTHERS}_line`,
+      type: 'line',
+      source: OTHERS,
+      paint: { 'line-color': ['get', 'colour'], 'line-width': 4 }
+    },
+    {
+      id: `${OTHERS}_name`,
+      type: 'symbol',
+      source: OTHERS,
+      filter: ['has', 'name'],
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': font,
+        'text-size': 12,
+        'text-anchor': 'bottom-left',
+        'text-offset': [0, -0.3],
+        'text-allow-overlap': true
+      },
+      paint: { 'text-color': ['get', 'colour'], 'text-halo-color': '#fff', 'text-halo-width': 2 }
+    }
+  ]
+}
+
 /** The selection, draft and placing overlays' map layers (Renderer.ensureOverlays). */
 export function overlayLayers(): LayerSpecification[] {
   return [
+    // Under yours: both show when you've selected the same item.
+    ...othersLayers(),
     {
       id: `${SELECTION}_line`,
       type: 'line',

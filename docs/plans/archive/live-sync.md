@@ -1,7 +1,26 @@
 # My layers live between users (plan, 2026-12-27)
 
-Asked (spec 10.138): several people working on the same layers at once, without Save. Not
-started: the choices under "To decide" come first.
+Asked (spec 10.138): several people working on the same layers at once, without Save.
+Built the same day, all six steps, with the choices proposed (see "Decided"); what came
+out otherwise is under "As built". The present tense below is that of the plan.
+
+## As built
+
+- **An in-process bell, not `NOTIFY`** (`userdata/bell.py`): the backend is one process,
+  and each connection looks anyway every 25 s.
+- **No batch id:** a batch sent twice is refused as stale, merged with what the server has,
+  and nothing is left of it. Same result, nothing to store.
+- **The line "Put mine back" is for items, not layers:** a layer's name or colour is seen
+  in the list.
+- **A question waiting (the conflict window) holds back all sending**, not only that item's.
+- **People are shown while they have My layers open**; gone at once when they close them or
+  the page, else after 90 s without a word (a tab in the background speaks once a minute).
+- **"Look here"** is in the map's right-click menu; out of view, a line offers to go there.
+- **Two more faults found and fixed:** undoing a move to another layer once sent deleted the
+  item on the server; a drag put back everything as it was when grabbed, someone's rename
+  meanwhile included.
+- Measured with two browsers on one computer: the other page asks for the change about
+  20 ms after the mouse is released.
 
 ## What there is already
 
@@ -155,11 +174,11 @@ accounts, timing a move from one to the other.
 - A picture needs the server: it can't be added offline (the same today).
 - The page itself must have been opened while connected.
 
-## To decide
+## Decided
 
-1. **No Save, with a Draft switch** (proposed), or Save kept as the normal way and live as
-   the switch?
-2. **Last one wins with "Put mine back"** (proposed), or the window every time, as now?
-3. **Who sees that you're there:** everyone who shares a layer with you (proposed), or a
-   setting to hide it?
-4. **"Look here"** (step 6): wanted?
+1. **No Save, with a Draft switch** (as proposed), not Save as the normal way with
+   live as the switch.
+2. **Last one wins with "Put mine back"** (as proposed), not the window every time.
+3. **Who sees that you're there:** everyone who shares a layer with you; no setting to
+   hide it.
+4. **"Look here"** (step 6): yes, last.
