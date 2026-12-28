@@ -709,7 +709,9 @@ Transport too, with one tick box for both: Transport's airports are the civil on
 airfields, civil or military, are drawn in grey with their tick box. A site
 mapped twice under one name (a building and its grounds) is drawn once. To teach it a word, in any language, add a row to
 `schema/fork/site-rules.sql`; to correct one site, add its OSM id, name and kind, with
-why, to `schema/fork/site-overrides.sql`. Then run the build's SQL again (with no
+why, to one of the lists in `schema/fork/`: `site-overrides-named.sql`,
+`site-overrides-unnamed.sql` (unnamed military areas in use) or `site-overrides-closed.sql`
+(unnamed ones closed, or not military). Then run the build's SQL again (with no
 other database work running): `bash scripts/rebuild-sql.sh` (below).
 
 ---

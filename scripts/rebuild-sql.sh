@@ -31,8 +31,9 @@ fi
 section "Running the SQL steps again..."
 # The fork's (schema/fork/); upstream's views.sql and stats.sql are made once, with
 # the import (they can't run twice, and the fork doesn't change them).
-run_schema distances osm-objects places site-rules site-overrides site-kinds sites \
-    site-parts site-points grid tower-numbers indoor
+run_schema distances osm-objects places site-rules \
+    site-overrides-named site-overrides-unnamed site-overrides-closed site-overrides \
+    site-kinds sites site-parts site-points grid tower-numbers indoor
 run_with_timer "Creating search indexes" create_search_indexes
 run_with_timer "Numbering towers along their lines" number_towers
 run_schema extra search poi search-places search-markers military-units landmarks

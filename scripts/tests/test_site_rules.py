@@ -1,4 +1,4 @@
-"""schema/fork/site-rules.sql and site-overrides.sql give only kinds the map draws
+"""schema/fork/site-rules.sql and the site-overrides-*.sql give only kinds the map draws
 (web/src/fork/modules/sites/style.ts's site_kinds), or those sites.sql resolves."""
 
 import re
@@ -45,9 +45,9 @@ def test_a_kind_is_one_priority_in_every_language():
 
 
 def test_the_overrides_give_kinds_the_map_draws():
-    sql = (SCHEMA / "site-overrides.sql").read_text()
+    sql = "".join(path.read_text() for path in SCHEMA.glob("site-overrides-*.sql"))
     kinds = re.findall(
-        r"^\s*\(-?\d+::bigint, (?:'(?:[^']|'')*'|NULL),\s*'([a-z_]+)'",
+        r"^\s*\(-?\d+::bigint, (?:'(?:[^']|'')*'|NULL(?:::text)?),\s*'([a-z_]+)'",
         sql,
         re.MULTILINE,
     )

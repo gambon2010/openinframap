@@ -3041,4 +3041,15 @@ Asked: look up each of the 135 left "by hand". 127 settled into `site-overrides.
   the Fort de Lucey; the soldiers' lodgings at the Channel Tunnel; Avion's old gendarmerie.
 - **Two wrong turns:** Chambry's old radar base is 2.5 km from the plot there, and the
   "police" of Arnéguy is Spain's, across the river.
-- **8 left as they were** rather than guessed.
+- **8 left as they were** rather than guessed; a second search the same day settled six:
+  - IGN's photos of other years show what today's hide: Bonifacio's radio mast on its round
+    pad, before the blurring; Le Vieil-Évreux's buried tanks, before they were cleared.
+  - Our own company data knows the armed forces' messes (Le Bourget-du-Lac, Thionville:
+    the latter "likely").
+  - The mapper's note (a sign on Fontainebleau's gate) and the list of radio beacons
+    (Uchon's is civil aviation's) told the others.
+  - Unknown still: Belfort, faubourg de Lyon, and Le Thillot. Le Thillot is the armed forces':
+    the land register's "CDC Habitat" for the State is wrong, its other plots being forts,
+    the Toulon arsenal and the Servance radio station above the town.
+- **The verdicts are three files now** (named, unnamed in use, closed or not military),
+  `site-overrides.sql` joining them: one had grown to 481 lines.

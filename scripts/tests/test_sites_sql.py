@@ -24,8 +24,17 @@ UPSTREAM_TABLES = """
     CREATE TABLE osm_telecom_antenna (tags hstore, geometry geometry(Geometry, 3857));
     CREATE TABLE osm_power_line (geometry geometry(Geometry, 3857));
 """
-SITE_FILES = ["site-rules", "site-overrides", "site-kinds", "sites", "site-parts"]
-# An unnamed site site-overrides.sql sets the kind of: the Citadelle de Bayonne.
+SITE_FILES = [
+    "site-rules",
+    "site-overrides-named",
+    "site-overrides-unnamed",
+    "site-overrides-closed",
+    "site-overrides",
+    "site-kinds",
+    "sites",
+    "site-parts",
+]
+# An unnamed site site-overrides-unnamed.sql sets the kind of: the Citadelle de Bayonne.
 OVERRIDDEN_UNNAMED = 1066080931
 # Where the made-up sites are (degrees), and a metre in degrees there (roughly).
 LON, LAT = 7.75, 48.58
