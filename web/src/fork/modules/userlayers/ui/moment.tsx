@@ -1,6 +1,6 @@
 // Fork: My layers at a given moment: a bar at the bottom of the map with a slider over the
 // items' own dates (model/period.ts). Only what's there then is drawn (store.view.moment);
-// the layers can still be changed. The edits' history: timeline.tsx.
+// the layers can still be changed. The edits' history: timeline.ts.
 import { clamp } from '../../../core/math.ts'
 import { t } from '../../../core/i18n.ts'
 import { useCommitted } from '../../../ui/react/committed.ts'
@@ -49,9 +49,7 @@ export class MomentChoice {
 
   /** The bar opened: now, or the nearest date there is. */
   open() {
-    const { store, timeline, situations } = this.ws
-    if (store.view.mode === 'playback') timeline.close()
-    situations.backToLive()
+    this.ws.timeline.close()
     const dates = datesOf(this.dated())
     this.show(dates.length ? clamp(Date.now(), dates[0], dates[dates.length - 1]) : Date.now())
   }
@@ -110,13 +108,24 @@ export class MomentChoice {
 }
 
 export function MomentBar({ ws }: { ws: Workspace }) {
-  const { choice } = ws
+  const { choice, situations } = ws
   if (choice.moment === null) return null
   const dated = choice.dated()
   return (
     <div className="oim-ul-timeline">
       <Controls choice={choice} moment={choice.moment} dates={datesOf(dated)} />
-      <div className="oim-ul-timeline-text">{momentText(dated, choice.moment)}</div>
+      <div className="oim-ul-timeline-text">
+        <span className="oim-ul-step">{momentText(dated, choice.moment)}</span>
+        <ActionButton
+          title={t(
+            'userlayers.situation-title-now',
+            'A situation: the layers shown, at this moment of their dates'
+          )}
+          onClick={() => void situations.nameNow()}
+        >
+          {t('userlayers.name-moment', 'Name this moment…')}
+        </ActionButton>
+      </div>
     </div>
   )
 }

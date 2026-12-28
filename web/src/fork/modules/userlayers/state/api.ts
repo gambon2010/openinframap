@@ -1,8 +1,8 @@
 // Fork: "My layers" backend calls (web-backend/src/fork/userdata/). Relative
 // URLs: the dev server proxies /userdata to the backend (vite.config.ts), which
 // keeps the requests same-origin (the backend only allows GET across origins).
-import { Change, SavedChange } from '../model/model.ts'
-import type { Everything, LayerSharing, News, Situation } from './api.types.ts'
+import type { Change } from '../model/model.ts'
+import type { Everything, History, LayerSharing, News, Situation } from './api.types.ts'
 
 const BASE = '/userdata'
 
@@ -71,8 +71,8 @@ export async function saveChanges(
   return json(response)
 }
 
-export async function loadHistory(): Promise<SavedChange[]> {
-  return (await json<{ changes: SavedChange[] }>(await fetch(`${BASE}/history`))).changes
+export async function loadHistory(since: number): Promise<History> {
+  return json(await fetch(`${BASE}/history?since=${since}`))
 }
 
 export async function uploadImage(name: string, mime: string, base64: string): Promise<string> {
@@ -94,15 +94,31 @@ export async function listSituations(): Promise<Situation[]> {
   return (await json<{ situations: Situation[] }>(await fetch(`${BASE}/situations`))).situations
 }
 
-/** A situation covering these layers (only those who can see them all see it). */
-export async function createSituation(name: string, layers: string[]): Promise<Situation> {
-  return json(
-    await fetch(`${BASE}/situations`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, layers })
-    })
-  )
+/** What a situation is made of: the layers it covers, after a change (default: as they are
+ * now), at a moment of their items' own dates. */
+export interface NewSituation {
+  name: string
+  layers: string[]
+  change_id?: number
+  moment: string | null
+}
+
+async function sendSituation(method: string, path: string, body: unknown): Promise<Situation> {
+  const headers = { 'Content-Type': 'application/json' }
+  return json(await fetch(`${BASE}/situations${path}`, { method, headers, body: JSON.stringify(body) }))
+}
+
+/** Only those who can see all its layers see it. */
+export function createSituation(situation: NewSituation): Promise<Situation> {
+  return sendSituation('POST', '', situation)
+}
+
+/** Rename it, put it aside or bring it back. */
+export function changeSituation(
+  id: number,
+  change: { name?: string; removed?: boolean }
+): Promise<Situation> {
+  return sendSituation('PATCH', `/${id}`, change)
 }
 
 export async function layerSharing(layerId: string): Promise<LayerSharing> {
@@ -121,10 +137,6 @@ export async function shareLayer(
       body: JSON.stringify({ user_id: userId, level })
     })
   )
-}
-
-export async function deleteSituation(id: number): Promise<void> {
-  await json(await fetch(`${BASE}/situations/${id}`, { method: 'DELETE' }))
 }
 
 async function post(path: string, body: unknown): Promise<void> {

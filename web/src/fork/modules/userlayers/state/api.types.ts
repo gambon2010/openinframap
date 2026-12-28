@@ -1,5 +1,5 @@
 // Fork: My layers' backend calls (api.ts): its types.
-import { LayerAccess, UserFeature, UserLayer } from '../model/model.ts'
+import { LayerAccess, SavedChange, UserFeature, UserLayer } from '../model/model.ts'
 
 export interface LoadedLayer {
   id: string
@@ -30,6 +30,12 @@ export interface News {
   gone_features: { id: string; by: string | null }[]
 }
 
+/** The saved changes since one, and your access to every layer you could see. */
+export interface History {
+  changes: SavedChange[]
+  access: Record<string, LayerAccess>
+}
+
 /** A named moment: the layers as they were after a saved change (userdata.situation). */
 export interface Situation {
   id: number
@@ -37,8 +43,17 @@ export interface Situation {
   change_id: number
   author: string | null
   created_at: string
-  /** When that change was made. */
+  /** When that change was saved. */
   at: string | null
+  /** The layers it covers (null: all, one from before they were kept). */
+  layers: string[] | null
+  /** The moment of the items' own dates it shows (null: all, whatever their dates). */
+  moment: string | null
+  /** Put aside, by whom: it can be brought back. */
+  removed_at: string | null
+  removed_by: string | null
+  /** You may rename it, remove it or bring it back. */
+  may_change: boolean
 }
 
 /** Who a layer is shared with (its owner only). */

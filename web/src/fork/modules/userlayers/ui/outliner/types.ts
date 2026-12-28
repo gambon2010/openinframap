@@ -1,6 +1,6 @@
 // Fork: My layers' list (index.tsx): its filters, what it asks the workspace
 // to do, and a name being typed in place.
-import type { MenuItem } from '../../../../ui/context-menu.tsx'
+import type { MenuEntry, MenuItem } from '../../../../ui/context-menu.tsx'
 import type { UserFeature, UserLayer } from '../../model/model.ts'
 import type { Format } from '../../io/formats.ts'
 
@@ -25,6 +25,8 @@ export interface OutlinerActions {
   reordered: () => void
   /** The map's scale now (1:n: a layer's symbols to scale start on the step nearest). */
   mapScale: () => number
+  /** A layer of the past put back as it was (ui/put-back.ts). */
+  putBackEntry: (layer: UserLayer) => MenuEntry
   /** An item's right-click menu (map/item-menu.tsx: the map's too). */
   itemMenu: (feature: UserFeature, layerId: string) => MenuItem[]
 }

@@ -279,7 +279,7 @@ describe('selecting, moving and deleting', () => {
 
 describe('off', () => {
   test('while a past version is shown, clicks do nothing', async () => {
-    store.view.mode = 'playback'
+    store.view.past = { layers: new Map(), hidden: new Set(), situation: null }
     tools.setTool({ mode: 'place', properties: { kind: 'marker' } })
     await click(0, 0)
     expect(items()).toHaveLength(0)

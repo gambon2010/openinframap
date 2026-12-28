@@ -26,7 +26,7 @@ beforeEach(() => {
   localStorage.clear()
   store = new Store()
   layer = store.createLayer('Plan')
-  const ws = { store, timeline: { close: vi.fn() }, situations: { backToLive: vi.fn() }, update: () => {} }
+  const ws = { store, timeline: { close: vi.fn() }, situations: {}, update: () => {} }
   choice = new MomentChoice(ws as unknown as Workspace)
   render(<Bar ws={{ ...ws, choice } as unknown as Workspace} />)
 })

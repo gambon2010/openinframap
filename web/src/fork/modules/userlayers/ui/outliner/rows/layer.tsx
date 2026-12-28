@@ -9,7 +9,7 @@ import { ActionButton } from '../../buttons.tsx'
 import { ToolIcon } from '../../tool-icons.tsx'
 import { ITEM_GROUPS, SIGN_SIZE } from '../constants.ts'
 import { dragLayer, moveItemInto, placeLayer, useDropTarget } from '../drag.ts'
-import { layerMenu } from '../menus.tsx'
+import { layerMenu, pastLayerMenu } from '../menus.tsx'
 import { NameField } from '../name-field.tsx'
 import type { Outliner } from '../outliner.ts'
 import type { LayerBranch } from '../tree.ts'
@@ -24,8 +24,8 @@ interface LayerRowProps {
 export function LayerRow({ list, branch }: LayerRowProps) {
   const { layer, open } = branch
   const { store, personal } = list
-  const hidden = store.hidden.has(layer.id)
-  const active = layer.id === store.activeLayer
+  const hidden = store.shown.hidden.has(layer.id)
+  const active = store.view.live && layer.id === store.activeLayer
   const renaming = list.editing?.kind === 'layer' && list.editing.id === layer.id
   const toggle = () => personal.toggle('expanded', layer.id, !personal.data.expanded.includes(layer.id))
   // An item dropped on it moves into it; a layer goes just above or below it, in its folder.
@@ -41,7 +41,7 @@ export function LayerRow({ list, branch }: LayerRowProps) {
         draggable={store.view.live && !renaming}
         aria-expanded={open}
         title={t('userlayers.layer-row-title', 'Click: open · right-click: more')}
-        menu={() => layerMenu(list, layer, isOwner(layer), store.view.canChangeLayer(layer))}
+        menu={() => (list.inPast ? pastLayerMenu(list, layer) : layerMenu(list, layer))}
         renaming={renaming}
         onClick={() => list.change(toggle)}
         {...dragLayer(list, layer.id)}
@@ -58,7 +58,7 @@ export function LayerRow({ list, branch }: LayerRowProps) {
         ) : (
           <LayerLabel list={list} layer={layer} open={open} />
         )}
-        <LayerSigns layer={layer} active={active} />
+        <LayerSigns layer={layer} owner={store.layers.get(layer.id)?.owner} active={active} />
         <span className="oim-ul-count-badge">
           {list.searching ? `${branch.matching}/${layer.features.size}` : layer.features.size}
         </span>
@@ -82,10 +82,10 @@ function LayerLabel({ list, layer, open }: { list: Outliner; layer: UserLayer; o
 }
 
 /** Whose it is, locked, drawn into. */
-function LayerSigns({ layer, active }: { layer: UserLayer; active: boolean }) {
+function LayerSigns({ layer, owner, active }: { layer: UserLayer; owner?: string | null; active: boolean }) {
   return (
     <>
-      {!isOwner(layer) && <SharedTag layer={layer} />}
+      {!isOwner(layer) && <SharedTag layer={layer} owner={owner ?? '?'} />}
       {layer.style.locked && (
         <RowSign title={t('userlayers.locked-layer', 'Locked: no changes to its items')}>
           <ToolIcon id="lock" size={SIGN_SIZE} />
@@ -101,8 +101,7 @@ function LayerSigns({ layer, active }: { layer: UserLayer; active: boolean }) {
 }
 
 /** Someone else's layer: whose it is, and whether you may change it. */
-function SharedTag({ layer }: { layer: UserLayer }) {
-  const owner = layer.owner ?? '?'
+function SharedTag({ layer, owner }: { layer: UserLayer; owner: string }) {
   const viewOnly = layer.access === 'view'
   return (
     <span

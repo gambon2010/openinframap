@@ -1,186 +1,167 @@
-// Fork: situations in My layers' sidebar: a selector (live, a saved situation,
-// save now as one, delete) and, while one is shown, a banner over the map with
-// "Back to live". A situation is shown read-only (store.view).
-import { useEffect } from 'react'
-import { t, tn } from '../../../core/i18n.ts'
-import { askForText, askToConfirm } from '../../../ui/ask.tsx'
-import { situationLabel, situationPosition } from '../model/situations.ts'
-import { createSituation, deleteSituation, listSituations } from '../state/api.ts'
+// Fork: situations, named moments of My layers' history: making one, going to it, renaming
+// it; one removed is only put aside, and brought back from the list. They're flags on the
+// bar of the past (timeline-bar.tsx); while one is shown, a banner over the map says so.
+import { t } from '../../../core/i18n.ts'
+import { askForText, tell } from '../../../ui/ask.tsx'
+import type { MenuEntry, MenuItem } from '../../../ui/context-menu.tsx'
+import { shortTime, situationTime } from '../model/situations.ts'
+import { type NewSituation, changeSituation, createSituation, listSituations } from '../state/api.ts'
 import type { Situation } from '../state/api.types.ts'
 import { ActionButton } from './buttons.tsx'
+import { allSaved } from './sending.tsx'
 import type { Workspace } from './workspace.tsx'
 
-/** The selector's lines that aren't a situation. */
-const LIVE = 'live'
-const SAVE = 'save'
-const DELETE = 'delete'
+type SituationChange = Parameters<typeof changeSituation>[1]
 
 export class Situations {
-  list: Situation[] = []
-  private asked = false
+  private list: Situation[] = []
 
   constructor(private readonly ws: Workspace) {}
 
+  /** Those not put aside. */
+  get shown(): Situation[] {
+    return this.list.filter((situation) => !situation.removed_at)
+  }
+
+  /** The one on the map. */
   get viewing(): Situation | null {
-    return this.ws.store.view.situation
+    return this.ws.store.view.past?.situation ?? null
   }
 
-  /** The situations there are, asked once. */
-  loadOnce() {
-    if (this.asked) return
-    this.asked = true
-    void this.load()
+  async load() {
+    this.list = await listSituations()
   }
 
-  private async load() {
-    try {
-      this.list = await listSituations()
-    } catch {
-      // Out of reach: none offered.
-      this.list = []
+  /** Names the moment of the past being looked at, and shows it. */
+  async nameThis() {
+    const { store, playback, timeline } = this.ws
+    const { past } = store.view
+    if (!past) return
+    const change_id = playback.changes[timeline.position - 1].id
+    // What's named from a situation shows the items' dates as it does.
+    const moment = past.situation?.moment ?? null
+    const time = shortTime(playback.times[timeline.position - 1])
+    const made = await this.make(time, { change_id, moment, layers: this.layersShown() })
+    if (made) timeline.visit(made)
+  }
+
+  /** Names what there is now, at the moment of the items' dates being shown. */
+  async nameNow() {
+    const inDraft = t(
+      'userlayers.situation-draft-first',
+      'Publish or discard your draft first: a situation only has what was sent.'
+    )
+    if (!(await allSaved(this.ws, inDraft))) return
+    const { moment } = this.ws.store.view
+    const at = moment === null ? null : new Date(moment).toISOString()
+    const made = await this.make(shortTime(moment ?? Date.now()), { moment: at, layers: this.layersShown() })
+    if (!made) return
+    const where = t('userlayers.situation-made', '"{{name}}" is kept: find it in the history (the clock).', {
+      name: made.name
+    })
+    void tell(where)
+  }
+
+  private layersShown(): string[] {
+    const { layers, hidden } = this.ws.store.shown
+    return [...layers.keys()].filter((id) => !hidden.has(id))
+  }
+
+  /** Asks its name, `time` offered in it; null if it's not made. */
+  private async make(time: string, situation: Omit<NewSituation, 'name'>): Promise<Situation | null> {
+    if (!situation.layers.length) {
+      void tell(t('userlayers.situation-no-layer', 'Show a layer first: a situation is made of those shown.'))
+      return null
     }
-    this.ws.update()
-  }
-
-  /** A line of the selector chosen. */
-  async choose(value: string) {
-    if (value === LIVE) this.backToLive()
-    else if (value === SAVE) await this.saveNow()
-    else if (value === DELETE) await this.deleteViewed()
-    else {
-      const situation = this.list.find((s) => String(s.id) === value)
-      if (situation) await this.view(situation)
-    }
-  }
-
-  private async saveNow() {
-    const { store } = this.ws
     const name = await askForText(
-      t('userlayers.situation-save', 'Save situation'),
+      t('userlayers.situation-new', 'Name this moment'),
       t('userlayers.situation-name', 'Name of the situation'),
-      t('userlayers.situation-default', 'Situation {{date}}', { date: new Date().toLocaleString() }),
+      t('userlayers.situation-default', 'Situation {{date}}', { date: time }),
       t('userlayers.save', 'Save')
     )
-    if (!name) return
-    // A situation is made of what was sent: a draft is offered to be, the rest goes.
-    const inDraft = this.ws.sender.draft && store.unsavedCount > 0
-    const included = !inDraft || (await askToPublishFirst(store.unsavedCount))
+    if (!name) return null
+    let made: Situation | null = null
     await this.ws.run(t('userlayers.saving', 'Saving'), async () => {
-      if (included && !(await this.ws.sender.publish()))
-        throw new Error(this.ws.sender.trouble || t('userlayers.sending.offline', 'Offline'))
-      // The layers shown on the map (saved ones: the server knows them).
-      const shown = [...store.layers.values()]
-        .filter((l) => !store.hidden.has(l.id) && l.access !== undefined)
-        .map((l) => l.id)
-      await createSituation(name, shown)
+      made = await createSituation({ ...situation, name })
       await this.load()
     })
+    return made
   }
 
-  private async deleteViewed() {
-    const { viewing } = this
-    if (!viewing) return
-    const sure = await askToConfirm(
-      t('userlayers.delete-situation-title', 'Delete situation'),
-      t(
-        'userlayers.delete-situation-confirm',
-        'Delete the situation "{{name}}"? (Your layers stay as they are.)',
-        { name: viewing.name }
-      ),
-      t('userlayers.delete', 'Delete')
+  private async rename(situation: Situation) {
+    const name = await askForText(
+      t('userlayers.situation-rename', 'Rename the situation'),
+      t('userlayers.situation-name', 'Name of the situation'),
+      situation.name,
+      t('userlayers.rename', 'Rename')
     )
-    if (!sure) return
-    this.backToLive()
-    await this.ws.run(t('userlayers.deleting', 'Deleting'), async () => {
-      await deleteSituation(viewing.id)
-      await this.load()
+    if (name && name !== situation.name) await this.change(situation, { name })
+  }
+
+  private async change(situation: Situation, change: SituationChange) {
+    await this.ws.run(t('userlayers.saving', 'Saving'), async () => {
+      const changed = await changeSituation(situation.id, change)
+      this.list = this.list.map((each) => (each.id === changed.id ? changed : each))
+      const { past } = this.ws.store.view
+      if (past?.situation?.id === changed.id) past.situation = changed.removed_at ? null : changed
     })
   }
 
-  /** Show the layers as they were at a situation, read-only. */
-  private async view(situation: Situation) {
-    const { store, tools, renderer, playback, timeline } = this.ws
-    // A draft stays as it is: they come back with "Back to live".
-    if (store.view.mode === 'playback') timeline.close()
-    this.ws.choice.close()
-    await this.ws.run(t('userlayers.loading', 'Loading...'), async () => {
-      await playback.load()
-      playback.position = situationPosition(playback.changes, situation)
-      const snapshot = playback.snapshot()
-      tools.setTool({ mode: 'select' })
-      tools.select(null)
-      store.view.showSituation(situation, snapshot)
-      this.ws.toolbox.closePicker()
-      await renderer.render(snapshot, new Set())
-    })
+  /** What can be done with one: by its author, or an owner of its layers. */
+  menuOf(situation: Situation): MenuItem[] {
+    const disabled = !situation.may_change
+    return [
+      { heading: situation.name },
+      { label: t('userlayers.rename-dots', 'Rename…'), disabled, run: () => void this.rename(situation) },
+      {
+        label: t('userlayers.situation-remove', 'Remove (it can be brought back)'),
+        disabled,
+        run: () => void this.change(situation, { removed: true })
+      }
+    ]
   }
 
-  backToLive() {
-    if (!this.viewing) return
-    const { store, renderer } = this.ws
-    store.view.goLive()
-    void renderer.render(store.layers, store.hidden)
-    this.ws.update()
+  /** All of them, to go to; then those removed, to bring back. */
+  menu(): MenuItem[] {
+    const removed = this.list.filter((situation) => situation.removed_at)
+    const items: MenuItem[] = this.shown.map((situation) => ({
+      label: `${situation.name} · ${situationTime(situation)}`,
+      run: () => this.ws.timeline.visit(situation)
+    }))
+    if (!items.length)
+      items.push({ heading: t('userlayers.no-situation', 'None yet: go to a moment and name it') })
+    if (removed.length)
+      items.push('separator', {
+        label: t('userlayers.removed-situations', 'Removed situations'),
+        entries: removed.map((situation) => this.bringBackEntry(situation))
+      })
+    return items
   }
-}
 
-function askToPublishFirst(pending: number): Promise<boolean> {
-  return askToConfirm(
-    t('userlayers.situation-save', 'Save situation'),
-    tn(
-      'userlayers.situation-include-draft',
-      'Publish the change in your draft first, so it is in the situation?',
-      'Publish the {{count}} changes in your draft first, so they are in the situation?',
-      pending
-    ),
-    t('userlayers.publish-first', 'Publish first'),
-    t('userlayers.leave-out', 'Leave out')
-  )
-}
-
-/** The selector, in the sidebar's header. */
-export function SituationChoice({ situations }: { situations: Situations }) {
-  useEffect(() => situations.loadOnce(), [situations])
-  const { viewing, list } = situations
-  return (
-    <div className="oim-ul-situation">
-      <select
-        title={t(
-          'userlayers.situation-title',
-          'A situation is a named moment: your layers as they were then'
-        )}
-        aria-label={t('userlayers.situation', 'Situation')}
-        value={viewing ? String(viewing.id) : LIVE}
-        onChange={(event) => void situations.choose(event.target.value)}
-      >
-        <option value={LIVE}>{t('userlayers.live', 'Live (now)')}</option>
-        {list.map((situation) => (
-          <option key={situation.id} value={String(situation.id)}>
-            {situationLabel(situation)}
-          </option>
-        ))}
-        <option value={SAVE}>{`+ ${t('userlayers.save-situation', 'Save now as a situation…')}`}</option>
-        {viewing && (
-          <option value={DELETE}>{t('userlayers.delete-situation', 'Delete this situation')}</option>
-        )}
-      </select>
-    </div>
-  )
+  private bringBackEntry(situation: Situation): MenuEntry {
+    return {
+      label: t('userlayers.bring-back', 'Bring back "{{name}}"', { name: situation.name }),
+      disabled: !situation.may_change,
+      run: () => void this.change(situation, { removed: false })
+    }
+  }
 }
 
 /** "Viewing … · read-only · Back to live", over the map. */
-export function SituationBanner({ situations }: { situations: Situations }) {
-  const { viewing } = situations
+export function SituationBanner({ ws }: { ws: Workspace }) {
+  const { viewing } = ws.situations
   if (!viewing) return null
-  // The label without the name, said first.
-  const when = situationLabel(viewing).split(' · ').slice(1).join(' · ')
+  const dates =
+    viewing.moment &&
+    t('userlayers.items-dates-at', 'items’ dates at {{date}}', { date: shortTime(viewing.moment) })
+  const when = [situationTime(viewing), dates].filter(Boolean).join(', ')
   return (
     <div className="oim-ul-banner" role="status">
       <span>
         👁 {t('userlayers.viewing', 'Viewing')} <strong>{viewing.name}</strong>
         {` (${when}) · ${t('userlayers.read-only', 'read-only')}`}
       </span>
-      <ActionButton primary onClick={() => situations.backToLive()}>
+      <ActionButton primary onClick={() => ws.timeline.close()}>
         {t('userlayers.back-to-live', 'Back to live')}
       </ActionButton>
     </div>

@@ -1,11 +1,12 @@
 // Fork: the "My layers" workspace (docs/plans/my-layers-v3.md), opened by its button
 // on the right. It puts together:
-// - the sidebar in the left column (sidebar.tsx: situations, the list of layers and
-//   items, settings); the details panel below it shows the selected item's card
+// - the sidebar in the left column (sidebar.tsx: the list of layers and items,
+//   settings); the details panel below it shows the selected item's card
 //   (inspector.tsx);
 // - the toolbar at the top of the map (toolbar.tsx) and the symbol picker under it;
-// - the hint at the bottom while a tool is in use (toast.tsx), the history timeline
-//   (timeline.tsx), the bar of the items' dates (moment.tsx) and the banner while a situation is shown (situations.tsx);
+// - the hint at the bottom while a tool is in use (toast.tsx), the bar of the past
+//   (timeline-bar.tsx), the bar of the items' dates (moment.tsx) and the banner while a
+//   situation is shown (situations.tsx);
 // - the keyboard shortcuts.
 // What's shown and what may be changed is the store's view (state/view.ts). The
 // components are drawn again at each of its updates: after any change of the store, the
@@ -42,7 +43,8 @@ import { freeName } from './outliner/editing.ts'
 import { Outliner } from './outliner/outliner.ts'
 import { Sidebar } from './sidebar.tsx'
 import { SituationBanner, Situations } from './situations.tsx'
-import { Timeline, TimelineBar } from './timeline.tsx'
+import { TimelineBar } from './timeline-bar.tsx'
+import { Timeline } from './timeline.ts'
 import { Toast } from './toast.tsx'
 import { Toolbox } from './toolbox.ts'
 import { TOOLS } from './toolbar-tools.ts'
@@ -52,7 +54,7 @@ import './userlayers.css'
 const OPEN_KEY = 'oim-userlayers-open'
 
 export class Workspace extends Changes {
-  readonly playback: Playback
+  readonly playback = new Playback()
   readonly toolbox = new Toolbox(this)
   readonly situations = new Situations(this)
   readonly timeline = new Timeline(this)
@@ -82,7 +84,6 @@ export class Workspace extends Changes {
     this.sender = new Sender(store)
     this.pings = new Pings(map, this.presence, () => this.isOpen)
     this.presence.onChange(() => this.showOthers())
-    this.playback = new Playback(map)
     this.outliner = new Outliner(store, outlinerActions(this))
     store.onChange(() => {
       this.update()
@@ -108,7 +109,7 @@ export class Workspace extends Changes {
     this.isOpen = open
     writeText(OPEN_KEY, open ? '1' : '0')
     if (!open) {
-      this.situations.backToLive()
+      this.timeline.close()
       this.choice.close()
       this.toolbox.closePicker()
       if (this.tools.tool.mode !== 'select') this.tools.setTool({ mode: 'select' })
@@ -229,7 +230,7 @@ function OnMap({ ws }: { ws: Workspace }) {
       <TimelineBar ws={ws} />
       <MomentBar ws={ws} />
       <Toast tools={ws.tools} />
-      <SituationBanner situations={ws.situations} />
+      <SituationBanner ws={ws} />
       <ConflictWindow store={ws.store} />
       <div className="oim-ul-notices" role="status">
         <ReplacedNotices ws={ws} />

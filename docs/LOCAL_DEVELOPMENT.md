@@ -954,11 +954,6 @@ the map, hover an item to see what it is;
 the pointer is. Drag a symbol to move it; drag the round handle at a picture's,
 symbol's or marker's corner to resize it.
 
-**Situations:** at the top of the sidebar, `Situation: Live ▾`. "Save now as a
-situation…" names the current state ("Morning brief"); choosing one later shows the
-map as it was then, read-only, with a banner to go **Back to live**. They take no
-space: they're rebuilt from the history.
-
 **Working at the same time:** there's no Save. A change is sent when it's finished (the
 mouse released, a field left) and those who share the layer see it at once. The toolbar
 says *Saved*, *Sending…* or *Offline: 3 changes waiting*: those stay in your browser and go
@@ -974,9 +969,24 @@ when the connection is back.
 - **Show the others this place** (right-click on the map, when someone's there): it flashes
   on their maps.
 
-**🕘** opens a timeline at the bottom of the map that steps through every
-change and says what changed. Rebuilding or importing a region keeps your
-layers.
+**The past** (the toolbar's clock): a bar at the bottom of the map, and the map and the
+list as they were, read-only.
+
+- **The slider goes by time**, its quiet hours shortened to half an hour. ◀ ▶ (or ← →) go
+  from one piece of work to the next: one person's changes, less than two minutes apart
+  ("Alex: 12 changes in Units"). ▸ goes change by change.
+- **The eyes in the list** hide layers for that look only: your live map isn't touched.
+- **Situations** are moments given a name ("Morning brief"), flags on the slider: **Name this
+  moment…** makes one of the layers shown, wherever you are on the bar; a click on a flag goes
+  there and shows its layers. Named from the calendar's bar, one keeps the moment of the items'
+  dates too ("The plan at H+6").
+- A flag's right-click menu renames or removes it (its author, or an owner of its layers).
+  Nothing is deleted: **Situations ▾** lists them all, and brings back the removed ones.
+- **Put it back as it was here**, in the right-click menu of an item (map or list) or a layer:
+  done by new changes on today's layers, so the others see it and Ctrl+Z takes it back. A
+  layer put back loses the items made in it since: it says how many first.
+
+Rebuilding or importing a region keeps your layers and their history.
 
 **Credits:** military symbols by [@syncpoint/signs](https://github.com/syncpoint/signs)
 (as in ODIN), tactical graphics by the C5ISR renderer (mil-sym-ts), both MIL-STD-2525C.

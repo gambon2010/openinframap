@@ -47,10 +47,11 @@ export function OutlinerList({ list }: { list: Outliner }) {
 }
 
 function Tree({ list }: { list: Outliner }) {
-  const { store, past, searching } = list
+  const { layers } = list.store.shown
+  const { searching } = list
   const branches = listTree(list)
   useGraphicsNames(list)
-  if (!store.layers.size)
+  if (!layers.size)
     return (
       <p className="oim-ul-hint">
         {t(
@@ -61,9 +62,9 @@ function Tree({ list }: { list: Outliner }) {
     )
   if (searching && !branches.length)
     return <p className="oim-ul-hint">{t('userlayers.no-match', 'Nothing matches.')}</p>
-  const anyInFolder = [...store.layers.values()].some((layer) => list.folderOf(layer))
+  const anyInFolder = [...layers.values()].some((layer) => list.folderOf(layer))
   return (
-    <ul className={clsx('oim-ul-tree', past && 'oim-ul-readonly')}>
+    <ul className="oim-ul-tree">
       {branches.map((branch) => (
         <Branch key={branch.folder ?? ''} list={list} branch={branch} />
       ))}
@@ -102,7 +103,7 @@ function DropOutRow({ list }: { list: Outliner }) {
 /** A graphic's name may come from the renderer (a type the catalogue no longer lists):
  * once it has loaded, the list is drawn again. */
 function useGraphicsNames(list: Outliner) {
-  const layers = [...list.store.layers.values()]
+  const layers = [...list.store.shown.layers.values()]
   const hasGraphics = layers.some((layer) =>
     [...layer.features.values()].some((item) => item.properties.kind === 'graphic')
   )

@@ -46,9 +46,9 @@ export function FilterChips({ list }: { list: Outliner }) {
   )
 }
 
-/** New layer, new folder; import, export (while a situation is shown: export only). */
+/** New layer, new folder; import, export (in the past: export only). */
 export function FooterButtons({ list }: { list: Outliner }) {
-  const { past, actions } = list
+  const { inPast, actions } = list
   const shown = layersShown(list)
   const openExport = (button: HTMLButtonElement) =>
     openContextMenuFor(button, [
@@ -57,7 +57,7 @@ export function FooterButtons({ list }: { list: Outliner }) {
     ])
   return (
     <>
-      {!past && (
+      {!inPast && (
         <>
           <ActionButton title={t('userlayers.new-layer', 'New layer')} onClick={() => actions.newLayer()}>
             {`+ ${t('userlayers.new-layer-short', 'Layer')}`}
@@ -71,7 +71,7 @@ export function FooterButtons({ list }: { list: Outliner }) {
         </>
       )}
       <span className="oim-ul-footer-gap" />
-      {!past && (
+      {!inPast && (
         <ActionButton
           title={t(
             'userlayers.import-title',
@@ -94,8 +94,8 @@ export function FooterButtons({ list }: { list: Outliner }) {
   )
 }
 
-/** The layers shown on the map (a situation's, while one is shown). */
-function layersShown({ past, store }: Outliner): UserLayer[] {
-  if (past) return [...past.values()]
-  return [...store.layers.values()].filter((layer) => !store.hidden.has(layer.id))
+/** The layers shown on the map. */
+function layersShown({ store }: Outliner): UserLayer[] {
+  const { layers, hidden } = store.shown
+  return [...layers.values()].filter((layer) => !hidden.has(layer.id))
 }

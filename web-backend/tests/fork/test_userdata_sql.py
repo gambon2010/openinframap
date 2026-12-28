@@ -5,13 +5,15 @@ two accounts. Skipped when no database server is reachable (CI)."""
 import asyncio
 import json
 import uuid
+from functools import partial
 from types import SimpleNamespace
 
 import asyncpg  # type: ignore[import-untyped]
 import pytest
 from sqlalchemy.ext.asyncio import create_async_engine
+from starlette.exceptions import HTTPException
 
-from src.fork.userdata import events, layers
+from src.fork.userdata import events, layers, situations
 from src.fork.userdata.events import look, told
 from src.fork.userdata.presence import Presence, Selected
 from src.fork.userdata.schema import ensure_schema
@@ -54,6 +56,23 @@ class Server:
             request = SimpleNamespace(scope={"user": user, "db_connection": db}, json=body)
             response = await layers.save(request)  # type: ignore[arg-type]
         return response.status_code, json.loads(bytes(response.body))
+
+    async def ask(self, endpoint, user: User, sent: dict | None = None, **path: str) -> dict:
+        """What an endpoint gives: `sent` is a request's body, `path` its address's parts."""
+
+        async def body() -> dict:
+            return sent or {}
+
+        async with self.engine.connect() as db:
+            request = SimpleNamespace(
+                scope={"user": user, "db_connection": db},
+                json=body,
+                method="POST" if sent else "GET",
+                path_params=path,
+                query_params=path,
+            )
+            response = await endpoint(request)
+        return json.loads(bytes(response.body))
 
 
 @pytest.fixture
@@ -197,5 +216,77 @@ def test_a_layer_you_make_is_only_a_change_one_shared_with_you_is_access(run):
         async with server.engine.begin() as db:
             await db.exec_driver_sql("DELETE FROM userdata.layer_access")
         assert kinds(shared, await look(server.engine, BOB, shared.last)) == ["access"]
+
+    run(test)
+
+
+def test_the_history_since_a_change_with_your_access(run):
+    async def test(server: Server) -> None:
+        await server.save(ANN, [item("feature_update", name="Bravo")])
+        everything = await server.ask(layers.history, ANN)
+        assert [change["id"] for change in everything["changes"]] == [1, 2, 3]
+        assert everything["access"] == {LAYER: "owner"}
+        since = await server.ask(layers.history, ANN, since="2")
+        assert [change["after"]["properties"]["name"] for change in since["changes"]] == ["Bravo"]
+        assert await server.ask(layers.history, BOB) == {"changes": [], "access": {}}
+
+    run(test)
+
+
+def test_a_situation_is_renamed_put_aside_and_brought_back_never_deleted(run):
+    async def test(server: Server) -> None:
+        asked = {"name": " Noon ", "layers": [LAYER], "change_id": 1, "moment": "2026-12-29T12:00:00+00:00"}
+        noon = await server.ask(situations.situations, ANN, asked)
+        assert (noon["name"], noon["change_id"], noon["moment"]) == ("Noon", 1, asked["moment"])
+        now = await server.ask(situations.situations, ANN, {"name": "Now", "layers": [LAYER]})
+        assert now["change_id"] == 2 and now["moment"] is None and now["at"]
+
+        noon_id = str(noon["id"])
+        change = {"name": "Midday", "removed": True}
+        aside = await server.ask(situations.change_situation, ANN, change, situation_id=noon_id)
+        assert (aside["name"], aside["author"], aside["removed_by"]) == ("Midday", "Ann", "Ann")
+        listed = (await server.ask(situations.situations, ANN))["situations"]
+        assert [bool(each["removed_at"]) for each in listed] == [True, False]
+        back = await server.ask(situations.change_situation, ANN, {"removed": False}, situation_id=noon_id)
+        assert back["removed_at"] is None and back["removed_by"] is None
+
+    run(test)
+
+
+def test_a_situation_is_seen_with_its_layers_and_changed_by_who_may(run):
+    async def test(server: Server) -> None:
+        noon = await server.ask(situations.situations, ANN, {"name": "Noon", "layers": [LAYER]})
+        rename = partial(
+            server.ask, situations.change_situation, BOB, {"name": "Mine"}, situation_id=str(noon["id"])
+        )
+        with pytest.raises(HTTPException) as unseen:
+            await rename()
+        assert unseen.value.status_code == 404
+        async with server.engine.begin() as db:
+            await db.exec_driver_sql(f"INSERT INTO userdata.layer_access VALUES ('{LAYER}', 2, 'modify')")
+        seen = (await server.ask(situations.situations, BOB))["situations"]
+        assert [each["may_change"] for each in seen] == [False]
+        with pytest.raises(HTTPException) as refused:
+            await rename()
+        assert refused.value.status_code == 403
+
+    run(test)
+
+
+def test_a_situation_needs_a_change_there_is_and_layers_you_see(run):
+    wrongs: list[dict] = [
+        {"change_id": 99},
+        {"change_id": "2"},
+        {"moment": "noon"},
+        {"layers": []},
+        {"name": " "},
+    ]
+
+    async def test(server: Server) -> None:
+        for wrong in wrongs:
+            asked = {"name": "Noon", "layers": [LAYER], **wrong}
+            with pytest.raises(HTTPException) as refused:
+                await server.ask(situations.situations, ANN, asked)
+            assert refused.value.status_code == 400
 
     run(test)

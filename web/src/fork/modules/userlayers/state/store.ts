@@ -5,6 +5,7 @@ import { Change, FeatureProps, UserFeature, UserLayer, uuid } from '../model/mod
 import { changesNothing, sameItem } from './changes.ts'
 import { mergeFeature } from './merge.ts'
 import { PersonalSettings } from './personal.ts'
+import type { Edit } from './put-back.ts'
 import { type Notice, putBack } from './replaced.ts'
 import { SyncedLayers } from './synced.ts'
 import { View } from './view.ts'
@@ -151,11 +152,26 @@ export class Store extends SyncedLayers {
     return undefined
   }
 
+  /** What the map and the list show: the layers as they are, or the past's. */
+  get shown(): { layers: Map<string, UserLayer>; hidden: Set<string> } {
+    return this.view.past ?? this
+  }
+
+  /** Off the map or on it; in the past, for that look only. */
   setHidden(layerId: string, hidden: boolean) {
-    if (hidden) this.hidden.add(layerId)
-    else this.hidden.delete(layerId)
-    this.personal.toggle('hidden', layerId, hidden)
+    const { past } = this.view
+    const inView = past?.hidden ?? this.hidden
+    if (hidden) inView.add(layerId)
+    else inView.delete(layerId)
+    if (!past) this.personal.toggle('hidden', layerId, hidden)
     this.notify()
+  }
+
+  /** Bring something of the past back (put-back.ts): one step, undone at once. */
+  applyEdits(edits: Edit[]) {
+    this.commit(
+      edits.map(({ op, layer_id, feature_id, data }) => this.change(op, layer_id, feature_id, data))
+    )
   }
 
   setActive(layerId: string) {

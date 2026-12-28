@@ -31,7 +31,7 @@ routes = [
     Route("/userdata/events", endpoint=events.events),
     Route("/userdata/settings/{key}", endpoint=settings.setting, methods=["GET", "PUT"]),
     Route("/userdata/situations", endpoint=situations.situations, methods=["GET", "POST"]),
-    Route("/userdata/situations/{situation_id}", endpoint=situations.delete_situation, methods=["DELETE"]),
+    Route("/userdata/situations/{situation_id}", endpoint=situations.change_situation, methods=["PATCH"]),
     Route("/userdata/images", endpoint=images.add_image, methods=["POST"]),
     Route("/userdata/images/{image_id}", endpoint=images.get_image),
     Route("/userdata/layers/{layer_id}/access", endpoint=sharing.layer_access, methods=["GET", "PUT"]),

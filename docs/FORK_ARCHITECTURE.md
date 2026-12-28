@@ -248,7 +248,8 @@ model/   what items are: model.ts (Change, UserLayer...), sidc.ts (symbol codes)
          fields.ts (descriptive fields), units.ts (the units a detail is given in),
          labels.ts, the symbol catalogue, status.ts (a feature's status: what it's
          about, which layer's is shown, the lines a pylon's affects), period.ts (when an item
-         is there: its own dates)
+         is there: its own dates), history.ts (the changes as pieces of work, and along the
+         slider), situations.ts
 state/   store.ts (the Store the UI uses: the changes one can make) on synced.ts (yours
          and the server's together: saved, on their way, waiting) and:
            changes.ts    pure: applying changes, steps, revertFields, differences
@@ -265,10 +266,14 @@ state/   store.ts (the Store the UI uses: the changes one can make) on synced.ts
            transport.ts  loading, what's new since, sending
            sender.ts     sends by itself, or keeps a draft; tries again when offline
            presence.ts   who else is there, what they've selected, where they point
-           view.ts       store.view: live (at a moment, if one is chosen), a situation
-                         or a history step;
+           view.ts       store.view: live (at a moment, if one is chosen), or the past
+                         (a step of the history, a situation), with what's hidden there;
+                         store.shown is what the map and the list draw;
                          canEdit(layer) is the one "may this be changed now?"
-           playback.ts   the saved history, step by step; api.ts the backend;
+           playback.ts   the saved history: the layers after any change, kept every
+                         500; history-words.ts what a change or a piece of work was
+           put-back.ts   pure: the changes that make an item or a layer what it was
+           api.ts        the backend
          fake-server.ts, for the tests of several people
 kinds/   the kinds of item, one file each (symbol, graphic, image, marker,
          drawing, building, measure, copy, status); types.ts says what a kind defines, index.ts lists them
@@ -307,7 +312,9 @@ measure/ measurements, pure: ticks.ts (marks along a distance), features.ts
          chart: the settings, the note, the debug numbers), sight-debug.ts (the answer checked against itself, shown
          with debug on)
 ui/      workspace.tsx (opens, keyboard, wiring) and its components: toolbar,
-         sidebar, inspector (the card), situations, timeline, toast,
+         sidebar, inspector (the card), timeline.ts (looking at the past: which step, what's
+         hidden) and its timeline-bar.tsx, situations.tsx (making, renaming, putting aside),
+         put-back.ts (its menus), moment.tsx (the items' dates), toast,
          preferences.tsx (My layers' part of Settings); editor/ (the card:
          index.tsx builds it from sections.tsx, choices.tsx a military item's
          dropdowns, identity-choice.tsx a unit's identity, detail-controls.tsx a detail's
@@ -450,7 +457,7 @@ every route but logging in needs a session):
   - `news.py` (what changed since a change of the log), `events.py` (each open page's
     connection, Server-Sent Events), `bell.py` (wakes them; in the process: there's one),
     `presence.py` (who's there, in memory);
-  - `layers.py`, `situations.py`, `images.py`;
+  - `layers.py`, `situations.py` (put aside, never deleted), `images.py`;
   - `users.py`, where `current_user()` is the one place login and access control
     will go.
 

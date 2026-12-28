@@ -83,6 +83,7 @@ beforeEach(() => {
     zoomToLayer: vi.fn(),
     reordered: vi.fn(),
     itemMenu: () => [{ label: 'Rename', run: () => {} }],
+    putBackEntry: () => ({ label: 'Put it back' }),
     mapScale: () => 24_000
   }
   outliner = new Outliner(store, actions)
@@ -229,6 +230,22 @@ describe('clicks', () => {
     expect(store.personal.data.expanded).not.toContain(units)
     await userEvent.click(rowNamed('Ops').querySelector('button')!)
     expect(store.hidden.has(units) && store.hidden.has(plans)).toBe(true)
+  })
+
+  test('in the past: its layers, their eyes for that look only, nothing to change', async () => {
+    const { units } = sampleLayers()
+    const was = { ...store.layers.get(units)!, name: 'Units then' }
+    store.view.past = { layers: new Map([[units, was]]), hidden: new Set(), situation: null }
+    act(() => store.notify())
+    expect(list.querySelectorAll('.oim-ul-layer-row')).toHaveLength(1)
+    await userEvent.click(rowNamed('Units then').querySelector('button')!)
+    expect(store.view.past.hidden.has(units)).toBe(true)
+    expect(store.hidden.has(units) || store.personal.data.hidden.includes(units)).toBe(false)
+    expect(menuOf(rowNamed('Units then'))).toEqual(expect.arrayContaining(['Export as', 'Put it back']))
+    expect(menuOf(rowNamed('Units then'))).not.toContain('Delete')
+    act(() => (store.view.past = null))
+    draw()
+    expect(rowNamed('Units')).toBeDefined()
   })
 
   test('the footer buttons ask for a new layer, an import; + Folder makes one', async () => {

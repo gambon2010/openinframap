@@ -82,6 +82,11 @@ export function isOwner(layer: Pick<UserLayer, 'access'>): boolean {
   return layer.access === undefined || layer.access === 'owner'
 }
 
+/** Whether its items may be changed: not locked, not shared with you to view only. */
+export function isOpen(layer: Pick<UserLayer, 'style' | 'access'>): boolean {
+  return !layer.style.locked && layer.access !== 'view'
+}
+
 export type ChangeOp =
   'layer_create' | 'layer_update' | 'layer_delete' | 'feature_create' | 'feature_update' | 'feature_delete'
 
@@ -108,10 +113,8 @@ export type SavedState = Partial<Pick<UserLayer, 'name' | 'style'>> &
  * for a deletion). */
 export interface SavedChange {
   id: number
-  save_id: number
   saved_at: string
   author: string | null
-  note: string | null
   op: ChangeOp
   layer_id: string
   feature_id: string | null

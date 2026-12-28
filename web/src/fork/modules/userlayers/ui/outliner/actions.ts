@@ -2,11 +2,12 @@
 import { mapScale } from '../../../../core/geo.ts'
 import { download, importFile } from '../../io/files.ts'
 import { zoomToItems } from '../../map/zoom.ts'
+import { putLayerBackEntry } from '../put-back.ts'
 import type { Workspace } from '../workspace.tsx'
 import type { OutlinerActions } from './types.ts'
 
 export function outlinerActions(ws: Workspace): OutlinerActions {
-  const { store, tools, map, renderer } = ws
+  const { store, tools, map } = ws
   return {
     update: () => ws.update(),
     select: (feature, add) => {
@@ -27,8 +28,9 @@ export function outlinerActions(ws: Workspace): OutlinerActions {
     importFile: () => void importFile(store, map),
     zoomToLayer: (layer) => zoomToItems(map, [...layer.features.values()]),
     // The map draws the layers in the list's order.
-    reordered: () => void renderer.render(store.layers, store.hidden),
+    reordered: () => store.notify(),
     itemMenu: (feature, layerId) => ws.itemMenu?.(feature, layerId) ?? [],
+    putBackEntry: (layer) => putLayerBackEntry(ws, layer),
     mapScale: () => mapScale(map.getZoom(), map.getCenter().lat)
   }
 }

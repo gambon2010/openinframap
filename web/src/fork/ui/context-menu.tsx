@@ -95,16 +95,24 @@ function moveFocus(menu: HTMLElement, by: 1 | -1) {
   entries[(at + by + entries.length) % entries.length]?.focus()
 }
 
+/** The menu at x, y, moved left or up when it would run off the window. */
+function placeInside(menu: HTMLElement, x: number, y: number) {
+  const box = menu.getBoundingClientRect()
+  menu.style.left = `${clamp(x, EDGE, Math.max(EDGE, window.innerWidth - box.width - EDGE))}px`
+  menu.style.top = `${clamp(y, EDGE, Math.max(EDGE, window.innerHeight - box.height - EDGE))}px`
+}
+
 function ContextMenu({ x, y, items }: { x: number; y: number; items: MenuItem[] }) {
   const menu = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const element = menu.current
     if (!element) return
-    // Inside the window: moved left or up when it would run off.
-    const box = element.getBoundingClientRect()
-    element.style.left = `${clamp(x, EDGE, Math.max(EDGE, window.innerWidth - box.width - EDGE))}px`
-    element.style.top = `${clamp(y, EDGE, Math.max(EDGE, window.innerHeight - box.height - EDGE))}px`
+    placeInside(element, x, y)
+    // Again when a submenu opens in it.
+    const resized = new ResizeObserver(() => placeInside(element, x, y))
+    resized.observe(element)
     element.querySelector<HTMLElement>('button:not([disabled]), summary')?.focus()
+    return () => resized.disconnect()
   }, [x, y])
   useCloseElsewhere(menu)
   return (

@@ -16,6 +16,8 @@ import { t } from '../../../core/i18n.ts'
 import { openContextMenu, type MenuItem } from '../../../ui/context-menu.tsx'
 import { PointedItem } from '../ui/item-tooltip.tsx'
 import { itemMenu } from './item-menu.tsx'
+import { mapMode } from '../../../services/map-mode.ts'
+import { findFeature } from '../state/reconcile.ts'
 
 export class Interactions {
   private map: Map
@@ -27,6 +29,8 @@ export class Interactions {
   readonly pointed = new PointedItem()
   /** Showing the others a place (ui/pings.tsx, given by index.tsx). */
   pointing?: { readonly possible: boolean; point(lon: number, lat: number): Promise<void> }
+  /** The menu of an item of the past (ui/put-back.ts, given by index.tsx). */
+  pastMenu?: (feature: UserFeature, layerId: string) => MenuItem[]
   private clipboard: UserFeature | null = null
   private pointer: [number, number] | null = null
 
@@ -57,9 +61,7 @@ export class Interactions {
     )[0]
     const id = hit?.properties.fid
     if (!id) return null
-    const layer = this.store.layerOf(String(id))
-    const feature = layer?.features.get(String(id))
-    return layer && feature ? { feature, layerId: layer.id } : null
+    return findFeature(this.store.shown.layers, String(id))
   }
 
   // --- Hover ----------------------------------------------------------------------
@@ -74,8 +76,10 @@ export class Interactions {
 
   // --- Right-click menu --------------------------------------------------------------
 
-  /** An item's right-click menu (item-menu.tsx), as the list shows it too. */
+  /** An item's right-click menu (item-menu.tsx), as the list shows it too; an item of
+   * the past has its own. */
   itemMenu(feature: UserFeature, layerId: string): MenuItem[] {
+    if (!this.store.view.live) return this.pastMenu?.(feature, layerId) ?? []
     return itemMenu(
       {
         store: this.store,
@@ -90,7 +94,7 @@ export class Interactions {
 
   /** On the map, the menu says which item it's for (the list's row already does). */
   private contextMenu(e: MapMouseEvent) {
-    if (!this.tools.enabled) return
+    if (!this.tools.enabled && !this.isInPast()) return
     const [ofItem, ofPlace] = [this.itemEntries(this.itemAt(e.point)), this.pointEntries(e.lngLat)]
     const both = ofItem.length && ofPlace.length
     const items: MenuItem[] = both ? [...ofItem, 'separator', ...ofPlace] : [...ofItem, ...ofPlace]
@@ -99,6 +103,11 @@ export class Interactions {
     e.originalEvent.preventDefault()
     this.pointed.hide()
     openContextMenu(e.originalEvent.clientX, e.originalEvent.clientY, items)
+  }
+
+  /** The past is shown, and no other tool (measuring) has the map. */
+  private isInPast(): boolean {
+    return !this.store.view.live && !mapMode.current
   }
 
   private itemEntries(item: ReturnType<Interactions['itemAt']>): MenuItem[] {

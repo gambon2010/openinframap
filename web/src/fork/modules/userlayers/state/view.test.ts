@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'vitest'
-import { View } from './view.ts'
 import type { UserFeature, UserLayer } from '../model/model.ts'
+import type { Situation } from './api.types.ts'
+import { View } from './view.ts'
+
+const past = (situation: Situation | null = null) => ({
+  layers: new Map(),
+  hidden: new Set<string>(),
+  situation
+})
 
 const layer = (locked?: boolean): UserLayer => ({
   id: 'a',
@@ -14,13 +21,10 @@ test('live layers can be changed, unless locked; nothing in the past can', () =>
   expect(view.canEdit(layer())).toBe(true)
   expect(view.canEdit(layer(true))).toBe(false)
   expect(view.canEdit(undefined)).toBe(false)
-  view.showSituation({ id: 1, name: 'Noon', change_id: 3, author: null, created_at: '', at: null }, new Map())
+  view.past = past()
   expect(view.live).toBe(false)
   expect(view.canEdit(layer())).toBe(false)
-  view.showPlayback()
-  expect(view.situation).toBeNull()
-  expect(view.canEdit(layer())).toBe(false)
-  view.goLive()
+  view.past = null
   expect(view.canEdit(layer())).toBe(true)
 })
 
@@ -46,7 +50,7 @@ describe('one item locked', () => {
   })
 })
 
-test('at a moment, only what is there then; everything in the past, whatever its dates', () => {
+test('at a moment, only what is there then; in the past everything, or at the situation’s', () => {
   const view = new View()
   const item: UserFeature = {
     type: 'Feature',
@@ -58,6 +62,8 @@ test('at a moment, only what is there then; everything in the past, whatever its
   view.moment = Date.parse('2026-12-28T09:00:00Z')
   expect(view.isThere(item)).toBe(false)
   expect(view.canEdit(layer())).toBe(true)
-  view.showPlayback()
+  view.past = past()
   expect(view.isThere(item)).toBe(true)
+  view.past = past({ moment: '2026-12-28T09:00:00Z' } as Situation)
+  expect(view.isThere(item)).toBe(false)
 })

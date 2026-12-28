@@ -117,11 +117,10 @@ function GroupButton({ ws, group }: { ws: Workspace; group: ToolGroup }) {
   )
 }
 
-/** Undo, redo, the history's playback and the moment shown (each on or off). */
+/** Undo, redo, the past and the moment shown (each on or off). */
 function UndoRedoHistory({ ws }: { ws: Workspace }) {
   const { store, timeline } = ws
-  const { live, mode } = store.view
-  const inPlayback = mode === 'playback'
+  const { live } = store.view
   return (
     <>
       <ActionButton
@@ -143,12 +142,12 @@ function UndoRedoHistory({ ws }: { ws: Workspace }) {
       <ActionButton
         className="oim-ul-tool-icon"
         title={
-          inPlayback
-            ? t('userlayers.history-exit', 'Back to now')
-            : t('userlayers.history-open', 'Play back the history')
+          live
+            ? t('userlayers.history-open', 'The past: the history and the situations')
+            : t('userlayers.history-exit', 'Back to now')
         }
-        active={inPlayback}
-        onClick={() => (inPlayback ? timeline.close() : void timeline.open())}
+        active={!live}
+        onClick={() => (live ? void timeline.open() : timeline.close())}
       >
         <ToolIcon id="history" />
       </ActionButton>
@@ -187,7 +186,7 @@ function LayerChoice({ ws }: { ws: Workspace }) {
     <select
       className="oim-ul-target"
       title={t('userlayers.add-to', 'New items go into this layer')}
-      disabled={store.view.mode === 'playback'}
+      disabled={!store.view.live}
       value={store.activeLayer ?? ''}
       onChange={(event) => choose(event.target.value)}
     >
@@ -207,7 +206,7 @@ function LayerChoice({ ws }: { ws: Workspace }) {
 export function Picker({ ws }: { ws: Workspace }) {
   const { toolbox, store } = ws
   const mode = toolbox.paletteMode
-  if (!mode || store.view.mode === 'playback') return null
+  if (!mode || !store.view.live) return null
   return (
     <div className="oim-ul-picker">
       <Palette

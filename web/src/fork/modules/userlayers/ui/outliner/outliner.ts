@@ -29,9 +29,9 @@ export class Outliner {
     return this.store.personal
   }
 
-  /** A situation's layers, shown read-only instead of the live ones (state/view.ts). */
-  get past(): Map<string, UserLayer> | null {
-    return this.store.view.past
+  /** The past is shown, read-only (state/view.ts): only what's hidden can be changed. */
+  get inPast(): boolean {
+    return !this.store.view.live
   }
 
   get searching(): boolean {

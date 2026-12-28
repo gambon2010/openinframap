@@ -3048,8 +3048,26 @@ Asked: look up each of the 135 left "by hand". 127 settled into `site-overrides.
     the latter "likely").
   - The mapper's note (a sign on Fontainebleau's gate) and the list of radio beacons
     (Uchon's is civil aviation's) told the others.
-  - Unknown still: Belfort, faubourg de Lyon, and Le Thillot. Le Thillot is the armed forces':
-    the land register's "CDC Habitat" for the State is wrong, its other plots being forts,
+  - Belfort, faubourg de Lyon, and Le Thillot: military lodgings, the owner said. Le Thillot:
+    the land register's "CDC Habitat" for the State is misleading, its other plots being forts,
     the Toulon arsenal and the Servance radio station above the town.
 - **The verdicts are three files now** (named, unnamed in use, closed or not military),
   `site-overrides.sql` joining them: one had grown to 481 lines.
+
+## The past and its situations (2026-12-28, spec 9.34)
+
+The plan: `docs/plans/archive/situations.md`.
+
+- **The bar goes by when changes were saved**, not made: a draft's changes reached the map
+  together, when it was published. Two saves can end in the other order than they began, so
+  time never goes back along it.
+- **It opens on the present**, not at the first change as before: one looks back from now.
+- **Leaving a situation gives back the layers you had**: it has its own hidden layers, so
+  going past a flag doesn't change the rest of the look.
+- **The list of the past could delete live layers:** only its buttons were off, not its
+  right-click menus. It has menus of its own now.
+- **Making a deleted layer again brings back the items it had** (the server keeps them), so
+  one put back as it was earlier deletes those added after that moment.
+- **One from before situations kept their layers** is seen by everyone; only an admin may
+  remove it. The history it named was cleared since: it shows nothing.
+- **50,000 changes** (10,000 items): 71 ms to open, 1 ms a step, 32 MB.

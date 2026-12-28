@@ -3,7 +3,7 @@
 Asked (spec 9.34): situations reworked so the history of all changes is kept (no deleting;
 "a save makes one?"), and layers that can be hidden while going through the history. To be
 looked at afresh now that changes are sent as they're made
-([live-sync.md](./archive/live-sync.md)), without Save. **Not started.**
+([live-sync.md](./live-sync.md)), without Save. **Done (2026-12-28)**, all five steps.
 
 Two different times, kept apart:
 
@@ -94,12 +94,9 @@ app with two accounts.
   wanted sooner or later, a plan of its own.
 - **A history of settings that are only yours** (folders, order, hidden layers).
 
-## To decide
+## Decided (2026-12-28)
 
-1. **The dropdown goes**, situations being only on the bar? (Proposed: yes.)
-2. **Who may remove or rename a situation:** its author and the owners of its layers
-   (proposed), or everyone who sees it, as today, now that it can be brought back?
-3. **"Put it back as it was here"** (step 5): wanted?
-4. **Should a situation also keep the calendar's moment** (the items' dates), so "The plan at
-   H+6" can be named too? Proposed: yes, if it was open when naming: one more column, ~60
-   lines in step 4.
+1. The dropdown goes: situations are only on the bar.
+2. A situation is removed or renamed by its author and the owners of its layers.
+3. "Put it back as it was here": wanted.
+4. A situation keeps the calendar's moment: it's named from the calendar's own bar.

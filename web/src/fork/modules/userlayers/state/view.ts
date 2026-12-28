@@ -1,38 +1,47 @@
-// Fork: what the map shows of My layers, and what may be changed now.
-//   live        the layers as they are, or at a moment (their items' own dates); editable,
-//               except locked layers
-//   situation   a saved situation (a past version), read-only
-//   playback    a step of the history, read-only
+// Fork: what the map shows of My layers, and what may be changed now: the layers as they
+// are (live), or at a moment (their items' own dates), editable but for the locked ones; or
+// the past, read-only: a step of the history, a situation.
 // Every "can I change this?" asks canEdit: a locked layer, or one shared with you
 // to view only (docs/plans/archive/sync.md), can't be changed.
-import { UserFeature, UserLayer } from '../model/model.ts'
+import { type UserFeature, type UserLayer, isOpen } from '../model/model.ts'
 import { isThereAt } from '../model/period.ts'
-import { Situation } from './api.types.ts'
+import type { Situation } from './api.types.ts'
 
-type ViewMode = 'live' | 'situation' | 'playback'
+/** The layers as they were, as the map and the list show them. */
+export interface Past {
+  layers: Map<string, UserLayer>
+  /** Hidden while looking at the past only: your live map keeps its own. */
+  hidden: Set<string>
+  /** The situation shown, if it's one. */
+  situation: Situation | null
+}
 
 export class View {
   /** The moment the live layers are shown at: only what's there then (null: everything,
    * whatever its dates). */
   moment: number | null = null
-  mode: ViewMode = 'live'
-  /** The situation shown, in situation mode. */
-  situation: Situation | null = null
-  /** A situation's layers, shown (read-only) in the list instead of the live ones. */
-  past: Map<string, UserLayer> | null = null
+  past: Past | null = null
 
   get live(): boolean {
-    return this.mode === 'live'
+    return !this.past
+  }
+
+  /** The moment of the items' own dates shown: yours, or the situation's. */
+  private get momentShown(): number | null {
+    if (!this.past) return this.moment
+    const moment = this.past.situation?.moment
+    return moment ? Date.parse(moment) : null
   }
 
   /** Whether an item is there at the moment shown. */
   isThere(feature: UserFeature): boolean {
-    return !this.live || this.moment === null || isThereAt(feature.properties, this.moment)
+    const moment = this.momentShown
+    return moment === null || isThereAt(feature.properties, moment)
   }
 
   /** Its items may be changed now: live, not locked, not shared with you to view only. */
   canEdit(layer: UserLayer | null | undefined): boolean {
-    return this.live && !!layer && !layer.style.locked && layer.access !== 'view'
+    return this.live && !!layer && isOpen(layer)
   }
 
   /** One item may be changed, moved or deleted now: its layer can be, and it isn't
@@ -44,23 +53,5 @@ export class View {
   /** The layer itself (name, colour, folder) may be changed: as canEdit, locked or not. */
   canChangeLayer(layer: UserLayer | null | undefined): boolean {
     return this.live && !!layer && layer.access !== 'view'
-  }
-
-  showSituation(situation: Situation, layers: Map<string, UserLayer>) {
-    this.mode = 'situation'
-    this.situation = situation
-    this.past = layers
-  }
-
-  showPlayback() {
-    this.mode = 'playback'
-    this.situation = null
-    this.past = null
-  }
-
-  goLive() {
-    this.mode = 'live'
-    this.situation = null
-    this.past = null
   }
 }

@@ -21,7 +21,6 @@ function workspace({ playback = false, people = [] as Person[] } = {}) {
     layers: new Map([layer('A'), layer('B', true)].map((l) => [l.id, l])),
     activeLayer: 'A',
     view: {
-      mode: playback ? 'playback' : 'live',
       live: !playback,
       canEdit: (l: UserLayer) => !l.style.locked
     },

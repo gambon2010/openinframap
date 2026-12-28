@@ -38,9 +38,9 @@ interface GroupBranch {
 
 /** The folders and layers, each layer with its items (filtered by the search and chips). */
 export function listTree(list: Outliner): FolderBranch[] {
-  const { past, searching, personal } = list
-  const emptyFolders = past || searching ? [] : personal.data.empty
-  const layers = sortLayers([...(past ?? list.store.layers).values()], personal.data.order)
+  const { inPast, searching, personal } = list
+  const emptyFolders = inPast || searching ? [] : personal.data.empty
+  const layers = sortLayers([...list.store.shown.layers.values()], personal.data.order)
   const branches = byFolder(layers, emptyFolders, (layer) => list.folderOf(layer)).map(
     ([folder, inFolder]): FolderBranch => ({
       folder,

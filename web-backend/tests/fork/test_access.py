@@ -1,5 +1,5 @@
-from src.fork.userdata.access import at_least, level_of
-from src.fork.userdata.situations import visible
+from src.fork.userdata.access import Level, at_least, level_of
+from src.fork.userdata.situations import may_change, visible
 from src.fork.userdata.users import ANYONE, User
 
 alice = User(id="1", name="Alice")
@@ -30,6 +30,17 @@ def test_levels_are_ordered():
 
 
 def test_a_situation_is_seen_by_who_can_view_all_its_layers():
-    assert visible(["a", "b"], {"a", "b", "c"})
-    assert not visible(["a", "b"], {"a"})
-    assert visible(None, set())
+    levels: dict[str, Level] = {"a": "view", "b": "owner", "c": "none"}
+    assert visible(["a", "b"], levels)
+    assert not visible(["a", "c"], levels) and not visible(["a", "gone"], levels)
+    assert visible(None, {})
+
+
+def test_a_situation_is_changed_by_its_author_or_an_owner_of_its_layers():
+    viewer: dict[str, Level] = {"a": "view", "b": "modify", "c": "owner"}
+    assert may_change(alice, 1, ["a"], viewer)
+    assert not may_change(alice, 3, ["a", "b"], viewer) and not may_change(alice, None, ["a"], viewer)
+    assert may_change(alice, 3, ["a", "c"], viewer)
+    # From before situations had layers: an admin.
+    assert may_change(admin, None, None, {}) and not may_change(alice, None, None, viewer)
+    assert may_change(ANYONE, 3, ["a"], {})

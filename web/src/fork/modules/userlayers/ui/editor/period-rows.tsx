@@ -19,7 +19,10 @@ export function PeriodRows({ period, onChange }: PeriodRowsProps) {
       <FormRow label="">
         <ActionButton
           data-field="add-dates"
-          title={t('userlayers.dates-help', 'When it’s there: the calendar in the toolbar shows a given moment')}
+          title={t(
+            'userlayers.dates-help',
+            'When it’s there: the calendar in the toolbar shows a given moment'
+          )}
           onClick={() => setAsked(true)}
         >
           {`+ ${t('userlayers.dates', 'Dates')}…`}

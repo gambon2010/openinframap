@@ -80,7 +80,7 @@ export function FolderRow({ list, folder, layers, children }: FolderRowProps) {
 }
 
 function FolderEye({ list: { store }, layers }: { list: Outliner; layers: UserLayer[] }) {
-  const allHidden = layers.length > 0 && layers.every((layer) => store.hidden.has(layer.id))
+  const allHidden = layers.length > 0 && layers.every((layer) => store.shown.hidden.has(layer.id))
   return (
     <IconButton
       title={t('userlayers.folder-eye', 'Show or hide all its layers')}

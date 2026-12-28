@@ -5,7 +5,7 @@ import { openSymbolScale } from '../symbol-scale.tsx'
 import { LIST_ICON, ToolIcon } from '../tool-icons.tsx'
 import { scaleLabel } from '../../map/scale.ts'
 import { t, tn } from '../../../../core/i18n.ts'
-import type { UserLayer } from '../../model/model.ts'
+import { type UserLayer, isOwner } from '../../model/model.ts'
 import { openSharing } from '../sharing.tsx'
 import type { MenuEntry, MenuItem } from '../../../../ui/context-menu.tsx'
 import { FORMATS } from './constants.ts'
@@ -66,8 +66,10 @@ function folderEntries(list: Outliner, layer: UserLayer): MenuEntry[] {
 
 /** A layer's right-click menu: draw into it, zoom, rename, lock, share, folder,
  * export, delete. */
-export function layerMenu(list: Outliner, layer: UserLayer, owner: boolean, changeable: boolean): MenuItem[] {
+export function layerMenu(list: Outliner, layer: UserLayer): MenuItem[] {
   const store = list.store
+  const owner = isOwner(layer)
+  const changeable = store.view.canChangeLayer(layer)
   const locked = Boolean(layer.style.locked)
   const items: MenuItem[] = []
   if (changeable) {
@@ -77,11 +79,7 @@ export function layerMenu(list: Outliner, layer: UserLayer, owner: boolean, chan
       disabled: layer.id === store.activeLayer
     })
   } else items.push({ heading: t('userlayers.view-only', 'Shared with you to view only') })
-  if (layer.features.size)
-    items.push({
-      label: t('userlayers.zoom-to-layer', 'Zoom to its items'),
-      run: () => list.actions.zoomToLayer(layer)
-    })
+  items.push(...zoomEntries(list, layer))
   if (changeable)
     items.push({ label: t('userlayers.rename', 'Rename'), run: () => startEditing(list, 'layer', layer.id) })
   // Only its owner locks or unlocks it.
@@ -97,11 +95,10 @@ export function layerMenu(list: Outliner, layer: UserLayer, owner: boolean, chan
   if (owner && layer.access !== undefined)
     items.push({ label: t('userlayers.share', 'Share…'), run: () => openSharing(layer) })
   // Your own folders: even a layer you may only view goes in one.
-  if (store.view.live)
-    items.push({
-      label: t('userlayers.move-to-folder-menu', 'Move to folder'),
-      entries: folderEntries(list, layer)
-    })
+  items.push({
+    label: t('userlayers.move-to-folder-menu', 'Move to folder'),
+    entries: folderEntries(list, layer)
+  })
   items.push({ label: t('userlayers.export-as', 'Export as'), entries: exportEntries(list, () => [layer]) })
   if (owner) {
     items.push('separator', {
@@ -124,6 +121,22 @@ export function layerMenu(list: Outliner, layer: UserLayer, owner: boolean, chan
     })
   }
   return items
+}
+
+/** A layer of the past: nothing to change there, but it can be put back. */
+export function pastLayerMenu(list: Outliner, layer: UserLayer): MenuItem[] {
+  return [
+    ...zoomEntries(list, layer),
+    { label: t('userlayers.export-as', 'Export as'), entries: exportEntries(list, () => [layer]) },
+    'separator',
+    list.actions.putBackEntry(layer)
+  ]
+}
+
+function zoomEntries(list: Outliner, layer: UserLayer): MenuItem[] {
+  if (!layer.features.size) return []
+  const label = t('userlayers.zoom-to-layer', 'Zoom to its items')
+  return [{ label, run: () => list.actions.zoomToLayer(layer) }]
 }
 
 /** Its symbols drawn to scale: the slider of steps (ui/symbol-scale.tsx), turning it

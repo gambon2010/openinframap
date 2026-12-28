@@ -1,8 +1,8 @@
 /* Fork: My layers. The hint while a tool is in use (toast.tsx), the notices of what the
-   others did (replaced-notices.tsx, pings.tsx) and the history timeline (timeline.tsx), at the bottom of the map. */
+   others did (replaced-notices.tsx, pings.tsx) and the bars of the past (timeline-bar.tsx) and of the items' dates (moment.tsx), at the bottom of the map. */
 
 /* Hint while a tool is in use, what the others did (replaced-notices.tsx, pings.tsx), and
-   the history timeline: bottom of the map. */
+   the bars: bottom of the map. */
 .oim-ul-toast,
 .oim-ul-notices,
 .oim-ul-timeline {
@@ -54,6 +54,10 @@
   width: min(720px, calc(100% - 32px));
   padding: 8px 10px;
 }
+/* The past: more to say, and the flags above the slider. */
+.oim-ul-past {
+  width: min(920px, calc(100% - 32px));
+}
 .oim-ul-timeline ~ .oim-ul-toast {
   bottom: 120px;
 }
@@ -67,8 +71,57 @@
 }
 .oim-ul-timeline-text {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 8px;
   margin-top: 4px;
   font-size: 0.85rem;
+}
+.oim-ul-timeline-text .oim-ul-step {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* The slider, its thumb's half-width aside at each end, so a flag stands where the thumb
+   goes. */
+.oim-ul-time {
+  --thumb-half: 8px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 120px;
+}
+.oim-ul-flags {
+  position: relative;
+  height: 18px;
+  margin: 0 var(--thumb-half);
+}
+.oim-ul-flags:empty {
+  display: none;
+}
+.oim-ul-flag {
+  position: absolute;
+  bottom: 0;
+  display: flex;
+  gap: 3px;
+  max-width: 140px;
+  padding: 0 2px;
+  border: none;
+  border-radius: var(--oim-radius-small);
+  background: none;
+  color: inherit;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* At the slider's end: its name to its left. */
+.oim-ul-flag.before {
+  flex-direction: row-reverse;
+  transform: translateX(-100%);
+}
+.oim-ul-flag-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.oim-ul-time .oim-ul-slider {
+  margin: 0;
 }

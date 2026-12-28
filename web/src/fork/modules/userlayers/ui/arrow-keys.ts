@@ -1,4 +1,4 @@
-// Fork: ← and → for the bars at the bottom of the map (timeline.tsx, moment.tsx): the
+// Fork: ← and → for the bars at the bottom of the map (timeline.ts, moment.tsx): the
 // step before and the next.
 
 /** Calls `step` with -1 or 1 while `isShown`, except when typing. */

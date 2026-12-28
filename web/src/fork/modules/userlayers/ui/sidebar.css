@@ -60,21 +60,12 @@
   text-align: center;
 }
 
-/* The header: title, situation, ⚙, ×. */
+/* The header: title, ⚙, ×. */
 .oim-ul-sidebar .oim-panel-header {
   gap: 6px;
 }
 .oim-ul-sidebar .oim-panel-header h2 {
   flex: 0 0 auto;
-}
-.oim-ul-situation {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.oim-ul-situation select {
-  width: 100%;
-  padding: 2px;
-  font-size: 0.85rem;
 }
 
 /* Search and Filter on one line. */

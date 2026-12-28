@@ -16,6 +16,7 @@ import { Store } from './state/store.ts'
 import { Renderer } from './map/render.ts'
 import { Tools } from './map/tools.ts'
 import { Workspace } from './ui/workspace.tsx'
+import { pastItemMenu } from './ui/put-back.ts'
 import { Interactions } from './map/interactions.ts'
 import { addLegend } from '../../services/legend.ts'
 import { userLegend } from './map/legend.ts'
@@ -119,7 +120,8 @@ const userlayers: ForkModule = {
     })
     const renderer = new Renderer(map, primaryLayers)
     // The layers are drawn in the list's order (yours: state/personal.ts).
-    renderer.orderOf = () => layerOrder([...store.layers.values()], store.personal)
+    renderer.orderOf = () => layerOrder([...store.shown.layers.values()], store.personal)
+    const draw = () => void renderer.render(store.shown.layers, store.shown.hidden)
     renderer.canEditItem = (feature) => store.view.canEditItem(store.layerOf(feature.id), feature)
     renderer.isThere = (feature) => store.view.isThere(feature)
     const tools = new Tools(map, store, renderer, primaryLayers)
@@ -132,7 +134,7 @@ const userlayers: ForkModule = {
         if (!found || !store.view.live || store.hidden.has(found.layerId)) return undefined
         return store.view.isThere(found.feature) ? found.feature : undefined
       },
-      () => void renderer.render(store.layers, store.hidden)
+      draw
     )
     const workspace = new Workspace(map, store, tools, renderer)
     workspace.addToMap()
@@ -150,6 +152,7 @@ const userlayers: ForkModule = {
     connectStatusPicks(statuses)
     const interactions = new Interactions(map, store, tools, renderer, () => workspace.isOpen)
     interactions.pointing = workspace.pings
+    interactions.pastMenu = (feature, layerId) => pastItemMenu(workspace, feature, layerId)
     workspace.itemMenu = (feature, layerId) => interactions.itemMenu(feature, layerId)
     slotIn(map.getContainer(), <ItemTooltip pointed={interactions.pointed} />)
 
@@ -158,11 +161,10 @@ const userlayers: ForkModule = {
     mapMode.claimClicks((e) => tools.capturesClick(e))
 
     store.onChange(() => {
-      // While the past is shown (history, a situation), the live layers wait.
       renderer.conflicted = new Set(
         store.conflicts.filter((c) => c.key.startsWith('feature:')).map((c) => c.key.slice('feature:'.length))
       )
-      if (store.view.live) void renderer.render(store.layers, store.hidden)
+      draw()
       // The selection may have been deleted or changed; a copied building's floor
       // shown too (hidden with its layer).
       tools.refreshSelection()
@@ -180,10 +182,8 @@ const userlayers: ForkModule = {
       const bounds = new LngLatBounds(corners[0], corners[0])
       for (const c of corners) bounds.extend(c)
       const layers = sortLayers(
-        [...(store.view.past ?? store.layers).values()].filter(
-          (l) => store.view.past || !store.hidden.has(l.id)
-        ),
-        layerOrder([...store.layers.values()], store.personal)
+        [...store.shown.layers.values()].filter((layer) => !store.shown.hidden.has(layer.id)),
+        layerOrder([...store.shown.layers.values()], store.personal)
       )
       return userLegend(layers, bounds, (item) => {
         return store.view.isThere(item) && (!item.properties.status || display.shown())
@@ -193,8 +193,13 @@ const userlayers: ForkModule = {
     void store.personal.load()
     // Others' changes, as they come (docs/plans/archive/live-sync.md).
     onLive('changes', ({ last }) => void store.refresh(last))
-    onLive('access', () => void store.load())
+    onLive('access', () => {
+      workspace.playback.forget()
+      void store.load()
+    })
     onLive('ready', ({ last }) => {
+      // Cut off meanwhile: your access may have changed.
+      workspace.playback.forget()
       workspace.sender.tryNow()
       void store.refresh(last)
     })

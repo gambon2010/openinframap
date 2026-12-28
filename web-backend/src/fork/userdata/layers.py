@@ -1,5 +1,8 @@
 """Fork: My layers: all the layers, saving changes, and the history."""
 
+import uuid
+from typing import Any
+
 from sqlalchemy import text
 from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse, Response
@@ -93,42 +96,36 @@ async def save(request: Request) -> Response:
 
 
 async def history(request: Request) -> Response:
-    """Every saved change to a layer the user can see (deleted ones too, as they
-    could), oldest first, for playing the layers' history back."""
+    """?since=<the last change the page has> (default: all): every change saved since to a
+    layer the user can see (deleted ones too, as they could), oldest first, for playing the
+    layers' history back; and their access to each of those layers."""
     db = get_db(request)
     await ensure_schema(db)
-    seen = {
-        k
-        for k, v in (await access.levels(db, current_user(request), deleted=True)).items()
-        if access.at_least(v, "view")
-    }
-    rows = (
-        await db.execute(
-            text(
-                """SELECT c.id, c.save_id, s.saved_at, s.author, s.note, c.op, c.layer_id,
-                          c.feature_id, c.after, c.made_at
-                     FROM userdata.change c JOIN userdata.save s ON s.id = c.save_id
-                    ORDER BY c.id"""
-            )
-        )
-    ).all()
-    return JSONResponse(
+    levels = await access.levels(db, current_user(request), deleted=True)
+    seen = {layer: level for layer, level in levels.items() if access.at_least(level, "view")}
+    rows = await db.execute(
+        text(
+            """SELECT c.id, s.saved_at, s.author, c.op, c.layer_id, c.feature_id, c.after, c.made_at
+                 FROM userdata.change c JOIN userdata.save s ON s.id = c.save_id
+                WHERE c.id > :since AND c.layer_id = ANY(:seen)
+                ORDER BY c.id"""
+        ),
         {
-            "changes": [
-                {
-                    "id": r.id,
-                    "save_id": r.save_id,
-                    "saved_at": r.saved_at.isoformat(),
-                    "author": r.author,
-                    "note": r.note,
-                    "op": r.op,
-                    "layer_id": str(r.layer_id),
-                    "feature_id": str(r.feature_id) if r.feature_id else None,
-                    "after": r.after,
-                    "made_at": r.made_at.isoformat(),
-                }
-                for r in rows
-                if str(r.layer_id) in seen
-            ]
-        }
+            "since": since_of(request.query_params.get("since")),
+            "seen": [uuid.UUID(layer) for layer in seen],
+        },
     )
+    return JSONResponse({"changes": [saved_change_json(r) for r in rows], "access": seen})
+
+
+def saved_change_json(r: Any) -> dict:
+    return {
+        "id": r.id,
+        "saved_at": r.saved_at.isoformat(),
+        "author": r.author,
+        "op": r.op,
+        "layer_id": str(r.layer_id),
+        "feature_id": str(r.feature_id) if r.feature_id else None,
+        "after": r.after,
+        "made_at": r.made_at.isoformat(),
+    }

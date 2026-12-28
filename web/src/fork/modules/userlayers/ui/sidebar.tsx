@@ -1,5 +1,5 @@
-// Fork: My layers' sidebar in the left column: a header (the situation selector, ⚙:
-// My layers' settings, in their own window, ×), the list of layers and items
+// Fork: My layers' sidebar in the left column: a header (⚙: My layers'
+// settings, in their own window, ×), the list of layers and items
 // (outliner/), the only part that scrolls, and its buttons under it. It's as tall as
 // its content, up to the bottom of the left column.
 import { t } from '../../../core/i18n.ts'
@@ -10,7 +10,6 @@ import type { Store } from '../state/store.ts'
 import { FooterButtons } from './outliner/footer.tsx'
 import { OutlinerList } from './outliner/index.tsx'
 import { Preferences } from './preferences.tsx'
-import { SituationChoice } from './situations.tsx'
 import type { Workspace } from './workspace.tsx'
 
 export function Sidebar({ ws }: { ws: Workspace }) {
@@ -24,7 +23,6 @@ export function Sidebar({ ws }: { ws: Workspace }) {
         closeTitle={t('userlayers.close', 'Close My layers')}
         onClose={() => ws.toggle(false)}
       >
-        <SituationChoice situations={ws.situations} />
         <PanelButton
           className="oim-ul-settings-button"
           title={t('userlayers.settings', 'My layers settings: colour, labels, bearings')}
@@ -74,8 +72,8 @@ function Troubles({ store }: { store: Store }) {
   )
 }
 
-function openPreferences({ store, renderer }: Workspace) {
+function openPreferences({ store }: Workspace) {
   showModal(t('userlayers.settings-title', 'My layers settings'), () => (
-    <Preferences redraw={() => void renderer.render(store.layers, store.hidden)} />
+    <Preferences redraw={() => store.notify()} />
   ))
 }
