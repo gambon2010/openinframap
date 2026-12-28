@@ -3027,3 +3027,18 @@ Asked: "valid from / to" on an item, and a slider to see the map at a given mome
   itself from the normal map would look like a loss.
 - **`valid_from` and `valid_to`, not `from` and `to`:** a copied route keeps
   OpenStreetMap's tags, where those are the names of its ends.
+
+## The last unnamed military areas (2026-12-28, spec 10.56)
+
+Asked: look up each of the 135 left "by hand". 127 settled into `site-overrides.sql`.
+
+- **What told most:** who owns the land (the register of parcels owned by companies and
+  public bodies says which ministry manages each), IGN's names and enclosures, then the
+  gendarmerie's list of units, photos of today and of the 1950s, and web searches.
+- **29 weren't military sites:** gendarmeries that had moved out (Lasseube, Gien, Orsay...),
+  car parks, a stone yard, a truffle orchard, defence families' housing.
+- **Five are "likely", and say so:** two plots IGN blurs, with stores' loop roads; woods by
+  the Fort de Lucey; the soldiers' lodgings at the Channel Tunnel; Avion's old gendarmerie.
+- **Two wrong turns:** Chambry's old radar base is 2.5 km from the plot there, and the
+  "police" of Arnéguy is Spain's, across the river.
+- **8 left as they were** rather than guessed.
