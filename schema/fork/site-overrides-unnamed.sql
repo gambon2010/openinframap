@@ -262,4 +262,8 @@ CREATE OR REPLACE VIEW site_override_unnamed (osm_id, name, kind, since, why) AS
     (177837707::bigint, NULL, 'military_office', '2026-12-28'::date,
      'Likely the garrison''s non-commissioned officers'' mess on boulevard Foch in Thionville (SIRENE), beside the 40e régiment de transmissions''.'),
     (1157426530::bigint, NULL, 'military_range', '2026-12-28'::date,
-     'A meadow with horse tracks beside the army''s riding school in Fontainebleau: a sign on its gate says military ground (OSM''s mapper, on the spot).');
+     'A meadow with horse tracks beside the army''s riding school in Fontainebleau: a sign on its gate says military ground (OSM''s mapper, on the spot).'),
+    (153650193::bigint, NULL, 'military_base', '2026-12-28'::date,
+     'Military lodgings (the owner''s knowledge): a walled ring of 1900s houses, 19 faubourg de Lyon in Belfort, State-owned and in use.'),
+    (453810735::bigint, NULL, 'military_base', '2026-12-28'::date,
+     'Military lodgings (the owner''s knowledge): a fenced two-storey building, 37 avenue de la Résistance in Le Thillot, 5 km from the Servance radio station.');
