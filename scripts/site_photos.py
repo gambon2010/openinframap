@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Fork: aerial photos of critical sites, to check by hand what a site is (the military
-areas nothing classifies: data/local/checks/military-areas.csv). Each site's outline
+Fork: aerial photos of critical sites, to check by hand what a site is
+(one nothing in the data classifies). Each site's outline
 in red, the military, emergency and government sites around it in yellow, over the
 most detailed offline imagery that covers it (IGN's aerial photos, else Sentinel-2:
 the imagery list, offline_maps/inventory.py); one PNG each in data/local/checks/photos/,
