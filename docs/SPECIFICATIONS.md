@@ -286,7 +286,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.64 | Sentinel-2 imagery kept up to date for a chosen area: newer images downloaded for it, and its history browsable (the same place at earlier dates). | 🗂 backlog (2026-11-20) |
 | 10.65 | Satellite imagery found while the app runs (no frontend restart after a download). | ✅ the imagery list (`data/map/offline-maps/imagery.json`, the backend's `/imagery`) (2026-11-20) |
 | 10.66 | The satellite imagery served by the backend, by a known good package (Protomaps' `pmtiles`), without the go-pmtiles server. | ✅ `/satellite`, `imagery.py`; measured as fast (2026-11-20) |
-| 10.67 | The whole project on an external drive: on a Linux or Windows computer, install Docker, plug the drive in, run one script, and the app runs 100% offline, reading the maps from the drive (the Docker images and the map database loaded into Docker); pulling the drive out damages nothing. | 📋 planned (2026-11-20) `docs/plans/portable-drive.md` |
+| 10.67 | The whole project on an external drive: on a Linux or Windows computer, install Docker, plug the drive in, run one script, and the app runs 100% offline, reading the maps from the drive (the Docker images and the map database loaded into Docker); pulling the drive out damages nothing. | ✅ (2026-12-29) `prepare-drive.sh`, `run.sh`, `run-on-windows.bat` (`docs/plans/archive/portable-drive.md`); not tried on a real Windows computer yet |
 | 10.68 | My layers and accounts in a database of their own, so a map update never touches them. | ⏸ not needed (2026-11-20): the map database stays in Docker, and the import already keeps them |
 | 10.69 | Installers kept for computers without the internet: Docker (a clean install for every large Linux distribution, Intel/AMD and ARM, and Windows) and the development tools for Linux and Windows; the setup scripts say where they are when something is missing. | ✅ `scripts/fetch_installers.py`, `data/installers/`, `install-docker.sh` (2026-11-20) |
 | 10.70 | Switching between the built page and the development one resets itself in the browser (no old version kept, nothing to clear by hand). | ✅ the gate removes the map's service worker (`gate/service-worker/sw.js`) (2026-11-20) |
@@ -362,6 +362,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.140 | Each military site's details say why it has its type: the reason written by hand, else the rule that decided. | ✅ (2026-12-29) `site-overrides*.sql`, `sites.sql` (`military_basis`), `modules/sites/why.ts` |
 | 10.141 | Double check of the military sites' types: each one shown in use, or set by hand, against who owns or manages its land. | ✅ (2026-12-29) `site-overrides*.sql`; what changed: HISTORY |
 | 10.142 | Corrections to sites: all made first, then one rebuild, of the sites only. | ✅ (2026-12-29) `rebuild-sql.sh --sites` |
+| 10.143 | The drive plugged into any PC, one setup run, everything starts: local copies of all it needs, Docker included, for Linux and Windows; all the data on it. | ✅ (2026-12-29) with 10.67 |
 
 ## 11. Quality
 

@@ -96,7 +96,11 @@ The gate is on Compose's network: it publishes 8800 and reaches the services by 
 behind an opt-in setting. The services keep listening on 127.0.0.1 only; the gate
 stays the one way in.
 
-### 4. `run.sh`: Docker and bash only (B, C)
+### 4. `run.sh`: Docker and bash only (B, C) — ✅ done (2026-12-29)
+
+Added while building: Docker itself installed from the drive, a Compose project of its
+own (`openinframap-drive`), this computer's own files in `~/.local/share/openinframap/`
+rather than on the drive.
 
 At the project's root, for the drive (and any computer without the developer's tools):
 
@@ -123,7 +127,7 @@ If the drive is pulled out while the app runs: the maps stop showing; the backen
 reading them through memory-mapped files, may crash and is restarted by Docker
 (`restart: unless-stopped`), picking the files up again when the drive is back.
 
-### 5. `scripts/prepare-drive.sh /path/to/drive` (B)
+### 5. `scripts/prepare-drive.sh /path/to/drive` (B) — ✅ done (2026-12-29)
 
 On the development computer:
 
@@ -140,7 +144,13 @@ An update is the same command: `rsync` sends only what changed (the export after
 rebuild, new maps, code). On the next `run.sh` the computer imports the newer
 export, keeping its My layers.
 
-### 6. Windows, checked on a real computer (I can't test it here)
+### 6. Windows, checked on a real computer (I can't test it here) — written, not tried
+
+Changed (2026-12-29): no Docker Desktop. `run-on-windows.bat` installs WSL from the
+drive, imports an Ubuntu of the app's own and runs `run.sh` in it, where Docker is
+installed from Ubuntu's packages: the same path as Linux, so nearly all of it can be
+tested here, no settings to click, no licence. What's left to check is in
+LOCAL_DEVELOPMENT.
 
 A checklist in LOCAL_DEVELOPMENT for the first try:
 
@@ -152,7 +162,7 @@ A checklist in LOCAL_DEVELOPMENT for the first try:
   `run.sh` option.
 - The gate reached at https://localhost:8800 from the Windows browser.
 
-### 7. Tests, docs
+### 7. Tests, docs — ✅ done (2026-12-29)
 
 - The real build test: Luxembourg built, exported, a "drive" prepared into a
   temporary folder, `run.sh` started from it with only bash and Docker, the map's

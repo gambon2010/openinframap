@@ -144,6 +144,7 @@ OIM_TEST_REAL_BUILD=1 uv run --project scripts pytest scripts/tests -k real_buil
 bash scripts/build-region.sh                               # Pick a region, wipe the DB, download + import
 bash scripts/build-region.sh --region luxembourg --yes     # Unattended (tiny test region)
 bash scripts/export-db.sh / import-db.sh FILE              # Save / restore data/map/exports/<region>.oimdb
+bash scripts/prepare-drive.sh /path/to/drive                # The whole app on an external drive, or its update; there: run.sh (Linux), run-on-windows.bat
 bash scripts/number-towers.sh                              # Number the towers again
 bash scripts/rebuild-sql.sh                                # The build's SQL steps again (after a schema/fork/ change; refused if the import changed); --sites: the critical sites' only
 uv run --project scripts scripts/offline-maps.py maps --source ID --yes     # An offline map without questions

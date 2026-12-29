@@ -459,7 +459,7 @@ until the new one is finished; the menu shows what you have and offers only more
 
 Everything in `data/map/offline-maps/` is shown, whatever area it's of; past a file's last
 zoom its imagery is stretched (blurry), and where a file has nothing the one below
-shows. Copy `data/map/offline-maps/` along with an export to take it with you. Without
+shows. Without
 questions: `build-region.sh --maps "sentinel2 fr_ign"` (downloaded in the background once the build is done, the build not waiting; logged in `data/local/logs/`),
 or `uv run --project scripts scripts/offline-maps.py maps --source ID --yes` (`--area`, `--units`,
 `--zoom`; `--help` lists the sources).
@@ -475,7 +475,7 @@ bash scripts/export-db.sh
 This writes:
 - `data/map/exports/<region>.oimdb`: the database, compressed (Luxembourg: 23 MB).
 - `data/map/exports/<region>.json`: region, OSM data date, checksum.
-- Optionally `data/map/exports/docker-images.tar.gz` (~460 MB, shared by all exports):
+- Optionally `data/map/exports/docker-images.tar.gz` (~870 MB, shared by all exports):
   the project's Docker images, so a computer **without internet** can run it.
 
 Once a region has an export, it's kept up to date: when the database no longer
@@ -484,9 +484,8 @@ matches it (rebuilt, or other extra data), `build-region.sh` (at the end; skip w
 Ctrl+C skips it; the old export stays until the new one is complete. Your own
 layers don't count (they're kept per computer).
 
-On another computer, copy the project folder (e.g. to a USB drive) and run
-`bash scripts/launch.sh`. The region menu offers the export; importing takes
-seconds to minutes instead of rebuilding. You can import directly too:
+To run the map on another computer, put everything on a drive (next section). On one
+that develops the app too, import the export directly:
 
 ```bash
 bash scripts/import-db.sh data/map/exports/russia.oimdb
@@ -495,16 +494,47 @@ bash scripts/import-db.sh data/map/exports/russia.oimdb
 The import checks the file isn't damaged and warns if the export was made with a
 different version of the import mapping or views.
 
-**What to copy:**
+## The app on an external drive
 
-| Folder | Copy it? |
-|--------|----------|
-| `data/map/exports/` | Yes: the databases and Docker images |
-| `data/map/images/`, `data/map/wikidata_json/` | Yes, for offline popups |
-| `data/map/offline-maps/` | Yes, if you downloaded an offline background map |
-| `data/downloads/EEZ_*` | Yes, so future rebuilds don't need the manual download |
-| `web/node_modules/` | Yes, so the frontend starts offline |
-| `data/downloads/osm/` | No: the raw downloads (4 GB for Russia, ~95 GB for the world), only needed to rebuild |
+```bash
+bash scripts/prepare-drive.sh /run/media/you/YourDrive
+```
+
+It puts the whole app in the drive's `openinframap/` folder: the code (as committed),
+`data/map/` (maps, the database's export, the Docker images; the last two made again
+first when out of date) and `data/installers/`. Run it again after a rebuild, new maps
+or new code: only what changed is sent. France, with all its imagery: about 140 GB.
+
+Format the drive as **exFAT**: Linux and Windows both read it. ext4 works, on Linux
+only; FAT32 can't hold files over 4 GB (refused).
+
+**On the other computer** (Intel/AMD, about 35 GB free, no internet needed):
+
+| | Start | Before unplugging |
+|---|---|---|
+| Linux | `bash run.sh` in the drive's `openinframap/` | `bash run.sh stop` |
+| Windows 10 22H2, 11 | double-click `run-on-windows.bat` | Enter in its window |
+
+The first start installs Docker from the drive if there's none, loads the images and
+copies the database into Docker; the next ones take seconds. `START-HERE.txt`, at the
+drive's root, says the same to whoever plugs it in.
+
+- **What stays on the computer:** the database (a Docker volume of its own project,
+  `openinframap-drive`: a development copy on the same computer isn't touched) and
+  `~/.local/share/openinframap/` (the gate's certificate, My layers' copy during an
+  import). The drive is only read.
+- **My layers and accounts:** the first import brings those of the computer the drive was
+  prepared on; after that each computer keeps its own.
+- **After an update of the drive**, the next start imports the new database.
+- **The names of company officers and elected officials are on it**, like the rest of the
+  database, readable by whoever has the drive.
+- **On Windows**, WSL (Windows' own Linux) is installed from the drive, with an Ubuntu
+  named `openinframap` in which Docker and `run.sh` run; the first time, Windows must be
+  restarted once. The map only answers on that computer, not from the network. To remove
+  it all: `wsl --unregister openinframap`.
+  **Not tried on a real Windows computer yet.** To look at first: does the double-click
+  get to the restart, then to the map; how fast the satellite imagery shows (it's read
+  from the drive through WSL).
 
 ---
 
@@ -592,7 +622,7 @@ parts:
 
 | Folder | What | Copy it? |
 |---|---|---|
-| `data/map/` | what the app needs: the offline maps (`offline-maps/`), the Wikidata cache (`images/`, `wikidata_json/`), the exports (`exports/`) | yes, to run the map elsewhere |
+| `data/map/` | what the app needs: the offline maps (`offline-maps/`), the Wikidata cache (`images/`, `wikidata_json/`), the exports (`exports/`) | yes: `prepare-drive.sh` does |
 | `data/local/` | this computer's own: the gate's certificate, My layers' copy made during an import, Agence ORE's lines as imported (3 to 4 hours to download again), checks, logs | no |
 | `data/downloads/` | what can be downloaded again: OpenStreetMap extracts, extra data's sources, sea boundaries | no: delete it any time to free space |
 | `data/installers/` | Docker and the development tools, for computers without the internet (below) | yes, with the map |
@@ -612,9 +642,8 @@ It keeps, in `data/installers/`:
   Stream), each for Intel/AMD and ARM; Docker's standalone programs for any other
   distribution. Install with `bash data/installers/install-docker.sh`: it picks the
   right ones.
-- **Docker for Windows:** Docker Desktop and WSL, Intel/AMD and ARM (free for
-  personal use, education and small businesses; larger organisations need Docker's
-  subscription).
+- **For Windows (Intel/AMD):** WSL, Ubuntu for it, and the packages Docker needs there
+  (`run-on-windows.bat` installs them; Docker itself is Ubuntu's, above).
 - **Development tools:** Node.js, uv, Python for uv, 7-Zip, for Linux and Windows.
 
 `README.txt` there says which file is for which computer; `manifest.json` lists each

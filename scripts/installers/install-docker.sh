@@ -38,7 +38,7 @@ main() {
         install_standalone "$LINUX/any-$arch"
     fi
     start_docker
-    echo "Docker is installed. Log out and back in (or restart), then: docker run hello-world"
+    echo "Docker is installed. (Terminals already open need a new login to use it.)"
 }
 
 # Debian's name for this computer's architecture.

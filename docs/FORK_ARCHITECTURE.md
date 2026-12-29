@@ -561,7 +561,8 @@ filter and the schema fingerprint builds and exports carry.
     connection doesn't come back, 76 at once when only that server stops answering
     while the internet works (an anti-bot block). Never call curl for a download
     directly;
-  - `json`: `json_get`, `json_write` (manifests);
+  - `json`: `json_get` (bash only: `run.sh`'s computers may have no Python),
+    `json_write` (manifests);
   - `docker`: **every Docker call**: `up_services` (start services, images rebuilt
     first, offline the ones there), `compose_run` (a one-off container of a service),
     `backend_python` (the backend's image, for build steps written in Python),
@@ -575,6 +576,11 @@ filter and the schema fingerprint builds and exports carry.
     label), `schema_hash` (the fingerprint exports carry), and what building and
     importing share: `fresh_database` (My layers and extra data kept),
     `put_back_my_layers`, `restart_map_services`;
+  - `restore`: `restore_export`, an export into a fresh database, and which one it was
+    (`restored_export`, noted last: absent after a restore stopped halfway);
+  - `images`: the Docker images saved beside the exports (`save_images`, only when they
+    changed; `load_images`);
+  - `drive`: `run.sh`'s steps (sourced by it only);
   - `eez`, `extra`, `userdata`, `exports`, `app`, `basemap` (`select_basemap`: the
     frontend pointed at the backend's background map), `geofabrik` (the index, region lookups,
     extracts), `offline-maps` (the imagery list, the menu during a build).
@@ -588,14 +594,14 @@ filter and the schema fingerprint builds and exports carry.
   without the internet, in `data/installers/`: Docker's packages for each supported
   Ubuntu, Debian, Fedora and RHEL (also Rocky, Alma, CentOS Stream) on Intel/AMD and
   ARM, its standalone programs and systemd units for any other Linux
-  (`docker_linux.py`), Docker Desktop and WSL for Windows (`windows.py`), Node.js,
+  (`docker_linux.py`), WSL, its Ubuntu and what Docker needs in it for Windows (`windows.py`), Node.js,
   uv, uv's Python builds (in the layout of uv's `UV_PYTHON_INSTALL_MIRROR`) and
   7-Zip for Linux and Windows (`dev_tools.py`); `found.py` reads the sites'
   listings (a changed layout stops with a message, `NotFound`); `cli.py` downloads
   what's missing (`netsafe.fetch_file`, resumable) and writes `manifest.json`
   (addresses, sizes, checksums), `README.txt` (`readme.py`: which file for which
-  computer) and `install-docker.sh` (copied from here: the distribution's packages,
-  else the standalone programs; `DRY_RUN=1` for its tests). The setup scripts
+  computer) and `install-docker.sh` (copied from here: the newest of the distribution's
+  packages, else or if they fail the standalone programs; `DRY_RUN=1` for its tests). The setup scripts
   point there when a tool is missing (`point_to_installers`, `require_docker`).
 - **`netsafe.py`:** the same for the Python downloads (satellite imagery, extra
   data, the Wikidata cache): `safely(call, url)`, `fetch(url)`, `fetch_file(url, path)`,
@@ -704,6 +710,16 @@ filter and the schema fingerprint builds and exports carry.
   The restore skips what a fresh database already has (PostGIS, `spatial_ref_sys`,
   `functions.sql`'s functions) but keeps `views.sql`'s (Tegola needs them). An
   export that's out of date is redone by `build-region.sh` and `start.sh`.
+- **The app on a drive:** `prepare-drive.sh` copies the code (`git archive`), `data/map/`
+  and `data/installers/` with `rsync` (symbolic links as files, no owners: exFAT).
+  **`run.sh`** (project's root; bash and Docker only) runs it there: Docker, the images,
+  the database when `restored_export` isn't the drive's, the services. It adds
+  `docker-compose.drive.yml` (images never built or pulled, only the gate's port, no
+  SELinux labels) under its own Compose project (`openinframap-drive`), with
+  `BUILD_IMAGES=0` and `OIM_LOCAL_DIR` on the computer: the drive is only read.
+  **`run-on-windows.bat`** → `windows/run.ps1` (WSL and an Ubuntu of its own put there,
+  the drive mounted in it, kept awake while the window is open) → `windows/in-wsl.sh` →
+  `run.sh`. Tests: `test_drive.py`, `test_windows.py` (needs PowerShell).
 - **`launch.sh`, `start.sh`:** start everything, the frontend in a new terminal
   window (`open_in_terminal`). **`fetch_images.py`:** the offline Wikidata cache
   (entity JSON, Commons thumbnails) in `data/`.
@@ -715,8 +731,7 @@ nginx, the one way in (https on 8800, every request needs a logged-in session:
 (`10-certificate.sh`, kept in `data/local/gate/`). Its `Dockerfile` builds the
 frontend into the image (a `node:26` stage runs `npm ci` and `vite build` on
 `web/`, without `web/.env`: the page finds every service from its own address), so
-a computer running it needs no Node.js, Windows included. On Compose's network
-(Docker Desktop has no host network by default): port 8800 published, the services
+a computer running it needs no Node.js. On Compose's network: port 8800 published, the services
 reached by name through Docker's DNS (`resolve`: found again when a container is
 recreated). The export builds and saves it.
 

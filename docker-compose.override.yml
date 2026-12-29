@@ -65,9 +65,8 @@ services:
   # The gate (gate/nginx.conf): the one entry point, https://<this computer>:8800.
   # Every request needs a logged-in session (docs/plans/archive/sync.md); the other
   # services above only listen on this computer. The frontend built into its image
-  # (no Node.js needed; saved by the export). On Compose's network (Docker Desktop
-  # on Windows has no host network by default): it reaches the services by name,
-  # and its port is published.
+  # (no Node.js needed; saved by the export). On Compose's network: it reaches the
+  # services by name, and its port is published.
   gate:
     build:
       context: gate

@@ -53,8 +53,9 @@ online.
 
 - **One command builds a region**: download its OpenStreetMap data, filter it to
   infrastructure, import it, add the extra data; a menu downloads its offline maps.
-- **Export and import**: a built map (database and Docker images) saved to a file and
-  restored elsewhere in minutes, offline.
+- **On an external drive**: the whole app copied to a drive
+  (`scripts/prepare-drive.sh`), started on another computer, Linux or Windows, with
+  nothing to download.
 - **A login for the whole app**: every request goes through one gate that needs a
   logged-in account; the other services only listen on the computer itself.
 
@@ -62,8 +63,8 @@ online.
 
 Docker (with Compose v2), Node.js and npm, curl, python3, unzip and
 [uv](https://docs.astral.sh/uv/). For computers without the internet, installers of
-Docker (every large Linux distribution and Windows, Intel/AMD and ARM) and of the
-development tools can be kept in `data/installers/`
+Docker (every large Linux distribution, Intel/AMD and ARM), of what Windows needs and
+of the development tools can be kept in `data/installers/`
 (`uv run --project scripts scripts/fetch_installers.py`).
 
 Disk space, measured (November 2026):

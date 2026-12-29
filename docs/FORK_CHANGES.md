@@ -19,7 +19,7 @@ What changed when, and why: [HISTORY.md](./HISTORY.md). How to use it:
 | A new user shouldn't need to understand the stack | One entry point (`scripts/launch.sh`) that asks a few questions up front and then runs unattended; `scripts/start.sh` for every day after |
 | Any region, up to the whole world | Geofabrik regions by menu or search, plus the planet file; downloads are kept and reused |
 | Don't reprocess big regions | Ready-made exports (`export-db.sh` / `import-db.sh`) restore in minutes |
-| Work without internet | Exports carry the database; the Docker images are saved alongside; the backend runs from its image |
+| Work without internet | Exports carry the database; the Docker images are saved alongside; the backend runs from its image; `prepare-drive.sh` puts it all on a drive, Docker included |
 | Background map offline too | Optional per region: `build-region.sh` downloads it (full or reduced detail) and a small local server serves it; otherwise it comes from openinframap.org |
 | Stay mergeable with upstream | New behaviour lives in new files (`scripts/`, `schema/fork/local-stats.sql`, `schema/fork/eez.sql`, `tools/`) where possible; upstream files get small, commented changes |
 
