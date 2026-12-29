@@ -239,7 +239,8 @@ docs/plans/archive/faster-builds.md). After a change in the SQL only (`schema/fo
 sites, places, search...), no full build:
 
 ```bash
-bash scripts/rebuild-sql.sh    # the SQL steps again on the database built (~15 min for France)
+bash scripts/rebuild-sql.sh            # the SQL steps again on the database built (~20 min for France)
+bash scripts/rebuild-sql.sh --sites    # the critical sites' only, after a change in them (~10 min)
 ```
 
 It refuses when the import itself would change (imposm's mapping, the loaders of the
@@ -714,7 +715,8 @@ why, to one of the lists in `schema/fork/`: `site-overrides-named.sql`,
 `site-overrides-unnamed.sql` (unnamed military areas in use) or `site-overrides-closed.sql`
 (closed), `site-overrides-not-military.sql`, or `site-overrides-likely.sql` (not confirmed: "other military
 area", its details noting what it may be). Then run the build's SQL again (with no
-other database work running): `bash scripts/rebuild-sql.sh` (below).
+other database work running), once all the corrections are in:
+`bash scripts/rebuild-sql.sh --sites` (below).
 
 ---
 

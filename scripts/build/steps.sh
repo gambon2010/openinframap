@@ -93,7 +93,7 @@ import_osm() {
         || warn "Reading the peaks' missing altitudes failed: those peaks show without one."
 
     section "Creating views..."
-    run_schema places site-rules site-overrides-named site-overrides-unnamed site-overrides-closed site-overrides-not-military site-overrides-likely site-overrides site-kinds sites site-parts site-points grid tower-numbers indoor
+    run_schema places "${SITE_SCHEMA_FILES[@]}" grid tower-numbers indoor
     run_with_timer "Creating search indexes" create_search_indexes
     # Extra data kept for this region goes back first; then the extra data tables
     # (which always exist, as Tegola serves them) get whatever is new.
@@ -135,6 +135,7 @@ INSERT INTO oim_build_info VALUES
     ('eez',           '$HAVE_EEZ'),
     ('git_commit',    '$(git rev-parse --short HEAD 2>/dev/null || echo unknown)'),
     ('schema_hash',   '$(schema_hash)'),
+    ('schema_hash_without_sites', '$(schema_hash_without_sites)'),
     ('import_hash',   '$(import_hash)'),
     ('built_at',      '$(date -u +%Y-%m-%dT%H:%M:%SZ)');
 SQL

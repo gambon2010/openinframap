@@ -649,7 +649,9 @@ filter and the schema fingerprint builds and exports carry.
   record `import_hash` (imposm's mapping, the loaders' code: `LOADER_CODE`).
 - **`rebuild-sql.sh`:** the build's SQL steps again on the database built (then the
   search's indexes, tower numbers, Tegola, the export); refused when its
-  `import_hash` isn't the current one.
+  `import_hash` isn't the current one. `--sites`: the critical sites' steps
+  (`SITE_SCHEMA_FILES`) and those reading them (search, points of interest, army
+  units) only; refused when another step's SQL changed (`schema_hash_without_sites`).
 - **`site_photos.py`:** sites' aerial photos, to check them by hand (the lists in
   `data/local/checks/`): each site's outline and those around it over the most
   detailed offline imagery covering it (`offline_maps/inventory.py`'s list, Pillow

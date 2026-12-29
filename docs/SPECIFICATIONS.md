@@ -361,6 +361,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.139 | A military site whose kind is only a deduction shown as "other military area", what it may be as a note in its details (twelve plots in air bases: perhaps ammunition depots). | ✅ (2026-12-29) `site-overrides-likely.sql`, `modules/sites` |
 | 10.140 | Each military site's details say why it has its type: the reason written by hand, else the rule that decided. | ✅ (2026-12-29) `site-overrides*.sql`, `sites.sql` (`military_basis`), `modules/sites/why.ts` |
 | 10.141 | Double check of the military sites' types: each one shown in use, or set by hand, against who owns or manages its land. | ✅ (2026-12-29) `site-overrides*.sql`; what changed: HISTORY |
+| 10.142 | Corrections to sites: all made first, then one rebuild, of the sites only. | ✅ (2026-12-29) `rebuild-sql.sh --sites` |
 
 ## 11. Quality
 

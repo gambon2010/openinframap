@@ -59,12 +59,15 @@ project_images() {
     echo "$project-tegola" "$project-backend" "$project-gate" "$project-imposm" "$project-osmium" "$project-loom" | tr ' ' '\n'
 }
 
+# Those that make the critical sites (military ones among them), in the order they run.
+SITE_SCHEMA_FILES=(site-rules site-overrides-named site-overrides-unnamed site-overrides-closed site-overrides-not-military site-overrides-likely site-overrides site-kinds sites site-parts site-points)
+
 # The SQL files that make a built database, by name (schema_file finds them:
 # upstream's in schema/, the fork's in schema/fork/), in the order they run:
 # functions.sql when the database is created, eez.sql with the country boundaries,
 # the rest in build-region.sh. A test (scripts/tests) checks every schema file is
 # either here or in SCHEMA_NOT_BUILT, and that build-region.sh runs these in order.
-SCHEMA_FILES=(functions views distances stats osm-objects places site-rules site-overrides-named site-overrides-unnamed site-overrides-closed site-overrides-not-military site-overrides-likely site-overrides site-kinds sites site-parts site-points grid tower-numbers indoor extra search poi search-places search-markers military-units landmarks eez local-stats)
+SCHEMA_FILES=(functions views distances stats osm-objects places "${SITE_SCHEMA_FILES[@]}" grid tower-numbers indoor extra search poi search-places search-markers military-units landmarks eez local-stats)
 
 # Not part of a build: database creation (dev-init, prod-init) and production jobs.
 SCHEMA_NOT_BUILT=(dev-init prod-init refresh_matviews)
@@ -134,6 +137,16 @@ import_hash() {
 schema_hash() {
     local files=("$REPO_ROOT"/imposm/*.py) name
     for name in "${SCHEMA_FILES[@]}"; do files+=("$(schema_file "$name")"); done
+    cat "${files[@]}" | md5sum | cut -c1-12
+}
+
+# The same without the critical sites' files: `rebuild-sql.sh --sites` refuses a
+# database whose differs, as it would leave the other files' changes out.
+schema_hash_without_sites() {
+    local files=() name
+    for name in "${SCHEMA_FILES[@]}"; do
+        [[ " ${SITE_SCHEMA_FILES[*]} " == *" $name "* ]] || files+=("$(schema_file "$name")")
+    done
     cat "${files[@]}" | md5sum | cut -c1-12
 }
 

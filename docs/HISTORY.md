@@ -3115,8 +3115,7 @@ for on the web. About 590 sites changed.
   Etalab's cadastre by commune, the register of public bodies' parcels. The ones the armed
   forces don't manage were looked up: photos, OpenStreetMap's history, the business and sports
   registers, the press.
-  - Not military: the twelve mast fields of TDF's Issoudun shortwave transmitter, the
-    Rambouillet satellite station, civilian shooting stands, converted barracks (Limoges,
+  - Not military: the Rambouillet satellite station, civilian shooting stands, converted barracks (Limoges,
     Niort, Versailles, Paris's Lourcine), a prank "base militaire FOTI".
   - Disused: Montauban's Andréossy, Montargis's Gudin, a part of Thierville's Gribeauval, the
     Carqueiranne battery, the north of Châteaudun's air base.

@@ -621,11 +621,11 @@ def test_number_towers(sandbox):
     assert "Towers numbered" in result.stdout
 
 
-def current_import_hash() -> str:
-    """The import's fingerprint as the scripts work it out now (lib/db.sh)."""
+def current_hash(function: str) -> str:
+    """A fingerprint as the scripts work it out now (lib/db.sh's FUNCTION)."""
     common = Path(__file__).resolve().parents[1] / "lib" / "common.sh"
     result = subprocess.run(
-        ["bash", "-c", f'source "{common}"; import_hash'],
+        ["bash", "-c", f'source "{common}"; {function}'],
         capture_output=True,
         text=True,
         check=True,
@@ -648,10 +648,43 @@ def test_rebuild_sql_runs_the_sql_again_when_the_import_is_the_same(sandbox):
     result = sandbox.run(
         "rebuild-sql.sh",
         FAKE_DB_EXISTS="1",
-        FAKE_DB_ANSWERS=answers(import_hash=current_import_hash()),
+        FAKE_DB_ANSWERS=answers(import_hash=current_hash("import_hash")),
     )
     assert result.returncode == 0, result.stderr + result.stdout
     assert sandbox.docker_calls("psql")
     assert sandbox.docker_calls("run", "src.fork.tower_numbers")
     assert sandbox.docker_calls("up", "--force-recreate", "tegola")
     assert not sandbox.wiped()
+
+
+def test_rebuild_sql_of_the_sites_only(sandbox):
+    result = sandbox.run(
+        "rebuild-sql.sh",
+        "--sites",
+        FAKE_DB_EXISTS="1",
+        FAKE_DB_ANSWERS=answers(
+            import_hash=current_hash("import_hash"),
+            schema_hash_without_sites=current_hash("schema_hash_without_sites"),
+        ),
+    )
+    assert result.returncode == 0, result.stderr + result.stdout
+    assert "Sorting critical sites" in result.stdout
+    assert "Preparing search" in result.stdout
+    assert "power grid" not in result.stdout
+    assert not sandbox.docker_calls("run", "src.fork.tower_numbers")
+    assert sandbox.docker_calls("up", "--force-recreate", "tegola")
+
+
+def test_rebuild_sql_of_the_sites_refused_when_more_changed(sandbox):
+    result = sandbox.run(
+        "rebuild-sql.sh",
+        "--sites",
+        FAKE_DB_EXISTS="1",
+        FAKE_DB_ANSWERS=answers(
+            import_hash=current_hash("import_hash"),
+            schema_hash_without_sites="0123456789ab",
+        ),
+    )
+    assert result.returncode != 0
+    assert "run all the steps" in result.stderr + result.stdout
+    assert not sandbox.docker_calls("up", "--force-recreate", "tegola")
