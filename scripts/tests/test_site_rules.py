@@ -86,6 +86,7 @@ def disused_by_name(name: str) -> bool:
     """Whether is_disused_military's name pattern (site-kinds.sql) says a name is a
     site no longer in use (Postgres' word marks \\m and \\M are Python's \\b)."""
     sql = (SCHEMA / "site-kinds.sql").read_text()
+    sql = sql[sql.index("FUNCTION is_disused_military") :]
     pattern = re.search(r"tags->'name' ~\* '((?:[^']|'')*)', false\)\n", sql)
     assert pattern, "the disused name pattern wasn't read"
     python_pattern = (

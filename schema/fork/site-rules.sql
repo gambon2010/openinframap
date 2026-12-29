@@ -25,12 +25,13 @@ CREATE OR REPLACE VIEW military_name_rule (priority, kind, replaces_tags, langua
     (10, 'not_military', true, 'fr', 'tir [àa] l.arc|ball[- ]?trap|club de tir|soci[ée]t[ée] de tir|tir sportif|\marchers?\M|\marc club|mus[ée]e|\mEPIDE\M'),
     (10, 'not_military', true, 'de', 'bogensch|sch[üu]tzen(verein|haus|gilde|gesellschaft)'),
     (10, 'not_military', true, 'en', 'archery|rifle club|gun club|shooting club'),
-    -- Police and gendarmerie mapped as military (their schools, CRS companies, the
-    -- Garde républicaine, mountain rescue): Police, gendarmerie, customs.
-    (20, 'gendarmerie', true, 'fr', 'garde r[ée]publicaine|\mPGHM\M|\mPSIG\M|\mEGM\M|gendarmie|peloton (motoris|d.autoroute)|brigade de (proximit|recherches)'),
+    -- Police and gendarmerie mapped as military (their schools, CRS companies, mountain
+    -- rescue): Police, gendarmerie, customs. Those named as gendarmerie or Garde
+    -- républicaine: site-kinds.sql's is_gendarmerie.
+    (20, 'gendarmerie', true, 'fr', '\mPGHM\M|\mPSIG\M|\mEGM\M|gendarmie|peloton (motoris|d.autoroute)|brigade de (proximit|recherches)'),
     (22, 'customs', true, 'fr', '\mdouanes?\M'),
     (22, 'customs', true, 'de', '\mzoll'),
-    (21, 'police_national', true, 'fr', '\mpolice\M(?! militaire)|commissariat de police|\mcommisariat\M|\mC\.?R\.?S\M|compagnie r[ée]publicaine de s[ée]curit[ée]'),
+    (21, 'police_national', true, 'fr', '\mpolice\M(?! militaire)|commissariat de police|\mcommisariat\M|\mC\.?R\.?S\.? ?[0-9]*\M|compagnie r[ée]publicaine de s[ée]curit[ée]'),
     (21, 'police_national', true, 'de', 'polizei'),
     -- A shooting stand.
     (30, 'shooting_stand', true, 'fr', '\mstands? de tir'),

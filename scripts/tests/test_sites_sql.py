@@ -36,6 +36,8 @@ SITE_FILES = [
 ]
 # An unnamed site site-overrides-unnamed.sql sets the kind of: the Citadelle de Bayonne.
 OVERRIDDEN_UNNAMED = 1066080931
+# A named one site-overrides-closed.sql sets as disused.
+OVERRIDDEN_CLOSED = 632602913
 # Where the made-up sites are (degrees), and a metre in degrees there (roughly).
 LON, LAT = 7.75, 48.58
 METRE = 1 / 111_000
@@ -138,6 +140,41 @@ SITES = [
             "name": "Batterie Test",
         },
         square(20000, 20000, 100),
+    ),
+    # A training ground with a plain bunker, a Maginot block, a ruined shelter, a guard
+    # post and an unnamed area with a guard post of its own.
+    (
+        "w120",
+        {"military": "training_area", "name": "Camp du Test"},
+        square(30000, 30000, 2000),
+    ),
+    ("w121", {"military": "bunker"}, square(30100, 30100, 20)),
+    (
+        "w122",
+        {"military": "bunker", "description": "Casemate de la ligne Maginot"},
+        square(30200, 30100, 20),
+    ),
+    ("w123", {"military": "ammunition", "ruins": "military"}, square(30300, 30100, 20)),
+    ("w124", {"military": "checkpoint"}, square(30400, 30100, 10)),
+    ("w125", {"landuse": "military"}, square(40000, 30000, 300)),
+    ("w126", {"military": "checkpoint"}, square(40100, 30100, 10)),
+    # A closed site set by hand, a base in use inside it.
+    (
+        f"w{OVERRIDDEN_CLOSED}",
+        {"landuse": "military", "name": "Caserne Corbineau"},
+        square(45000, 30000, 300),
+    ),
+    ("w127", {"military": "base"}, square(45100, 30100, 50)),
+    # The Garde républicaine by its operator, the riot police by a numbered name.
+    (
+        "w128",
+        {"military": "barracks", "operator": "Garde Républicaine"},
+        square(50000, 30000, 50),
+    ),
+    (
+        "w129",
+        {"military": "barracks", "name": "Caserne CRS16"},
+        square(51000, 30000, 50),
     ),
 ]
 # A TDF transmitter's mast in the first plot.
@@ -267,3 +304,23 @@ def test_a_fort_known_by_its_name_with_only_disused_works_is_a_ruin(database):
 
 def test_a_ruin_is_disused_whatever_its_military_tag_says(database):
     assert kind_of(database, 119) == "military_disused"
+
+
+def test_a_plain_bunker_in_a_site_in_use_is_part_of_it_an_old_work_is_not(database):
+    assert kind_of(database, 121) == "military_range"
+    assert kind_of(database, 122) == "military_disused"
+    assert kind_of(database, 123) == "military_disused"
+
+
+def test_a_guard_post_is_not_drawn_apart_nor_makes_its_area_an_office(database):
+    assert kind_of(database, 124) is None
+    assert kind_of(database, 125) == "military_area"
+
+
+def test_a_kind_set_by_hand_holds_whatever_is_inside(database):
+    assert kind_of(database, OVERRIDDEN_CLOSED) == "military_disused"
+
+
+def test_the_garde_republicaine_and_the_riot_police_are_police(database):
+    assert kind_of(database, 128) == "gendarmerie"
+    assert kind_of(database, 129) == "police_national"

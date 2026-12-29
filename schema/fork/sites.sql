@@ -30,9 +30,13 @@
 -- - down: a military area, a disused site or a shooting stand inside a site in use
 --   takes the kind of the smallest around it that says more (the areas and bunkers
 --   inside a depot are the depot), else is a military area in use (a stand: a range;
---   a disused site stays disused: an area saying no more doesn't show it's used);
+--   a disused site stays disused: an area saying no more doesn't show it's used, nor
+--   does anything around one that says itself it's of the past, is_past_military:
+--   the Maginot line's blocks in Bitche's camp);
 --   never an airfield's kind (nor up, nor to an annex): a shooting stand or an
 --   old shelter on one isn't an airfield (its unnamed pieces aren't drawn, below);
+-- - a kind set by hand stays as set, whatever is around or inside it;
+-- - a guard post (military=checkpoint) lends its kind to nothing;
 -- - a shooting stand with nothing around it is a range when large (1 ha or more),
 --   else a club's: left out;
 -- - a camp (site-rules.sql) is a training ground from 90 ha, else a garrison (base),
@@ -42,6 +46,8 @@
 --   named site in use it touches or stands across a road from (oim_annex_gap; of its
 --   kind), else disused when only disused sites are in it or touch it, else, unnamed
 --   and as large as a training ground (90 ha, as a camp), one;
+-- - the unnamed guard posts and office buildings inside a military site that says more
+--   aren't drawn: the site stands for them (Mourmelon's camp has 80);
 -- - the unnamed pieces of a military airfield (guard posts, plots), its unnamed plots
 --   across a road from it, and the points of its flying units ("Escadron de chasse
 --   1/3 Navarre"), aren't drawn: the airfield stands for them;
@@ -112,7 +118,8 @@ WITH s AS (
                OR (p.geometry && s.geometry AND ST_Intersects(p.geometry, ST_PointOnSurface(s.geometry)))))
 ), military_named AS (
     -- The military sites, camps as what their size says.
-    SELECT site_id, area, coalesce(name, '') <> '' AS named, fixed, tags ? 'military' AS tagged, CASE
+    SELECT site_id, area, coalesce(name, '') <> '' AS named, fixed, tags ? 'military' AS tagged,
+           is_past_military(tags) AS past, coalesce(tags->'military' = 'checkpoint', false) AS guard_post, CASE
                WHEN kind <> 'military_camp' THEN kind
                WHEN area >= oim_training_ground_area() THEN 'military_range'
                ELSE 'military_base' END AS kind
@@ -136,16 +143,16 @@ WITH s AS (
     HAVING bool_or(kind = 'military_disused')
        AND NOT bool_or(kind NOT IN ('military_disused', 'military_area', 'shooting_stand', 'military_fort'))
 ), military_own AS (
-    SELECT m.site_id, m.area, m.named,
+    SELECT m.site_id, m.area, m.named, m.fixed, m.past, m.guard_post,
            CASE WHEN r.site_id IS NOT NULL THEN 'military_disused' ELSE m.kind END AS kind
       FROM military_named m LEFT JOIN ruined_fort r USING (site_id)
 ), military AS (
     -- Whether their own kind says more than "military area", and whether they're in use.
-    SELECT site_id, kind, area, named,
+    SELECT site_id, kind, area, named, fixed, past,
            kind NOT IN ('military_area', 'military_disused', 'shooting_stand') AS says_more,
            -- An airfield's kind isn't passed on (up, down, to an annex): a range with a
            -- heliport, or a stand on an airfield, isn't one.
-           kind NOT IN ('military_area', 'military_disused', 'shooting_stand', 'military_airfield') AS lends_kind,
+           kind NOT IN ('military_area', 'military_disused', 'shooting_stand', 'military_airfield') AND NOT guard_post AS lends_kind,
            kind NOT IN ('military_disused', 'shooting_stand') AS in_use
       FROM military_own
 ), within AS (
@@ -163,11 +170,13 @@ WITH s AS (
            CASE WHEN i.lends_kind THEN i.kind ELSE 'military_area' END AS kind
       FROM within w
            JOIN military i ON i.site_id = w.inner_id AND i.in_use
-           JOIN military o ON o.site_id = w.outer_id AND NOT o.says_more AND o.kind <> 'shooting_stand'
+           JOIN military o ON o.site_id = w.outer_id AND NOT o.says_more AND o.kind <> 'shooting_stand' AND NOT o.fixed
      GROUP BY w.outer_id, i.lends_kind, i.kind
      ORDER BY w.outer_id, i.lends_kind DESC, count(*) DESC
 ), after_up AS (
-    SELECT m.site_id, coalesce(u.kind, m.kind) AS kind, m.area FROM military m LEFT JOIN up u USING (site_id)
+    SELECT m.site_id, coalesce(u.kind, m.kind) AS kind, m.area,
+           m.fixed OR (m.past AND m.kind = 'military_disused') AS settled
+      FROM military m LEFT JOIN up u USING (site_id)
 ), down AS (
     -- A site that says no more, inside sites in use: the smallest of them that says
     -- more, else one that doesn't (military_area).
@@ -175,6 +184,7 @@ WITH s AS (
       FROM within w
            JOIN after_up i ON i.site_id = w.inner_id
                           AND i.kind IN ('military_area', 'military_disused', 'shooting_stand')
+                          AND NOT i.settled
            JOIN after_up o ON o.site_id = w.outer_id
                           AND o.kind NOT IN ('military_disused', 'shooting_stand', 'military_airfield')
                           AND NOT (i.kind = 'military_disused' AND o.kind = 'military_area')
@@ -226,7 +236,7 @@ WITH s AS (
 ), former_airfield AS (
     SELECT o.site_id
       FROM military_own o JOIN kept k USING (site_id)
-     WHERE o.kind = 'military_disused' AND was_military_airfield(k.tags)
+     WHERE o.kind = 'military_disused' AND NOT o.fixed AND was_military_airfield(k.tags)
 ), military_resolved AS (
     -- A military area still saying no more: what stands in it, or around it, says.
     SELECT m.site_id,
@@ -258,6 +268,12 @@ WITH s AS (
            JOIN site_object a ON a.geometry && ST_Expand(g.geometry, oim_annex_gap() * stretch.widest) AND a.id <> g.site_id
            JOIN military_resolved o ON o.site_id = a.id AND o.kind = 'military_airfield'
      WHERE ST_DWithin(g.geometry, a.geometry, oim_units(oim_annex_gap(), a.geometry))
+), part_of_site AS (
+    -- The unnamed guard posts and office buildings of a site that says more.
+    SELECT DISTINCT w.inner_id AS site_id
+      FROM within w
+           JOIN military_own i ON i.site_id = w.inner_id AND i.kind = 'military_office' AND NOT i.named AND NOT i.fixed
+           JOIN military_resolved o ON o.site_id = w.outer_id AND o.kind NOT IN ('military_area', 'military_disused')
 ), station_in AS (
     -- Each gendarmerie station inside an unnamed, small military area.
     SELECT a.site_id AS area_id, st.site_id AS station_id
@@ -319,6 +335,7 @@ WITH s AS (
      WHERE NOT EXISTS (
            SELECT 1 FROM station_in i JOIN compound c2 ON c2.area_id = i.area_id WHERE i.station_id = k.site_id)
        AND NOT EXISTS (SELECT 1 FROM part_of_airfield p WHERE p.site_id = k.site_id)
+       AND NOT EXISTS (SELECT 1 FROM part_of_site p WHERE p.site_id = k.site_id)
        AND NOT EXISTS (SELECT 1 FROM part_of_gendarmerie p WHERE p.site_id = k.site_id)
        AND NOT EXISTS (SELECT 1 FROM part_of_compound p WHERE p.site_id = k.site_id)
 ), numbered AS (

@@ -701,7 +701,8 @@ research, test and weapons establishments, other military areas, and disused
 fortifications (grey, their own grey discs zoomed out; unticked at first). What a
 site is comes from its OSM tags, else its name ("Dépôt de munitions" a depot,
 "Station hertzienne" radio), else the sites around it (the blocks of a Maginot
-ouvrage in use are the fort) or inside it (an unnamed area holding a depot is the
+ouvrage in use are the fort, but a work tagged disused, historic, a ruin or the
+Maginot line's stays disused) or inside it (an unnamed area holding a depot is the
 depot), or what stands in it (a radio tower: a radio station). A "Camp de ..." is a
 training ground from 90 ha, else a garrison. Military airfields are listed under
 Transport too, with one tick box for both: Transport's airports are the civil ones
@@ -711,7 +712,7 @@ mapped twice under one name (a building and its grounds) is drawn once. To teach
 `schema/fork/site-rules.sql`; to correct one site, add its OSM id, name and kind, with
 why, to one of the lists in `schema/fork/`: `site-overrides-named.sql`,
 `site-overrides-unnamed.sql` (unnamed military areas in use) or `site-overrides-closed.sql`
-(unnamed ones closed, or not military). Then run the build's SQL again (with no
+(closed, or not military). Then run the build's SQL again (with no
 other database work running): `bash scripts/rebuild-sql.sh` (below).
 
 ---

@@ -3071,3 +3071,30 @@ The plan: `docs/plans/archive/situations.md`.
 - **One from before situations kept their layers** is seen by everyone; only an admin may
   remove it. The history it named was cleared since: it shows nothing.
 - **50,000 changes** (10,000 items): 71 ms to open, 1 ms a step, 32 MB.
+
+## The guessed military kinds, one by one (2026-12-29, spec 10.88)
+
+Asked: check each of the 809 sites whose kind was guessed, then "all of them, even the ones
+that were previously settled". Each was looked at (IGN's photo, its tags, what's in and
+around it), the tags of the 1,300 other sites in use read, and the doubtful ones searched
+for on the web. About 590 sites changed.
+
+- **Old works inside a site in use took its kind:** the missile silos of the Plateau d'Albion
+  were radio stations, the Maginot blocks of Bitche's camp ranges, 177 ruined shelters of one
+  old depot depots in use. A work that says itself it's of the past now stays disused;
+  a plain bunker is still part of its site (Le Rozelier's 120 shelters).
+- **A guard post made its whole area an "office"**, and Mourmelon's 86 buildings tagged
+  `military=office` were each drawn as one: neither is drawn apart now.
+- **A kind set by hand could be overruled** by what stood inside or around the site: no more.
+- **Closed since OSM's mapping:** Metz's German forts, Châlons's barracks, the radar stations of
+  Drachenbronn and Prunay-Belleville, the forts of Guentrange, Longchamp, Pagny and Parmont,
+  the Fontaine du Berger camp, the Connantray depot (now a fireworks company's).
+- **Not the army's:** the gendarmerie's (Rosny, Charenton, Le Blanc, Beynes-Frileuse, Marmande)
+  and the riot police's; sport shooting clubs, a paintball field, cliffs and mine shafts mapped as
+  "danger area".
+- **Issoudun's transmitter stays a radio site**, though a civil broadcaster's (spec 10.79).
+- **Twelve plots inside air bases are "likely":** a few hectares mapped as a danger area, taken as
+  the base's ammunition dump. Bricy's shows its eight shelters; IGN blurs the others.
+- **Left as OSM has them, for want of a source:** the barracks of Vimines, Entrelacs,
+  Douarnenez, Gentilly and Auxerre (Caserne Vauban), the Fort Hoche (Strasbourg), four small
+  plots with a mast (perhaps old air watch posts), the shooting ranges of Gelucourt and Brie.

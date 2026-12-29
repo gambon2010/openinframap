@@ -8,24 +8,48 @@
 -- Safe to run more than once. The functions set their search_path: Postgres builds
 -- materialized views with a restricted one, where hstore's -> isn't visible.
 
--- A site of the gendarmerie, by its operator ("Groupement blindé de gendarmerie
--- mobile" too), its name, other name or description ("Quartier Savary", alt_name
--- "Escadron 33/7 de Gendarmerie mobile"), or military_service (OpenStreetMap's
+-- A site of the gendarmerie (the Garde républicaine is part of it), by its operator
+-- ("Groupement blindé de gendarmerie mobile" too), its name, other name or description
+-- ("Quartier Savary", alt_name "Escadron 33/7 de Gendarmerie mobile"), or military_service (OpenStreetMap's
 -- police=* is hardly used in France).
 -- "Brigade" and "Escadron" name gendarmerie units only at a police station: the army
 -- and air force have their own (site_kind).
 CREATE OR REPLACE FUNCTION is_gendarmerie(tags hstore) RETURNS boolean
 LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
-    SELECT concat_ws(' ', tags->'operator', tags->'name', tags->'alt_name', tags->'description') ~* '\mgendarmerie'
+    SELECT concat_ws(' ', tags->'operator', tags->'name', tags->'alt_name', tags->'description') ~* '\mgendarmerie|garde r[ée]publicaine'
         OR coalesce(tags->'military_service' = 'gendarmerie', false)
 $$;
 
+-- A name that says a site is gone or no longer what it was: "Ancien...", "ex-..."
+-- (former), "disparu", "en ruine".
+CREATE OR REPLACE FUNCTION is_former_by_name(name text) RETURNS boolean
+LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
+    SELECT coalesce(name ~* '^(l'')?anciens?n?e?s?\M|^ex[- ]|\m(disparue?s?|d[ée]truite?s?|d[ée]molie?s?|en ruines?)\M', false)
+$$;
+
+-- A military site that says itself it is a thing of the past: tagged disused,
+-- abandoned, a ruin or historic, named so (is_former_by_name), or described as the
+-- Maginot line's or a wartime one's ("WW2", a standard bunker's number: "H669"). Inside
+-- a site in use it stays disused (sites.sql), where a plain bunker is taken as part of
+-- the site (a depot's shelters).
+CREATE OR REPLACE FUNCTION is_past_military(tags hstore) RETURNS boolean
+LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
+    SELECT tags ?| ARRAY['disused', 'abandoned', 'disused:military', 'abandoned:military', 'was:military', 'historic']
+        OR coalesce(tags->'military' IN ('abandoned', 'disused'), false)
+        OR coalesce(tags->'ruins' <> 'no', false)
+        OR coalesce(tags->'building' = 'ruins', false)
+        OR is_former_by_name(tags->'name')
+        OR coalesce(tags->'name' ~* '\mligne[- ]magi?n?ot\M', false)
+        OR concat_ws(' ', tags->'description', tags->'website') ~* 'maginot'
+        OR coalesce(tags->'description' ~* '\mww(2|ii)\M|\mH ?[0-9]{3}\M', false)
+$$;
+
 -- A military area or site no longer in use: a fortification (a bunker, a fort...),
--- tagged disused, abandoned or a ruin (ruins=yes: whatever military=* says, "Nz 57
--- - Batterie Heinrich" tagged a base), named "Ancien..." or "ex-..." (former), gone ("disparu"...) or a
--- bunker ("Bunker", "Unterstand", "Abri de combat") or a work of the Maginot line ("Ligne
--- Maginot ...": not "Quartier Maginot", a barracks named after the minister), or
--- historic or a disused
+-- tagged disused, abandoned or a ruin (ruins=yes or military, building=ruins:
+-- whatever military=* says, "Nz 57 - Batterie Heinrich" tagged a base), named as
+-- former (is_former_by_name) or a bunker ("Bunker", "Unterstand", "Abri de combat")
+-- or a work of the Maginot line ("Ligne Maginot ...": not "Quartier Maginot", a
+-- barracks named after the minister), or historic or a disused
 -- aerodrome (Grostenquin's air base), but not when it shows use (an in-use military
 -- type, a barracks' name: a regiment on a former air base).
 -- Some historic forts are still the army's: site-overrides.sql says so for those
@@ -37,8 +61,10 @@ LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
                                          'blockhouse', 'pillbox', 'fort', 'gun_emplacement', 'shelter', 'disused'), false)
         OR coalesce(tags->'building' = 'bunker', false)
         OR tags ?| ARRAY['disused', 'abandoned', 'disused:military', 'abandoned:military', 'was:military']
-        OR coalesce(tags->'ruins' = 'yes', false)
-        OR coalesce(tags->'name' ~* '^(l'')?anciens?n?e?s?\M|^ex[- ]|\m(disparue?s?|d[ée]truite?s?|d[ée]molie?s?|en ruines?)\M|\mbunker|unterstand|abri de combat|\mligne[- ]magi?n?ot\M', false)
+        OR coalesce(tags->'ruins' <> 'no', false)
+        OR 'ruins' IN (tags->'building', tags->'historic')
+        OR is_former_by_name(tags->'name')
+        OR coalesce(tags->'name' ~* '\mbunker|unterstand|abri de combat|\mligne[- ]magi?n?ot\M', false)
         OR (tags ?| ARRAY['historic', 'disused:aeroway', 'abandoned:aeroway']
             AND NOT coalesce(tags->'military' IN ('barracks', 'base', 'naval_base', 'airfield', 'office', 'checkpoint',
                                                   'ammunition', 'depot', 'range', 'training_area', 'danger_area'), false)
