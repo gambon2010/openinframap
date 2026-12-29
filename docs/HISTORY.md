@@ -3106,8 +3106,25 @@ for on the web. About 590 sites changed.
     Vauban holds the military delegation and the recruitment centre.
   - Confirmed: the ranges of Gelucourt (firing days published) and Brie, the Le Grès radar,
     the military antenna of the Bois l'Évêque.
-  - Still open: what the army does at the Fort Hoche, now "other military area", and whose the
-    mast of Mellé is.
+  - The Fort Hoche: disused, its power cut in 2010, for sale since 2018.
+  - Still open: whose the mast of Mellé is. The land is the public works office's; the commune
+    isn't among those of the Interior ministry's radio network.
   - Found on the way: the Mignères storage centre, left in 2018, was still shown in use.
+- **Asked: a double check for mistakes (2026-12-29):** the land under every military site shown
+  in use, and under those set by hand (1,837 in all), compared with who owns or manages it:
+  Etalab's cadastre by commune, the register of public bodies' parcels. The ones the armed
+  forces don't manage were looked up: photos, OpenStreetMap's history, the business and sports
+  registers, the press.
+  - Not military: the twelve mast fields of TDF's Issoudun shortwave transmitter, the
+    Rambouillet satellite station, civilian shooting stands, converted barracks (Limoges,
+    Niort, Versailles, Paris's Lourcine), a prank "base militaire FOTI".
+  - Disused: Montauban's Andréossy, Montargis's Gudin, a part of Thierville's Gribeauval, the
+    Carqueiranne battery, the north of Châteaudun's air base.
+  - Our own mistakes among them: Mont Saint-Quentin (Metz), the Savart de la Folie (Châlons, a
+    nature reserve now), Saint-Ferjeux (Besançon), La Martinerie's warehouses, set by hand as
+    in use from photos alone.
+  - Another type: Vernon (a radio station), Hourtin (the Landes missile test centre).
+  - Cleared: Carcassonne's technical zone, Rennes's Lyautey, La Rochelle's Beauregard, Bussac,
+    in use on land others own or manage.
 - **Asked: each site says why it has its type** in its details (spec 10.140): the reason written
   when it was set by hand, else the rule that gave it.
