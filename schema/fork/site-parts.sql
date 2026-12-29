@@ -127,7 +127,8 @@ DROP MATERIALIZED VIEW IF EXISTS site_made_base;
 -- them, and for unnamed plots sharing a Wikipedia article: each group's parts widened
 -- and joined (oim_made_base_margin, oim_made_base_closing), with ids after
 -- site_feature's; named after the place the works' names share (the Biesenberg) or
--- the article (its link kept), else unnamed (titled by its kind).
+-- the article (its link kept), else unnamed (titled by its kind). Its kind is its
+-- parts' (site_basis: why.ts says it).
 CREATE MATERIALIZED VIEW site_made_base AS
 WITH military AS (
     SELECT id, geometry, kind, tags, area, name FROM site_feature WHERE category IN ('military', 'military_disused')
@@ -212,7 +213,7 @@ WITH military AS (
     -- Named as its works' place is most often written (accents kept).
     SELECT kind, mode() WITHIN GROUP (ORDER BY split.place) FILTER (WHERE split.stem_group IS NOT NULL
                                                                      AND lower(unaccent(split.place)) = split_part(split.stem_group, '|', 1)) AS name,
-           ''::hstore AS tags,
+           hstore('site_basis', 'inside') AS tags,
            ST_Union(ST_Buffer(geometry, oim_units(oim_made_base_margin(), geometry))) AS geometry
       FROM split
      GROUP BY kind, base_key, piece
@@ -221,7 +222,7 @@ WITH military AS (
     -- of the kind its plots say most often, saying more than a military area.
     SELECT coalesce(mode() WITHIN GROUP (ORDER BY kind) FILTER (WHERE kind <> 'military_area'), 'military_area'),
            regexp_replace(article, '^[a-z-]+:', ''),
-           hstore('wikipedia', article),
+           hstore('wikipedia', article) || hstore('site_basis', 'inside'),
            ST_Union(ST_Buffer(geometry, oim_units(oim_made_base_margin(), geometry)))
       FROM article_plot WHERE cluster IS NOT NULL
      GROUP BY article, cluster
@@ -234,7 +235,9 @@ WITH military AS (
 SELECT (SELECT max(id) FROM site_feature) + row_number() OVER (ORDER BY kind, ST_XMin(geometry)) AS id,
        NULL::bigint AS osm_id, geometry, name::varchar AS name, kind,
        site_category(kind) AS category, site_importance(kind, tags, oim_ground_area(geometry)) AS importance,
-       tags, oim_ground_area(geometry) AS area
+       -- The name in the tags too: the map's tiles read it there.
+       CASE WHEN name IS NULL THEN tags ELSE tags || hstore('name', name) END AS tags,
+       oim_ground_area(geometry) AS area
   FROM shapes;
 CREATE INDEX site_made_base_geometry ON site_made_base USING gist (geometry);
 

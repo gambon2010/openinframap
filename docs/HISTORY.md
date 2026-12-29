@@ -3147,3 +3147,13 @@ for on the web. About 590 sites changed.
   - Newer installers fetched beside the older ones would have broken `install-docker.sh`
     (both versions installed at once): it takes the newest of each.
   - Restoring an export used one processor: 25 minutes for France, 13 with four jobs.
+
+## The merged military sites' reasons (2026-12-29)
+
+- The 588 military sites the map makes by joining others (a strongpoint's bunkers,
+  Issoudun's transmitter) had no "Why this type" line (spec 10.140): they now say
+  "From the military sites inside it". Their names, never shown on the map, are.
+- **Found on the way:** the whole shape of a critical site (to highlight it or copy it
+  into My layers) was looked up by its OpenStreetMap number, with the site's own: never
+  found, so the tile's cut or simplified shape was used. A test now checks each layer's
+  id against Tegola's.

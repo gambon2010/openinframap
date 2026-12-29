@@ -58,8 +58,8 @@ SOURCE_TABLES: dict[str, tuple[str, str]] = {
     "extra_facility": ("extra.facility", "id"),
     "extra_repeater": ("extra.repeater_site", "id"),
     "landmark": ("landmark", "id"),
-    "sites_area": ("osm_site", "osm_id"),
-    "sites_point": ("osm_site", "osm_id"),
+    "sites_area": ("site_tile", "id"),
+    "sites_point": ("site_tile", "id"),
 }
 
 

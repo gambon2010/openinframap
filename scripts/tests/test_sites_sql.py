@@ -327,6 +327,20 @@ def made_base(connection, name: str) -> tuple[str, str] | None:
         return cur.fetchone()
 
 
+def test_every_made_base_says_its_kind_is_its_parts(database):
+    with database.cursor() as cur:
+        cur.execute("SELECT DISTINCT tags->'site_basis' FROM site_made_base")
+        assert cur.fetchall() == [("inside",)]
+
+
+def test_a_made_bases_name_is_in_its_tags_where_the_tiles_read_it(database):
+    with database.cursor() as cur:
+        cur.execute("SELECT name, tags->'name' FROM site_made_base")
+        names = cur.fetchall()
+    assert any(name for name, _ in names)
+    assert all(name == tagged for name, tagged in names)
+
+
 def test_works_of_one_place_make_one_base_named_after_it(database):
     found = made_base(database, "Testberg")
     assert found is not None and found[0] == "military_disused"
