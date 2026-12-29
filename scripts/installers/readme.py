@@ -20,14 +20,10 @@ DOCKER ON LINUX
   container-selinux): the error names it; install it from the distribution's DVD or
   a computer with the internet.
 
-DOCKER ON WINDOWS (Windows 10 22H2 or 11; Intel/AMD: amd64, ARM: arm64)
-  1. Install WSL: docker/windows/wsl.*.x64.msi (ARM: *.arm64.msi), then restart.
-  2. Install Docker Desktop: docker/windows/Docker Desktop Installer * amd64.exe
-     (ARM: arm64). Docker Desktop is free for personal use, education and small
-     businesses (under 250 people and 10 million dollars); larger ones need a
-     subscription.
-  3. Run the app from WSL's terminal: bash run.sh, in the project's folder
-     (the drive is /mnt/<its letter>).
+WINDOWS (10 22H2 or 11, Intel/AMD)
+  Double-click run-on-windows.bat in the project's folder. It installs WSL, Windows'
+  own Linux (docker/windows/wsl.*.msi), and puts Ubuntu in it (docker/windows/
+  ubuntu-*.wsl) with Docker from docker/linux/. Docker Desktop isn't needed.
 
 DEVELOPMENT TOOLS (only to build regions or download maps; running the app
 needs only Docker)

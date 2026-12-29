@@ -60,17 +60,6 @@ def test_the_imagery_list(tmp_path):
         ("world.sat-overview", "jpg", 0, 8),
         ("lux.sat-regional", "webp", 9, 13),
     ]
-    assert (
-        bash("has_satellite && echo yes || echo no", OFFLINE_MAPS_DIR=str(tmp_path))
-        == "yes"
-    )
-    assert (
-        bash(
-            "has_satellite && echo yes || echo no",
-            OFFLINE_MAPS_DIR=str(tmp_path / "none"),
-        )
-        == "no"
-    )
     assert bash("satellite_summary", OFFLINE_MAPS_DIR=str(tmp_path)).startswith(
         "world overview, lux regional ("
     )
@@ -79,7 +68,7 @@ def test_the_imagery_list(tmp_path):
 def test_export_outdated(tmp_path):
     (tmp_path / "lux.oimdb").write_bytes(b"")
     manifest = {"built_at": "B1", "schema_hash": "S1", "extra_data": ""}
-    (tmp_path / "lux.json").write_text(json.dumps(manifest))
+    (tmp_path / "lux.json").write_text(json.dumps(manifest, indent=2))
     # The database as build_info and extra_description would read it.
     fake = """
 build_info() { case "$1" in region_id) echo lux ;; built_at) echo "$BUILT" ;;
@@ -289,7 +278,17 @@ def test_json_write_and_get(tmp_path):
         "empty": "",
     }
     assert bash(f'json_get "{f}" name') == "Île-de-France"
+    assert bash(f'json_get "{f}" size') == "12"
+    assert bash(f'json_get "{f}" empty') == ""
     assert bash(f'json_get "{f}" missing') == ""
+
+
+def test_json_get_reads_what_python_escapes(tmp_path):
+    f = tmp_path / "m.json"
+    fields = {"a": 'Géorisques: "ICPE", 100% \\ sites', "last": "b, c"}
+    f.write_text(json.dumps(fields, indent=2))
+    assert bash(f'json_get "{f}" a') == fields["a"]
+    assert bash(f'json_get "{f}" last') == fields["last"]
 
 
 def test_room_for(tmp_path):

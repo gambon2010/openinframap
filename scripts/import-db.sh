@@ -50,17 +50,9 @@ require_docker
 # (e.g. on a computer without internet access). This has to
 # happen before anything starts a container, or Docker tries to download them.
 # ---------------------------------------------------------------------------
-MISSING_IMAGES=0
-while read -r image; do
-    docker image inspect "$image" >/dev/null 2>&1 || MISSING_IMAGES=1
-done < <(project_images)
-if [[ "$MISSING_IMAGES" == 1 && -f "$DOCKER_IMAGES_TAR" ]]; then
-    load_images() {
-        gunzip -c "$DOCKER_IMAGES_TAR" | docker load
-    }
-    run_with_timer "Loading Docker images from data/map/exports/" load_images
+if ! has_images && [[ -f "$DOCKER_IMAGES_TAR" ]]; then
+    run_with_timer "Loading Docker images from data/map/exports/" unpack_images
 fi
-
 
 # A different import mapping or views means the export doesn't match this code.
 EXPORT_HASH=$(json_get "$MANIFEST" schema_hash)
@@ -80,49 +72,9 @@ fi
 
 START=$SECONDS
 
-# ---------------------------------------------------------------------------
-# Verify, then restore into a fresh database
-# ---------------------------------------------------------------------------
-verify() {
-    [[ "$(sha256sum "$DUMP" | cut -d' ' -f1)" == "$(json_get "$MANIFEST" sha256)" ]] \
-        || { echo "The export file is damaged (checksum mismatch) — copy it again." >&2; return 1; }
-}
-run_with_timer "Checking the export isn't damaged" verify
-
-section "Restoring..."
 log_build "$REGION_ID  import started from $(basename "$DUMP")"
 trap 'status=$?; [[ "$status" == 0 ]] || log_build "$REGION_ID  import FAILED (exit $status)"' EXIT
-# My layers are kept (the export brings its own extra data).
-fresh_database
-
-restore() {
-    # Extensions aren't part of the export (it only has the data schemas), but
-    # the search indexes need pg_trgm and the search view unaccent. Both are
-    # trusted extensions, so the database owner can enable them.
-    db_psql -c "CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS unaccent;"
-    # A fresh database already has PostGIS, its spatial_ref_sys table and the
-    # helper functions from schema/functions.sql, so leave out of the restore
-    # every function that already exists. (Functions from views.sql, which
-    # Tegola needs, aren't there yet and do get restored.)
-    db_query "SELECT DISTINCT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-              WHERE n.nspname = 'public'" > "$EXPORTS_DIR/.existing-functions"
-    docker compose exec -T db pg_restore -l < "$DUMP" \
-        | awk 'NR == FNR { existing[$1] = 1; next }
-               ($4 == "FUNCTION" || $4 == "AGGREGATE") && $5 == "public" {
-                   name = $6; sub(/\(.*/, "", name); if (name in existing) next }
-               / SCHEMA - public / || / TABLE DATA public spatial_ref_sys / { next }
-               { print }' "$EXPORTS_DIR/.existing-functions" - \
-        > "$EXPORTS_DIR/.restore-list"
-    rm -f "$EXPORTS_DIR/.existing-functions"
-    docker compose cp "$EXPORTS_DIR/.restore-list" db:/tmp/restore-list
-    rm -f "$EXPORTS_DIR/.restore-list"
-    docker compose exec -T db pg_restore -U "$DB_USER" -d "$DB_NAME" \
-        --no-owner --no-privileges --exit-on-error -L /tmp/restore-list < "$DUMP"
-}
-run_with_timer "Restoring the database" restore
-# My layers (kept from this computer) go back; the towers are numbered again.
-run_schema tower-numbers
-put_back_my_layers
+restore_export "$DUMP"
 restart_map_services
 select_basemap
 select_satellite

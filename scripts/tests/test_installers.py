@@ -8,6 +8,7 @@ from pathlib import Path
 
 from installers.docker_linux import newest
 from installers.found import version_key
+from installers.windows import package_files
 
 INSTALL_DOCKER = (
     Path(__file__).resolve().parents[1] / "installers" / "install-docker.sh"
@@ -96,3 +97,31 @@ def test_an_unknown_processor_is_said(tmp_path):
     result = install(script, "ID=ubuntu\n", "riscv64")
     assert result.returncode == 1
     assert "only Intel/AMD and ARM" in result.stderr
+
+
+def test_only_the_newest_of_two_versions_is_installed(tmp_path):
+    """An update of the installers leaves the older ones beside the new."""
+    script = installers(tmp_path)
+    linux = tmp_path / "docker" / "linux"
+    (linux / "ubuntu-24.04-amd64" / "docker-ce_29.9.2-1_amd64.deb").touch()
+    (linux / "ubuntu-24.04-amd64" / "docker-ce-cli_29.9.2-1_amd64.deb").touch()
+    (linux / "any-amd64" / "docker-29.9.2.tgz").touch()
+    ubuntu = install(script, 'ID=ubuntu\nVERSION_ID="24.04"\n', "x86_64").stdout
+    assert "docker-ce_29.10.0-1" in ubuntu and "docker-ce_29.9.2" not in ubuntu
+    assert "docker-ce-cli_29.9.2-1" in ubuntu
+    other = install(script, "ID=arch\n", "x86_64").stdout
+    assert "docker-29.10.0.tgz" in other and "29.9.2" not in other
+
+
+def test_a_packages_file_in_ubuntus_index():
+    index = """Package: iptables
+Architecture: amd64
+Filename: pool/main/i/iptables/iptables_1.8_amd64.deb
+
+Package: nftables
+Filename: pool/main/n/nftables/nftables_1.1_amd64.deb
+"""
+    assert package_files(index) == {
+        "iptables": "pool/main/i/iptables/iptables_1.8_amd64.deb",
+        "nftables": "pool/main/n/nftables/nftables_1.1_amd64.deb",
+    }

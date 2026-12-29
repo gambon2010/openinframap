@@ -233,7 +233,7 @@ def make_export(sandbox: Sandbox, region="luxembourg", damaged=False) -> Path:
         "size": dump.stat().st_size,
         "sha256": "0" * 64 if damaged else sha,
     }
-    (exports / f"{region}.json").write_text(json.dumps(manifest))
+    (exports / f"{region}.json").write_text(json.dumps(manifest, indent=2))
     return dump
 
 

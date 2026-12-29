@@ -8,12 +8,13 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # data/ in three parts (the same as scripts/data_folders.py and the backend's
 # src/fork/paths.py: scripts/tests/test_one_source.py checks they agree):
 #   map/        what the app needs: copied to a drive, only read when running
-#   local/      this installation's own: never overwritten by an update
+#   local/      this installation's own: never overwritten by an update (run.sh keeps
+#               it on the computer instead, not on the drive: OIM_LOCAL_DIR)
 #   downloads/  downloaded again when needed: can be deleted any time
 #   installers/ Docker and the development tools, for computers without the internet
 DATA_DIR="$REPO_ROOT/data"
 MAP_DIR="$DATA_DIR/map"
-LOCAL_DIR="$DATA_DIR/local"
+LOCAL_DIR="${OIM_LOCAL_DIR:-$DATA_DIR/local}"
 # Long jobs' logs (the offline maps a build starts in the background...).
 LOGS_DIR="$LOCAL_DIR/logs"
 DOWNLOADS_DIR="$DATA_DIR/downloads"
@@ -73,6 +74,10 @@ source "$REPO_ROOT/scripts/lib/db.sh"
 source "$REPO_ROOT/scripts/lib/eez.sh"
 # shellcheck source=lib/extra.sh
 source "$REPO_ROOT/scripts/lib/extra.sh"
+# shellcheck source=lib/restore.sh
+source "$REPO_ROOT/scripts/lib/restore.sh"
+# shellcheck source=lib/images.sh
+source "$REPO_ROOT/scripts/lib/images.sh"
 # shellcheck source=lib/userdata.sh
 source "$REPO_ROOT/scripts/lib/userdata.sh"
 # shellcheck source=lib/exports.sh

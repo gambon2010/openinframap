@@ -1,0 +1,43 @@
+# Fork: the app run from an external drive (run.sh), on top of the other two files. The
+# images come with the drive and are never built or downloaded; the computer keeps
+# only the database (a Docker volume) and what OIM_LOCAL_DIR holds; the drive is only read.
+#
+# label=disable: a drive's file system (exFAT, NTFS) can't carry the labels SELinux
+# (Fedora) asks of a container's files, and labelling them would write to the drive.
+
+services:
+  db:
+    pull_policy: never
+    ports: !reset []
+    security_opt: ["label=disable"]
+    volumes: !override
+      - postgres_data:/var/lib/postgresql/data
+      - ./schema/dev-init.sql:/docker-entrypoint-initdb.d/90-dev-init.sql:ro
+      - ./schema/functions.sql:/docker-entrypoint-initdb.d/91-functions.sql:ro
+
+  tegola:
+    build: !reset null
+    image: ${OIM_IMAGES}-tegola
+    pull_policy: never
+    ports: !reset []
+
+  # The maps are read through memory-mapped files: a drive pulled out stops it. Not
+  # started again at every boot (the drive may not be there): run.sh does it.
+  backend:
+    build: !reset null
+    image: ${OIM_IMAGES}-backend
+    pull_policy: never
+    ports: !reset []
+    security_opt: ["label=disable"]
+    volumes: !override
+      - ./data/map:/data/map:ro
+    restart: on-failure:5
+
+  gate:
+    build: !reset null
+    image: ${OIM_IMAGES}-gate
+    pull_policy: never
+    security_opt: ["label=disable"]
+    volumes: !override
+      - ${OIM_LOCAL_DIR}/gate:/etc/nginx/certs
+    restart: on-failure:5

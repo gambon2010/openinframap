@@ -7,12 +7,15 @@
 # the same: scripts/tests/test_one_source.py).
 BUILD_CACHE_KEPT=5GB
 
+# 0: the images are used as they are, never built (run.sh: they come with the drive).
+BUILD_IMAGES="${BUILD_IMAGES:-1}"
+
 # up_services [OPTION...] SERVICE... — start Compose services, rebuilding their
 # images first so code changes are picked up (fast when nothing changed). Offline
 # the build fails, so the existing images are used (e.g. loaded from
 # data/map/exports/docker-images.tar.gz). Options go to `up` (--force-recreate).
 up_services() {
-    if docker compose --progress quiet up -d --build "$@" </dev/null 2>/dev/null; then
+    if [[ "$BUILD_IMAGES" == 1 ]] && docker compose --progress quiet up -d --build "$@" </dev/null 2>/dev/null; then
         remove_superseded_images
     else
         docker compose --progress quiet up -d "$@" </dev/null
@@ -44,7 +47,7 @@ compose_run() {
 # the database), for the build steps written there. The image is rebuilt first so
 # code changes are picked up; offline, the one there is used.
 backend_python() {
-    if docker compose --progress quiet build backend </dev/null >/dev/null 2>&1; then
+    if [[ "$BUILD_IMAGES" == 1 ]] && docker compose --progress quiet build backend </dev/null >/dev/null 2>&1; then
         remove_superseded_images
     fi
     compose_run --no-deps \

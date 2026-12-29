@@ -1,52 +1,92 @@
-"""Fork: installers. Docker on Windows: Docker Desktop's installer (from its update
-feed, which names the current version), and WSL's offline installer (Docker Desktop
-needs WSL 2, and Windows' own `wsl --install` downloads it)."""
+"""Fork: installers. The app on Windows (run-on-windows.bat): WSL, Windows' own Linux
+(Microsoft's offline installer: `wsl --install` downloads it), and the Ubuntu that runs
+in it (the image in WSL's own list), where Docker is then installed from Ubuntu's
+packages (docker_linux.py), after the few it needs that Ubuntu's image leaves out.
+Intel/AMD only, like the app's Docker images."""
 
 from __future__ import annotations
 
-import re
-import urllib.parse
+import gzip
+import json
 
 import netsafe
 
 from .found import Installer, NotFound, latest_release, release_file_ending
 
-DESKTOP_FEED = "https://desktop.docker.com/win/main/{arch}/appcast.xml"
-# Docker Desktop's names for the architectures, and WSL's.
-ARCHITECTURES = {"amd64": "x64", "arm64": "arm64"}
-ARCHITECTURE_NAMES = {"amd64": "Intel/AMD", "arm64": "ARM"}
+WSL_DISTRIBUTIONS = "https://raw.githubusercontent.com/microsoft/WSL/master/distributions/DistributionInfo.json"
+# One of docker_linux.py's distributions, so its Docker packages are here too.
+UBUNTU = "26.04"
+UBUNTU_ARCHIVE = "http://archive.ubuntu.com/ubuntu"
+UBUNTU_INDEX = f"{UBUNTU_ARCHIVE}/dists/resolute/main/binary-amd64/Packages.gz"
+# What Docker's packages ask for and Ubuntu's WSL image doesn't have (found with
+# `apt-get install --print-uris` on Docker's packages, in that image).
+FIREWALL_PACKAGES = (
+    "iptables",
+    "libip4tc2",
+    "libip6tc2",
+    "libnetfilter-conntrack3",
+    "libnfnetlink0",
+    "libnftables1",
+    "libnftnl11",
+    "nftables",
+)
 
 
-def docker_desktop(arch: str) -> Installer:
-    """Docker Desktop's current installer for an architecture."""
-    feed_url = DESKTOP_FEED.format(arch=arch)
-    feed = netsafe.fetch(feed_url)
-    if feed is None:
-        raise NotFound(f"Nothing at {feed_url}")
-    enclosure = re.search(
-        r'<enclosure url="([^"]+)"[^>]*sparkle:shortVersionString="([^"]+)"',
-        feed.decode(),
-    )
-    if not enclosure:
-        raise NotFound(f"No installer in {feed_url}")
-    url, version = enclosure.groups()
-    return Installer(
-        urllib.parse.quote(url, safe=":/"),
-        f"docker/windows/Docker Desktop Installer {version} {arch}.exe",
-        f"Docker Desktop {version} for Windows, {ARCHITECTURE_NAMES[arch]}",
-    )
-
-
-def wsl(arch: str) -> Installer:
-    """WSL's offline installer for an architecture (Microsoft's GitHub releases)."""
+def wsl() -> Installer:
+    """WSL's offline installer (Microsoft's GitHub releases)."""
     release = latest_release("microsoft/WSL")
-    name, url = release_file_ending(release, f".{ARCHITECTURES[arch]}.msi")
+    name, url = release_file_ending(release, ".x64.msi")
     return Installer(
-        url,
-        f"docker/windows/{name}",
-        f"WSL {release['tag_name']} for Windows, {ARCHITECTURE_NAMES[arch]}",
+        url, f"docker/windows/{name}", f"WSL {release['tag_name']} for Windows"
     )
+
+
+def ubuntu() -> Installer:
+    """Ubuntu's image for WSL, as WSL's list of distributions gives it."""
+    page = netsafe.fetch(WSL_DISTRIBUTIONS)
+    if page is None:
+        raise NotFound(f"Nothing at {WSL_DISTRIBUTIONS}")
+    for version in json.loads(page)["ModernDistributions"]["Ubuntu"]:
+        if version["Name"] == f"Ubuntu-{UBUNTU}":
+            url = version["Amd64Url"]["Url"]
+            name = url.rsplit("/", 1)[1]
+            return Installer(
+                url, f"docker/windows/{name}", f"Ubuntu {UBUNTU} for WSL (Windows)"
+            )
+    raise NotFound(f"No Ubuntu {UBUNTU} in {WSL_DISTRIBUTIONS}")
+
+
+def firewall_packages() -> list[Installer]:
+    """FIREWALL_PACKAGES, from Ubuntu's index of its packages."""
+    index = netsafe.fetch(UBUNTU_INDEX)
+    if index is None:
+        raise NotFound(f"Nothing at {UBUNTU_INDEX}")
+    files = package_files(gzip.decompress(index).decode())
+    missing = [name for name in FIREWALL_PACKAGES if name not in files]
+    if missing:
+        raise NotFound(f"No {', '.join(missing)} in {UBUNTU_INDEX}")
+    return [
+        Installer(
+            f"{UBUNTU_ARCHIVE}/{files[name]}",
+            f"docker/windows/ubuntu-packages/{files[name].rsplit('/', 1)[1]}",
+            "What Docker needs in WSL's Ubuntu (Windows)",
+        )
+        for name in FIREWALL_PACKAGES
+    ]
+
+
+def package_files(index: str) -> dict[str, str]:
+    """Each package's file in a Debian index: its paragraphs' Package and Filename."""
+    files = {}
+    package = ""
+    for line in index.splitlines():
+        field, _, value = line.partition(": ")
+        if field == "Package":
+            package = value
+        elif field == "Filename":
+            files[package] = value
+    return files
 
 
 def all_windows() -> list[Installer]:
-    return [make(arch) for arch in ARCHITECTURES for make in (docker_desktop, wsl)]
+    return [wsl(), ubuntu(), *firewall_packages()]

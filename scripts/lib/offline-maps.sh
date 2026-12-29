@@ -5,11 +5,6 @@
 # there and then (download_offline_maps); select_satellite writes the map's imagery
 # list.
 
-# Whether any satellite imagery is downloaded (data/map/offline-maps/<area>.sat-*.pmtiles).
-has_satellite() {
-    compgen -G "$OFFLINE_MAPS_DIR/*.sat-*.pmtiles" >/dev/null
-}
-
 # "world overview, france regional, IGN photos of 2 départements (3.4 GB)": the
 # imagery there is, and its total size.
 satellite_summary() {

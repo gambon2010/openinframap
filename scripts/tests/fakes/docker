@@ -19,10 +19,19 @@ def has(*words):
     return all(w in args for w in words)
 
 
-if args[:1] == ["info"] or args[:2] == ["compose", "version"]:
+if args[:1] == ["info"]:
     sys.exit(0)
-if has("config", "--format"):
-    print(json.dumps({"name": "oimtest", "services": {"db": {"image": "postgis:test"}}}))
+if args[:2] == ["compose", "version"]:
+    print(os.environ.get("FAKE_COMPOSE_VERSION", "5.8.0"))
+    sys.exit(0)
+if has("ps", "--quiet"):
+    print("a1b2c3")  # the gate runs already: its port is ours
+    sys.exit(0)
+if args[:1] == ["save"]:
+    print("FAKE IMAGES")
+    sys.exit(0)
+if has("compose", "config"):
+    print("postgis:test" if "--images" in args else "name: oimtest\nservices:\n  db:\n    image: postgis:test")
     sys.exit(0)
 if args[:2] == ["volume", "inspect"]:
     sys.exit(0 if os.environ.get("FAKE_DB_EXISTS") == "1" else 1)

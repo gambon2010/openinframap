@@ -87,16 +87,32 @@ def download_missing(installers: list[Installer], folder: Path) -> None:
 
 def write_beside(installers: list[Installer], folder: Path) -> None:
     """The manifest (each file's address, size, checksum), the README and the Linux
-    install script, beside the installers."""
-    entries = [manifest_entry(installer, folder) for installer in installers]
+    install script, beside the installers. Those kept from an earlier run (--only, older
+    versions) stay in the manifest."""
+    entries = kept_entries(installers, folder)
+    entries += [manifest_entry(installer, folder) for installer in installers]
     (folder / MANIFEST).write_text(json.dumps(entries, indent=1) + "\n")
     today = datetime.date.today().isoformat()
-    (folder / "README.txt").write_text(readme(installers, today, dev_tools.PYTHON))
+    kept = [Installer(e["url"], e["file"], e["what"]) for e in entries]
+    (folder / "README.txt").write_text(readme(kept, today, dev_tools.PYTHON))
     shutil.copy(INSTALL_DOCKER, folder / INSTALL_DOCKER.name)
     total = sum(entry["bytes"] for entry in entries)
     netsafe.say(
         f"{len(entries)} installers, {total / 1e9:.1f} GB, in {folder} (README.txt says which is which)."
     )
+
+
+def kept_entries(installers: list[Installer], folder: Path) -> list[dict]:
+    """The manifest's entries for files still there that `installers` doesn't name."""
+    manifest = folder / MANIFEST
+    if not manifest.exists():
+        return []
+    named = {installer.file for installer in installers}
+    return [
+        entry
+        for entry in json.loads(manifest.read_text())
+        if entry["file"] not in named and (folder / entry["file"]).exists()
+    ]
 
 
 def manifest_entry(installer: Installer, folder: Path) -> dict:

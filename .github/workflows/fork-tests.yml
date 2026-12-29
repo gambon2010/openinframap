@@ -60,7 +60,7 @@ jobs:
       - run: uvx ruff check scripts
       - run: uvx ruff format --check scripts
       - name: Shell
-        run: uvx --from shellcheck-py shellcheck -x -S warning scripts/*.sh scripts/lib/*.sh scripts/build/*.sh
+        run: uvx --from shellcheck-py shellcheck -x -S warning run.sh scripts/*.sh scripts/lib/*.sh scripts/build/*.sh scripts/windows/*.sh scripts/installers/*.sh
       - name: Type check
         working-directory: scripts
         run: uv run mypy --exclude tests .

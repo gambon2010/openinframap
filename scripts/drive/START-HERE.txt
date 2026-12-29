@@ -1,0 +1,32 @@
+OPEN INFRASTRUCTURE MAP, ON THIS DRIVE
+======================================
+
+Everything is here: no internet is needed. The computer needs an Intel or AMD
+processor (64-bit) and about 35 GB free. The first start copies the map database
+to the computer and takes a while; the next ones take seconds.
+
+LINUX
+  Open a terminal in this drive's "openinframap" folder, then:
+
+      bash run.sh
+
+  It installs Docker if the computer has none (it asks for your password), then
+  opens the map. Before unplugging the drive:
+
+      bash run.sh stop
+
+WINDOWS (10 22H2 or 11)
+  Open the "openinframap" folder and double-click "run-on-windows.bat".
+
+  The first time, it installs WSL (Windows' own Linux): say yes when Windows asks,
+  restart the computer when told to, and double-click it again. Leave its window
+  open while you use the map; press Enter in it before unplugging the drive.
+
+THE MAP
+  https://localhost:8800
+
+  The browser warns once about the certificate, which this computer made for
+  itself: "Advanced", then "Proceed". Log in with your usual account.
+
+  What you draw is saved on the computer, not on the drive. If the drive is pulled
+  out by mistake nothing is lost: plug it back in and start again.

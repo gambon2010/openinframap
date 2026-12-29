@@ -42,7 +42,7 @@ build_info() {
 }
 
 compose_project() {
-    docker compose config --format json </dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["name"])'
+    docker compose config </dev/null | sed -n 's/^name: //p'
 }
 
 # True if this Compose project's database volume exists (built or not).
@@ -54,8 +54,9 @@ db_volume_exists() {
 # (imposm, osmium, loom) offline.
 project_images() {
     local project
-    project=$(compose_project)
-    docker compose config --format json </dev/null | python3 -c 'import json,sys; s=json.load(sys.stdin)["services"]; print(s["db"]["image"])'
+    # On a drive, named after the project they were saved from (docker-compose.drive.yml).
+    project="${OIM_IMAGES:-$(compose_project)}"
+    docker compose config --images db </dev/null
     echo "$project-tegola" "$project-backend" "$project-gate" "$project-imposm" "$project-osmium" "$project-loom" | tr ' ' '\n'
 }
 
@@ -244,7 +245,7 @@ fresh_database() {
         if [[ "$(user_data_saves)" -gt 0 ]]; then
             run_with_timer --keep-going "Saving My layers" save_user_data \
                 || die "Saving My layers failed, so the database was left as it was."
-            ok "Saved to data/local/userdata/userdata.dump"
+            ok "Saved to $USERDATA_DUMP"
         fi
     fi
     # -v removes this project's volumes only (database, imposm cache).
@@ -258,7 +259,7 @@ fresh_database() {
 put_back_my_layers() {
     if [[ -f "$USERDATA_DUMP" ]]; then
         run_with_timer --keep-going "Putting back My layers" restore_user_data \
-            || warn "Putting back My layers failed; they're still in data/local/userdata/userdata.dump"
+            || warn "Putting back My layers failed; they're still in $USERDATA_DUMP"
     fi
     run_with_timer --keep-going "Numbering towers along their lines" number_towers \
         || warn "Numbering towers failed; towers have no numbers. Retry: bash scripts/number-towers.sh"

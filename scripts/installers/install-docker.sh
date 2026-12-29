@@ -29,7 +29,10 @@ main() {
     packages=$(packages_folder "$arch")
     if [[ -n "$packages" ]]; then
         echo "Installing Docker's packages for $(basename "$packages")..."
-        install_packages "$packages"
+        install_packages "$packages" || {
+            echo "They need something this computer doesn't have: installing Docker's standalone programs instead."
+            install_standalone "$LINUX/any-$arch"
+        }
     else
         echo "No Docker packages here for this distribution: installing Docker's standalone programs."
         install_standalone "$LINUX/any-$arch"
@@ -70,13 +73,23 @@ os_value() {
 }
 
 install_packages() {
-    local folder="$1"
-    if compgen -G "$folder/*.deb" >/dev/null; then
-        run sudo apt-get install -y "$folder"/*.deb
+    local files
+    mapfile -t files < <(newest_files "$1")
+    if [[ "${files[0]}" == *.deb ]]; then
+        # Recommended packages would be asked of the internet.
+        run sudo apt-get install -y --no-install-recommends "${files[@]}"
     else
         # Only what's installed may fill a dependency: there's no internet to ask.
-        run sudo dnf install -y --disablerepo='*' "$folder"/*.rpm
+        run sudo dnf install -y --disablerepo='*' "${files[@]}"
     fi
+}
+
+# newest_files FOLDER — each program's newest version: fetch_installers.py leaves the
+# older ones beside it. A file's name is the program's, "-" or "_", then its version.
+newest_files() {
+    find "$1" -maxdepth 1 -type f | sort -V \
+        | awk '{ name = $0; sub(/.*\//, "", name); sub(/[-_][0-9].*/, "", name); newest[name] = $0 }
+               END { for (name in newest) print newest[name] }' | sort
 }
 
 # Docker's "install from binaries": the programs in /usr/local/bin, the plugins
@@ -84,7 +97,7 @@ install_packages() {
 install_standalone() {
     local folder="$1" plugins=/usr/local/lib/docker/cli-plugins
     [[ -d "$folder" ]] || die "No standalone programs in $folder."
-    run sudo tar -xzf "$folder"/docker-*.tgz -C /usr/local/bin --strip-components=1
+    run sudo tar -xzf "$(newest_files "$folder" | grep '\.tgz$')" -C /usr/local/bin --strip-components=1
     run sudo install -D -m 755 "$folder/docker-compose" "$plugins/docker-compose"
     run sudo install -D -m 755 "$folder/docker-buildx" "$plugins/docker-buildx"
     run sudo install -m 644 "$LINUX/systemd/docker.socket" /etc/systemd/system/docker.socket
@@ -95,7 +108,7 @@ install_standalone() {
 
 start_docker() {
     run sudo systemctl enable --now docker
-    run sudo usermod -aG docker "${SUDO_USER:-$USER}"
+    run sudo usermod -aG docker "${SUDO_USER:-$(id -un)}"
 }
 
 run() {
