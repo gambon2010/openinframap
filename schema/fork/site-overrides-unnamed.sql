@@ -306,4 +306,16 @@ CREATE OR REPLACE VIEW site_override_unnamed (osm_id, name, kind, since, why) AS
     (914319448::bigint, NULL, 'military_base', '2026-12-29'::date,
      'Barracks buildings of the Caylus camp (IGN photo).'),
     (630633375::bigint, NULL, 'military_research', '2026-12-29'::date,
-     'The DGA''s propellant test ground at Saint-Jean-d''Illac (trade press): a fenced compound in the woods (IGN photo).');
+     'The DGA''s propellant test ground at Saint-Jean-d''Illac (trade press): a fenced compound in the woods (IGN photo).'),
+    (1468713867::bigint, NULL, 'gendarmerie', '2026-12-29'::date,
+     'The commune''s land by Albens'' new roundabout, where Entrelacs'' new gendarmerie was being built in January 2026.'),
+    (1168350268::bigint, NULL, 'gendarmerie', '2026-12-29'::date,
+     'The motorised gendarmerie of Douarnenez, 10 rue du Gendarme Riou, in the département''s barracks.'),
+    (150333940::bigint, NULL, 'military_range', '2026-12-29'::date,
+     'A shooting range inside the Braconne camp (Brie), on the armed forces ministry''s land (land register, IGN).'),
+    (360148548::bigint, NULL, 'military_radio', '2026-12-29'::date,
+     'A mast in a fenced clearing: the State forest''s plan counts a military antenna''s plot of its size, and a power line to the Ochey air base''s radio beacon.'),
+    (461110176::bigint, NULL, 'military_radio', '2026-12-29'::date,
+     'The air force''s radar station of Toulouse-Le Grès: a long-range air defence radar on a tower, on the armed forces ministry''s land.'),
+    (429898925::bigint, NULL, 'military_radio', '2026-12-29'::date,
+     'A mast with dishes on the State''s land in Mellé, not in the public list of transmitters. Whose it is isn''t confirmed: the land is the public works office''s.');

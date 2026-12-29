@@ -103,9 +103,10 @@ DROP TABLE IF EXISTS site_feature CASCADE;
 CREATE TABLE site_feature AS
 WITH s AS (
     SELECT o.id AS site_id, o.osm_id, o.geometry, o.name,
-           -- What it may be, for its details (site-overrides-likely.sql).
-           CASE WHEN likely.site_note IS NULL THEN o.tags
-                ELSE o.tags || hstore('site_note', likely.site_note) END AS tags,
+           -- For its details: why its kind was set by hand, what it may be
+           -- (site-overrides-likely.sql).
+           o.tags || CASE WHEN fixed.why IS NULL THEN '' ELSE hstore('site_why', fixed.why) END
+                  || CASE WHEN likely.site_note IS NULL THEN '' ELSE hstore('site_note', likely.site_note) END AS tags,
            -- An override's 'none': not a site (site-overrides.sql).
            CASE WHEN fixed.kind = 'none' THEN NULL ELSE coalesce(fixed.kind, site_kind(o.key, o.type, o.tags)) END AS kind,
            fixed.kind IS NOT NULL AS fixed,
@@ -252,6 +253,33 @@ WITH s AS (
            LEFT JOIN by_neighbour n USING (site_id)
            LEFT JOIN by_ruins r USING (site_id)
            LEFT JOIN by_size z USING (site_id)
+), military_basis AS (
+    -- What gave each one its kind, for its details (modules/sites/why.ts has the
+    -- words; those set by hand have their reason written: site_why).
+    SELECT m.site_id, CASE
+               WHEN f.site_id IS NOT NULL THEN 'tags'
+               WHEN m.kind = 'military_area' THEN CASE
+                   WHEN t.kind IS NOT NULL THEN 'tower'
+                   WHEN n.kind IS NOT NULL THEN 'neighbour'
+                   WHEN r.kind IS NOT NULL THEN 'disused_works'
+                   WHEN z.kind IS NOT NULL THEN 'size'
+                   ELSE 'unknown' END
+               WHEN m.kind <> u.kind THEN 'around'
+               WHEN u.kind <> own.kind THEN 'inside'
+               WHEN ruin.site_id IS NOT NULL THEN 'disused_works'
+               WHEN k.kind = 'military_camp' THEN 'size'
+               ELSE military_kind_basis(own.kind, k.tags) END AS basis
+      FROM military_final m
+           JOIN kept k USING (site_id)
+           JOIN military_own own USING (site_id)
+           JOIN after_up u USING (site_id)
+           LEFT JOIN ruined_fort ruin USING (site_id)
+           LEFT JOIN former_airfield f USING (site_id)
+           LEFT JOIN by_tower t USING (site_id)
+           LEFT JOIN by_neighbour n USING (site_id)
+           LEFT JOIN by_ruins r USING (site_id)
+           LEFT JOIN by_size z USING (site_id)
+     WHERE NOT k.fixed
 ), part_of_airfield AS (
     -- The unnamed pieces of a military airfield (guard posts, fenced plots, barracks),
     -- and its flying units' points: the airfield stands for them, they aren't drawn apart.
@@ -323,7 +351,7 @@ WITH s AS (
        AND (placed.inside OR placed.mostly_over OR placed.annex)
        AND NOT EXISTS (SELECT 1 FROM compound c WHERE c.area_id = k.site_id)
 ), merged AS (
-    SELECT k.osm_id, k.geometry,
+    SELECT k.site_id, k.osm_id, k.geometry,
            CASE WHEN c.area_id IS NULL OR coalesce(k.name, '') <> '' THEN k.name ELSE st.name END AS name,
            CASE WHEN c.area_id IS NOT NULL THEN 'gendarmerie'
                 WHEN m.site_id IS NOT NULL THEN m.kind
@@ -368,8 +396,10 @@ WITH s AS (
      GROUP BY n.id
 )
 SELECT n.id, n.osm_id, n.geometry, n.name, coalesce(b.kind, n.kind) AS kind, n.category,
-       site_importance(coalesce(b.kind, n.kind), n.tags, n.area) AS importance, n.tags, n.area
-  FROM numbered n LEFT JOIN better_kind b ON b.id = n.id
+       site_importance(coalesce(b.kind, n.kind), n.tags, n.area) AS importance,
+       CASE WHEN b.id IS NULL AND y.basis IS NOT NULL AND n.category IN ('military', 'military_disused')
+            THEN n.tags || hstore('site_basis', y.basis) ELSE n.tags END AS tags, n.area
+  FROM numbered n LEFT JOIN better_kind b ON b.id = n.id LEFT JOIN military_basis y ON y.site_id = n.site_id
  WHERE NOT EXISTS (SELECT 1 FROM twin t WHERE t.id = n.id AND t.twin_kept);
 CREATE INDEX site_feature_geometry ON site_feature USING gist (geometry);
 CREATE INDEX site_feature_importance ON site_feature (importance);

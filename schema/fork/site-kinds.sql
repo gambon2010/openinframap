@@ -123,6 +123,18 @@ LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
                 ORDER BY rule.priority LIMIT 1) by_name ON true
 $$;
 
+-- What gave a military site the kind military_kind says: its name or its tags; NULL
+-- when it's no more than a military area.
+CREATE OR REPLACE FUNCTION military_kind_basis(kind text, tags hstore) RETURNS text
+LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
+    SELECT CASE
+        WHEN kind = 'military_area' THEN NULL
+        WHEN kind = 'military_disused' AND is_former_by_name(tags->'name') THEN 'name'
+        WHEN kind = 'military_disused' AND is_disused_military(tags) THEN 'tags'
+        WHEN kind = military_kind_by_tags(tags->'military') OR tags ? 'aeroway' THEN 'tags'
+        ELSE 'name' END
+$$;
+
 CREATE OR REPLACE FUNCTION site_kind(key text, type text, tags hstore) RETURNS text
 LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
     SELECT CASE

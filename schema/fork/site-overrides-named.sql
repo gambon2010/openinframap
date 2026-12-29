@@ -128,4 +128,10 @@ CREATE OR REPLACE VIEW site_override_named (osm_id, name, kind, since, why) AS V
     (71501069::bigint, 'Camp de Frileuse', 'gendarmerie', '2026-12-29'::date,
      'The Frileuse camp (Beynes): the gendarmerie''s training centre since 1997 (GIGN, mobile squadrons).'),
     (1337164408::bigint, 'Caserne Chanzy', 'police_national', '2026-12-29'::date,
-     'The riot police''s (CRS 17) barracks in Bergerac.');
+     'The riot police''s (CRS 17) barracks in Bergerac.'),
+    (1112437402::bigint, 'Caserne Vauban', 'military_office', '2026-12-29'::date,
+     'The Quartier Vauban of Auxerre: the Yonne''s military delegation and the armed forces'' recruitment centre (CIRFA).'),
+    (48918957::bigint, 'Fort Hoche', 'military_area', '2026-12-29'::date,
+     'A German fort of the 1870s and warehouses, on the armed forces ministry''s land; the city housed families on part of it from 2013. What the army does there now isn''t known.'),
+    (370084331::bigint, 'Champ de tir', 'military_range', '2026-12-29'::date,
+     'In use: the town hall of Gelucourt publishes the army''s firing days (January 2027''s in December 2026).');

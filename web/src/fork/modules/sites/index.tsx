@@ -22,6 +22,7 @@ import layers, {
 import { followBackground } from '../../services/background.ts'
 import { facilityKey, facilityLayers, recolourFacilities } from './petroleum.tsx'
 import { PART_ROOF_LAYER, followView3d, partLabel, partLayers, partsSummary } from './parts.ts'
+import { basisLabel, siteNote } from './why.ts'
 import { PART_ROOF_OPACITY } from './parts.constants.ts'
 
 const sites: ForkModule = {
@@ -111,6 +112,14 @@ const sites: ForkModule = {
       if (key == 'kind') return <DetailsLine label={t('info.type')} value={site_kind_label(String(value))} />
       if (key == 'site_note')
         return <DetailsLine label={t('sites.note.label', 'Note')} value={siteNote(String(value))} />
+      // The reason written by hand, or the rule: a site has one of them.
+      if (key == 'site_why' || key == 'site_basis')
+        return (
+          <DetailsLine
+            label={t('sites.why', 'Why this type')}
+            value={key == 'site_why' ? String(value) : basisLabel(String(value))}
+          />
+        )
       if (key == 'base_name')
         return <DetailsLine label={t('sites.part.of', 'Part of')} value={String(value)} />
       if (key == 'parts')
@@ -124,14 +133,6 @@ const sites: ForkModule = {
     result.type === 'feature' && result.source === 'site' && result.kind
       ? site_kind_label(result.kind) + (result.town ? `, ${result.town}` : '')
       : undefined
-}
-
-/** What a site may be, its kind not confirmed (schema/fork/site-overrides-likely.sql). */
-function siteNote(note: string): string {
-  const listed: Record<string, string> = {
-    ammunition_depot: t('sites.note.ammunition-depot', 'Perhaps an ammunition depot (not confirmed)')
-  }
-  return listed[note] ?? note
 }
 
 /** An unnamed site's title: what a base's part is (a bunker), else its kind. */

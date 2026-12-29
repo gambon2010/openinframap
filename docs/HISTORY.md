@@ -3097,6 +3097,17 @@ for on the web. About 590 sites changed.
   as a danger area, perhaps the base's ammunition dump. Bricy's shows its eight shelters; IGN
   blurs the others. Asked: no guess shown as fact, a suggestion in the details instead
   (`site-overrides-likely.sql`).
-- **Left as OSM has them, for want of a source:** the barracks of Vimines, Entrelacs,
-  Douarnenez, Gentilly and Auxerre (Caserne Vauban), the Fort Hoche (Strasbourg), four small
-  plots with a mast (perhaps old air watch posts), the shooting ranges of Gelucourt and Brie.
+- **The last thirteen, looked up again (2026-12-29):** who owns the land (the register of
+  parcels of public bodies), OpenStreetMap's edit notes, the transmitters' list and a forest's
+  management plan told most.
+  - Not military: Vimines (the forces' children's holiday centre), a Gentilly apartment house
+    across from the old gendarmerie, a département's radio mast, a business park's.
+  - Gendarmeries: Douarnenez's motorised unit, Entrelacs' new building. Auxerre's Caserne
+    Vauban holds the military delegation and the recruitment centre.
+  - Confirmed: the ranges of Gelucourt (firing days published) and Brie, the Le Grès radar,
+    the military antenna of the Bois l'Évêque.
+  - Still open: what the army does at the Fort Hoche, now "other military area", and whose the
+    mast of Mellé is.
+  - Found on the way: the Mignères storage centre, left in 2018, was still shown in use.
+- **Asked: each site says why it has its type** in its details (spec 10.140): the reason written
+  when it was set by hand, else the rule that gave it.

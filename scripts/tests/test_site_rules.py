@@ -45,6 +45,8 @@ def test_a_kind_is_one_priority_in_every_language():
 
 
 LIKELY = SCHEMA / "site-overrides-likely.sql"
+# What the map says for the codes of a site's note and of the rule behind its kind.
+WORDS = SCHEMA.parent.parent / "web/src/fork/modules/sites/why.ts"
 
 
 def test_the_overrides_give_kinds_the_map_draws():
@@ -65,9 +67,21 @@ def test_the_overrides_give_kinds_the_map_draws():
 
 def test_the_map_has_words_for_each_note_of_the_likely_sites():
     notes = set(re.findall(r"NULL(?:::text)?, '([a-z_]+)'", LIKELY.read_text()))
-    sites_module = SCHEMA.parent.parent / "web/src/fork/modules/sites/index.tsx"
     assert notes
-    assert all(f"{note}: t(" in sites_module.read_text() for note in notes)
+    assert all(f"{note}: t(" in WORDS.read_text() for note in notes)
+
+
+def test_the_map_has_words_for_each_rule_that_gives_a_kind():
+    sites = (SCHEMA / "sites.sql").read_text()
+    cte = sites[
+        sites.index("military_basis AS (") : sites.index("part_of_airfield AS (")
+    ]
+    own = (
+        (SCHEMA / "site-kinds.sql").read_text().split("FUNCTION military_kind_basis")[1]
+    )
+    codes = set(re.findall(r"(?:THEN|ELSE) '([a-z_]+)'", cte + own.split("$$")[1]))
+    assert codes >= {"name", "tags", "tower", "unknown"}
+    assert all(f"{code}: t(" in WORDS.read_text() for code in codes)
 
 
 def kind_by_name(name: str) -> str | None:

@@ -29,6 +29,7 @@ SITE_FILES = [
     "site-overrides-named",
     "site-overrides-unnamed",
     "site-overrides-closed",
+    "site-overrides-not-military",
     "site-overrides-likely",
     "site-overrides",
     "site-kinds",
@@ -293,6 +294,26 @@ def test_a_kind_only_likely_is_a_note_on_an_area_drawn_as_other_military(databas
         # Its own icon and details, not an outline of the air base around it.
         cur.execute("SELECT part FROM site_tile WHERE osm_id = %s", (LIKELY_DEPOT,))
         assert cur.fetchone() == ("own_kind",)
+
+
+def test_a_military_site_says_what_its_kind_comes_from(database):
+    def reason(osm_id: int) -> tuple[bool, str | None]:
+        """Whether it has a reason written by hand, and the rule's code."""
+        with database.cursor() as cur:
+            cur.execute(
+                """SELECT tags ? 'site_why', tags->'site_basis'
+                     FROM site_feature WHERE osm_id = %s""",
+                (osm_id,),
+            )
+            return cur.fetchone()
+
+    assert reason(OVERRIDDEN_UNNAMED) == (True, None)
+    assert reason(102) == (False, "neighbour")
+    assert reason(103) == (False, "unknown")
+    assert reason(104) == (False, "size")
+    assert reason(106) == (False, "tags")
+    assert reason(114) == (False, "disused_works")
+    assert reason(121) == (False, "around")
 
 
 def made_base(connection, name: str) -> tuple[str, str] | None:

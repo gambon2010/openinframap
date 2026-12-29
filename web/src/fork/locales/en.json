@@ -320,6 +320,18 @@
     "note": {
       "label": "Note",
       "ammunition-depot": "Perhaps an ammunition depot (not confirmed)"
+    },
+    "why": "Why this type",
+    "basis": {
+      "name": "From its name in OpenStreetMap",
+      "tags": "From its tags in OpenStreetMap",
+      "inside": "From the military sites inside it",
+      "around": "From the military site around it",
+      "tower": "From the radio or radar mast in it",
+      "neighbour": "From the named military site beside it",
+      "disused-works": "From the disused works in it or touching it",
+      "size": "From its size",
+      "unknown": "OpenStreetMap only says it is military"
     }
   },
   "line": {

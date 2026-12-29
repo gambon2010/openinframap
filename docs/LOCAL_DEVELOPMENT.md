@@ -712,7 +712,7 @@ mapped twice under one name (a building and its grounds) is drawn once. To teach
 `schema/fork/site-rules.sql`; to correct one site, add its OSM id, name and kind, with
 why, to one of the lists in `schema/fork/`: `site-overrides-named.sql`,
 `site-overrides-unnamed.sql` (unnamed military areas in use) or `site-overrides-closed.sql`
-(closed, or not military), or `site-overrides-likely.sql` (not confirmed: "other military
+(closed), `site-overrides-not-military.sql`, or `site-overrides-likely.sql` (not confirmed: "other military
 area", its details noting what it may be). Then run the build's SQL again (with no
 other database work running): `bash scripts/rebuild-sql.sh` (below).
 

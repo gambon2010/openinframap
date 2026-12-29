@@ -359,6 +359,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.137 | One kind of person number for elected officials and company officers. | ✅ (2026-12-23) `extra.person_number` |
 | 10.138 | My layers live between users: changes sent without Save, seen by the others at once, who else is there. | ✅ (2026-12-27) `docs/plans/archive/live-sync.md`: sent as each change is finished, a Draft switch, the last one wins with "Put mine back", the others' initials and selections, "Look here" |
 | 10.139 | A military site whose kind is only a deduction shown as "other military area", what it may be as a note in its details (twelve plots in air bases: perhaps ammunition depots). | ✅ (2026-12-29) `site-overrides-likely.sql`, `modules/sites` |
+| 10.140 | Each military site's details say why it has its type: the reason written by hand, else the rule that decided. | ✅ (2026-12-29) `site-overrides*.sql`, `sites.sql` (`military_basis`), `modules/sites/why.ts` |
 
 ## 11. Quality
 
