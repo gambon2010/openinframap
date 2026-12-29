@@ -3,6 +3,11 @@
 # and run.sh.
 # Sourced by common.sh.
 
+# Tables and indexes restored at once (fewer on a computer with fewer processors), and
+# the memory each index may be made in.
+RESTORE_JOBS=4
+RESTORE_INDEX_MEMORY=512MB
+
 # restore_export DUMP — check it, replace the database by it (My layers kept), and
 # note which export it is (restored_export).
 restore_export() {
@@ -45,8 +50,19 @@ restore_dump() {
         | without_existing "$work/existing-functions" > "$work/restore-list" || return
     docker compose cp "$work/restore-list" db:/tmp/restore-list || return
     rm -rf "$work"
-    docker compose exec -T db pg_restore -U "$DB_USER" -d "$DB_NAME" \
-        --no-owner --no-privileges --exit-on-error -L /tmp/restore-list < "$dump"
+    # Copied in: several jobs each read their own part of the file, which standard
+    # input can't give.
+    docker compose cp "$dump" db:/tmp/export.oimdb || return
+    docker compose exec -T -e PGOPTIONS="-c maintenance_work_mem=$RESTORE_INDEX_MEMORY" db \
+        pg_restore -U "$DB_USER" -d "$DB_NAME" --jobs "$(restore_jobs)" \
+        --no-owner --no-privileges --exit-on-error -L /tmp/restore-list /tmp/export.oimdb || return
+    docker compose exec -T db rm -f /tmp/export.oimdb /tmp/restore-list
+}
+
+restore_jobs() {
+    local processors
+    processors=$(nproc)
+    echo $((processors < RESTORE_JOBS ? processors : RESTORE_JOBS))
 }
 
 # without_existing FILE — an export's list (pg_restore -l) without what a fresh database

@@ -93,7 +93,7 @@ import_if_needed() {
         return
     fi
     info "$(json_get "${dump%.oimdb}.json" region_name)'s map database goes into Docker on this computer:"
-    info "once, and again after the drive is updated."
+    info "once, and again after the drive is updated. France takes 10 to 30 minutes."
     [[ -n "$here" ]] || room_in_docker "$dump" || die "Aborted — nothing was changed."
     restore_export "$dump"
 }
@@ -120,14 +120,15 @@ export_to_use() {
     echo "${manifest%.json}.oimdb"
 }
 
-# room_in_docker DUMP — whether Docker's disk has room for the database and the images.
+# room_in_docker DUMP — whether Docker's disk has room for the database, the images and
+# the export's copy while it's restored.
 room_in_docker() {
     local folder need
     folder=$(docker info -f '{{.DockerRootDir}}')
     [[ -d "$folder" ]] || return 0
     # Exports made before it was noted: no size known, only the images counted.
     need=$(json_get "${1%.oimdb}.json" db_size)
-    room_for $((${need:-0} + IMAGES_SIZE)) "$folder" "Docker's folder ($folder)"
+    room_for $((${need:-0} + IMAGES_SIZE + $(stat -c%s "$1"))) "$folder" "Docker's folder ($folder)"
 }
 
 # --- The services -------------------------------------------------------------------
