@@ -3127,3 +3127,23 @@ for on the web. About 590 sites changed.
     in use on land others own or manage.
 - **Asked: each site says why it has its type** in its details (spec 10.140): the reason written
   when it was set by hand, else the rule that gave it.
+
+## The app on an external drive (2026-12-29)
+
+- **Asked: plug a drive into any PC, run one setup, everything starts, nothing downloaded**
+  (spec 10.67, 10.143): `prepare-drive.sh`, `run.sh`, `run-on-windows.bat`. France: 140 GB,
+  copied in 29 minutes from a hard disk; an update of the code, 5 seconds.
+- **Tested** from a copy mounted read-only, in WSL's own Ubuntu image run in a container
+  without any network: Docker installed, the app and its database set up, 74 of the app's
+  addresses answering as the original's, an updated export replacing the database with the
+  PC's own layers kept. `run.ps1` in PowerShell with Windows' programs faked. Not tested: a
+  real Windows computer, a drive formatted exFAT.
+- **No Docker Desktop on Windows**, planned at first: its settings are clicked by hand and
+  larger companies pay for it. Docker runs in an Ubuntu of the app's own instead, the same
+  as on Linux.
+- **Found on the way:**
+  - Ubuntu's WSL image has neither iptables nor nftables, which Docker's packages need:
+    eight more packages kept in `data/installers/`.
+  - Newer installers fetched beside the older ones would have broken `install-docker.sh`
+    (both versions installed at once): it takes the newest of each.
+  - Restoring an export used one processor: 25 minutes for France, 13 with four jobs.

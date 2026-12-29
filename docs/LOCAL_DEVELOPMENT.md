@@ -508,7 +508,7 @@ or new code: only what changed is sent. France, with all its imagery: about 140 
 Format the drive as **exFAT**: Linux and Windows both read it. ext4 works, on Linux
 only; FAT32 can't hold files over 4 GB (refused).
 
-**On the other computer** (Intel/AMD, about 35 GB free, no internet needed):
+**On the other computer** (Intel/AMD, about 40 GB free, no internet needed):
 
 | | Start | Before unplugging |
 |---|---|---|
@@ -516,7 +516,8 @@ only; FAT32 can't hold files over 4 GB (refused).
 | Windows 10 22H2, 11 | double-click `run-on-windows.bat` | Enter in its window |
 
 The first start installs Docker from the drive if there's none, loads the images and
-copies the database into Docker; the next ones take seconds. `START-HERE.txt`, at the
+copies the
+database into Docker (15 minutes for France from an SSD); the next ones take seconds. `START-HERE.txt`, at the
 drive's root, says the same to whoever plugs it in.
 
 - **What stays on the computer:** the database (a Docker volume of its own project,

@@ -2,8 +2,8 @@ OPEN INFRASTRUCTURE MAP, ON THIS DRIVE
 ======================================
 
 Everything is here: no internet is needed. The computer needs an Intel or AMD
-processor (64-bit) and about 35 GB free. The first start copies the map database
-to the computer and takes a while; the next ones take seconds.
+processor (64-bit) and about 40 GB free. The first start copies the map database
+to the computer: 15 to 30 minutes for France. The next ones take seconds.
 
 LINUX
   Open a terminal in this drive's "openinframap" folder, then:
