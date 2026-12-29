@@ -258,10 +258,11 @@ WITH base AS (
      ORDER BY p.id, b.area
 )
 SELECT base.site_id, base.base_id, base.base_name,
-       -- (A military area saying no more is a zone of its base, whatever the base.)
+       -- (A military area saying no more is a zone of its base, whatever the base; one
+       -- with a note, site-overrides-likely.sql, has its own icon and details to say it.)
        CASE WHEN is_military_building(p.tags, p.area) AND (p.kind = base.base_kind OR coalesce(p.name, '') = '')
                 THEN 'building'
-            WHEN p.kind <> base.base_kind AND p.kind <> 'military_area' THEN 'own_kind'
+            WHEN p.kind <> base.base_kind AND (p.kind <> 'military_area' OR p.tags ? 'site_note') THEN 'own_kind'
             ELSE 'zone' END AS part,
        -- What it is: its own kind when another than its base's; a building's or zone's
        -- military or building value (a bunker, a hangar); else a building of its kind,

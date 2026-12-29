@@ -290,6 +290,9 @@ def test_a_kind_only_likely_is_a_note_on_an_area_drawn_as_other_military(databas
             (LIKELY_DEPOT,),
         )
         assert cur.fetchone() == ("ammunition_depot",)
+        # Its own icon and details, not an outline of the air base around it.
+        cur.execute("SELECT part FROM site_tile WHERE osm_id = %s", (LIKELY_DEPOT,))
+        assert cur.fetchone() == ("own_kind",)
 
 
 def made_base(connection, name: str) -> tuple[str, str] | None:
