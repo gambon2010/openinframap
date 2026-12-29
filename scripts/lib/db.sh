@@ -64,7 +64,7 @@ project_images() {
 # functions.sql when the database is created, eez.sql with the country boundaries,
 # the rest in build-region.sh. A test (scripts/tests) checks every schema file is
 # either here or in SCHEMA_NOT_BUILT, and that build-region.sh runs these in order.
-SCHEMA_FILES=(functions views distances stats osm-objects places site-rules site-overrides-named site-overrides-unnamed site-overrides-closed site-overrides site-kinds sites site-parts site-points grid tower-numbers indoor extra search poi search-places search-markers military-units landmarks eez local-stats)
+SCHEMA_FILES=(functions views distances stats osm-objects places site-rules site-overrides-named site-overrides-unnamed site-overrides-closed site-overrides-likely site-overrides site-kinds sites site-parts site-points grid tower-numbers indoor extra search poi search-places search-markers military-units landmarks eez local-stats)
 
 # Not part of a build: database creation (dev-init, prod-init) and production jobs.
 SCHEMA_NOT_BUILT=(dev-init prod-init refresh_matviews)
@@ -79,6 +79,7 @@ declare -A SCHEMA_LABELS=(
     [site-overrides-named]="Reading the named sites set by hand"
     [site-overrides-unnamed]="Reading the unnamed military areas"
     [site-overrides-closed]="Reading the closed military areas"
+    [site-overrides-likely]="Reading the sites only likely to be what they seem"
     [site-overrides]="Putting the sites set by hand together"
     [site-kinds]="Reading what critical sites are"
     [sites]="Sorting critical sites"

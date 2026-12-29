@@ -109,6 +109,8 @@ const sites: ForkModule = {
     hiddenKeys: ['id', 'category', 'importance', 'count', 'count_label', 'kinds', 'part', 'part_what'],
     renderKey: (key, value) => {
       if (key == 'kind') return <DetailsLine label={t('info.type')} value={site_kind_label(String(value))} />
+      if (key == 'site_note')
+        return <DetailsLine label={t('sites.note.label', 'Note')} value={siteNote(String(value))} />
       if (key == 'base_name')
         return <DetailsLine label={t('sites.part.of', 'Part of')} value={String(value)} />
       if (key == 'parts')
@@ -122,6 +124,14 @@ const sites: ForkModule = {
     result.type === 'feature' && result.source === 'site' && result.kind
       ? site_kind_label(result.kind) + (result.town ? `, ${result.town}` : '')
       : undefined
+}
+
+/** What a site may be, its kind not confirmed (schema/fork/site-overrides-likely.sql). */
+function siteNote(note: string): string {
+  const listed: Record<string, string> = {
+    ammunition_depot: t('sites.note.ammunition-depot', 'Perhaps an ammunition depot (not confirmed)')
+  }
+  return listed[note] ?? note
 }
 
 /** An unnamed site's title: what a base's part is (a bunker), else its kind. */

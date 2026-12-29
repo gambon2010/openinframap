@@ -44,8 +44,15 @@ def test_a_kind_is_one_priority_in_every_language():
     assert all(len(p) == 1 for p in priorities.values()), priorities
 
 
+LIKELY = SCHEMA / "site-overrides-likely.sql"
+
+
 def test_the_overrides_give_kinds_the_map_draws():
-    sql = "".join(path.read_text() for path in SCHEMA.glob("site-overrides-*.sql"))
+    sql = "".join(
+        path.read_text()
+        for path in SCHEMA.glob("site-overrides-*.sql")
+        if path != LIKELY  # its notes: the test below
+    )
     kinds = re.findall(
         r"^\s*\(-?\d+::bigint, (?:'(?:[^']|'')*'|NULL(?:::text)?),\s*'([a-z_]+)'",
         sql,
@@ -54,6 +61,13 @@ def test_the_overrides_give_kinds_the_map_draws():
     assert len(kinds) == sql.count("::bigint"), "an override's row wasn't read"
     # 'none': not a site, left out (sites.sql).
     assert set(kinds) - {"none"} <= drawn_kinds()
+
+
+def test_the_map_has_words_for_each_note_of_the_likely_sites():
+    notes = set(re.findall(r"NULL(?:::text)?, '([a-z_]+)'", LIKELY.read_text()))
+    sites_module = SCHEMA.parent.parent / "web/src/fork/modules/sites/index.tsx"
+    assert notes
+    assert all(f"{note}: t(" in sites_module.read_text() for note in notes)
 
 
 def kind_by_name(name: str) -> str | None:

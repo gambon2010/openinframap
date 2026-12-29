@@ -316,6 +316,10 @@
       "radar": "Radar tower",
       "watchtower": "Watchtower",
       "other": "Tower"
+    },
+    "note": {
+      "label": "Note",
+      "ammunition-depot": "Perhaps an ammunition depot (not confirmed)"
     }
   },
   "line": {

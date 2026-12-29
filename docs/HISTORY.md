@@ -3093,8 +3093,10 @@ for on the web. About 590 sites changed.
   and the riot police's; sport shooting clubs, a paintball field, cliffs and mine shafts mapped as
   "danger area".
 - **Issoudun's transmitter stays a radio site**, though a civil broadcaster's (spec 10.79).
-- **Twelve plots inside air bases are "likely":** a few hectares mapped as a danger area, taken as
-  the base's ammunition dump. Bricy's shows its eight shelters; IGN blurs the others.
+- **Twelve plots inside air bases are "other military area", with a note:** a few hectares mapped
+  as a danger area, perhaps the base's ammunition dump. Bricy's shows its eight shelters; IGN
+  blurs the others. Asked: no guess shown as fact, a suggestion in the details instead
+  (`site-overrides-likely.sql`).
 - **Left as OSM has them, for want of a source:** the barracks of Vimines, Entrelacs,
   Douarnenez, Gentilly and Auxerre (Caserne Vauban), the Fort Hoche (Strasbourg), four small
   plots with a mast (perhaps old air watch posts), the shooting ranges of Gelucourt and Brie.

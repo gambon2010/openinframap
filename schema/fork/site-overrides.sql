@@ -1,5 +1,6 @@
 -- Fork: every site whose kind we set by hand, from the lists of site-overrides-named.sql,
--- site-overrides-unnamed.sql and site-overrides-closed.sql. Each row: the OSM id
+-- site-overrides-unnamed.sql, site-overrides-closed.sql and site-overrides-likely.sql
+-- (what they may be is a note, their kind military_area). Each row: the OSM id
 -- (imposm's: a relation's negative), the name it has in OSM (the override holds only
 -- while it matches: renamed in OSM, it's looked at again; NULL for an unnamed one,
 -- holding while it stays unnamed), the kind it is (one of site-kinds.sql's kinds, or
@@ -11,4 +12,5 @@
 CREATE OR REPLACE VIEW site_override (osm_id, name, kind, since, why) AS
     SELECT * FROM site_override_named
     UNION ALL SELECT * FROM site_override_unnamed
-    UNION ALL SELECT * FROM site_override_closed;
+    UNION ALL SELECT * FROM site_override_closed
+    UNION ALL SELECT osm_id, name, 'military_area', since, why FROM site_override_likely;

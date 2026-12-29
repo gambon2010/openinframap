@@ -307,7 +307,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.85 | Montmacq's ammunition depot (Forêt de Laigue) one base; disused bunker groups as bases with a grey outline. | ✅ `site_made_base_whole`, `site-parts.sql` (2026-11-21) |
 | 10.86 | The unclear military sites researched: those confirmed fixed by hand with their sources, the rest left for checking. | ✅ `site-overrides.sql` (2026-11-21) |
 | 10.87 | Made bases' shapes following their parts (not long hulls), a spread cap; Maginot works grouped by their name; "Ligne Maginot" disused unless tagged otherwise. | ✅ done (2026-12-01): made bases' parts widened and joined (no hulls), at most 2 km across (Montmacq excepted), named after the place their works' names share (the Biesenberg); "Ligne Maginot" disused |
-| 10.88 | The military sites whose kind is only a guess, checked one by one, those settled before too. | ✅ done (2026-12-29): all of them looked at; about 590 sites changed, by rules and by 190 kinds set by hand (docs/HISTORY.md) |
+| 10.88 | The military sites whose kind is only a guess, checked one by one, those settled before too. | ✅ done (2026-12-29): all of them looked at; about 590 sites changed, by rules and by 178 kinds set by hand (docs/HISTORY.md) |
 | 10.89 | Line of sight: kept in My layers, the line and what blocks it drawn on the map; its card simplified, a button opening a split screen (the chart large on the right, the line on the left, centred), hovering the chart showing the place on the map; trees and buildings counted. | ✅ `terrain/obstacles.py`, `measure/sight-panel.tsx` (2026-11-21) |
 | 10.90 | The line of sight green where the line is clear, red where it's blocked; tree and building heights adjustable (15 m and 5 m at first); not counted twice outside France. | ✅ `measure/sight.ts`, `terrain/bare_ground.py` (2026-11-21) |
 | 10.91 | The strings check notices a text changed in the code but not in en.json. | ✅ `scripts/fork-strings.mjs` (2026-11-21) |
@@ -358,6 +358,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.136 | A search that takes too long is stopped in the database too (15 s). | ✅ (2026-12-23) `search/connection.py` |
 | 10.137 | One kind of person number for elected officials and company officers. | ✅ (2026-12-23) `extra.person_number` |
 | 10.138 | My layers live between users: changes sent without Save, seen by the others at once, who else is there. | ✅ (2026-12-27) `docs/plans/archive/live-sync.md`: sent as each change is finished, a Draft switch, the last one wins with "Put mine back", the others' initials and selections, "Look here" |
+| 10.139 | A military site whose kind is only a deduction shown as "other military area", what it may be as a note in its details (twelve plots in air bases: perhaps ammunition depots). | ✅ (2026-12-29) `site-overrides-likely.sql`, `modules/sites` |
 
 ## 11. Quality
 

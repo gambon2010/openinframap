@@ -93,7 +93,7 @@ import_osm() {
         || warn "Reading the peaks' missing altitudes failed: those peaks show without one."
 
     section "Creating views..."
-    run_schema places site-rules site-overrides-named site-overrides-unnamed site-overrides-closed site-overrides site-kinds sites site-parts site-points grid tower-numbers indoor
+    run_schema places site-rules site-overrides-named site-overrides-unnamed site-overrides-closed site-overrides-likely site-overrides site-kinds sites site-parts site-points grid tower-numbers indoor
     run_with_timer "Creating search indexes" create_search_indexes
     # Extra data kept for this region goes back first; then the extra data tables
     # (which always exist, as Tegola serves them) get whatever is new.

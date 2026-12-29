@@ -1,6 +1,6 @@
 -- Fork: the named sites whose kind we set by hand, where OSM's tags and name lead
 -- sites.sql astray (a fort still used by the army but tagged historic). The rows'
--- columns: site-overrides.sql, which puts the three lists together.
+-- columns: site-overrides.sql, which puts the lists together.
 CREATE OR REPLACE VIEW site_override_named (osm_id, name, kind, since, why) AS VALUES
     (36932087::bigint, 'Fort de Nogent', 'military_fort', '2026-11-19'::date,
      'Tagged historic, but the Foreign Legion''s recruitment centre and units are there.'),

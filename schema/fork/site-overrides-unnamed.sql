@@ -1,7 +1,7 @@
 -- Fork: what the unnamed military areas in use are, those nothing else
 -- classified or classified wrongly (specs 10.56 and 10.88), judged one by one from who owns the land, IGN's maps and
 -- aerial photos, what's in and around them, and what's known of the place. The rows'
--- columns: site-overrides.sql, which puts the three lists together.
+-- columns: site-overrides.sql, which puts the lists together.
 CREATE OR REPLACE VIEW site_override_unnamed (osm_id, name, kind, since, why) AS VALUES
     (1066080931::bigint, NULL::text, 'military_base', '2026-11-30'::date,
      'The Citadelle de Bayonne: the 1er RPIMa''s barracks (its home since 1946).'),
@@ -299,30 +299,6 @@ CREATE OR REPLACE VIEW site_override_unnamed (osm_id, name, kind, since, why) AS
      'Shelters like those of the ammunition depot beside it, at Fontvieille (IGN photo).'),
     (993492999::bigint, NULL, 'military_depot', '2026-12-29'::date,
      'The Bricy air base''s ammunition dump: eight shelters (OSM, IGN photo).'),
-    (987153816::bigint, NULL, 'military_depot', '2026-12-29'::date,
-     'A few hectares kept clear inside an air base, mapped as a danger area: its ammunition dump by all signs (as at Bricy; IGN blurs the photo).'),
-    (989095979::bigint, NULL, 'military_depot', '2026-12-29'::date,
-     'A few hectares kept clear inside an air base, mapped as a danger area: its ammunition dump by all signs (as at Bricy; IGN blurs the photo).'),
-    (993298239::bigint, NULL, 'military_depot', '2026-12-29'::date,
-     'A few hectares kept clear inside an air base, mapped as a danger area: its ammunition dump by all signs (as at Bricy; IGN blurs the photo).'),
-    (996312316::bigint, NULL, 'military_depot', '2026-12-29'::date,
-     'A few hectares kept clear inside an air base, mapped as a danger area: its ammunition dump by all signs (as at Bricy; IGN blurs the photo).'),
-    (996319289::bigint, NULL, 'military_depot', '2026-12-29'::date,
-     'A few hectares kept clear inside an air base, mapped as a danger area: its ammunition dump by all signs (as at Bricy; IGN blurs the photo).'),
-    (996676223::bigint, NULL, 'military_depot', '2026-12-29'::date,
-     'A few hectares kept clear inside an air base, mapped as a danger area: its ammunition dump by all signs (as at Bricy; IGN blurs the photo).'),
-    (996676229::bigint, NULL, 'military_depot', '2026-12-29'::date,
-     'A few hectares kept clear inside an air base, mapped as a danger area: its ammunition dump by all signs (as at Bricy; IGN blurs the photo).'),
-    (996701297::bigint, NULL, 'military_depot', '2026-12-29'::date,
-     'A few hectares kept clear inside an air base, mapped as a danger area: its ammunition dump by all signs (as at Bricy; IGN blurs the photo).'),
-    (998207862::bigint, NULL, 'military_depot', '2026-12-29'::date,
-     'A few hectares kept clear inside an air base, mapped as a danger area: its ammunition dump by all signs (as at Bricy; IGN blurs the photo).'),
-    (1032367562::bigint, NULL, 'military_depot', '2026-12-29'::date,
-     'A few hectares kept clear inside an air base, mapped as a danger area: its ammunition dump by all signs (as at Bricy; IGN blurs the photo).'),
-    (1039424450::bigint, NULL, 'military_depot', '2026-12-29'::date,
-     'A few hectares kept clear inside an air base, mapped as a danger area: its ammunition dump by all signs (as at Bricy; IGN blurs the photo).'),
-    (1039910080::bigint, NULL, 'military_depot', '2026-12-29'::date,
-     'A few hectares kept clear inside an air base, mapped as a danger area: its ammunition dump by all signs (as at Bricy; IGN blurs the photo).'),
     (633619058::bigint, NULL, 'military_range', '2026-12-29'::date,
      'Moor crossed by tracks (IGN photo), beside the Plateau Saint-Gildas training ground.'),
     (762276452::bigint, NULL, 'military_base', '2026-12-29'::date,

@@ -1,7 +1,7 @@
 -- Fork: the military sites closed or not military at all that OSM's tags don't say so
 -- of (specs 10.56 and 10.88), judged one by one from who owns the land, IGN's maps and
 -- aerial photos, what's in and around them, and what's known of the place. The rows'
--- columns: site-overrides.sql, which puts the three lists together.
+-- columns: site-overrides.sql, which puts the lists together.
 CREATE OR REPLACE VIEW site_override_closed (osm_id, name, kind, since, why) AS VALUES
     (51518837::bigint, NULL::text, 'military_disused', '2026-11-30'::date,
      'On the Rhine among the Maginot line''s casemates, nothing in use around it.'),

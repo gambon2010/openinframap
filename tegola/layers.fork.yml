@@ -180,6 +180,9 @@ layers:
       - name: part_what
       - name: base_name
       - name: parts
+      # What a site may be, its kind not confirmed (site-overrides-likely.sql).
+      - name: site_note
+        sql: tags -> 'site_note'
       # A building part's height in 3D (metres, or floors).
       - name: height
         sql: tags -> 'height'
@@ -214,6 +217,8 @@ layers:
       - name: part_what
       - name: base_name
       - name: parts
+      - name: site_note
+        sql: tags -> 'site_note'
       - name: operator
         sql: tags -> 'operator'
       - name: religion

@@ -29,6 +29,7 @@ SITE_FILES = [
     "site-overrides-named",
     "site-overrides-unnamed",
     "site-overrides-closed",
+    "site-overrides-likely",
     "site-overrides",
     "site-kinds",
     "sites",
@@ -38,6 +39,8 @@ SITE_FILES = [
 OVERRIDDEN_UNNAMED = 1066080931
 # A named one site-overrides-closed.sql sets as disused.
 OVERRIDDEN_CLOSED = 632602913
+# One site-overrides-likely.sql says is perhaps a depot: Landivisiau's air base.
+LIKELY_DEPOT = 987153816
 # Where the made-up sites are (degrees), and a metre in degrees there (roughly).
 LON, LAT = 7.75, 48.58
 METRE = 1 / 111_000
@@ -84,6 +87,12 @@ SITES = [
         square(0, 20000, 1500),
     ),
     ("w108", {"landuse": "military"}, square(1520, 20000, 60)),
+    # A danger area in it, perhaps its ammunition dump.
+    (
+        f"w{LIKELY_DEPOT}",
+        {"landuse": "military", "military": "danger_area"},
+        square(500, 20500, 200),
+    ),
     # Two works of one place, with no military area around them.
     (
         "w109",
@@ -271,6 +280,16 @@ def test_the_maginot_line_s_works_are_disused_a_barracks_named_after_him_is_not(
 def test_an_unnamed_plot_along_an_air_base_s_fence_is_its_piece_not_drawn(database):
     assert kind_of(database, 107) == "military_airfield"
     assert kind_of(database, 108) is None
+
+
+def test_a_kind_only_likely_is_a_note_on_an_area_drawn_as_other_military(database):
+    assert kind_of(database, LIKELY_DEPOT) == "military_area"
+    with database.cursor() as cur:
+        cur.execute(
+            "SELECT tags->'site_note' FROM site_feature WHERE osm_id = %s",
+            (LIKELY_DEPOT,),
+        )
+        assert cur.fetchone() == ("ammunition_depot",)
 
 
 def made_base(connection, name: str) -> tuple[str, str] | None:

@@ -102,13 +102,17 @@ ANALYZE site_object;
 DROP TABLE IF EXISTS site_feature CASCADE;
 CREATE TABLE site_feature AS
 WITH s AS (
-    SELECT o.id AS site_id, o.osm_id, o.geometry, o.name, o.tags,
+    SELECT o.id AS site_id, o.osm_id, o.geometry, o.name,
+           -- What it may be, for its details (site-overrides-likely.sql).
+           CASE WHEN likely.site_note IS NULL THEN o.tags
+                ELSE o.tags || hstore('site_note', likely.site_note) END AS tags,
            -- An override's 'none': not a site (site-overrides.sql).
            CASE WHEN fixed.kind = 'none' THEN NULL ELSE coalesce(fixed.kind, site_kind(o.key, o.type, o.tags)) END AS kind,
            fixed.kind IS NOT NULL AS fixed,
            CASE WHEN ST_GeometryType(o.geometry) IN ('ST_Polygon', 'ST_MultiPolygon')
                 THEN oim_ground_area(o.geometry) ELSE 0 END AS area
       FROM site_object o LEFT JOIN site_override fixed ON fixed.osm_id = o.osm_id AND coalesce(fixed.name, '') = coalesce(o.name, '')
+           LEFT JOIN site_override_likely likely ON likely.osm_id = o.osm_id AND coalesce(likely.name, '') = coalesce(o.name, '')
 ), kept AS (
     SELECT * FROM s
      WHERE kind IS NOT NULL
@@ -200,7 +204,7 @@ WITH s AS (
     -- The military areas that still say no more, with their outlines (the sites they
     -- touch are found through site_object's index).
     SELECT k.site_id, k.geometry
-      FROM military_final m JOIN kept k USING (site_id) WHERE m.kind = 'military_area'
+      FROM military_final m JOIN kept k USING (site_id) WHERE m.kind = 'military_area' AND NOT k.fixed
 ), radio_tower AS (
     -- Radio, radar and signal towers and antennas (oim_is_radio_mast).
     SELECT geometry FROM osm_mast WHERE oim_is_radio_mast(type, tags)
@@ -257,7 +261,7 @@ WITH s AS (
                                    AND i.kind IN ('military_area', 'military_base', 'military_airfield', 'military_office')
            JOIN military_resolved o ON o.site_id = w.outer_id AND o.kind = 'military_airfield'
            JOIN kept k ON k.site_id = w.inner_id
-     WHERE coalesce(k.name, '') = '' OR (i.kind = 'military_airfield' AND k.area = 0)
+     WHERE NOT k.fixed AND (coalesce(k.name, '') = '' OR (i.kind = 'military_airfield' AND k.area = 0))
     UNION
     -- Its unnamed plots across a road from it (oim_annex_gap), saying no more.
     SELECT g.site_id
