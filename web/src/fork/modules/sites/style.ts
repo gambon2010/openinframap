@@ -146,7 +146,7 @@ export function site_kind_label(kind: string): string {
       military_radio: t('sites.kind.military-radio', 'Radar, radio, signal station'),
       military_research: t('sites.kind.military-research', 'Research, test, weapons establishment'),
       military_airfield_disused: t('sites.kind.military-airfield-disused', 'Former military airfield'),
-      military_disused: t('sites.kind.military-disused', 'Bunker, trench, fortification'),
+      military_disused: t('sites.kind.military-disused', 'Disused military site or fortification'),
       silo: t('sites.kind.silo', 'Silo'),
       slaughterhouse: t('sites.kind.slaughterhouse', 'Slaughterhouse'),
       distribution: t('sites.kind.distribution', 'Distribution centre'),
