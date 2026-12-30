@@ -3224,3 +3224,9 @@ for on the web. About 590 sites changed.
 - **Found on the way:** just after the backend started, a tile could come back empty while
   another request was still opening the map files, and a grey square stayed on the map.
   The others wait now (`pmtiles_files.py`).
+
+## Luxembourg's aerial photos (2026-12-31)
+
+- **Their server had moved**: the old address answered 404. Taken from where the official map
+  gets them now, in the 2026 edition (10 cm). There's no "latest" address any more: a newer
+  edition is a change of year in `sources/lu_geoportail.py`.

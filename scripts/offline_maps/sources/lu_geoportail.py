@@ -11,9 +11,12 @@ SOURCE = Source(
     fetch="tiles",
     first_zoom=12,
     last_zoom=17,
-    detail_m=0.2,
+    detail_m=0.1,
+    # The path the official map itself uses. Editions go by year (summer flights): there's
+    # no "latest" any more.
     address=(
-        "https://wmts1.geoportail.lu/opendata/wmts/ortho_latest/GLOBAL_WEBMERCATOR_4_V3/{z}/{x}/{y}.jpeg"
+        "https://map.geoportail.lu/wmts-proxy/mapproxy_4_v3/wmts/ortho_2026"
+        "/GLOBAL_WEBMERCATOR_4_V3/{z}/{x}/{y}.jpeg"
     ),
     regions=("luxembourg",),
 )
