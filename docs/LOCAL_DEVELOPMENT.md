@@ -301,7 +301,8 @@ buildings big enough to see at zooms 12 to 14, the roads at zooms 8 to 13 (secon
 roads from 10, tertiary from 11, small roads from 12, paths from 13, tunnels dotted;
 drawn the way Planetiler draws them, a motorway's two carriageways overlapping into
 one road zoomed out; near a border, the background map's own roads beyond the area), and the railways at zooms 6 to 15, ranked from
-OpenStreetMap: main lines from zoom 6, branch lines from 8, trams, metro and
+OpenStreetMap: main lines from zoom 6, branch lines from 8 (narrow-gauge and tourist
+ones too, those long enough to see), trams, metro and
 industrial lines from 11, sidings and yards from 14, close tracks as one line up to
 zoom 14 (trams and metro at every zoom). From zoom 12 each tram and metro line is
 drawn in its lane and colour, side by side where lines share a track, joined
@@ -398,12 +399,14 @@ It's shown with the
 **satellite button** (top right) off: the map (each kind of area its own pale shade,
 roads white with a grey edge); on: imagery with place names and borders (buildings,
 when on, filled like roofs). **Data layers → Roads and railways** (*Roads*,
-*Railways*, *Trams and metro*, or the heading for all three) draws them bold, the
+*Railways*, *Narrow-gauge and tourist railways*, *Trams and metro*, or the heading for
+all) draws them bold, the
 same at every zoom, over the map or over imagery: motorways orange, trunk roads
 (voies express) amber, primary roads yellow, secondary pale yellow, smaller white;
 each tram or metro line in its own colour, side by side where lines share a track
 (in a tunnel see-through inside its outline). Unticked, roads show light over the
-map, railways and trams as the map's own (railways from zoom 11, trams from 14). Clicking a road shows its
+map, railways and trams as the map's own (railways from zoom 11, trams from 14; the small
+railways light too once *Railways* is ticked). Clicking a road shows its
 name and numbers (A35, E25) at every zoom; clicking a tram or metro line (from zoom
 12) highlights the whole line and its stops, each named. Each entry unfolds to its kinds, each with a tick box (sidings, yards and depots
 unticked at first).
@@ -935,6 +938,12 @@ on the My layers workspace; click it again to close it. It has two parts:
 | P | Picture: your own image or icon |
 | C | Copy from the map: power lines, substations, sites, buildings... (click one, or **Shift + drag** a box to copy everything in it); not the background map's roads or contours (a copy of them couldn't be renamed on the map); copies are drawn like the originals and still shown when you hide the grid; a building keeps its shape (no handles, can't be dragged), goes under **Buildings** in the list, takes its number as its name ("STR-NEU-12") and shows its name on the map, and keeps its floor plan when it has one: its card offers its floors (a chip each, clicked again to hide it), drawn from the copy itself |
 | T | Set statuses: click pylons, substations, sites, buildings... (again: take one out) or **Shift + drag** a box, then choose one status for all of them (working, threatened, damaged, destroyed), or remove theirs; what's picked is listed by kind, a click takes a kind out. **Shift + click** on a thing of the map starts it, no tool needed. Not lines: mark their pylons |
+
+**Notes on the map's things:** click a site, a building, a substation or a pylon and write
+in *Note*, in its details (*Status and note in My layers*). It goes into the layer chosen
+there, so whoever sees the layer reads it; empty it to take it off. On the map it's a sheet
+of paper beside the thing (hover: its first lines; click: its card). *Data layers → My
+layers → Notes* hides them all.
 
 Esc stops a tool. **Ctrl+Z** undoes the last change and **Ctrl+Shift+Z** redoes
 it. A change already sent isn't removed from the server: undoing it is a new change that

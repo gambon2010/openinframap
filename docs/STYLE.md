@@ -173,7 +173,8 @@ metro (`modules/roads`), the same at every zoom over the map and imagery.
   edge around each. Widths follow the background map's, never thinner than a
   minimum per kind.
 - **Railways:** a dark line with white dashes, a near-black outline; one line
-  where tracks run close (zoomed out). Never white outlines.
+  where tracks run close (zoomed out). Never white outlines. Narrow-gauge and tourist
+  lines look the same.
 - **Trams and metro:** each line in its own colour (its route's, else one fixed
   per letter), side by side in lanes where lines share a track (LOOM), with a
   dark outline around the bundle.
@@ -279,6 +280,9 @@ the dock takes one panel at a time):
 sign, never alone. Where something is wrong stands out over what it affects: a pin on
 the pylon, over thin, quieter lines beside the power line, whose own colour (its
 voltage) stays seen.
+
+**Notes** (`note-layers.ts`): a pale yellow sheet of paper, up and left of what it's about,
+a status's badge being up and right; a small dot of the same yellow below zoom 12.
 
 ## Checking a change
 

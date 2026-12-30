@@ -98,7 +98,8 @@ modules/   one folder per feature, each a ForkModule, listed in MODULES:
                but its railways, trams, while their entry is unticked over the map), the same at
                each zoom over the map and imagery: light over the map, bold once their
                Data layers entry is ticked, only the ticked ones over imagery (index.ts); layers.ts roads, borders and the order;
-               rail-layers.ts railways by rank, trams and metro by kind (a plain line
+               rail-layers.ts railways by rank, narrow-gauge and tourist ones by kind (an
+               entry of their own, the same rules), trams and metro by kind (a plain line
                zoomed out); lane-layers.ts from zoom 12 LOOM's lanes, each line in its
                lane and colour (source "transit"); lane-highlight.ts a clicked line
                highlighted whole, with its stops (cleared with ui/highlight.ts's);
@@ -297,6 +298,7 @@ map/     render.ts (the Renderer: when layers are drawn, selection, handles; how
          map-feature.ts (a map feature clicked: may it be copied, have a status; its
          whole shape, a pylon's lines), status-layers.ts (statuses drawn, their
          switch being the Data layers panel's), status-badge.ts (their signs),
+         note-layers.ts, note-badge.ts (the notes, the same way),
          legend.ts
 graphics/ tactical graphics: graphics.ts (the C5ISR renderer: codes, points,
          squaring), labels.ts (plain labels, English/French), variants.ts (two
@@ -328,7 +330,8 @@ ui/      workspace.tsx (opens, keyboard, wiring) and its components: toolbar,
          status-details.tsx (the status section in a feature's details), status-picks.tsx
          (the status tool's card: several things at once), status-set.ts (what both do:
          statuses made, changed, taken off), status-rows.tsx (what both show), status-line.tsx
-         (a power line's: its marked pylons), status-form.tsx (the states and rows, the
+         (a power line's: its marked pylons), note-row.tsx (a feature's note,
+         in that section), status-form.tsx (the states and rows, the
          card's too);
          sending.tsx (the state word, the draft's buttons), people.tsx (who's there),
          pings.tsx ("Look here"), replaced-notices.tsx, lost.ts (what can't be saved where

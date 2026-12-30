@@ -3153,7 +3153,20 @@ for on the web. About 590 sites changed.
 - The 588 military sites the map makes by joining others (a strongpoint's bunkers,
   Issoudun's transmitter) had no "Why this type" line (spec 10.140): they now say
   "From the military sites inside it". Their names, never shown on the map, are.
-- **Found on the way:** the whole shape of a critical site (to highlight it or copy it
-  into My layers) was looked up by its OpenStreetMap number, with the site's own: never
-  found, so the tile's cut or simplified shape was used. A test now checks each layer's
-  id against Tegola's.
+- **Found on the way:** these sites' whole shape was never found (they have no
+  OpenStreetMap number), so they couldn't have a status either. First "fixed" by looking
+  every site up by its tile's number, which broke the other sites for a day (the frontend
+  sends their OpenStreetMap number); then by `first_part`, their parts' lowest number.
+
+## Notes on sites, narrow-gauge and tourist railways (2026-12-30)
+
+- **Notes** (spec 10.144): kept as statuses are, an item of a layer tied to the map's
+  feature, so sharing, history, undo, search and exports came with it: no table, no route.
+  A note stays beside a status, whose own words are now "About the status".
+- **A mark on a site of several areas** (Issoudun's 13 plots) goes on the largest one: the
+  middle of them all was an empty field.
+- **Narrow-gauge and tourist railways** (spec 10.20), switched on their own, by the
+  railways' own rules: about 580 km of narrow gauge and 1,070 km of tourist lines seen from
+  zoom 8 instead of 11. Lines too short to read there aren't drawn (parks' trains made
+  specks).
+- Dropped: SNCF's open data (10.109).
