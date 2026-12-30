@@ -139,7 +139,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 7.6 | Gas distribution network (unknown pressure treated as low-pressure distribution); biomethane injection points; ICPE classified installations (Géorisques). | ✅ |
 | 7.7 | ICPE duplicates of OSM power plants: don't drop factories that just have solar panels. | ✅ |
 | 7.8 | Not wanted: HTA/BT poles (clutter). | ✖ |
-| 7.10 | FINESS health establishments, fuel stations (after the OSM equivalents). | 🗂 |
+| 7.10 | FINESS health establishments, fuel stations (after the OSM equivalents). No duplicate of what the map shows already; where both sources have a site, their details merged. | 📋 plan `docs/plans/official-sites.md` (2026-12-30) |
 
 ## 8. Critical sites (from OpenStreetMap)
 
@@ -366,6 +366,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.143 | The drive plugged into any PC, one setup run, everything starts: local copies of all it needs, Docker included, for Linux and Windows; all the data on it. | ✅ (2026-12-29) with 10.67 |
 | 10.144 | Your own notes on any site of the map. | ✅ (2026-12-30) an item of My layers tied to what it's about, as a status (`model/notes.ts`, `ui/note-row.tsx`): written in a feature's details, a sheet of paper on the map, *Data layers → My layers → Notes* |
 | 10.145 | An access for AI models (an MCP server or the like): they get information from the map and its database, and make changes to things. | 🗂 backlog (2026-12-30) |
+| 10.146 | A rule for which layer shows what: some sites are in OpenInfraMap's layers, others in Critical sites; each thing in one place, merged or separated. | 📋 plan `docs/plans/official-sites.md` (2026-12-30), rule 3 |
 
 ## 11. Quality
 
