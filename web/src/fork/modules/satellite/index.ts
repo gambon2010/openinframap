@@ -9,7 +9,7 @@
 import type { Map } from 'maplibre-gl'
 import { IMAGERY_LIST_URL, IMAGERY_URL } from '../../config.ts'
 import { ForkModule } from '../../types.ts'
-import { background } from '../../services/background.ts'
+import { background, firstDataLayer } from '../../services/background.ts'
 import { Tier, covers, tiersOf } from './tiers.ts'
 
 const sourceId = (i: number) => `satellite_${i}`
@@ -56,15 +56,11 @@ function apply(map: Map, tiers: Tier[]) {
   const visibility = background.mode() === 'map' ? 'none' : 'visible'
   // Right above the whole background map (upstream's layers): the fork's roads
   // (modules/roads, the lowest data layers) come over it, place names later.
-  const firstData = (map.getStyle().layers ?? []).find((l) => !isBackgroundOrImagery(l.id))?.id
+  const firstData = firstDataLayer(map)
   tiers.forEach((_, i) => {
     map.setLayoutProperty(sourceId(i), 'visibility', visibility)
     if (firstData) map.moveLayer(sourceId(i), firstData)
   })
-}
-
-function isBackgroundOrImagery(layerId: string): boolean {
-  return /^(osm_|boundaries_|satellite_)/.test(layerId)
 }
 
 /** Tell the satellite button what imagery there is, and where it covers (every tier

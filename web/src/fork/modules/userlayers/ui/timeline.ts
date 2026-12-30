@@ -4,12 +4,13 @@
 // state/playback.ts; the named moments: situations.tsx.
 import { clamp } from '../../../core/math.ts'
 import { t } from '../../../core/i18n.ts'
+import { onArrowKeys } from '../../../ui/arrow-keys.ts'
+import { onlyTimeBar } from '../../../ui/time-bar.tsx'
 import { followItems } from '../map/zoom.ts'
 import { type Piece, pieceAt, pieceBeside, positionAt } from '../model/history.ts'
 import type { UserLayer } from '../model/model.ts'
 import { notCovered, situationPosition } from '../model/situations.ts'
 import type { Situation } from '../state/api.types.ts'
-import { onArrowKeys } from './arrow-keys.ts'
 import { allSaved } from './sending.tsx'
 import type { Workspace } from './workspace.tsx'
 
@@ -51,13 +52,13 @@ export class Timeline {
 
   /** Opened on what there is now; what's hidden now is hidden there too. */
   async open() {
-    const { store, tools, playback, toolbox, choice } = this.ws
+    const { store, tools, playback, toolbox } = this.ws
     const inDraft = t(
       'userlayers.history-draft-first',
       'Publish or discard your draft first: the history only has what was sent.'
     )
     if (!(await allSaved(this.ws, inDraft))) return
-    choice.close()
+    onlyTimeBar(this)
     await this.ws.run(t('userlayers.history-loading', 'Loading the history'), async () => {
       await Promise.all([playback.load(), this.ws.situations.load()])
       tools.setTool({ mode: 'select' })

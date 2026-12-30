@@ -67,6 +67,7 @@ def test_the_data_folders_agree_everywhere():
         "OFFLINE_MAPS_DIR",
         "IMAGES_DIR",
         "WIKIDATA_JSON_DIR",
+        "SATELLITE_DATES_DIR",
         "OSM_DIR",
     ):
         reference = getattr(data_folders, name)

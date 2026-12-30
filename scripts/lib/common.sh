@@ -31,6 +31,8 @@ OFFLINE_MAPS_DIR="$MAP_DIR/offline-maps"
 # The Wikidata cache for offline popups (scripts/fetch_images.py).
 IMAGES_DIR="$MAP_DIR/images"
 WIKIDATA_JSON_DIR="$MAP_DIR/wikidata_json"
+# Satellite images of chosen places by date, which the backend downloads itself.
+SATELLITE_DATES_DIR="$MAP_DIR/satellite-dates"
 # The gate's https certificate (gate/10-certificate.sh).
 GATE_CERT_DIR="$LOCAL_DIR/gate"
 # Which installation this is, for the changes made to My layers here (the backend's

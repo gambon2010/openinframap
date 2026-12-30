@@ -10,6 +10,7 @@ import zlib
 from collections.abc import Callable
 from functools import lru_cache
 from pathlib import Path
+from threading import Lock
 from typing import Any
 
 from pmtiles.tile import deserialize_directory, deserialize_header, find_tile, zxy_to_tileid
@@ -87,6 +88,9 @@ class ArchiveFolder:
         self.wanted = wanted
         self.open: dict[Path, Archive] = {}
         self.seen: tuple = ()
+        # Tiles are asked for from several threads: the others wait while one opens the
+        # files, rather than finding none (an empty tile, kept until the map moves).
+        self.opening = Lock()
 
     def archives(self) -> list[Archive]:
         """The files there now, in name order."""
@@ -95,11 +99,12 @@ class ArchiveFolder:
             listing = tuple((p, p.stat().st_mtime, p.stat().st_size) for p in paths)
         except OSError:
             return []
-        if listing != self.seen:
-            self.seen = listing
-            opened = {path: self.reopened(path, (mtime, size)) for path, mtime, size in listing}
-            self.open = {path: archive for path, archive in opened.items() if archive}
-        return list(self.open.values())
+        with self.opening:
+            if listing != self.seen:
+                opened = {path: self.reopened(path, (mtime, size)) for path, mtime, size in listing}
+                self.open = {path: archive for path, archive in opened.items() if archive}
+                self.seen = listing
+            return list(self.open.values())
 
     def reopened(self, path: Path, stamp: tuple[float, int]) -> Archive | None:
         """A file open: the one already open if unchanged."""

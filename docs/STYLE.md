@@ -84,6 +84,11 @@ The reference is My layers (`modules/userlayers/ui`); the shared pieces are in
   at a time: ◀ play ▶|, a slider, what it is and × at the end; a line under it says what
   changes there. ← and → step. What isn't there at the moment shown is off the map and at
   half opacity in the list.
+- **Satellite images by date** (`modules/satellite-dates`): a docked panel; the days are equal
+  tiles (picture, date under it), three to a row, lit when chosen or shown. On the map the
+  chosen square is outlined in the selection's yellow, the saved ones in blue; two days
+  compared are split by a white line with a handle. The bar for time is `ui/time-bar.tsx`,
+  shared with My layers, and stands beside a docked panel, not over it.
 - **Questions** before what can't be undone (deleting, discarding): a window in the
   middle of the screen (`ui/ask.tsx`), never the browser's own boxes (confirm, prompt, alert); its buttons
   say what each does, the main one last. Windows opened once: `showModal`.

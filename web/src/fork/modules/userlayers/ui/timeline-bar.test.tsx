@@ -83,7 +83,7 @@ function Shown() {
   )
 }
 
-const step = () => document.querySelector('.oim-ul-step')?.textContent ?? ''
+const step = () => document.querySelector('.oim-time-bar-step')?.textContent ?? ''
 const press = (name: RegExp) => userEvent.click(screen.getByRole('button', { name }))
 const shownLayers = () => {
   const { layers, hidden } = store.shown

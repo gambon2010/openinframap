@@ -222,14 +222,17 @@ html button.oim-on {
 .maplibregl-ctrl-top-right > .maplibregl-ctrl-group:has(.oim-background-button) {
   order: 6;
 }
-.maplibregl-ctrl-top-right > .maplibregl-ctrl-group:has(.oim-print-button) {
+.maplibregl-ctrl-top-right > .maplibregl-ctrl-group:has(.oim-satellite-dates-button) {
   order: 7;
 }
-.maplibregl-ctrl-top-right > .maplibregl-ctrl-group:has(.oim-settings-button) {
+.maplibregl-ctrl-top-right > .maplibregl-ctrl-group:has(.oim-print-button) {
   order: 8;
 }
-.maplibregl-ctrl-top-right > .maplibregl-ctrl-group:has(.oim-account-button) {
+.maplibregl-ctrl-top-right > .maplibregl-ctrl-group:has(.oim-settings-button) {
   order: 9;
+}
+.maplibregl-ctrl-top-right > .maplibregl-ctrl-group:has(.oim-account-button) {
+  order: 10;
 }
 /* Each group's first: the gap. */
 .maplibregl-ctrl-top-right > .maplibregl-ctrl-group.layer-switcher,

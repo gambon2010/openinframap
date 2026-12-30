@@ -100,9 +100,11 @@ everything saved shows with the internet off.
   this close together.
 - **Tied to My layers' calendar,** the images following its date: easy once both exist.
 
-## To decide
+## Decided, and changed while building (2026-12-30)
 
-1. **New clear images by themselves** for the saved places, when there's internet? (Suggested:
-   no, a button; the app otherwise calls nobody without being asked.)
-2. **Who may download:** every account, or admins only? (Suggested: every account; deleting is
-   for admins and whoever made the place.)
+- Nothing is fetched by itself; every account downloads; deleting is for admins and whoever
+  made the place.
+- A size (1 to 4 squares across) is chosen, then a click, instead of dragging over squares:
+  the map can still be moved while choosing.
+- Files are `<x>-<y>/<day>.webp`, the small pictures `looks/<area>/<day>.webp` and `.json`.
+- Dark winter days are brightened as they're drawn; the files stay as they were.

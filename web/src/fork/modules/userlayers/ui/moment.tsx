@@ -3,11 +3,12 @@
 // the layers can still be changed. The edits' history: timeline.ts.
 import { clamp } from '../../../core/math.ts'
 import { t } from '../../../core/i18n.ts'
+import { onArrowKeys } from '../../../ui/arrow-keys.ts'
 import { useCommitted } from '../../../ui/react/committed.ts'
+import { StepButtons, TimeBar, TimeBarControls, TimeBarText, onlyTimeBar } from '../../../ui/time-bar.tsx'
 import { featureLabelParts } from '../model/labels.ts'
 import type { UserFeature } from '../model/model.ts'
 import { datesOf, hasDates, turningAt } from '../model/period.ts'
-import { onArrowKeys } from './arrow-keys.ts'
 import { ActionButton } from './buttons.tsx'
 import { inputValue } from './editor/date-control.tsx'
 import type { Workspace } from './workspace.tsx'
@@ -49,7 +50,7 @@ export class MomentChoice {
 
   /** The bar opened: now, or the nearest date there is. */
   open() {
-    this.ws.timeline.close()
+    onlyTimeBar(this)
     const dates = datesOf(this.dated())
     this.show(dates.length ? clamp(Date.now(), dates[0], dates[dates.length - 1]) : Date.now())
   }
@@ -112,10 +113,9 @@ export function MomentBar({ ws }: { ws: Workspace }) {
   if (choice.moment === null) return null
   const dated = choice.dated()
   return (
-    <div className="oim-ul-timeline">
+    <TimeBar>
       <Controls choice={choice} moment={choice.moment} dates={datesOf(dated)} />
-      <div className="oim-ul-timeline-text">
-        <span className="oim-ul-step">{momentText(dated, choice.moment)}</span>
+      <TimeBarText says={momentText(dated, choice.moment)}>
         <ActionButton
           title={t(
             'userlayers.situation-title-now',
@@ -125,8 +125,8 @@ export function MomentBar({ ws }: { ws: Workspace }) {
         >
           {t('userlayers.name-moment', 'Name this moment…')}
         </ActionButton>
-      </div>
-    </div>
+      </TimeBarText>
+    </TimeBar>
   )
 }
 
@@ -137,26 +137,14 @@ interface ControlsProps {
 }
 
 function Controls({ choice, moment, dates }: ControlsProps) {
-  const { playing } = choice
   return (
-    <div className="oim-ul-timeline-controls">
-      <ActionButton
-        title={t('userlayers.date-before', 'The date before (←)')}
-        onClick={() => choice.step(-1)}
-      >
-        ◀
-      </ActionButton>
-      <ActionButton
-        primary
-        title={playing ? t('userlayers.pause', 'Pause') : t('userlayers.play', 'Play')}
-        disabled={!dates.length}
-        onClick={() => choice.togglePlaying()}
-      >
-        {playing ? '⏸' : '▶'}
-      </ActionButton>
-      <ActionButton title={t('userlayers.date-next', 'The next date (→)')} onClick={() => choice.step(1)}>
-        ▶|
-      </ActionButton>
+    <TimeBarControls>
+      <StepButtons
+        steps={choice}
+        canPlay={dates.length > 0}
+        before={t('userlayers.date-before', 'The date before (←)')}
+        next={t('userlayers.date-next', 'The next date (→)')}
+      />
       <MomentSlider choice={choice} moment={moment} dates={dates} />
       <MomentInput choice={choice} moment={moment} />
       <ActionButton onClick={() => choice.choose(Date.now())}>{t('userlayers.now', 'Now')}</ActionButton>
@@ -167,7 +155,7 @@ function Controls({ choice, moment, dates }: ControlsProps) {
       >
         ×
       </ActionButton>
-    </div>
+    </TimeBarControls>
   )
 }
 

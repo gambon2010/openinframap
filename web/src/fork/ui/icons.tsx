@@ -118,6 +118,21 @@ export function PencilIcon() {
 }
 
 /** A satellite: satellite imagery under the map's data. */
+/** Satellite images by date: a picture and a clock. */
+export function SatelliteDatesIcon() {
+  return (
+    <Icon
+      size={BUTTON_ICON}
+      paths={[
+        'M21 11V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5',
+        'm3 16 5-5 4 4',
+        'M17.5 12.5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
+        'M17.5 15v2.5l1.5 1.5'
+      ]}
+    />
+  )
+}
+
 export function SatelliteIcon() {
   return (
     <Icon

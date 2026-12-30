@@ -4,6 +4,8 @@ has it (several areas shown together; a border tile in two files sent once)."""
 import gzip
 import json
 import os
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 import mapbox_vector_tile  # type: ignore[import-untyped]
 import pytest
@@ -14,6 +16,7 @@ from starlette.testclient import TestClient
 
 from src.fork import background
 from src.fork.background import mvt
+from src.fork.pmtiles_files import Archive, ArchiveFolder
 
 
 def make(path, tiles: dict[tuple[int, int, int], bytes], build: str = "") -> None:
@@ -155,3 +158,18 @@ def test_a_tile_kept_by_the_browser_until_a_file_changes(client):
     os.replace(replaced, folder / "france.pmtiles")
     after = client.get("/background/5/16/11.mvt", headers={"If-None-Match": etag})
     assert (after.status_code, after.content) == (200, b"second!")
+
+
+def test_a_tile_asked_while_the_files_are_being_opened_waits_for_them(tmp_path, monkeypatch):
+    make(tmp_path / "area.pmtiles", {(10, 5, 5): b"tile"})
+    open_archive = Archive.open
+
+    def slowly(path):
+        time.sleep(0.05)
+        return open_archive(path)
+
+    monkeypatch.setattr(Archive, "open", slowly)
+    folder = ArchiveFolder(tmp_path, lambda path: path.suffix == ".pmtiles")
+    with ThreadPoolExecutor() as threads:
+        found = list(threads.map(lambda _: len(folder.archives()), range(8)))
+    assert found == [1] * 8

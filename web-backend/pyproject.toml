@@ -29,6 +29,8 @@ dependencies = [
     "contourpy>=1.4.0",
     "scipy>=1.14",
     "pynacl>=1.6.2",
+    "rasterio>=1.5.2",
+    "numpy>=2.5.4",
 ]
 
 [tool.ruff]

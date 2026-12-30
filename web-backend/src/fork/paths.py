@@ -1,7 +1,8 @@
 """Fork: where the backend finds its data: the repository's data/ folder (the same
 folders as scripts/data_folders.py and scripts/lib/common.sh: a test checks they
-agree). In the container only data/map/, read-only, and data/local/installation/ are
-mounted, at the same place (/data/map...); the rest is for the commands run on this computer (grid_check)."""
+agree). In the container only data/map/, read-only but for its satellite-dates/, and
+data/local/installation/ are mounted, at the same place (/data/map...); the rest is for the
+commands run on this computer (grid_check)."""
 
 from pathlib import Path
 
@@ -12,6 +13,8 @@ MAP_DIR = DATA_DIR / "map"
 OFFLINE_MAPS_DIR = MAP_DIR / "offline-maps"
 IMAGES_DIR = MAP_DIR / "images"
 WIKIDATA_JSON_DIR = MAP_DIR / "wikidata_json"
+# The satellite images of chosen places by date, which the backend downloads itself.
+SATELLITE_DATES_DIR = MAP_DIR / "satellite-dates"
 
 # This installation's own, and what can be downloaded again.
 LOCAL_DIR = DATA_DIR / "local"

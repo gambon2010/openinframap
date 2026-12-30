@@ -870,3 +870,13 @@ separate Docker project. The sites' SQL (`test_sites_sql.py`) runs on the projec
 database server, in a throwaway database of made-up sites (skipped without one, as in
 CI): how Postgres reads it, which string tests can't see. Tests cover the fork's code where there's logic to get
 wrong, not upstream's.
+
+## Satellite images by date
+
+`web-backend/src/fork/satellite_dates/` (its calls are listed in `__init__.py`) and
+`web/src/fork/modules/satellite-dates/`: Sentinel-2 images of chosen places. `catalogue.py`
+finds the passes (Earth Search), `cut.py` reads only the area out of each image (rasterio),
+`clouds.py` measures how clear it is, `store.py` keeps the files in `data/map/satellite-dates/`
+(the only folder of `data/map/` the backend writes in), `places.py` the places
+(`userdata.satellite_place`). The images are drawn above the light roads, under the bold ones:
+`modules/roads` says where that is (`services/background.ts`, `dataStart`).

@@ -114,6 +114,7 @@ function followEntries(map: Map, switcher: LayerSwitcher) {
     if (order.join() !== ordered) {
       ordered = order.join()
       reorder(map, order)
+      background.startDataAt(order.find((id) => looks.get(id) === 'bold'))
     }
     for (const [layerId, look] of looks) {
       if (!map.getLayer(layerId) || entryOf(layerId) === undefined) continue

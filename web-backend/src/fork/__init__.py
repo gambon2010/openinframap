@@ -21,6 +21,7 @@ from . import (
     grid,
     imagery,
     map_data,
+    satellite_dates,
     search,
     terrain,
     userdata,
@@ -70,6 +71,8 @@ routes: list[BaseRoute] = [
     *terrain.routes,
     # The satellite imagery the map shows (the list the scripts write).
     *imagery.routes,
+    # Satellite images of chosen places, by date, downloaded when asked.
+    *satellite_dates.routes,
 ]
 
 # main.py adds these after its database middleware (they need the connection).

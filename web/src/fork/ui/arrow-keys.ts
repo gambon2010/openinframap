@@ -1,5 +1,5 @@
-// Fork: ← and → for the bars at the bottom of the map (timeline.ts, moment.tsx): the
-// step before and the next.
+// Fork: ← and → for the bars for time at the bottom of the map (time-bar.tsx): the step
+// before and the next.
 
 /** Calls `step` with -1 or 1 while `isShown`, except when typing. */
 export function onArrowKeys(isShown: () => boolean, step: (by: -1 | 1) => void) {

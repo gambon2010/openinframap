@@ -1,11 +1,9 @@
 /* Fork: My layers. The hint while a tool is in use (toast.tsx), the notices of what the
-   others did (replaced-notices.tsx, pings.tsx) and the bars of the past (timeline-bar.tsx) and of the items' dates (moment.tsx), at the bottom of the map. */
+   others did (replaced-notices.tsx, pings.tsx), at the bottom of the map; the slider of the
+   past (timeline-bar.tsx) in its bar (ui/time-bar.tsx). */
 
-/* Hint while a tool is in use, what the others did (replaced-notices.tsx, pings.tsx), and
-   the bars: bottom of the map. */
 .oim-ul-toast,
-.oim-ul-notices,
-.oim-ul-timeline {
+.oim-ul-notices {
   position: absolute;
   left: 50%;
   z-index: 4;
@@ -49,37 +47,16 @@
   background: var(--oim-light-grey);
   cursor: pointer;
 }
-.oim-ul-timeline {
-  bottom: 30px;
-  width: min(720px, calc(100% - 32px));
-  padding: 8px 10px;
-}
-/* The past: more to say, and the flags above the slider. */
-.oim-ul-past {
-  width: min(920px, calc(100% - 32px));
-}
-.oim-ul-timeline ~ .oim-ul-toast {
+/* Above a bar for time (ui/time-bar.tsx), whichever module's. */
+.maplibregl-map:has(.oim-time-bar) .oim-ul-toast {
   bottom: 120px;
 }
-.oim-ul-timeline-controls {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.maplibregl-map:has(.oim-time-bar) .oim-ul-notices {
+  bottom: 164px;
 }
-.oim-ul-timeline-controls .oim-ul-slider {
-  flex: 1;
-}
-.oim-ul-timeline-text {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-  font-size: 0.85rem;
-}
-.oim-ul-timeline-text .oim-ul-step {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
+/* The past: more to say, and the flags above the slider. */
+.oim-time-bar.oim-ul-past {
+  width: min(920px, calc(100% - 32px));
 }
 /* The slider, its thumb's half-width aside at each end, so a flag stands where the thumb
    goes. */

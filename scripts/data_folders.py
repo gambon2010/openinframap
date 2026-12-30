@@ -15,6 +15,7 @@ MAP_DIR = DATA_DIR / "map"
 OFFLINE_MAPS_DIR = MAP_DIR / "offline-maps"
 IMAGES_DIR = MAP_DIR / "images"
 WIKIDATA_JSON_DIR = MAP_DIR / "wikidata_json"
+SATELLITE_DATES_DIR = MAP_DIR / "satellite-dates"
 
 LOCAL_DIR = DATA_DIR / "local"
 # Lists of sites to check by hand and their aerial photos (site_photos.py).

@@ -85,11 +85,12 @@
   white-space: nowrap;
 }
 
-/* Buttons in the details panel, windows (ui/ask.tsx) and docked panels: My layers' look
+/* Buttons in the details panel, windows (ui/ask.tsx), docked panels and bars for time: My layers' look
    (userlayers/ui/common.css .oim-ul-button). */
 .oim-info-panel .oim-button,
 .oim-modal .oim-button,
-.oim-dock .oim-button {
+.oim-dock .oim-button,
+.oim-time-bar .oim-button {
   margin: 6px 4px 0 0;
   padding: 3px 8px;
   border: 1px solid var(--oim-grey);
@@ -102,26 +103,30 @@
 
 .oim-info-panel .oim-button:hover:not(:disabled),
 .oim-modal .oim-button:hover:not(:disabled),
-.oim-dock .oim-button:hover:not(:disabled) {
+.oim-dock .oim-button:hover:not(:disabled),
+.oim-time-bar .oim-button:hover:not(:disabled) {
   background: var(--oim-grey);
 }
 
 /* The main action: blue, a shade darker on hover. */
 .oim-modal .oim-button.primary,
-.oim-dock .oim-button.primary {
+.oim-dock .oim-button.primary,
+.oim-time-bar .oim-button.primary {
   border-color: var(--oim-primary);
   background: var(--oim-primary);
   color: var(--oim-on-primary);
 }
 .oim-modal .oim-button.primary:hover:not(:disabled),
-.oim-dock .oim-button.primary:hover:not(:disabled) {
+.oim-dock .oim-button.primary:hover:not(:disabled),
+.oim-time-bar .oim-button.primary:hover:not(:disabled) {
   background: var(--oim-primary);
   filter: brightness(0.85);
 }
 
 .oim-info-panel .oim-button:disabled,
 .oim-modal .oim-button:disabled,
-.oim-dock .oim-button:disabled {
+.oim-dock .oim-button:disabled,
+.oim-time-bar .oim-button:disabled {
   opacity: 0.5;
   cursor: default;
 }

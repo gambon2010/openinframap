@@ -1,0 +1,127 @@
+/* Fork: the satellite dates' panel, bar and line (docs/STYLE.md, "Satellite images by date"). */
+.oim-sd {
+  font-size: 0.95rem;
+}
+.oim-sd-note {
+  margin: 6px 0;
+  color: var(--oim-text-color-light);
+  font-size: 0.85rem;
+}
+.oim-sd-problem {
+  margin: 6px 0;
+  color: var(--oim-error);
+  font-size: 0.85rem;
+}
+.oim-sd-searching {
+  margin-left: 6px;
+}
+
+/* The saved places: as the directory's list. */
+.oim-sd-places {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.oim-sd-places button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 4px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--oim-light-grey);
+  background: none;
+  color: var(--oim-text-color);
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.oim-sd-places button:hover {
+  background: var(--oim-light-grey);
+}
+.oim-sd-places small,
+.oim-sd-day small {
+  color: var(--oim-text-color-light);
+}
+
+/* The days, as equal tiles: the picture, the date under it. */
+.oim-sd-days {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 6px 0;
+}
+.oim-sd-saved {
+  max-height: 270px;
+  overflow-y: auto;
+}
+.oim-sd-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid var(--oim-grey);
+  border-radius: var(--oim-radius-small);
+  background: none;
+  color: var(--oim-text-color);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.oim-sd-day:hover:not(:disabled, .oim-on) {
+  background: var(--oim-light-grey);
+}
+.oim-sd-day:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.oim-sd-picture {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  background: var(--oim-light-grey);
+}
+.oim-sd-picture img {
+  width: 100%;
+}
+
+/* What's chosen, in sight while the days scroll. */
+.oim-sd-chosen {
+  position: sticky;
+  bottom: -10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 8px -10px -10px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--oim-grey);
+  background: var(--oim-content-background);
+  font-size: 0.9rem;
+}
+.oim-sd-chosen .oim-button {
+  margin: 0;
+}
+
+/* The bar (bar.tsx). */
+.oim-sd-now {
+  min-width: 6.5em;
+  font-size: 0.9rem;
+  text-align: right;
+}
+.oim-sd-compare {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The handle of the line between two days (picture.ts). */
+.oim-sd-handle {
+  padding: 4px 8px;
+  border-radius: var(--oim-radius-large);
+  background: var(--oim-content-background);
+  box-shadow: var(--oim-drop-shadow);
+  color: var(--oim-text-color);
+  cursor: ew-resize;
+}

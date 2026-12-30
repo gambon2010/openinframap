@@ -28,6 +28,7 @@ import directory from './modules/directory/index.tsx'
 import details from './modules/details/index.tsx'
 import grid from './modules/grid/index.tsx'
 import satellite from './modules/satellite/index.ts'
+import satelliteDates from './modules/satellite-dates/index.tsx'
 import roads from './modules/roads/index.ts'
 import background from './modules/background/index.tsx'
 import buildings from './modules/buildings/index.tsx'
@@ -62,6 +63,7 @@ const MODULES: ForkModule[] = [
   layout,
   userlayers,
   directory,
+  satelliteDates,
   // After layout: their header links go after Settings.
   view3d,
   print,

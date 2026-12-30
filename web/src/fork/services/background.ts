@@ -19,6 +19,8 @@ export interface Imagery {
   covers: (view: Bounds) => Promise<boolean>
 }
 
+const BACKGROUND_OR_IMAGERY = /^(osm_|boundaries_|satellite_)/
+
 const MODE_KEY = 'oim-background-mode'
 
 /** The mode as kept (anything else: the map). */
@@ -30,6 +32,9 @@ export function readMode(kept: string | null): BackgroundMode {
 class Background extends Changes {
   private picked = readMode(readText(MODE_KEY))
   private offered: Imagery | null = null
+  /** The lowest layer that isn't the plain map's: over its light roads (modules/roads says
+   * so each time it reorders them). */
+  dataStart: string | undefined
 
   /** What's shown: the map, or imagery once there is some. */
   mode(): BackgroundMode {
@@ -47,6 +52,11 @@ class Background extends Changes {
     this.notify()
   }
 
+  startDataAt(layerId: string | undefined) {
+    this.dataStart = layerId
+    this.notify()
+  }
+
   imagery(): Imagery | null {
     return this.offered
   }
@@ -60,6 +70,12 @@ class Background extends Changes {
 }
 
 export const background = new Background()
+
+/** The lowest of the data's layers: right above the background map and the imagery
+ * (modules/satellite), under the fork's roads, the data and the place names. */
+export function firstDataLayer(map: Map): string | undefined {
+  return (map.getStyle().layers ?? []).find(({ id }) => !BACKGROUND_OR_IMAGERY.test(id))?.id
+}
 
 type PaintProperty = Parameters<Map['setPaintProperty']>[1]
 type PaintValue = Parameters<Map['setPaintProperty']>[2]

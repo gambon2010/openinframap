@@ -3,6 +3,7 @@
 import clsx from 'clsx'
 import { t } from '../../../core/i18n.ts'
 import { contextMenuHandlers, openContextMenuFor } from '../../../ui/context-menu.tsx'
+import { StepButtons, TimeBar, TimeBarControls, TimeBarText } from '../../../ui/time-bar.tsx'
 import { pieceAt } from '../model/history.ts'
 import { shortTime, situationPosition, situationTime } from '../model/situations.ts'
 import type { Situation } from '../state/api.types.ts'
@@ -18,34 +19,25 @@ const ROOM_FOR_NAME = 0.16
 export function TimelineBar({ ws }: { ws: Workspace }) {
   if (!ws.timeline.isOpen) return null
   return (
-    <div className="oim-ul-timeline oim-ul-past">
+    <TimeBar className="oim-ul-past">
       <Controls ws={ws} />
       <StepText ws={ws} />
-    </div>
+    </TimeBar>
   )
 }
 
 function Controls({ ws }: { ws: Workspace }) {
   const { timeline, playback } = ws
-  const { playing } = timeline
   return (
-    <div className="oim-ul-timeline-controls">
+    <TimeBarControls>
       <ActionButton title={t('userlayers.first', 'Start')} onClick={() => timeline.goTo(0)}>
         ⏮
       </ActionButton>
-      <ActionButton title={t('userlayers.previous', 'The step before (←)')} onClick={() => timeline.step(-1)}>
-        ◀
-      </ActionButton>
-      <ActionButton
-        primary
-        title={playing ? t('userlayers.pause', 'Pause') : t('userlayers.play', 'Play')}
-        onClick={() => timeline.togglePlaying()}
-      >
-        {playing ? '⏸' : '▶'}
-      </ActionButton>
-      <ActionButton title={t('userlayers.next', 'The next step (→)')} onClick={() => timeline.step(1)}>
-        ▶|
-      </ActionButton>
+      <StepButtons
+        steps={timeline}
+        before={t('userlayers.previous', 'The step before (←)')}
+        next={t('userlayers.next', 'The next step (→)')}
+      />
       <ActionButton
         title={t('userlayers.last', 'The latest')}
         onClick={() => timeline.goTo(playback.changes.length)}
@@ -69,7 +61,7 @@ function Controls({ ws }: { ws: Workspace }) {
       >
         ×
       </ActionButton>
-    </div>
+    </TimeBarControls>
   )
 }
 
@@ -135,9 +127,7 @@ function Flags({ ws, end }: { ws: Workspace; end: number }) {
 function StepText({ ws }: { ws: Workspace }) {
   const { timeline, situations } = ws
   return (
-    <div className="oim-ul-timeline-text">
-      <OpenPiece ws={ws} />
-      <span className="oim-ul-step">{stepWords(ws)}</span>
+    <TimeBarText before={<OpenPiece ws={ws} />} says={stepWords(ws)}>
       <ActionButton
         title={t('userlayers.situations-title', 'Situations: the moments given a name')}
         onClick={(event) => openContextMenuFor(event.currentTarget, situations.menu())}
@@ -159,7 +149,7 @@ function StepText({ ws }: { ws: Workspace }) {
         />
         {t('userlayers.follow', 'Follow on the map')}
       </label>
-    </div>
+    </TimeBarText>
   )
 }
 

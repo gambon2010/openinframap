@@ -72,6 +72,7 @@ test('upstream files import only index.ts, types.ts and config.ts of the fork', 
 const HAND_MADE = [
   'ui/react/mount.tsx', // the holders React draws into, given to MapLibre and upstream
   'modules/print/images.ts', // canvases, for the printed picture
+  'modules/satellite-dates/picture.ts', // a canvas, for the map: a day's squares
   'modules/userlayers/ui/images.ts', // a canvas, to shrink a picture
   'modules/userlayers/map/symbols.ts', // a canvas, for the map's icons
   'modules/userlayers/io/files.ts' // a download link and a file input, never on the page
