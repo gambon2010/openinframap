@@ -69,7 +69,13 @@ export function ComputersWindow({ onOpened }: { onOpened: () => void }) {
       {now.computers.map((computer) => (
         <LinkedComputer key={computer.id} computer={computer} mayLink={now.may_link} run={run} />
       ))}
-      {!now.computers.length && <p className="oim-ul-hint">{t('userlayers.computers-none', 'None yet.')}</p>}
+      {!now.computers.length && (
+        <p className="oim-ul-hint">
+          {now.may_link
+            ? t('userlayers.computers-none', 'None yet.')
+            : t('userlayers.computers-ask-admin', 'None yet: an admin of this computer can link one.')}
+        </p>
+      )}
       {now.may_link && <NewLink run={run} />}
       {now.computers.length > 0 && (
         <button type="button" className="oim-button primary" onClick={() => void open()}>

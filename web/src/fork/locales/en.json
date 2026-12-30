@@ -1022,7 +1022,8 @@
     "to-check-bar_one": "1 change to check, made on two computers",
     "to-check-bar_other": "{{count}} changes to check, made on two computers",
     "computers-offers_one": "Other computers: a layer waits to be accepted",
-    "computers-offers_other": "Other computers: {{count}} layers wait to be accepted"
+    "computers-offers_other": "Other computers: {{count}} layers wait to be accepted",
+    "computers-ask-admin": "None yet: an admin of this computer can link one."
   },
   "tower": {
     "unnamed-line": "a line",

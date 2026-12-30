@@ -73,6 +73,12 @@ test('without the right to link, the layers and files but no links', async () =>
   expect(screen.queryByText('Link it')).toBeNull()
 })
 
+test('none linked, without the right to link: who can is said', async () => {
+  answers = { '/userdata/computers': { ...windowWith({}, false), computers: [] } }
+  render(<ComputersWindow onOpened={() => {}} />)
+  await screen.findByText(/an admin of this computer can link one/)
+})
+
 test('why the network failed, and a clock ahead, are said', async () => {
   await showWindow(
     windowWith({ address: 'https://b', trouble: "It can't be reached", clock_ahead_seconds: 600 })
