@@ -295,6 +295,7 @@ CREATE TABLE IF NOT EXISTS extra.warehouse (
     updated date,
     geometry geometry(Point, 3857) NOT NULL
 );
+CREATE INDEX IF NOT EXISTS extra_warehouse_geometry ON extra.warehouse USING gist (geometry);
 CREATE TABLE IF NOT EXISTS extra.food_site (
     approval text PRIMARY KEY,      -- "67.300.001"
     source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,

@@ -40,12 +40,14 @@ from extradata.warehouses import TELLING_ACTIVITY, Warehouse, read_warehouses
 FOLDER = EXTRA_DIR / "fr-icpe-documents"
 LETTERS_DIR = EXTRA_DIR / "tesseract"
 FRENCH_LETTERS = "https://github.com/tesseract-ocr/tessdata_fast/raw/main/fra.traineddata"  # fmt: skip
-USER_AGENT = "offline-map-setup/1.0"
 
 # Every document of a site whose activity says nothing, else the latest only (its tenants).
 LATEST_ONLY = 1
-# Between two requests to Géorisques (seconds): one at a time, no hurry.
-PAUSE = 0.4
+# What Géorisques answers for a document it lists but has lost.
+LOST = (*netsafe.MISSING, 500)
+# Between two requests to Géorisques (seconds), one at a time: at about 100 a minute it
+# stopped answering this computer after a quarter of an hour.
+PAUSE = 2.0
 READERS = max(1, min(12, (os.cpu_count() or 2) - 2))
 # A document's pages read by OCR: what the site is comes first, its rules after.
 OCR_PAGES = 25
@@ -89,7 +91,9 @@ def main() -> None:
 def fetch_french_letters() -> None:
     LETTERS_DIR.mkdir(parents=True, exist_ok=True)
     netsafe.fetch_file(
-        FRENCH_LETTERS, LETTERS_DIR / "fra.traineddata", user_agent=USER_AGENT
+        FRENCH_LETTERS,
+        LETTERS_DIR / "fra.traineddata",
+        user_agent=netsafe.GENERIC_USER_AGENT,
     )
 
 
@@ -159,7 +163,9 @@ asking = threading.Lock()
 def read_document(document: Document) -> Document:
     """The document with its text."""
     with asking:
-        content = netsafe.fetch(document.url, user_agent=USER_AGENT)
+        content = netsafe.fetch(
+            document.url, user_agent=netsafe.GENERIC_USER_AGENT, missing=LOST
+        )
         time.sleep(PAUSE)
     with tempfile.TemporaryDirectory() as folder:
         pdf = Path(folder) / "document.pdf"

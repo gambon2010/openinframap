@@ -11,7 +11,9 @@ import pytest
 SCRIPTS = Path(__file__).resolve().parent.parent
 
 
-@pytest.mark.parametrize("script", ["osm_objects.py", "indoor.py", "extra_data.py"])
+@pytest.mark.parametrize(
+    "script", ["osm_objects.py", "osm_large_buildings.py", "indoor.py", "extra_data.py"]
+)
 def test_starts_when_run_isolated(script):
     ran = subprocess.run(
         [sys.executable, "-I", str(SCRIPTS / script), "--help"],

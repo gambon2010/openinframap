@@ -138,7 +138,7 @@ def run_schema_files(conn, cur, what: str, files: list[str]) -> None:
 # The tables made from a source's data, by its id: what each is, its table and the files of
 # schema/fork/ that make it. The streets, waters and peaks the search finds are placed
 # in their commune; a tall tower may be the ANFR's; a depot has its company's activity.
-DEPOTS = ("Depots", "depot", ["depots.sql"])
+DEPOTS = ("Depots", "depot", ["depots.sql", "smaller-depots.sql"])
 MADE_FROM = {
     FrenchCommunes.id: (
         "Streets' communes",

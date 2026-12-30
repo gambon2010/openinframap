@@ -9,10 +9,13 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+COMPOSE = ["docker", "compose", "--progress", "quiet"]
+QUIET: dict[str, Any] = {"cwd": REPO_ROOT, "stdin": subprocess.DEVNULL}
 # Docker's build cache is trimmed to this after a build (as lib/docker.sh's).
 BUILD_CACHE_KEPT = "5GB"
 
@@ -90,28 +93,47 @@ def run_service(
     """A program (`args`, from the program itself) in a Compose service's image,
     built first if its code changed, the folder `mount` at `at` (the image's own
     working directory kept)."""
-    compose = ["docker", "compose", "--progress", "quiet"]
-    quiet: dict[str, Any] = {"cwd": REPO_ROOT, "stdin": subprocess.DEVNULL}
-    subprocess.run([*compose, "build", service], check=True, **quiet)
+    build_service(service)
+    command = service_command(service, args, mount, at=at, as_root=as_root)
+    subprocess.run(command, check=True, **QUIET)
+
+
+def service_lines(
+    service: str, args: list[str], mount: Path, *, at: str = "/w"
+) -> Iterator[bytes]:
+    """The same, giving what the program writes, a line at a time as it comes (too much
+    of it for a file)."""
+    build_service(service)
+    command = service_command(service, args, mount, at=at, as_root=False)
+    with subprocess.Popen(command, stdout=subprocess.PIPE, **QUIET) as running:
+        assert running.stdout is not None  # asked for just above
+        yield from running.stdout
+    if running.returncode:
+        raise subprocess.CalledProcessError(running.returncode, command)
+
+
+def build_service(service: str) -> None:
+    subprocess.run([*COMPOSE, "build", service], check=True, **QUIET)
     remove_superseded_images()
+
+
+def service_command(
+    service: str, args: list[str], mount: Path, *, at: str, as_root: bool
+) -> list[str]:
     entry, rest = program(args, as_root)
     if not as_root:
         entry, rest = ["--entrypoint", args[0]], args[1:]
-    subprocess.run(
-        [
-            *compose,
-            "run",
-            "--rm",
-            "--no-deps",
-            "-T",
-            *options(mount, at, None, as_root),
-            *entry,
-            service,
-            *rest,
-        ],
-        check=True,
-        **quiet,
-    )
+    return [
+        *COMPOSE,
+        "run",
+        "--rm",
+        "--no-deps",
+        "-T",
+        *options(mount, at, None, as_root),
+        *entry,
+        service,
+        *rest,
+    ]
 
 
 def run_backend_module(module: str, folder: Path, area: str) -> None:

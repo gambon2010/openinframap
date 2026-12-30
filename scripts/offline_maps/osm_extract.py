@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 import netsafe
@@ -53,8 +54,20 @@ def cut_out(area: str, out: Path, filters: list[str]) -> None:
 
 
 def run_osmium(*args: str | Path) -> None:
-    """osmium (in Docker) with `args`; the files among them (Paths) seen through the
-    one folder holding them all, mounted."""
+    """osmium (in Docker) with `args`; the files among them are Paths."""
+    command, mount = mounted(args)
+    docker.run_service("osmium", command, mount, at="/w")
+
+
+def osmium_lines(*args: str | Path) -> Iterator[bytes]:
+    """The same, giving what osmium writes, a line at a time."""
+    command, mount = mounted(args)
+    return docker.service_lines("osmium", command, mount, at="/w")
+
+
+def mounted(args: tuple[str | Path, ...]) -> tuple[list[str], Path]:
+    """osmium's command with its files seen through the one folder holding them all, and
+    that folder, to mount."""
     files = [arg.resolve() for arg in args if isinstance(arg, Path)]
     mount = Path(os.path.commonpath([file.parent for file in files]))
 
@@ -63,7 +76,7 @@ def run_osmium(*args: str | Path) -> None:
             return f"/w/{arg.resolve().relative_to(mount)}"
         return arg
 
-    docker.run_service("osmium", ["osmium", *map(inside, args)], mount, at="/w")
+    return ["osmium", *map(inside, args)], mount
 
 
 def built_region_extract(connection) -> Path:

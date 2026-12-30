@@ -89,6 +89,7 @@ import_osm() {
     # (scripts/osm_objects.py): the views after it read them.
     run_schema views distances stats osm-objects
     run_with_timer "Reading the fork's OpenStreetMap objects" load_osm_objects "$PBF_SOURCE"
+    run_with_timer "Reading the large buildings" load_large_buildings "$PBF_SOURCE"
     run_with_timer --keep-going "Reading the peaks' missing altitudes from the terrain" read_peak_heights \
         || warn "Reading the peaks' missing altitudes failed: those peaks show without one."
 

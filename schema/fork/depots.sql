@@ -36,7 +36,7 @@ SELECT w.aiot, string_agg(DISTINCT c.name, ', ' ORDER BY c.name) AS names
 
 DROP TABLE IF EXISTS depot CASCADE;
 CREATE TABLE depot (
-    id bigint PRIMARY KEY,           -- the register's number
+    id bigint PRIMARY KEY,           -- the register's number, or its company's SIRET
     name text NOT NULL,              -- the operator, as registered
     use text NOT NULL,               -- depot-uses.sql's, or unknown
     basis text,                      -- document, words, name, web (found by hand); food_list, activity
@@ -49,14 +49,16 @@ CREATE TABLE depot (
     company_closed date,             -- its company has left since
     also_here text,
     rubriques text[] NOT NULL,
-    volume bigint,
+    volume bigint,                   -- m³, as registered
+    building_area integer,           -- m², of a smaller one's building
     seveso text,
     commune text,
     from_zoom smallint NOT NULL,
     geometry geometry(Point, 3857) NOT NULL
 );
 
-INSERT INTO depot
+INSERT INTO depot (id, name, use, basis, goods, tenants, why, said, url, activity, company_closed,
+                   also_here, rubriques, volume, seveso, commune, from_zoom, geometry)
 SELECT w.aiot, w.name,
        coalesce(found.use, maker.use, food.use, declared.use, 'unknown'),
        CASE WHEN found.use IS NOT NULL THEN found.basis

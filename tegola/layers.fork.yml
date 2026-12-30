@@ -183,6 +183,7 @@ layers:
       - name: rubriques
         sql: array_to_string(rubriques, ',')
       - name: volume
+      - name: building_area
       - name: seveso
       - name: commune
     id_field: id

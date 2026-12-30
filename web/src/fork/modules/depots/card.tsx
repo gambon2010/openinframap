@@ -42,6 +42,7 @@ function depotRows(p: Properties): DetailsRow[] {
     [t('depots.also-here', 'Also registered here'), p.also_here],
     [t('depots.may-store', 'Allowed to store'), mayStore(p.rubriques)],
     [t('depots.volume', 'Volume'), p.volume && `${Number(p.volume).toLocaleString()} m³`],
+    [t('depots.building', 'Building'), p.building_area && `${Number(p.building_area).toLocaleString()} m²`],
     [t('extra.icpe.seveso', 'Seveso'), p.seveso],
     [t('extra.icpe.commune', 'Commune'), p.commune]
   ]

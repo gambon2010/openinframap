@@ -19,8 +19,11 @@ TABLES = """
     CREATE TABLE extra.food_site (siret bigint, activities text);
     CREATE TABLE extra.activity (code text, label text);
     CREATE TABLE extra.company (siret bigint, name text, activity text, address text, commune text,
-        closed date, lon real, lat real);
+        closed date, lon real, lat real, town text, workforce text, opened date,
+        rough boolean);
+    CREATE TABLE osm_large_building (osm_id text, area integer, geometry geometry);
 """
+COLD_STORE = 50000000000001
 LANDLORD, DRINKS, FACTORY, COLD = 10000000000001, 20000000000001, 30000000000001, 40000000000001  # fmt: skip
 
 
@@ -39,11 +42,13 @@ def cur():
         with connection.cursor() as cur:
             cur.execute(TABLES)
             fill(cur)
+            cur.execute((SCHEMA / "distances.sql").read_text())
             cur.execute((SCHEMA / "depot-uses.sql").read_text())
             cur.execute(
                 "INSERT INTO depot_finding (depot, use, goods, basis) VALUES (2, 'home', 'books', 'document')"
             )
             cur.execute((SCHEMA / "depots.sql").read_text())
+            cur.execute((SCHEMA / "smaller-depots.sql").read_text())
             yield cur
     finally:
         connection.close()
@@ -78,13 +83,39 @@ def fill(cur) -> None:
     ]
     for siret, name, activity, address, closed in companies:
         cur.execute(
-            "INSERT INTO extra.company VALUES (%s, %s, %s, %s, '67108', %s, 7.6, 48.5)",
+            "INSERT INTO extra.company VALUES (%s, %s, %s, %s, '67108', %s, 7.6, 48.5, 'Town')",
             (siret, name, activity, address, closed),
         )
+    fill_buildings(cur)
     cur.execute(
         "INSERT INTO extra.food_site VALUES (%s, 'I(CP);0(CS)'), (%s, 'VI(PP)')",
         (COLD, FACTORY),
     )
+
+
+def fill_buildings(cur) -> None:
+    """Three large buildings in a row away from the register's: two companies in the first,
+    ten in the second; an approved cold store beside the third."""
+    for number in (1, 2, 3):
+        cur.execute(
+            """INSERT INTO osm_large_building VALUES (%s, 3000, ST_Transform(ST_MakeEnvelope(
+                   7.7, 48.5 + %s * 0.01, 7.701, 48.501 + %s * 0.01, 4326), 3857))""",
+            (f"w{number}", number, number),
+        )
+    companies = [
+        (51, "Pro", "46.90Z", "", 48.5105),
+        (52, "Big", "46.38B", "21", 48.5105),
+        (53, "Carrier", "52.10B", "31", 48.5105),
+    ]
+    companies += [(60 + n, f"Office {n}", "46.90Z", "", 48.5205) for n in range(10)]
+    companies += [(COLD_STORE, "Ice", "46.32A", "", 48.5325)]
+    for siret, name, activity, workforce, lat in companies:
+        cur.execute(
+            """INSERT INTO extra.company (siret, name, activity, workforce, lon, lat, town)
+               VALUES (%s, %s, %s, %s, 7.7005, %s, 'Town')""",
+            (siret, name, activity, workforce, lat),
+        )
+    cur.execute("INSERT INTO extra.food_site VALUES (%s, '0(CS)')", (COLD_STORE,))
 
 
 def depot(cur, aiot: int, columns: str) -> tuple:
@@ -120,6 +151,17 @@ def test_who_else_is_at_the_very_address(cur):
 
 def test_the_largest_show_first(cur):
     assert [depot(cur, aiot, "from_zoom")[0] for aiot in (1, 2, 3, 4)] == [6, 8, 10, 10]
+
+
+def test_a_large_building_s_depot_is_its_largest_wholesaler(cur):
+    found = depot(cur, 52, "name, use, building_area, from_zoom, also_here")
+    assert found == ("Big", "food", 3000, 11, "Carrier, Pro")
+    assert depot(cur, 51, "name") is None
+
+
+def test_offices_are_no_depot_but_a_cold_store_is(cur):
+    assert depot(cur, 60, "name") is None
+    assert depot(cur, COLD_STORE, "use, basis") == ("food_cold", "food_list")
 
 
 def test_every_activity_s_use_has_its_icon(cur):

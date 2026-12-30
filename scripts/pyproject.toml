@@ -12,6 +12,7 @@ dependencies = [
     "httpx", # extra data's and the Wikidata cache's downloads
     "psycopg2-binary", # extra data and the Wikidata cache: the database
     "pillow", # sites' aerial photos drawn (site_photos.py)
+    "orjson>=3.10", # France's 50 million buildings read (osm_large_buildings.py)
     "duckdb>=2.0.1",      # SIRENE's Parquet files read and joined (extradata/sirene.py)
 ]
 

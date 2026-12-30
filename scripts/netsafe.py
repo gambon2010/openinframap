@@ -49,7 +49,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from pathlib import Path
 from typing import TypeVar
 
@@ -61,6 +61,9 @@ USER_AGENT = (
     "OpenInfraMap-local/1.0 (offline map setup, one operator, no mass scraping; "
     "https://github.com/gambon2010/openinframap)"
 )
+
+# For the sites that don't ask who is calling.
+GENERIC_USER_AGENT = "offline-map-setup/1.0"
 
 # The same settings as scripts/lib/net.sh (which exports them).
 WAIT_LIMIT = float(os.environ.get("NET_WAIT_SECONDS", "900"))
@@ -278,8 +281,14 @@ def safely(
         connection.wait(url, failed_at=started)
 
 
-def fetch(url: str, timeout: float = 60, user_agent: str = USER_AGENT) -> bytes | None:
-    """A URL's bytes, or None if the server has nothing there (400, 404)."""
+def fetch(
+    url: str,
+    timeout: float = 60,
+    user_agent: str = USER_AGENT,
+    missing: Collection[int] = MISSING,
+) -> bytes | None:
+    """A URL's bytes, or None if the server has nothing there (it answers one of
+    `missing`)."""
 
     def get() -> bytes | None:
         request = urllib.request.Request(url, headers={"User-Agent": user_agent})
@@ -287,7 +296,7 @@ def fetch(url: str, timeout: float = 60, user_agent: str = USER_AGENT) -> bytes 
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return response.read()
         except urllib.error.HTTPError as error:
-            if error.code in MISSING:
+            if error.code in missing:
                 return None
             raise
 

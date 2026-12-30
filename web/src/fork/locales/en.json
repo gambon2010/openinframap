@@ -1440,6 +1440,7 @@
       "gas": "flammable gas",
       "spirits": "spirits",
       "coal": "coal, charcoal, bitumen"
-    }
+    },
+    "building": "Building"
   }
 }

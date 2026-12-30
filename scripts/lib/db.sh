@@ -64,7 +64,7 @@ project_images() {
 SITE_SCHEMA_FILES=(site-rules site-overrides-named site-overrides-unnamed site-overrides-closed site-overrides-not-military site-overrides-likely site-overrides site-kinds sites site-parts site-points)
 
 # Those that make the depots, in the order they run.
-DEPOT_SCHEMA_FILES=(depot-uses depots)
+DEPOT_SCHEMA_FILES=(depot-uses depot-findings-1 depots smaller-depots)
 
 # The SQL files that make a built database, by name (schema_file finds them:
 # upstream's in schema/, the fork's in schema/fork/), in the order they run:
@@ -99,7 +99,9 @@ declare -A SCHEMA_LABELS=(
     [indoor]="Preparing building interiors"
     [extra]="Creating extra data tables"
     [depot-uses]="Reading what depots are used for"
+    [depot-findings-1]="Reading what was found about each depot"
     [depots]="Placing the depots"
+    [smaller-depots]="Finding the smaller depots"
     [search]="Preparing search"
     [poi]="Preparing the search for points of interest"
     [search-places]="Preparing the search for streets, waters, bridges and peaks"
@@ -129,7 +131,7 @@ run_schema() {
 
 # The code the fork's imported data is made by (relative to the repository): the
 # objects' and the interiors' loaders.
-LOADER_CODE=(scripts/osm_objects.py scripts/osm_groups.py scripts/osm_object_kinds.py scripts/osm_named_ways.py scripts/osm_markers.py scripts/indoor.py
+LOADER_CODE=(scripts/osm_objects.py scripts/osm_groups.py scripts/osm_object_kinds.py scripts/osm_named_ways.py scripts/osm_markers.py scripts/osm_large_buildings.py scripts/indoor.py
     web-backend/src/fork/indoor/link.py web-backend/src/fork/indoor/__main__.py)
 
 # import_hash — a fingerprint of what the imported data is made by: imposm's mapping
@@ -169,6 +171,15 @@ load_osm_objects() {
     local extract="${1:-}" args=()
     [[ -n "$extract" ]] && args+=(--extract "$extract")
     scripts_python "$REPO_ROOT/scripts/osm_objects.py" \
+        --db-url "postgresql://$DB_USER:osm@localhost:5432/$DB_NAME" "${args[@]}"
+}
+
+# load_large_buildings [EXTRACT] — the buildings large enough to be a depot, from the
+# region's extract (scripts/osm_large_buildings.py), into osm_large_building.
+load_large_buildings() {
+    local extract="${1:-}" args=()
+    [[ -n "$extract" ]] && args+=(--extract "$extract")
+    scripts_python "$REPO_ROOT/scripts/osm_large_buildings.py" \
         --db-url "postgresql://$DB_USER:osm@localhost:5432/$DB_NAME" "${args[@]}"
 }
 

@@ -55,6 +55,14 @@ CREATE TABLE IF NOT EXISTS osm_ref_way (
     geometry geometry(Geometry, 3857) NOT NULL    -- simplified (osm_markers.py)
 );
 CREATE INDEX IF NOT EXISTS osm_ref_way_geometry ON osm_ref_way USING gist (geometry);
+-- The large buildings that may be a depot (scripts/osm_large_buildings.py): depots.sql
+-- shows a wholesaler as one when it's in such a building.
+CREATE TABLE IF NOT EXISTS osm_large_building (
+    osm_id text PRIMARY KEY,         -- 'w4487769', 'r6'
+    area integer NOT NULL,           -- m²
+    geometry geometry(Geometry, 3857) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS osm_large_building_geometry ON osm_large_building USING gist (geometry);
 -- The altitude of the peaks and passes mapped without one: the terrain's there
 -- (web-backend terrain/peak_heights.py; landmarks.sql).
 CREATE TABLE IF NOT EXISTS osm_peak_height (

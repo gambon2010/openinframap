@@ -147,7 +147,7 @@ def test_every_schema_file_is_built_and_fingerprinted():
     script = script.replace('"${DEPOT_SCHEMA_FILES[@]}"', depots)
     ran = [
         name
-        for line in re.findall(r"^\s*run_schema ([a-z -]+)$", script, re.MULTILINE)
+        for line in re.findall(r"^\s*run_schema ([a-z0-9 -]+)$", script, re.MULTILINE)
         for name in line.split()
     ]
     assert ran == [name for name in built if name not in ("functions", "eez")]
