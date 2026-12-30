@@ -27,12 +27,14 @@ import { ItemSearch } from './search.ts'
 import { Layer, LayerGroup, type LayerSwitcher } from '@russss/maplibregl-layer-switcher'
 import { type LayerAsked, makeLayer } from '../../services/requests.ts'
 import { STATUS_PREFIX, statusLayers, statusSource } from './map/status-layers.ts'
+import { NOTES_PREFIX, noteLayers, noteSource } from './map/note-layers.ts'
+import { NoteBadge } from './ui/note-badge.tsx'
 import { STATES } from './model/status.constants.ts'
 import { stateName } from './model/status.ts'
 import { StatusBadge } from './ui/status-badge.tsx'
 import { connectStatusDetails } from './ui/status-details.tsx'
 import { connectStatusPicks } from './ui/status-picks.tsx'
-import type { StatusContext, StatusDisplay } from './ui/status-set.ts'
+import type { MarkDisplay, StatusContext } from './ui/status-set.ts'
 import { ItemTooltip } from './ui/item-tooltip.tsx'
 import { connectFloors, drawFloors, floorsLayers, floorsSource } from './map/floors.ts'
 
@@ -50,20 +52,25 @@ const itemSearch = new ItemSearch(() => {
   return { layers, hidden: store.hidden }
 })
 
-/** The statuses' entry in the layer switcher (in the map's address). */
+/** The statuses' and the notes' entries in the layer switcher (in the map's address). */
 const STATUS_SWITCHER_ID = 'statuses'
+const NOTES_SWITCHER_ID = 'notes'
 const KEY_BADGE_PX = 22
 const statusesTitle = () => t('userlayers.statuses', 'Statuses')
+const notesTitle = () => t('userlayers.notes-on-map', 'Notes')
 
-/** The switcher's "Statuses" entry, followed and switched on from the details. */
-class StatusEntry extends Changes implements StatusDisplay {
-  constructor(private readonly switcher: LayerSwitcher) {
+/** One of these entries, followed and switched on from the details. */
+class MarkEntry extends Changes implements MarkDisplay {
+  constructor(
+    private readonly switcher: LayerSwitcher,
+    private readonly id: string
+  ) {
     super()
     onEntriesChange(switcher, () => this.notify())
   }
 
-  shown = () => this.switcher._visible.includes(STATUS_SWITCHER_ID)
-  show = () => this.switcher.setVisibility(STATUS_SWITCHER_ID, true)
+  shown = () => this.switcher._visible.includes(this.id)
+  show = () => this.switcher.setVisibility(this.id, true)
 }
 
 /** A point another module asks a layer of, as a marker. */
@@ -73,16 +80,18 @@ const markerAt = ({ name, notes, lon, lat }: LayerAsked['points'][number]) => ({
 })
 
 const userlayers: ForkModule = {
-  // Copied buildings' floors (map/floors.ts), statuses on map features
-  // (map/status-layers.ts); the items themselves: the renderer.
-  sources: () => ({ ...floorsSource(), ...statusSource() }),
-  layers: () => [...floorsLayers(), ...statusLayers()],
-  // A click on a status's outline opens the feature; its badge: My layers' own click.
-  labelLayers: () => statusLayers().map((layer) => layer.id),
-  // Off: the map as if there were no statuses.
+  // Copied buildings' floors (map/floors.ts), statuses and notes on
+  // map features (map/status-layers.ts, note-layers.ts); the items themselves: the renderer.
+  sources: () => ({ ...floorsSource(), ...statusSource(), ...noteSource() }),
+  layers: () => [...floorsLayers(), ...statusLayers(), ...noteLayers()],
+  // A click on a status's outline opens the feature; its badge or a note's: My layers'
+  // own click.
+  labelLayers: () => [...statusLayers(), ...noteLayers()].map((layer) => layer.id),
+  // Off: the map as if there were none.
   switcherGroups: () => [
     new LayerGroup(t('userlayers.title', 'My layers'), [
-      new Layer(STATUS_SWITCHER_ID, statusesTitle(), STATUS_PREFIX, true)
+      new Layer(STATUS_SWITCHER_ID, statusesTitle(), STATUS_PREFIX, true),
+      new Layer(NOTES_SWITCHER_ID, notesTitle(), NOTES_PREFIX, true)
     ])
   ],
   key: async () => [
@@ -102,7 +111,8 @@ const userlayers: ForkModule = {
           <StatusBadge state="damaged" marks={{ disputed: true }} size={KEY_BADGE_PX} />
         ]
       ]
-    }
+    },
+    { title: notesTitle(), rows: [[t('userlayers.what.note', 'Note'), <NoteBadge size={KEY_BADGE_PX} />]] }
   ],
   shortcuts: userLayersShortcuts,
   searchProviders: () => [itemSearch],
@@ -138,10 +148,12 @@ const userlayers: ForkModule = {
     )
     const workspace = new Workspace(map, store, tools, renderer)
     workspace.addToMap()
-    const display = new StatusEntry(layerSwitcher)
+    const display = new MarkEntry(layerSwitcher, STATUS_SWITCHER_ID)
+    const noteDisplay = new MarkEntry(layerSwitcher, NOTES_SWITCHER_ID)
     const statuses: StatusContext = {
       ws: workspace,
       display,
+      noteDisplay,
       titleOf: (feature) =>
         infoPopup
           .nameTags(feature as MapGeoJSONFeature)
@@ -186,7 +198,9 @@ const userlayers: ForkModule = {
         layerOrder([...store.shown.layers.values()], store.personal)
       )
       return userLegend(layers, bounds, (item) => {
-        return store.view.isThere(item) && (!item.properties.status || display.shown())
+        const { kind } = item.properties
+        const switchedOn = kind === 'note' ? noteDisplay.shown() : kind !== 'status' || display.shown()
+        return store.view.isThere(item) && switchedOn
       })
     })
     void store.load()

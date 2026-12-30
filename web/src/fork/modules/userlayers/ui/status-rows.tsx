@@ -1,19 +1,19 @@
 // Fork: what setting a status shows around its form, for one thing (status-details.tsx)
-// or several (status-picks.tsx): the layer it goes into, and that the statuses are hidden
-// or still in your draft.
+// or several (status-picks.tsx): the layer it goes into, and that the statuses or notes are
+// hidden or still in your draft.
 import { t } from '../../../core/i18n.ts'
 import { useChanges } from '../../../ui/react/use-changes.ts'
 import type { UserLayer } from '../model/model.ts'
 import type { Store } from '../state/store.ts'
 import { ActionButton } from './buttons.tsx'
 import { FormRow, type Option, Select } from '../../../ui/form.tsx'
-import { type StatusContext, openLayers } from './status-set.ts'
+import { type MarkDisplay, type StatusContext, openLayers } from './status-set.ts'
 
 export function LayerRow({ store, layer }: { store: Store; layer: UserLayer }) {
   return (
     <FormRow
       label={t('userlayers.status.layer', 'In layer')}
-      help={t('userlayers.status.layer-help', 'The layer whose status this is: also where new items go')}
+      help={t('userlayers.status.layer-help', 'The layer these are in: also where new items go')}
     >
       <Select
         options={openLayers(store).map((each): Option => [each.id, each.name])}
@@ -47,6 +47,19 @@ export function Hints({ context: { ws, display } }: { context: StatusContext }) 
         />
       )}
     </>
+  )
+}
+
+/** That the map doesn't show the notes. */
+export function NotesHidden({ display }: { display: MarkDisplay }) {
+  useChanges(display)
+  if (display.shown()) return null
+  return (
+    <Hint
+      text={t('userlayers.note.hidden', 'Notes are hidden on the map.')}
+      action={t('userlayers.status.show', 'Show')}
+      onClick={() => display.show()}
+    />
   )
 }
 

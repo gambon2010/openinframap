@@ -1,5 +1,6 @@
 // Fork: My layers' geometry, pure: control points, the points that can be moved,
 // moving and centring shapes, sizes, the selection's shapes, an image's visible box.
+import area from '@turf/area'
 import { UserFeature } from '../model/model.ts'
 import { kindOf } from '../kinds/index.ts'
 import { axisWidth, axisWidthPoint, squareUp } from '../graphics/graphics.ts'
@@ -130,6 +131,16 @@ export function geometryCentre(geometry: GeoJSON.Geometry): [number, number] {
   else add(geometry.coordinates)
   if (!xs.length) return [0, 0]
   return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]
+}
+
+/** Where a feature's mark goes (a status's badge, a note's): its middle, or its largest
+ * part's when it's several areas (between them there's nothing to see). */
+export function markPosition(geometry: GeoJSON.Geometry): [number, number] {
+  if (geometry.type !== 'MultiPolygon') return geometryCentre(geometry)
+  const parts = geometry.coordinates.map((coordinates): GeoJSON.Polygon => ({ type: 'Polygon', coordinates }))
+  const sizes = parts.map((part) => area(part))
+  const largest = parts[sizes.indexOf(Math.max(...sizes))]
+  return geometryCentre(largest ?? geometry)
 }
 
 /** The box around an image's visible pixels (RGBA, alpha over a small threshold),

@@ -28,6 +28,7 @@ import { MeasureDrawer, type MeasureView } from './render-measures.ts'
 import { graphicFeatures, type GraphicsView } from './render-graphics.ts'
 import { Drafts } from './drafts.ts'
 import { type OthersItem, signed } from './others.ts'
+import { NOTE_MARK_LAYERS, drawNotes } from './note-layers.ts'
 import { STATUS_MARK_LAYERS, drawStatuses } from './status-layers.ts'
 import { overlayLayers } from './overlay-layers.ts'
 import { graphicsLibrary } from '../graphics/graphics.ts'
@@ -148,7 +149,9 @@ export class Renderer {
     if (this.last?.layers !== layers) return
     const mapLayersOf = this.drawLayers(layers, hidden)
     removeLeftovers(this.map, layers, new Set([...mapLayersOf.values()].flat()))
-    void drawStatuses(this.map, layers, hidden, this.orderOf?.() ?? [])
+    const order = this.orderOf?.() ?? []
+    void drawStatuses(this.map, layers, hidden, order)
+    void drawNotes(this.map, layers, hidden, order)
     this.ensureOverlays()
     // The selection drawn again as its item is now: its layer may have been hidden or
     // shown, and a resize handle needs the image, which may only be loaded now.
@@ -240,6 +243,7 @@ export class Renderer {
       .filter(
         (id) =>
           STATUS_MARK_LAYERS.includes(id) ||
+          NOTE_MARK_LAYERS.includes(id) ||
           (id.startsWith('user_') && !id.startsWith(SELECTION) && !id.startsWith(DRAFT))
       )
   }

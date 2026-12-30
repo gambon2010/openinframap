@@ -93,6 +93,6 @@ describe('the kinds', () => {
       KINDS.filter((k) => k.drawn !== 'standard')
         .map((k) => k.id)
         .sort()
-    ).toEqual(['copy', 'graphic', 'measure', 'status'])
+    ).toEqual(['copy', 'graphic', 'measure', 'note', 'status'])
   })
 })

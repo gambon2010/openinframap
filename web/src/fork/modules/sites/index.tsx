@@ -107,7 +107,17 @@ const sites: ForkModule = {
   popup: {
     // Shown as the title and "Type" instead; id is the tile's, count only on groups;
     // a part's what it is goes in its title.
-    hiddenKeys: ['id', 'category', 'importance', 'count', 'count_label', 'kinds', 'part', 'part_what'],
+    hiddenKeys: [
+      'id',
+      'category',
+      'importance',
+      'count',
+      'count_label',
+      'kinds',
+      'part',
+      'part_what',
+      'first_part'
+    ],
     renderKey: (key, value) => {
       if (key == 'kind') return <DetailsLine label={t('info.type')} value={site_kind_label(String(value))} />
       if (key == 'site_note')

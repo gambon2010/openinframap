@@ -1,10 +1,20 @@
 // Fork: "My layers" data, as the backend stores it (web-backend/src/fork/userdata.py).
-import type { FeatureStatus } from './status.types.ts'
+import type { FeatureStatus, FeatureSubject } from './status.types.ts'
 
 /** What a feature in a user layer is. Copies of map features keep their original
  * properties too, so they're drawn like the original. */
 export interface FeatureProps {
-  kind: 'symbol' | 'graphic' | 'image' | 'marker' | 'drawing' | 'building' | 'copy' | 'measure' | 'status'
+  kind:
+    | 'symbol'
+    | 'graphic'
+    | 'image'
+    | 'marker'
+    | 'drawing'
+    | 'building'
+    | 'copy'
+    | 'measure'
+    | 'status'
+    | 'note'
   name?: string
   /** symbol, graphic: its MIL-STD-2525C code (symbols drawn by @syncpoint/signs,
    * graphics by the C5ISR renderer from the control points in the geometry). */
@@ -40,6 +50,8 @@ export interface FeatureProps {
   floors?: CopiedFloors
   /** status: what's said of a map feature (model/status.ts); its note is in `notes`. */
   status?: FeatureStatus
+  /** note: the map feature it's on (model/notes.ts); its words are in `notes`. */
+  about?: FeatureSubject
   [key: string]: unknown
 }
 

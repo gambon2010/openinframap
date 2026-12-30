@@ -121,6 +121,13 @@ describe('a status', () => {
     const items = readFile(`x.${format}`, exportLayers([layer('Ours', [site])], format))
     expect(items).toEqual([{ geometry: site.geometry, properties: site.properties }])
   })
+
+  test.each(['geojson', 'kml'] as const)('so does a note, on the same feature: %s', (format) => {
+    const about = { layer: 'sites', id: -12 }
+    const note = { ...site, properties: { kind: 'note' as const, name: 'Hospital', notes: 'Closed', about } }
+    const items = readFile(`x.${format}`, exportLayers([layer('Ours', [note])], format))
+    expect(items).toEqual([{ geometry: note.geometry, properties: note.properties }])
+  })
 })
 
 describe('files from elsewhere', () => {

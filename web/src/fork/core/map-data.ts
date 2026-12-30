@@ -28,6 +28,16 @@ export async function sourceGeometry(
   }
 }
 
+/** What a site made by joining others is asked for as: it has no OpenStreetMap number,
+ * and its own changes at each build (schema/fork/site-parts.sql). */
+export const MERGED_SITE = 'merged_site'
+
+/** Such a site's lasting number (its first part's); null for anything else. */
+export function mergedSiteNumber({ properties }: Pick<GeoJSON.Feature, 'properties'>): number | null {
+  const number = Number(properties?.first_part)
+  return properties?.first_part && Number.isFinite(number) ? number : null
+}
+
 /** A geometry's first position, null for an empty one. */
 function firstPosition(g: GeoJSON.Geometry): GeoJSON.Position | null {
   switch (g.type) {

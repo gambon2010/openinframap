@@ -4,10 +4,11 @@
 import type { MapGeoJSONFeature } from 'maplibre-gl'
 import { t } from '../../../core/i18n.ts'
 import { BUILDINGS_SOURCE_LAYER, buildingId, isBuildingLayer } from '../../../core/buildings.ts'
+import { MERGED_SITE, mergedSiteNumber } from '../../../core/map-data.ts'
 import { relativeTime } from './fields.ts'
 import type { UserFeature, UserLayer } from './model.ts'
 import { STATES } from './status.constants.ts'
-import type { CarriedLine, FeatureStatus, StatusState, StatusSubject } from './status.types.ts'
+import type { CarriedLine, FeatureStatus, StatusState, FeatureSubject } from './status.types.ts'
 
 type TileFeature = Pick<MapGeoJSONFeature, 'id' | 'sourceLayer' | 'properties' | 'layer'>
 
@@ -25,12 +26,14 @@ const PLACE_DECIMALS = 5
 
 /** What tells a map feature apart from the others for good: its number, or null when
  * only its place can (subjectAt). */
-export function numberedSubject(feature: TileFeature): StatusSubject | null {
+export function numberedSubject(feature: TileFeature): FeatureSubject | null {
   if (isBuildingLayer(feature.layer.id)) {
     const id = buildingId(feature)
     return id === undefined ? null : { layer: BUILDINGS_SOURCE_LAYER, id }
   }
   const tileLayer = feature.sourceLayer ?? ''
+  const firstPart = mergedSiteNumber(feature)
+  if (firstPart !== null) return { layer: MERGED_SITE, id: firstPart }
   const field = tileLayer.startsWith(OPEN_DATA_PREFIX) ? OFFICIAL_NUMBERS[tileLayer] : 'osm_id'
   const value = field ? feature.properties[field] : undefined
   if (value === undefined || value === null || value === '' || !Number.isFinite(Number(value))) return null
@@ -38,12 +41,12 @@ export function numberedSubject(feature: TileFeature): StatusSubject | null {
 }
 
 /** An open data feature without a lasting number: known by its place. */
-export function subjectAt(tileLayer: string, [lon, lat]: GeoJSON.Position): StatusSubject {
+export function subjectAt(tileLayer: string, [lon, lat]: GeoJSON.Position): FeatureSubject {
   return { layer: tileLayer, at: [Number(lon.toFixed(PLACE_DECIMALS)), Number(lat.toFixed(PLACE_DECIMALS))] }
 }
 
 /** The same for two statuses about the same feature. */
-export function subjectKey(about: StatusSubject): string {
+export function subjectKey(about: FeatureSubject): string {
   return about.id !== undefined ? `${about.layer}:${about.id}` : `${about.layer}@${about.at?.join(',')}`
 }
 

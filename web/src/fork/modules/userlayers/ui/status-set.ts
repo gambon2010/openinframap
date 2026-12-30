@@ -15,8 +15,8 @@ import type { Store } from '../state/store.ts'
 import { type StatusChanges, newState } from './status-form.tsx'
 import type { Workspace } from './workspace.tsx'
 
-/** Whether the map shows the statuses (the Data layers panel's "Statuses"). */
-export interface StatusDisplay extends Changing {
+/** Whether the map shows the statuses, or the notes (their Data layers entry). */
+export interface MarkDisplay extends Changing {
   shown: () => boolean
   show: () => void
 }
@@ -26,7 +26,8 @@ export type TitleOf = (feature: Pick<MapGeoJSONFeature, 'layer' | 'properties'>)
 
 export interface StatusContext {
   ws: Workspace
-  display: StatusDisplay
+  display: MarkDisplay
+  noteDisplay: MarkDisplay
   titleOf: TitleOf
 }
 
@@ -111,20 +112,26 @@ function changedItems(layerId: string, items: UserFeature[], changes: StatusChan
   })
 }
 
-/** A thing's new status item: its whole shape, its name, a pylon's lines. */
-async function newStatus({ ws, titleOf }: StatusContext, { feature, about }: Thing, state: StatusState) {
+/** What an item about a thing keeps of it: its whole shape, its name (a pylon's number
+ * with it), a pylon's lines. */
+export async function describeThing({ ws, titleOf }: StatusContext, { feature }: Thing) {
   const [geometry, called, pylon] = await Promise.all([
     wholeShape(ws.map, feature),
     nameOf(feature, titleOf(feature)),
     pylonOf(feature)
   ])
+  const name = pylon?.number ? `${called} ${pylon.number}` : called
+  return { geometry, name, lines: pylon?.lines ?? [] }
+}
+
+async function newStatus(context: StatusContext, thing: Thing, state: StatusState) {
+  const { geometry, name, lines } = await describeThing(context, thing)
   const status: FeatureStatus = {
     state,
     seen_at: new Date().toISOString(),
-    about,
-    ...(pylon?.lines.length ? { lines: pylon.lines } : {})
+    about: thing.about,
+    ...(lines.length ? { lines } : {})
   }
-  const name = pylon?.number ? `${called} ${pylon.number}` : called
   return { geometry, properties: { kind: 'status' as const, name, status } }
 }
 

@@ -34,7 +34,8 @@ export const ITEM_GROUPS: [ItemGroup, string][] = [
   ['buildings', 'Buildings'],
   ['pictures', 'Pictures'],
   ['copies', 'Copies of map features'],
-  ['statuses', 'Statuses']
+  ['statuses', 'Statuses'],
+  ['notes', 'Notes on the map']
 ]
 
 /** A small sign's size on a row (a padlock), in pixels. */

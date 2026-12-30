@@ -9,6 +9,7 @@ import { kindOf } from '../kinds/index.ts'
 import { graphicSvg } from '../graphics/svg.ts'
 import { graphicName } from '../graphics/labels.ts'
 import { stateName } from '../model/status.ts'
+import { noteSvg } from './note-badge.ts'
 import { badgeSvg } from './status-badge.ts'
 import { positionsOf } from '../model/shapes.ts'
 
@@ -44,6 +45,7 @@ async function entryOf(f: UserFeature): Promise<LegendEntry | null> {
   }
   if (p.status)
     return { label: stateName(p.status.state), svg: badgeSvg(p.status.state, {}, LEGEND_BADGE_PX) }
+  if (kind.id === 'note') return { label: kind.what(f), svg: noteSvg(LEGEND_BADGE_PX) }
   // Copies are explained by the map's key, pictures and measurements by themselves.
   return null
 }

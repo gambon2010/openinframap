@@ -52,3 +52,4 @@ export type ItemGroup =
   | 'buildings'
   | 'copies'
   | 'statuses'
+  | 'notes'

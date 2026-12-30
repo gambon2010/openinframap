@@ -1,11 +1,11 @@
 // Fork: the map's own features that My layers can work on (copied: tools/copy.ts;
-// given a status: ui/status-details.tsx): which ones, and their whole shape.
+// given a status or a note: ui/status-details.tsx): which ones, and their whole shape.
 import type { Map, MapGeoJSONFeature } from 'maplibre-gl'
 import { BACKEND_BASE_URL, EXTRA_LINES_TILES, OIM_TILES } from '../../../config.ts'
 import { INTERIOR_PREFIX, exactOutline, isBuildingLayer } from '../../../core/buildings.ts'
-import { sourceGeometry } from '../../../core/map-data.ts'
+import { MERGED_SITE, mergedSiteNumber, sourceGeometry } from '../../../core/map-data.ts'
 import { numberedSubject, subjectAt } from '../model/status.ts'
-import type { CarriedLine, StatusSubject } from '../model/status.types.ts'
+import type { CarriedLine, FeatureSubject } from '../model/status.types.ts'
 
 // A pylon's number, written beside it: the pylon is the thing.
 const TOWER_NUMBER_LAYER = 'tower_number'
@@ -57,9 +57,9 @@ export function tileNumber(feature: MapGeoJSONFeature): number {
   return Number(feature.properties.osm_id ?? feature.properties.id)
 }
 
-/** What a status on this map feature is about; null when it can't have one, or its
+/** What a status or a note on this map feature is about; null when it can't have one, or its
  * exact place, needed to know it again, can't be had (the backend out of reach). */
-export async function statusSubject(map: Map, feature: MapGeoJSONFeature): Promise<StatusSubject | null> {
+export async function featureSubject(map: Map, feature: MapGeoJSONFeature): Promise<FeatureSubject | null> {
   if (!canHaveStatus(map, feature)) return null
   const numbered = numberedSubject(feature)
   if (numbered) return numbered
@@ -71,6 +71,9 @@ export async function statusSubject(map: Map, feature: MapGeoJSONFeature): Promi
 /** A map feature's whole shape (an icon's area too), else what's on screen. */
 export async function wholeShape(map: Map, feature: MapGeoJSONFeature): Promise<GeoJSON.Geometry> {
   if (isBuildingLayer(feature.layer.id)) return (await exactOutline(map, feature)) ?? feature.geometry
+  const firstPart = mergedSiteNumber(feature)
+  if (firstPart !== null)
+    return (await sourceGeometry(MERGED_SITE, firstPart, feature.geometry)) ?? feature.geometry
   const id = tileNumber(feature)
   if (!feature.sourceLayer || !Number.isFinite(id)) return feature.geometry
   return (await sourceGeometry(feature.sourceLayer, id, feature.geometry)) ?? feature.geometry

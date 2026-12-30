@@ -22,6 +22,8 @@ export function featureLabelParts(
   }
   const seen = p.modifiers?.['W'] ? fromDtg(p.modifiers['W']) : null
   if (seen) detail.push(relativeTime(seen, now))
+  // A note's words: what it's there for.
+  if (p.kind === 'note' && p.notes) detail.push(p.notes)
   return { name, what, detail: detail.join(' · ') }
 }
 

@@ -4,6 +4,7 @@
 //   library ODINv2 uses. It's big (3.5 MB), so it's only loaded when needed;
 // - a picture uploaded to the backend;
 // - a plain pin (marker).
+import type { Map as MapLibreMap } from 'maplibre-gl'
 import { imageUrl } from '../state/api.ts'
 import { LabelLevel } from '../model/fields.types.ts'
 import { readText, writeText } from '../../../core/storage.ts'
@@ -30,6 +31,13 @@ export async function loadImage(src: string): Promise<HTMLImageElement> {
   img.src = src
   await img.decode()
   return img
+}
+
+/** An SVG as an image of the map's, once (a new style has none again). */
+export async function addSvgImage(map: MapLibreMap, name: string, svg: string) {
+  if (map.hasImage(name)) return
+  const image = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`)
+  if (!map.hasImage(name)) map.addImage(name, image, { pixelRatio: ratio })
 }
 
 function canvas(width: number, height: number) {

@@ -1,7 +1,7 @@
 // Fork: a layer's items in the list, sorted into groups that fold (ui/outliner):
 // by side: friendly units and graphics, hostile units and graphics, neutral and
 // unknown units and graphics; then measurements, drawings and markers, buildings,
-// pictures, copies of map features, statuses. Empty groups aren't shown. Inside a group: what's
+// pictures, copies of map features, statuses, notes. Empty groups aren't shown. Inside a group: what's
 // present first, planned at the end; then by shape (arrows, lines, areas, points),
 // then by type (all the attack arrows one after the other), then by name. Pure.
 import { UserFeature } from '../../model/model.ts'
@@ -39,6 +39,8 @@ export function groupOf(feature: UserFeature): ItemGroup {
       return 'copies'
     case 'status':
       return 'statuses'
+    case 'note':
+      return 'notes'
     default:
       return 'drawings'
   }

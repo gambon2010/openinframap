@@ -36,3 +36,6 @@
   margin: 4px 0;
   text-align: left;
 }
+.oim-ul-note-other {
+  white-space: pre-line;
+}

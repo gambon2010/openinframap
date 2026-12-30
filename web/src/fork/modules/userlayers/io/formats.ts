@@ -225,7 +225,18 @@ export function toItem(geometry: GeoJSON.Geometry, raw: Record<string, unknown>)
     const value = raw[`oim:${key}`] ?? raw[key]
     if (
       typeof value !== 'string' ||
-      !['modifiers', 'copy', 'axis', 'axisWidth', 'size', 'width', 'radii', 'locked', 'status'].includes(key)
+      ![
+        'modifiers',
+        'copy',
+        'axis',
+        'axisWidth',
+        'size',
+        'width',
+        'radii',
+        'locked',
+        'status',
+        'about'
+      ].includes(key)
     )
       return value
     try {
@@ -324,11 +335,16 @@ export function readFile(fileName: string, text: string): Imported[] {
     const items = explode(geometry)
       .filter((g) => valid(g))
       .map((g) => toItem(flat(g), properties))
-    return items[0]?.properties.status ? [inOnePiece(items)] : items
+    return isOnOneFeature(items[0]) ? [inOnePiece(items)] : items
   })
 }
 
-/** A status's parts (a site of several areas) as the one item they were: it's about one
+/** A status or a note: about one map feature. */
+function isOnOneFeature(item: Imported | undefined): boolean {
+  return Boolean(item?.properties.status || item?.properties.about)
+}
+
+/** Its parts (a site of several areas) as the one item they were: it's about one
  * feature. */
 function inOnePiece(items: Imported[]): Imported {
   const [{ geometry: first, properties }] = items

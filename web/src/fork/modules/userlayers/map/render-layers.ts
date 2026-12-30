@@ -22,8 +22,9 @@ export function drawn(feature: UserFeature, conflict = false): GeoJSON.Feature {
       copy: undefined,
       // A copied building's floor plan: shown apart (floors.ts), not sent with each drawing.
       floors: undefined,
-      // Drawn by the status layers (status-layers.ts).
+      // Drawn by the status and note layers (status-layers.ts, note-layers.ts).
       status: undefined,
+      about: undefined,
       // Its floor shown: drawn without its fill, the plan under it showing.
       ...(shownFloor(feature.id) !== undefined ? { floor_shown: true } : {}),
       fid: feature.id,

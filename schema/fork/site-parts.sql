@@ -128,14 +128,15 @@ DROP MATERIALIZED VIEW IF EXISTS site_made_base;
 -- and joined (oim_made_base_margin, oim_made_base_closing), with ids after
 -- site_feature's; named after the place the works' names share (the Biesenberg) or
 -- the article (its link kept), else unnamed (titled by its kind). Its kind is its
--- parts' (site_basis: why.ts says it).
+-- parts' (site_basis: why.ts says it). Its id changes at each build: first_part, its
+-- parts' lowest OpenStreetMap number, is what a status or a note knows it by.
 CREATE MATERIALIZED VIEW site_made_base AS
 WITH military AS (
-    SELECT id, geometry, kind, tags, area, name FROM site_feature WHERE category IN ('military', 'military_disused')
+    SELECT id, osm_id, geometry, kind, tags, area, name FROM site_feature WHERE category IN ('military', 'military_disused')
 ), alone AS (
     -- Buildings with no military site around them (disused ones too: an Atlantic
     -- Wall or Maginot strongpoint's bunkers, their base grey as they are).
-    SELECT p.id, p.geometry, p.kind, oim_work_place(p.name) AS place,
+    SELECT p.id, p.osm_id, p.geometry, p.kind, oim_work_place(p.name) AS place,
            lower(unaccent(oim_work_place(p.name))) AS stem
       FROM military p
      WHERE is_military_building(p.tags, p.area)
@@ -173,7 +174,7 @@ WITH military AS (
 ), placed AS (
     -- Each one's group: the place it's in, where the owner made one base of a place
     -- (site_made_base_whole: numbered below 0), else its stem group, else its cluster.
-    SELECT named.id, named.geometry, named.kind, named.place, named.stem_group, whole.n IS NOT NULL AS whole_place,
+    SELECT named.id, named.osm_id, named.geometry, named.kind, named.place, named.stem_group, whole.n IS NOT NULL AS whole_place,
            CASE WHEN whole.n IS NOT NULL THEN 'whole|' || whole.n
                 WHEN named.stem_group IS NOT NULL THEN 'stem|' || named.stem_group
                 WHEN named.cluster IS NOT NULL THEN 'cluster|' || named.cluster END AS base_key
@@ -199,7 +200,7 @@ WITH military AS (
 ), article_plot AS (
     -- Unnamed areas, not buildings, sharing a Wikipedia article within reach, no
     -- military site around them.
-    SELECT p.geometry, p.kind, p.tags->'wikipedia' AS article,
+    SELECT p.osm_id, p.geometry, p.kind, p.tags->'wikipedia' AS article,
            ST_ClusterDBSCAN(ST_Scale(p.geometry, 1 / oim_stretch_at(p.geometry), 1 / oim_stretch_at(p.geometry)),
                             eps := oim_article_reach(), minpoints := 2)
                OVER (PARTITION BY p.tags->'wikipedia') AS cluster
@@ -213,7 +214,7 @@ WITH military AS (
     -- Named as its works' place is most often written (accents kept).
     SELECT kind, mode() WITHIN GROUP (ORDER BY split.place) FILTER (WHERE split.stem_group IS NOT NULL
                                                                      AND lower(unaccent(split.place)) = split_part(split.stem_group, '|', 1)) AS name,
-           hstore('site_basis', 'inside') AS tags,
+           hstore(ARRAY['site_basis', 'inside', 'first_part', min(osm_id)::text]) AS tags,
            ST_Union(ST_Buffer(geometry, oim_units(oim_made_base_margin(), geometry))) AS geometry
       FROM split
      GROUP BY kind, base_key, piece
@@ -222,7 +223,7 @@ WITH military AS (
     -- of the kind its plots say most often, saying more than a military area.
     SELECT coalesce(mode() WITHIN GROUP (ORDER BY kind) FILTER (WHERE kind <> 'military_area'), 'military_area'),
            regexp_replace(article, '^[a-z-]+:', ''),
-           hstore('wikipedia', article) || hstore('site_basis', 'inside'),
+           hstore(ARRAY['wikipedia', article, 'site_basis', 'inside', 'first_part', min(osm_id)::text]),
            ST_Union(ST_Buffer(geometry, oim_units(oim_made_base_margin(), geometry)))
       FROM article_plot WHERE cluster IS NOT NULL
      GROUP BY article, cluster

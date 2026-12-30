@@ -5,6 +5,7 @@ import { MAX_SIZE, MIN_SIZE } from './render.constants.ts'
 import {
   controlPoints,
   geometryCentre,
+  markPosition,
   moveVertex,
   resizable,
   selectionFeatures,
@@ -173,6 +174,11 @@ describe('copy and paste', () => {
     expect(geometryCentre(square)).toEqual([0.5, 0.5])
     expect(geometryCentre(line)).toEqual([1, 0.5])
     expect(geometryCentre({ type: 'Point', coordinates: [3, 4] })).toEqual([3, 4])
+    // A mark: on the largest of several areas, not between them.
+    const far = square.coordinates.map((ring) => ring.map(([x, y]) => [10 + 3 * x, 3 * y]))
+    expect(markPosition({ type: 'MultiPolygon', coordinates: [square.coordinates, far] })).toEqual([
+      11.5, 1.5
+    ])
   })
 
   test('pasting at a point: the centre lands there', () => {

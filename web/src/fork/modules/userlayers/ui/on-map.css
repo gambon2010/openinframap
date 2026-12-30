@@ -16,6 +16,11 @@
   pointer-events: none;
 }
 .oim-ul-tooltip small {
+  /* A long note: its first lines. */
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
   color: var(--oim-text-color-light);
 }
 

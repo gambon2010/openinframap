@@ -6,16 +6,16 @@ import { Changes } from '../../../../core/changes.ts'
 import { inBatches } from '../../../../core/batches.ts'
 import { t } from '../../../../core/i18n.ts'
 import { numberedSubject, subjectKey } from '../../model/status.ts'
-import type { StatusSubject } from '../../model/status.types.ts'
+import type { FeatureSubject } from '../../model/status.types.ts'
 import { geometryCentre } from '../geometry.ts'
-import { canHaveStatus, statusSubject } from '../map-feature.ts'
+import { canHaveStatus, featureSubject } from '../map-feature.ts'
 import type { ToolsContext } from '../tools.types.ts'
 import { mapFeaturesIn } from './copy.ts'
 import type { ScreenBox } from './drag-box.ts'
 
 /** A thing of the map a status can be about. */
 export interface Thing {
-  about: StatusSubject
+  about: FeatureSubject
   feature: MapGeoJSONFeature
 }
 
@@ -121,7 +121,7 @@ async function thingsOf(c: ToolsContext, features: MapGeoJSONFeature[]): Promise
 }
 
 async function thingOf(c: ToolsContext, feature: MapGeoJSONFeature): Promise<Thing | null> {
-  const about = await statusSubject(c.map, feature)
+  const about = await featureSubject(c.map, feature)
   return about && { about, feature }
 }
 

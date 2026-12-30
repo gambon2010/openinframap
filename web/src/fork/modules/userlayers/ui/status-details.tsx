@@ -1,5 +1,6 @@
-// Fork: the "Status" section of a map feature's details (docs/plans/archive/statuses.md): what
-// your layer says of it, set and changed there, and what the other layers shown say.
+// Fork: the "Status and note" section of a map feature's details
+// (docs/plans/archive/statuses.md; the note: note-row.tsx): what your layer says of it,
+// set and changed there, and what the other layers shown say.
 // Goes into the layer new items go into; sent like any item.
 import { useMemo } from 'react'
 import type { MapGeoJSONFeature } from 'maplibre-gl'
@@ -7,20 +8,22 @@ import { t } from '../../../core/i18n.ts'
 import { addDetailsExtra } from '../../../ui/details.tsx'
 import { useChanges } from '../../../ui/react/use-changes.ts'
 import { useLoaded } from '../../../ui/react/use-loaded.ts'
-import { statusSubject } from '../map/map-feature.ts'
+import { featureSubject } from '../map/map-feature.ts'
 import type { Thing } from '../map/tools/pick-things.ts'
 import type { UserFeature, UserLayer } from '../model/model.ts'
+import { noteIn } from '../model/notes.ts'
 import { seenWords, statusIn, statusWords, subjectKey } from '../model/status.ts'
-import type { FeatureStatus, StatusSubject } from '../model/status.types.ts'
+import type { FeatureStatus, FeatureSubject } from '../model/status.types.ts'
 import type { Store } from '../state/store.ts'
 import { FormRow, NoteField } from '../../../ui/form.tsx'
+import { NoteRow, OtherNotes } from './note-row.tsx'
 import { StateChips, StatusRows } from './status-form.tsx'
 import { LinePylons, shownLayers } from './status-line.tsx'
-import { Hints, LayerRow } from './status-rows.tsx'
+import { Hints, LayerRow, NotesHidden } from './status-rows.tsx'
 import { type StatusContext, changeStatuses, targetLayer, useStatePicked } from './status-set.ts'
 
 /** What a status on a feature is about (null: it can't have one). */
-type SubjectOf = (feature: MapGeoJSONFeature) => Promise<StatusSubject | null>
+type SubjectOf = (feature: MapGeoJSONFeature) => Promise<FeatureSubject | null>
 
 // The tile layer of OpenStreetMap's power lines.
 const POWER_LINE_LAYER = 'power_line'
@@ -29,7 +32,7 @@ const POWER_LINE_LAYER = 'power_line'
  * the like (often long). */
 export function connectStatusDetails(context: StatusContext) {
   const { map, store } = context.ws
-  const subjectOf: SubjectOf = (feature) => statusSubject(map, feature)
+  const subjectOf: SubjectOf = (feature) => featureSubject(map, feature)
   addDetailsExtra('under-rows', ({ feature }) =>
     feature.sourceLayer === POWER_LINE_LAYER ? (
       <LinePylons map={map} store={store} way={Number(feature.properties.osm_id)} />
@@ -62,7 +65,7 @@ function StatusSection({ context, thing }: { context: StatusContext; thing: Thin
   if (!store.view.live) return null
   return (
     <section className="oim-ul-status">
-      <h4>{t('userlayers.status.title', 'Status in My layers')}</h4>
+      <h4>{t('userlayers.status.title-with-note', 'Status and note in My layers')}</h4>
       <fieldset className="oim-slot" disabled={Boolean(mine?.properties.locked)}>
         <StateChips current={setting ?? status?.state} onPick={pick} />
       </fieldset>
@@ -70,12 +73,15 @@ function StatusSection({ context, thing }: { context: StatusContext; thing: Thin
         {layer && mine && status && (
           <OwnRows store={store} layer={layer} thing={thing} mine={mine} status={status} />
         )}
+        <NoteRow context={context} thing={thing} />
         {layer && <LayerRow store={store} layer={layer} />}
       </div>
       {otherStatuses(store, layer, key).map((other) => (
         <OtherLine key={other.layer.id} {...other} />
       ))}
+      <OtherNotes store={store} target={layer} about={thing.about} />
       <Hints context={context} />
+      {layer && noteIn(layer, key) && <NotesHidden display={context.noteDisplay} />}
     </section>
   )
 }
@@ -98,7 +104,7 @@ function OwnRows({ store, layer, thing, mine, status }: OwnRowsProps) {
   return (
     <fieldset className="oim-slot" disabled={Boolean(mine.properties.locked)}>
       <StatusRows status={status} onChange={(changes) => changeStatuses(store, [thing], changes)} />
-      <FormRow label={t('userlayers.notes', 'Notes')}>
+      <FormRow label={t('userlayers.status.notes', 'About the status')}>
         <NoteField value={mine.properties.notes ?? ''} onChange={setNotes} field="status-note" />
       </FormRow>
     </fieldset>

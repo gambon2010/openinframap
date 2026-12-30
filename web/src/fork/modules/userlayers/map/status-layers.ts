@@ -18,10 +18,10 @@ import {
 import { STATES, STATE_COLOURS } from '../model/status.constants.ts'
 import type { StatusState } from '../model/status.types.ts'
 import { sortLayers } from '../ui/outliner/order.ts'
-import { geometryCentre } from './geometry.ts'
+import { markPosition } from './geometry.ts'
 import { POINT } from './render.constants.ts'
 import { badgeSvg, pinSvg } from './status-badge.ts'
-import { loadImage, ratio } from './symbols.ts'
+import { addSvgImage, ratio } from './symbols.ts'
 
 /** Every status layer's id starts with this (the layer switcher's prefix). */
 export const STATUS_PREFIX = 'status_'
@@ -237,7 +237,7 @@ export function lineFeature({ line, status }: AffectedLine): GeoJSON.Feature {
 /** A status as drawn: the feature's shape, and its badge, dot or pin. */
 export function statusFeatures({ item, status, disputed }: ShownStatus): GeoJSON.Feature[] {
   const role = status.lines && isTrouble(status.state) ? 'pin' : 'mark'
-  const middle: GeoJSON.Point = { type: 'Point', coordinates: geometryCentre(item.geometry) }
+  const middle: GeoJSON.Point = { type: 'Point', coordinates: markPosition(item.geometry) }
   return [
     drawnFeature('shape', item.geometry, status),
     drawnFeature(role, middle, status, {
@@ -260,13 +260,7 @@ async function addImages(map: Map) {
       for (const disputed of choices) {
         const marks = { unconfirmed, disputed }
         const name = (role: 'pin' | 'mark') => imageName(role, state, unconfirmed, disputed)
-        await addImage(map, name('mark'), badgeSvg(state, marks, BADGE_PX * ratio))
-        await addImage(map, name('pin'), pinSvg(state, marks, PIN_PX * ratio))
+        await addSvgImage(map, name('mark'), badgeSvg(state, marks, BADGE_PX * ratio))
+        await addSvgImage(map, name('pin'), pinSvg(state, marks, PIN_PX * ratio))
       }
-}
-
-async function addImage(map: Map, name: string, svg: string) {
-  if (map.hasImage(name)) return
-  const image = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`)
-  if (!map.hasImage(name)) map.addImage(name, image, { pixelRatio: ratio })
 }

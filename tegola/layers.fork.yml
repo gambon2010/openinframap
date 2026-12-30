@@ -188,6 +188,9 @@ layers:
         sql: tags -> 'site_why'
       - name: site_basis
         sql: tags -> 'site_basis'
+      # A base made by joining sites (site-parts.sql): what it's known by.
+      - name: first_part
+        sql: tags -> 'first_part'
       # A building part's height in 3D (metres, or floors).
       - name: height
         sql: tags -> 'height'
@@ -228,6 +231,9 @@ layers:
         sql: tags -> 'site_why'
       - name: site_basis
         sql: tags -> 'site_basis'
+      # A base made by joining sites (site-parts.sql): what it's known by.
+      - name: first_part
+        sql: tags -> 'first_part'
       - name: operator
         sql: tags -> 'operator'
       - name: religion

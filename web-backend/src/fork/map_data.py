@@ -58,8 +58,11 @@ SOURCE_TABLES: dict[str, tuple[str, str]] = {
     "extra_facility": ("extra.facility", "id"),
     "extra_repeater": ("extra.repeater_site", "id"),
     "landmark": ("landmark", "id"),
-    "sites_area": ("site_tile", "id"),
-    "sites_point": ("site_tile", "id"),
+    "sites_area": ("osm_site", "osm_id"),
+    "sites_point": ("osm_site", "osm_id"),
+    # A base made by joining sites (site-parts.sql): not a tile layer's name, what the
+    # frontend calls them (core/map-data.ts).
+    "merged_site": ("site_made_base", "(tags->'first_part')::bigint"),
 }
 
 

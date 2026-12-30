@@ -44,6 +44,13 @@ describe('which feature a status is about', () => {
     expect(numberedSubject(tile('extra_facility', { id: 5 }))).toBeNull()
   })
 
+  test('a site made by joining others: its first part’s number (its own changes at each build)', () => {
+    const area = numberedSubject(tile('sites_area', { first_part: '-42' }, 'sites_military_area', 229_832))
+    const icon = numberedSubject(tile('sites_point', { first_part: '-42' }, 'sites_military_icon', 230_001))
+    expect(area).toEqual({ layer: 'merged_site', id: -42 })
+    expect(icon).toEqual(area)
+  })
+
   test('without one: its place, to about a metre', () => {
     const key = subjectKey(subjectAt('extra_power_substation', [7.4722213, 48.6466001]))
     expect(subjectKey(subjectAt('extra_power_substation', [7.4722214, 48.6466004]))).toBe(key)

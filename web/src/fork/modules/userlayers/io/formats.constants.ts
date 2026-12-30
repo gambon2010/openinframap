@@ -16,6 +16,7 @@ export const OWN = [
   'radii',
   'locked',
   'status',
+  'about',
   'valid_from',
   'valid_to'
 ]

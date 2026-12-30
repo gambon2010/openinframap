@@ -27,7 +27,8 @@
     "peaks": "Peaks and passes",
     "tall-towers": "Tall towers (50 m or more)",
     "repeaters": "Amateur radio repeaters",
-    "landmarks": "Landmarks"
+    "landmarks": "Landmarks",
+    "small-railways": "Narrow-gauge and tourist railways"
   },
   "search": {
     "place": {
@@ -396,7 +397,7 @@
       "disputed": "Another layer says otherwise",
       "title": "Status in My layers",
       "layer": "In layer",
-      "layer-help": "The layer whose status this is: also where new items go",
+      "layer-help": "The layer these are in: also where new items go",
       "hidden": "Statuses are hidden on the map.",
       "show": "Show",
       "unconfirmed-help": "A report nobody has checked: dashed on the map, with a \"?\"",
@@ -413,7 +414,9 @@
       "hint": "Click pylons, substations, sites, buildings... (again: take one out), or Shift + drag a box; then choose their status. Esc to stop.",
       "picked_one": "1 thing picked",
       "picked_other": "{{count}} things picked",
-      "in-draft": "In your draft: only you see it."
+      "in-draft": "In your draft: only you see it.",
+      "title-with-note": "Status and note in My layers",
+      "notes": "About the status"
     },
     "add-detail": "Add detail",
     "size": "Size",
@@ -443,7 +446,8 @@
       "measure-rings": "range rings",
       "measure-sight": "line of sight",
       "building": "building",
-      "status": "status"
+      "status": "status",
+      "note": "note"
     },
     "changed": {
       "moved": "moved",
@@ -715,7 +719,8 @@
       "measure-rings": "Range rings",
       "measure-sight": "Line of sight",
       "building": "Building",
-      "status": "Status"
+      "status": "Status",
+      "note": "Note"
     },
     "size-now": "Size: {{n}} %",
     "width-now": "Width: {{n}} %",
@@ -951,7 +956,13 @@
     "situations-title": "Situations: the moments given a name",
     "situations": "Situations",
     "by-piece": "By piece of work: one person’s changes together",
-    "by-change": "Change by change"
+    "by-change": "Change by change",
+    "notes-on-map": "Notes",
+    "note": {
+      "label": "Note",
+      "help": "What you want to remember of it; emptied, the note goes",
+      "hidden": "Notes are hidden on the map."
+    }
   },
   "tower": {
     "unnamed-line": "a line",
@@ -1057,12 +1068,15 @@
   "railways": {
     "main": "Main lines",
     "branch": "Branch lines",
-    "minor": "Other lines (industrial, heritage, narrow gauge)",
+    "minor": "Other lines (industrial, military)",
     "sidings": "Sidings and yards",
     "tram": "Trams",
     "metro": "Metro",
     "light-rail": "Light rail",
-    "depots": "Sidings and depots"
+    "depots": "Sidings and depots",
+    "narrow-gauge": "Narrow-gauge lines",
+    "tourist": "Tourist and heritage lines",
+    "funicular": "Funiculars and monorails"
   },
   "names": {
     "petroleum": {
