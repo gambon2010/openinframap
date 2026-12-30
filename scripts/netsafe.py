@@ -55,15 +55,8 @@ from typing import TypeVar
 
 T = TypeVar("T")
 
-# Who is asking, for every download (servers want to know; Wikimedia's policy
-# asks for a contact address: update it if you fork).
-USER_AGENT = (
-    "OpenInfraMap-local/1.0 (offline map setup, one operator, no mass scraping; "
-    "https://github.com/gambon2010/openinframap)"
-)
-
-# For the sites that don't ask who is calling.
-GENERIC_USER_AGENT = "offline-map-setup/1.0"
+# Who is asking, for every download: what it is, never whose it is.
+USER_AGENT = "offline-map-setup/1.0"
 
 # The same settings as scripts/lib/net.sh (which exports them).
 WAIT_LIMIT = float(os.environ.get("NET_WAIT_SECONDS", "900"))
@@ -284,14 +277,13 @@ def safely(
 def fetch(
     url: str,
     timeout: float = 60,
-    user_agent: str = USER_AGENT,
     missing: Collection[int] = MISSING,
 ) -> bytes | None:
     """A URL's bytes, or None if the server has nothing there (it answers one of
     `missing`)."""
 
     def get() -> bytes | None:
-        request = urllib.request.Request(url, headers={"User-Agent": user_agent})
+        request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return response.read()
@@ -325,7 +317,6 @@ def fetch_file(
     url: str,
     path: Path,
     timeout: float = 60,
-    user_agent: str = USER_AGENT,
     progress: Callable[[int], None] | None = None,
     limit: RateLimit | None = None,
 ) -> None:
@@ -337,7 +328,7 @@ def fetch_file(
 
     def get() -> None:
         have = part.stat().st_size if part.exists() else 0
-        headers = {"User-Agent": user_agent}
+        headers = {"User-Agent": USER_AGENT}
         if have:
             headers["Range"] = f"bytes={have}-"
         request = urllib.request.Request(url, headers=headers)

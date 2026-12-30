@@ -78,7 +78,7 @@ class FrenchDepots(FrenchSource):
     def download_food_sites(self) -> Path:
         """The list, kept (downloaded again with --refresh, once read without fault)."""
         if self.refresh or not self.FOOD_FILE.exists():
-            content = netsafe.fetch(FOOD_SITES, user_agent=netsafe.GENERIC_USER_AGENT)
+            content = netsafe.fetch(FOOD_SITES)
             if content is None:
                 raise SystemExit(f"DGAL: the list is gone from {FOOD_SITES}.")
             self.FOOD_FILE.parent.mkdir(parents=True, exist_ok=True)

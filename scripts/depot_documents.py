@@ -100,7 +100,6 @@ def fetch_french_letters() -> None:
     netsafe.fetch_file(
         FRENCH_LETTERS,
         LETTERS_DIR / "fra.traineddata",
-        user_agent=netsafe.GENERIC_USER_AGENT,
     )
 
 
@@ -171,9 +170,7 @@ asking = threading.Lock()
 def read_document(document: Document) -> Document:
     """The document with its text."""
     with asking:
-        content = netsafe.fetch(
-            document.url, user_agent=netsafe.GENERIC_USER_AGENT, missing=LOST
-        )
+        content = netsafe.fetch(document.url, missing=LOST)
         time.sleep(PAUSE)
     with tempfile.TemporaryDirectory() as folder:
         pdf = Path(folder) / "document.pdf"

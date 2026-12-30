@@ -14,7 +14,7 @@ Usage:
     uv run scripts/fetch_images.py --db-url postgresql://osm:osm@localhost:5432/osm
 
 Wikimedia API etiquette: https://www.mediawiki.org/wiki/API:Etiquette
-  - Descriptive User-Agent with contact URL
+  - Descriptive User-Agent (no contact address: it would name the user)
   - No concurrent requests
   - 1 API request per second (Wikidata + Commons MediaWiki endpoints)
   - 1 image download per second (upload.wikimedia.org CDN)
