@@ -105,8 +105,11 @@ reflections in streets, indoors.
 
 - IGN's BD TOPO, which gives buildings' heights: 327 MB for Bas-Rhin, 16 GB for all of
   France in one go (compressed, every theme). Only the buildings are kept, as heights on the
-  grid; the download can go afterwards. How many buildings do have a height is checked on
-  Bas-Rhin first.
+  grid; the download can go afterwards. Asked of IGN's server
+  (2026-12-31): 95 to 99 % of buildings have a height, in Strasbourg, Paris, Obernai, a
+  Vosges valley and rural Creuse. In central Strasbourg most are given to 2.5 m, some to 1 m.
+- IGN's laser survey (LiDAR HD, heights every 50 cm, about 10 cm exact) has the trees too, but
+  comes as one file per km². For a chosen area it could come later; IGN announces a 5 m version.
 - Also used by the line of sight and the 3D view, where 5 m is just as wrong.
 - Trees stay at one height (15 m, changeable).
 
@@ -124,7 +127,6 @@ reflections in streets, indoors.
 
 ## To decide
 
-1. **Which radios** do you use or want to simulate? The presets above are common ones;
-   real models or frequencies would make better ones.
+1. **Which radios:** the presets above (decided 2026-12-31).
 2. **Real building heights (step 5):** all of France (16 GB to download), or only some départements?
    Recommended: Bas-Rhin first (327 MB), then all of France if the difference shows.
