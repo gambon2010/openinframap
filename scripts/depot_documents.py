@@ -6,12 +6,16 @@ step 2). What they say goes by hand into schema/fork/depot-findings.sql; the map
 none of this.
 
     uv run --project scripts scripts/depot_documents.py
+    uv run --project scripts scripts/depot_documents.py --whole NUMBER...
+
+The latest document of each site, the sites whose company's activity says nothing first;
+--whole reads all those of the sites given (their ICPE numbers), when the latest didn't tell.
 
 A file per site in data/downloads/extra/fr-icpe-documents/; a site already there is
 skipped, so a run stopped goes on where it was. The PDFs aren't kept (about 20 GB). Two in
 three are scans, or text no program can read: read by OCR (Tesseract, with French letters
 downloaded once). Needs pdftotext, pdftoppm and tesseract on this computer, and SIRENE
-imported (whose activity says nothing: those sites are read whole).
+imported (the companies' activities).
 """
 
 from __future__ import annotations
@@ -41,13 +45,11 @@ FOLDER = EXTRA_DIR / "fr-icpe-documents"
 LETTERS_DIR = EXTRA_DIR / "tesseract"
 FRENCH_LETTERS = "https://github.com/tesseract-ocr/tessdata_fast/raw/main/fra.traineddata"  # fmt: skip
 
-# Every document of a site whose activity says nothing, else the latest only (its tenants).
-LATEST_ONLY = 1
 # What Géorisques answers for a document it lists but has lost.
 LOST = (*netsafe.MISSING, 500)
 # Between two requests to Géorisques (seconds), one at a time: at about 100 a minute it
 # stopped answering this computer after a quarter of an hour.
-PAUSE = 2.0
+PAUSE = 10.0
 READERS = max(1, min(12, (os.cpu_count() or 2) - 2))
 # A document's pages read by OCR: what the site is comes first, its rules after.
 OCR_PAGES = 25
@@ -74,14 +76,19 @@ class Document:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db-url", default=DEFAULT_URL)
+    parser.add_argument("--whole", nargs="+", metavar="NUMBER", default=[])
     args = parser.parse_args()
     FOLDER.mkdir(parents=True, exist_ok=True)
     fetch_french_letters()
-    read_whole = sites_to_read_whole(args.db_url)
-    left = [w for w in in_reading_order(read_whole) if not file_of(w.aiot).exists()]
-    print(f"{len(left)} sites to read, {len(read_whole)} of them whole", flush=True)
+    whole = bool(args.whole)
+    if whole:
+        left = [w for w in read_warehouses() if w.aiot in args.whole]
+    else:
+        ordered = in_reading_order(sites_with_no_telling_activity(args.db_url))
+        left = [w for w in ordered if not file_of(w.aiot).exists()]
+    print(f"{len(left)} sites to read", flush=True)
     with ThreadPoolExecutor(READERS) as pool:
-        jobs = [pool.submit(read_site, w, w.aiot in read_whole) for w in left]
+        jobs = [pool.submit(read_site, w, whole) for w in left]
         for done, job in enumerate(as_completed(jobs), 1):
             job.result()
             if done % 50 == 0 or done == len(jobs):
@@ -97,7 +104,7 @@ def fetch_french_letters() -> None:
     )
 
 
-def sites_to_read_whole(db_url: str) -> set[str]:
+def sites_with_no_telling_activity(db_url: str) -> set[str]:
     """The warehouses whose company's activity doesn't say what they hold."""
     with psycopg2.connect(db_url) as connection, connection.cursor() as cursor:
         cursor.execute(
@@ -109,7 +116,7 @@ def sites_to_read_whole(db_url: str) -> set[str]:
 
 
 def in_reading_order(first: set[str]) -> list[Warehouse]:
-    """The sites to read whole before the others, the largest first."""
+    """The sites of `first` before the others, the largest first."""
     return sorted(
         read_warehouses(), key=lambda w: (w.aiot not in first, -(w.volume or 0))
     )
@@ -120,10 +127,11 @@ def file_of(aiot: str) -> Path:
 
 
 def read_site(warehouse: Warehouse, whole: bool) -> None:
-    """The site's documents read and kept, the file made in one go."""
+    """The site's documents (the latest only, unless `whole`) read and kept, the file made
+    in one go."""
     documents = documents_of(warehouse.record)
     if not whole:
-        documents = documents[:LATEST_ONLY]
+        documents = documents[:1]
     read = [read_document(document) for document in documents]
     path = file_of(warehouse.aiot)
     part = path.with_suffix(".part")

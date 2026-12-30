@@ -116,9 +116,9 @@ Each can be used on its own, tests first, checked in the real app.
 
 1. **The layer, from what's here:** the register's 3,895 warehouses, the use from the
    activity code, INPI's words, the food sites and the name. A little over half get a use.
-2. **The documents:** all of the 1,892 hard cases' (9,295 files), the latest report of the
-   others, for their tenants. At the sample's pace, about 5 and a half hours for the hard
-   cases, download and OCR, unattended; the others' reports come on top.
+2. **The documents:** the latest of each site, the hard cases first; a site's older ones only
+   when the latest doesn't tell (`--whole`). One request every 10 seconds: Géorisques stopped
+   answering at about 100 a minute (2026-12-30). About 3,200 left, 9 hours, unattended.
 3. **Reading what they say:** a script pulls out the sentences that name goods, tenants or
    clients; they're then read one by one, as the military sites were: a standard clause
    ("à l'exclusion des produits...") looks like an answer to a script. Then the web for the

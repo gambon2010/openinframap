@@ -764,8 +764,9 @@ approved food sites, its activity or its name. What nothing tells is "unknown".
 To correct one, or add what you know: its row in `schema/fork/depot-findings.sql` (its
 number is in the ICPE register's link, or its SIRET for a smaller one), then
 `bash scripts/rebuild-sql.sh`. What the public documents say comes from
-`uv run --project scripts scripts/depot_documents.py` (hours: Géorisques stops answering
-a computer that asks fast; run again, it goes on where it was) and
+`uv run --project scripts scripts/depot_documents.py` (hours, slow on
+purpose: Géorisques stops answering a computer that asks fast; run again, it goes on where
+it was; `--whole NUMBER` reads a site's older documents too) and
 `scripts/depot_sentences.py NUMBER`, which prints a site's telling sentences.
 
 ---
