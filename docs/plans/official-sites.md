@@ -12,22 +12,27 @@ keeps their official number, and **9,738 are on the map already**, by that numbe
 most 108 are missing. What the list adds is details: fuels sold, services, opening hours,
 card payment day and night, motorway or not.
 
-**Health sites** (FINESS, Ministry of Health, 48 MB, edition of May 2026): 102,939 entries.
-Many aren't places to show: home help, administrative bodies, training schools.
+**Health sites and shelters** (FINESS, now published by the Agence du Numérique en Santé):
+two files a month, the places (52 MB) and what each does (62 MB). The file first planned on
+stopped in May 2026: not used. 101,890 places are open in mainland France, which is what the
+map covers; many aren't places to show (home help, administrative bodies, schools).
 
-| | In the list | On the map by number | No number in common | of which nothing like it nearby |
-|---|---|---|---|---|
-| Pharmacies | 19,502 | 16,922 | 2,580 | 1,846 |
-| Hospitals, clinics, psychiatric centres | 5,407 | 2,268 | 3,139 | 2,615 |
-| Medical laboratories | 4,380 | 2,682 | 1,698 | 1,349 |
-| Nursing homes | 7,525 | 7,176 | 349 | 222 |
-| Health centres and group practices | 6,401 | 662 | 5,739 | 3,802 |
-| Dialysis | 629 | 76 | 553 | 524 |
-| Blood donation | 206 | 0 | 206 | 128 |
+| | Open, mainland | On the map's data by number |
+|---|---|---|
+| Pharmacies | 19,367 | 16,837 |
+| Nursing homes | 7,535 | 7,159 |
+| Health centres and group practices | 6,754 | 660 |
+| Hospitals, clinics, psychiatric centres | 5,502 | 2,259 |
+| Medical laboratories | 4,426 | 2,671 |
+| Dialysis | 650 | 76 |
+| Blood donation | 208 | 0 |
+| Shelters, all types | 10,246 | 478 |
 
-(Mainland France. "Nothing like it": no place of that kind with the same name within 400 m,
-none without a number within 100 m, none at all within 60 m.) OpenStreetMap has the
-laboratories, nursing homes and health centres too, but the map draws none of them today.
+The others are in OpenStreetMap without their number, or missing: only the matching will
+tell. OpenStreetMap has laboratories, nursing homes and health centres too, but the map
+draws none of them today. About 1,900 places have no position: found by their address (the
+addresses are on disk), or left to check. The files also give the company number (88 % of
+places), the closures, **who a place is for, the ages and how many places it has**.
 
 **Distance alone can't tell what's the same.** Tried on the pairs whose number is known,
 taking the nearest place of the same kind within 100 m:
@@ -38,9 +43,9 @@ taking the nearest place of the same kind within 100 m:
 | Nursing homes | 5,146 | 292 | 1,738 |
 | Hospitals and clinics | 1,025 | 135 | 1,108 |
 
-The official positions are the reason: a true pair is typically 9 m apart for a pharmacy but
+The official positions (measured on the May file) are the reason: a true pair is typically 9 m apart for a pharmacy but
 97 m for a hospital, and one hospital in ten is over 500 m off. A hospital also has several
-entries, one per activity. So most of the 2,615 "missing" hospitals probably aren't missing.
+entries, one per activity. So most hospitals without a number probably aren't missing.
 
 **The layers.** Between OpenInfraMap's and Critical sites:
 
@@ -84,6 +89,7 @@ stays, and its card says "no longer in the official list: may have closed".
 | Position, outline | OpenStreetMap; the list only for a new place |
 | Name | OpenStreetMap; the list's when there is none |
 | Official kind, number, who runs it, opening date | the official list |
+| Who it's for, ages, number of places | the official list |
 | Fuels, services | the official list, then OpenStreetMap for what it doesn't say |
 | Phone, opening hours, website | whichever has it; if they differ, both, each with its source |
 
@@ -98,7 +104,7 @@ to or depend on. One question decides: *is it part of a network?*
 
 | | Today | After |
 |---|---|---|
-| Fuel and gas storage tanks (755) | Critical sites, Fuel | Oil & Natural Gas, with the depots |
+| Storage tanks known to hold fuel or gas (755) | Critical sites, Fuel | Oil & Natural Gas, with the depots (*What a tank holds*) |
 | Dams (1,440) | Critical sites | Water |
 | Landfills, weather stations | Critical sites, Water and waste | the same, renamed "Waste and weather" |
 | Fuel stations | Critical sites, Fuel | the same: people go there |
@@ -112,6 +118,21 @@ while the home is switched off: a dam that is a power plant is a plant when Powe
 dam when only Water is. So switching a layer off never hides something you asked another
 layer to show, and nothing is ever drawn twice.
 
+## What a tank holds
+
+Only what a mapper wrote in OpenStreetMap (`content`) says so. The 755 shown are those with
+fuel (256), oil (150), gas (335) or a named gas (14). Of all the tanks in France's data,
+21,117 don't say, and thousands hold water, slurry, sewage or wine. So:
+
+- **Said:** shown, with the word as it is. "Gas" alone may be propane as well as nitrogen, and
+  "oil" may be olive oil: the card says "Gas (which one isn't said)". About 55 tanks written
+  otherwise (LNG, LPG, propane, petroleum, capitals) are missed today: added.
+- **Not said, inside an oil or gas site (2,230):** a line in that site's card, as its other parts.
+- **Not said, on a classified site (7,158 within 150 m of one, many of them farms):** nothing is
+  guessed. The tank's card gives the site's name and what it is authorised to store, as such.
+- **Not said, elsewhere:** a row of its own, "Tank, contents not given", off at first and only
+  from zoom 14.
+
 ## On the map
 
 In *Health and emergency*, each with its own row, sign and search:
@@ -123,30 +144,50 @@ In *Health and emergency*, each with its own row, sign and search:
 **Shelters**, a group of its own in Critical sites, off at first. One sign, a colour per type,
 and a tick box per type, so any of them can be shown alone:
 
-| Type | In the list (all of France) | What it holds |
+| Type | Open, mainland | What it holds |
 |---|---|---|
-| Homeless people, emergency | 2,841 | reinsertion centres (CHRS, 883), other reception centres (1,681), beds with medical care (277) |
-| Asylum seekers and refugees | 579 | CADA (415), provisional housing centres (164) |
-| Children and teenagers | 3,518 | children's homes (1,888 MECS, 274 foyers, 55 villages, 46 nurseries), small living places (794), parent and child centres (209), placements by the courts (219), unaccompanied minors (33) |
-| Women | not a type of the list | those whose name says so ("Solidarité femmes", "femmes victimes de violences"), taken out of the types above; OpenStreetMap's tags |
-| Social residences | 3,206 | boarding houses (1,095), young workers' homes (707), migrant workers' homes (127), others (1,277): long stays rather than shelter, so a type apart |
+| Children and teenagers | 3,547 | children's homes, nurseries, small living places, parent and child centres, placements by the courts, unaccompanied minors |
+| Social residences | 3,250 | boarding houses, homes for young workers and for migrant workers: long stays rather than shelter, so a type apart |
+| Homeless people, emergency | 2,821 | reinsertion centres (CHRS), emergency and other reception centres, beds with medical care |
+| Women | 726 of the above and below | said by the official file: victims of violence, women alone, isolated mothers |
+| Asylum seekers and refugees | 628 | CADA, provisional housing centres |
 
-- The card says the official kind in full, who runs it, the phone, and what both sources know.
-- Few carry their number in OpenStreetMap (17 of the 883 CHRS, 5 of the 415 CADA, 270 of the
-  1,888 MECS), so most are tied by name or are new: more to check by hand than elsewhere.
+A place can be for several: it's one sign, shown when any of its types is ticked.
+
+- The card says the official kind in full, who it's for, the ages, the number of places (given
+  for 97 %), who runs it, the phone, and what both sources know.
+- Only 478 carry their number in OpenStreetMap, so most are tied by company number or name, or
+  are new: more to check by hand than elsewhere.
 - **The address may be an office:** many centres house people in flats around a town, and the
   list gives one address. Not told apart in the list, so the card says "address as declared".
 - Only what the two sources publish: no address is looked for elsewhere.
 - The filter also works in the search ("shelter", "CADA", "foyer").
 
 Left out: services with no place to visit (home help, home nursing, coordination bodies,
-schools). Homes for disabled people (about 5,200) are neither health sites nor shelters: not
+schools). Homes for disabled people (5,151) are neither health sites nor shelters: not
 asked for, easy to add as a type later.
+
+## What else it touches
+
+- **Notes, statuses and copies** already put on a site stay on it when it moves to another
+  layer or is merged with its double: they're found by the object and its place. Tested.
+- **What was ticked** in Data layers for tanks and dams follows them to their new layer.
+- **The search:** a pharmacy, its company and its point of interest are one result, tied by the
+  company number, and a site's card opens its company. Today they're found separately.
+- **The counts** in the grouped discs, the printed legend and the search words ("barrage",
+  "citerne") follow the moves.
+- **Only France:** elsewhere the map keeps what OpenStreetMap has.
+- **Updates:** importing again takes the new month; what was checked by hand is kept by
+  official number, and what changed since is listed again.
+- **The drive and the export** take the new files along (about 120 MB).
+- **Depots first:** they use the same tables and are being finished; this starts after, so
+  that there's one rebuild and not two crossing.
 
 ## How it fits the code
 
 - `scripts/extradata/finess.py`, `fuel_stations.py` (new), as the other sources:
-  `extra_data.py import fr-finess`, `fr-fuel`; files kept, offline afterwards.
+  `extra_data.py import fr-finess`, `fr-fuel`; files kept, offline afterwards. The new files
+  hold codes only: their words, from the Ministry's older files, in a table of the repository.
 - `schema/fork/site-records.sql` (new): the matching, one table: entry, place, which clue.
   ICPE, FINESS and fuel use the same one. `site-records-checked.sql`: what was settled by hand.
 - `schema/fork/sites.sql`: new kinds, the merged details, places in several layers.
@@ -159,7 +200,8 @@ asked for, easy to add as a type later.
 
 Tests first, each checked in the real app. The database is rebuilt once per step.
 
-1. **One place per thing, with what's here** (rule 3): tanks, dams, parts, the ICPE dots.
+1. **One place per thing, with what's here** (rule 3): tanks and what they hold, dams, parts,
+   the ICPE dots.
    Nothing to download. First, as the rest relies on it.
 2. **Fuel stations:** the matching on the easy case, about 100 new at most.
 3. **Health, what the map shows already:** pharmacies, hospitals, clinics.

@@ -368,6 +368,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.145 | An access for AI models (an MCP server or the like): they get information from the map and its database, and make changes to things. | 🗂 backlog (2026-12-30) |
 | 10.146 | A rule for which layer shows what: some sites are in OpenInfraMap's layers, others in Critical sites; each thing in one place, merged or separated. | 📋 plan `docs/plans/official-sites.md` (2026-12-30), rule 3 |
 | 10.147 | Shelters (homeless people, asylum seekers, children, women, social residences) as a group of their own, filtered by type. | 📋 plan `docs/plans/official-sites.md` (2026-12-30) |
+| 10.148 | Know what a storage tank holds: said when the data says it, never guessed. | 📋 plan `docs/plans/official-sites.md` (2026-12-30) |
 
 ## 11. Quality
 
