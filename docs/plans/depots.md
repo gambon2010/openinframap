@@ -35,7 +35,7 @@ Four clues, the surest first:
    frozen food), IKEA (furniture).
 
 What the reports give, on 60 of the 1,892 hard cases (up to 3 reports each): 26 have a
-summary that can be read as text, about 10 of them naming the goods. Others name the goods
+summary that can be read as text, about 7 of them naming the goods. Others name the goods
 or tenants further on, in the findings. 7 have no file. About 4 files in 10 are scans, which
 need reading by OCR (Tesseract, installed here; tried on one, read well).
 
@@ -70,7 +70,7 @@ possibility in the card, as the military sites do.
 
 A company closed there since the register was updated: "the operator may have changed".
 Neighbouring companies aren't shown as tenants: tried on the landlords, most were
-unrelated (a clinic's supplier, a temp agency).
+unrelated (a flower grower, a temp agency).
 
 A depot already on the map from OpenStreetMap is drawn once, with this use added. In the
 ICPE layer, a warehouse isn't drawn a second time while this layer is on.
