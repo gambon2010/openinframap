@@ -139,6 +139,11 @@ Checks that matter most:
 - Prologis Moissy II DC4 is Cultura's, Prologis Copernic medicines (both only in scans);
 - a landlord with no document that says stays unknown;
 - 100 sites drawn at random and read by hand: how many uses are wrong, written here.
+  First draw (60 large, 40 smaller, before the documents were all in): 3 wrong, all large
+  and all from the activity code (a bookseller under "household goods", a farm cooperative
+  under "chemicals", household appliances under "electronics"). So the 550 large depots
+  with nothing but an activity were read one by one: 76 set by hand, and three rules
+  corrected (appliances are home goods, books and stationery paper, builders tell nothing).
 
 ## Decided
 
