@@ -7,7 +7,7 @@ import type { MapGeoJSONFeature } from 'maplibre-gl'
 import { t } from '../../core/i18n.ts'
 import { DetailsCard } from '../../ui/details.tsx'
 import { ROADS_PREFIX } from './layers.ts'
-import { RAILWAYS_PREFIX, TRANSIT_PREFIX } from './rail-layers.ts'
+import { RAILWAYS_PREFIX, SMALL_PREFIX, TRANSIT_PREFIX } from './rail-layers.ts'
 
 type Properties = Record<string, unknown>
 
@@ -44,7 +44,8 @@ export function roadCard(feature: MapGeoJSONFeature): ReactNode | undefined {
   const id = feature.layer.id
   const p = feature.properties
   if (id.startsWith(ROADS_PREFIX)) return <DetailsCard title={roadTitle(p)} />
-  if (id.startsWith(RAILWAYS_PREFIX)) return <DetailsCard title={railwayTitle(p)} />
+  if (id.startsWith(RAILWAYS_PREFIX) || id.startsWith(SMALL_PREFIX))
+    return <DetailsCard title={railwayTitle(p)} />
   if (id.startsWith(TRANSIT_PREFIX)) return <DetailsCard title={transitTitle(p)} />
   return undefined
 }

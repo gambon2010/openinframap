@@ -14,7 +14,7 @@ import { DetailsLine, addDetailsExtra } from '../../ui/details.tsx'
 import { addWholeShape } from '../../ui/highlight.ts'
 import { useLoaded } from '../../ui/react/use-loaded.ts'
 import { ROADS_PREFIX } from './layers.ts'
-import { RAILWAYS_PREFIX } from './rail-layers.ts'
+import { RAILWAYS_PREFIX, SMALL_PREFIX } from './rail-layers.ts'
 
 type Clicked = Pick<MapGeoJSONFeature, 'geometry' | 'layer' | 'properties'>
 
@@ -36,7 +36,7 @@ export function questionFor(feature: Clicked, click: Position | null): string {
   if (!at) return ''
   const name = String(p['name'] ?? '')
   const number = numberOf(p)
-  if (feature.layer.id.startsWith(RAILWAYS_PREFIX))
+  if ([RAILWAYS_PREFIX, SMALL_PREFIX].some((prefix) => feature.layer.id.startsWith(prefix)))
     return name || number ? wholeQuery('railway', { name, ref: number }, at) : ''
   if (!feature.layer.id.startsWith(ROADS_PREFIX)) return ''
   const byNumber = number && (!name || KNOWN_BY_NUMBER.includes(String(p['kind_detail'])))
@@ -61,6 +61,7 @@ export function selectWholeRoads(map: Map) {
   }
   addWholeShape(ROADS_PREFIX, load)
   addWholeShape(RAILWAYS_PREFIX, load)
+  addWholeShape(SMALL_PREFIX, load)
 
   addDetailsExtra('row', function LengthRow({ feature }) {
     const question = useMemo(() => questionFor(feature, lastClick()), [feature])

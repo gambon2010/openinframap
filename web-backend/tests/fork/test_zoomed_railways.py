@@ -46,11 +46,52 @@ def railways(tmp_path):
         ({"railway": "rail"}, "branch"),
         ({"railway": "rail", "usage": "industrial"}, "minor"),
         ({"railway": "tram"}, "minor"),
+        # Small railways, by the same rules: seen from as far as a branch line.
+        ({"railway": "narrow_gauge"}, "branch"),
+        ({"railway": "narrow_gauge", "usage": "main"}, "main"),
+        ({"railway": "narrow_gauge", "usage": "industrial"}, "minor"),
+        ({"railway": "rail", "usage": "tourism"}, "branch"),
+        ({"railway": "narrow_gauge", "usage": "tourism", "service": "siding"}, "service"),
+        ({"railway": "funicular"}, "minor"),
         ({"railway": "rail", "usage": "main", "service": "yard"}, "service"),
     ],
 )
 def test_each_line_is_ranked(tags, rank):
     assert zr.rank(tags) == rank
+
+
+@pytest.mark.parametrize(
+    "tags, small",
+    [
+        ({"railway": "rail", "usage": "main"}, None),
+        ({"railway": "narrow_gauge", "usage": "branch"}, "narrow_gauge"),
+        ({"railway": "narrow_gauge", "usage": "tourism"}, "tourist"),
+        ({"railway": "rail", "usage": "tourism"}, "tourist"),
+        ({"railway": "rail", "railway:preserved": "yes"}, "tourist"),
+        # Freight trains still run on it.
+        ({"railway": "rail", "railway:preserved": "yes", "usage": "industrial"}, None),
+        ({"railway": "funicular"}, "funicular"),
+    ],
+)
+def test_which_small_railway_a_line_is(tags, small):
+    assert zr.small_railway(tags) == small
+
+
+def test_a_small_railway_beside_an_ordinary_one_shows_whole():
+    lines = [shapely.LineString([(0, y), (50_000, y)]) for y in (0, 20)]
+    props = [{"kind": "rail", "rank": "main"}, {"kind": "rail", "rank": "branch", "small": "tourist"}]
+    shown_lines, shown_props = zr.shown(np.array(lines, dtype=object), props, 9)
+    assert [p["rank"] for p in shown_props] == ["main", "branch"]
+    assert list(shapely.length(shown_lines)) == [50_000, 50_000]
+
+
+def test_a_parks_train_is_no_speck_zoomed_out_a_long_lines_bridge_stays():
+    pieces = [(0, 0, 40_000), (0, 40_000, 40_100), (50_000, 0, 400)]
+    lines = [shapely.LineString([(start, y), (end, y)]) for y, start, end in pieces]
+    props = [{"kind": "narrow_gauge", "rank": "branch", "small": "narrow_gauge", "name": n} for n in "abc"]
+    names = lambda z: {p["name"] for p in zr.shown(np.array(lines, dtype=object), props, z)[1]}  # noqa: E731
+    assert names(8) == {"a", "b"}
+    assert names(14) == {"a", "b", "c"}
 
 
 def test_lines_in_use_are_read_with_what_the_map_needs(railways):

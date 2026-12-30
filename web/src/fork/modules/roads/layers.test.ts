@@ -6,6 +6,7 @@ import { RAILWAYS_LAYER, byRank } from './rail-layers.ts'
 import { LANES_SOURCE, LANE_WIDTH, laneWidth } from './lane-layers.ts'
 import {
   RAILWAYS_SWITCHER_ID,
+  SMALL_SWITCHER_ID,
   TRANSIT_SWITCHER_ID,
   drawingOrder,
   entryOf,
@@ -43,7 +44,7 @@ const bold = (id: string, property: string, overImagery = false) => {
 describe('roads, railways and borders', () => {
   it('are the fork’s own layers, a set to each prefix', () => {
     const prefixes = new Set(layers.map((l) => l.id.split('_')[0]))
-    expect(prefixes).toEqual(new Set(['roads', 'railways', 'transit', 'boundaries']))
+    expect(prefixes).toEqual(new Set(['roads', 'railways', 'small', 'transit', 'boundaries']))
     expect(new Set(layers.map((l) => l.id)).size).toBe(layers.length)
   })
 
@@ -165,6 +166,21 @@ describe('roads, railways and borders', () => {
     expect(JSON.stringify(layer('railways_sidings_ground').filter)).toContain(
       '["==",["get","rank"],"service"]'
     )
+  })
+
+  it('switch narrow-gauge and tourist railways on their own, drawn like the others', () => {
+    const [small, rail] = [layer('small_railways_narrow_gauge_ground'), layer('railways_branch_ground')]
+    expect(small.paint).toEqual(rail.paint)
+    expect(JSON.stringify(small.filter)).toContain('["has","small"]')
+    expect(JSON.stringify(rail.filter)).toContain('["!",["has","small"]]')
+    const entry = entryOf('small_railways_narrow_gauge_ground')
+    expect(entry).toBe(SMALL_SWITCHER_ID)
+    // The map's own show them while Railways is unticked; light once it hides those.
+    expect(lookOf(entry, [], false)).toBe('hidden')
+    expect(lookOf(entry, [RAILWAYS_SWITCHER_ID], false)).toBe('light')
+    expect(lookOf(entry, [RAILWAYS_SWITCHER_ID], true)).toBe('hidden')
+    expect(lookOf(entry, [SMALL_SWITCHER_ID], true)).toBe('bold')
+    expect(JSON.stringify(mapRailFilter([SMALL_SWITCHER_ID], false))).toContain('narrow_gauge')
   })
 
   it('draw trams and metro apart from railways: zoomed out a plain line, then LOOM’s lanes', () => {

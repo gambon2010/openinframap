@@ -1,10 +1,11 @@
-// Fork: the roads, railways, trams and metro (layers.ts), drawn by the fork over every
+// Fork: the roads, railways, small railways, trams and metro (layers.ts), drawn by the fork over every
 // background, the same at each zoom: entries of Data layers (Roads and railways),
 // each unfolding to its kinds (key.tsx). Over the map they're in a light look (white
 // roads, grey edges) while their entry is unticked, bold once ticked; over imagery
 // only the ticked ones show, bold. The background map's own roads are hidden: a
 // second set, with other zooms; its own railways (trams) show instead of the fork's
-// while Railways (Trams and metro) is unticked over the map. Borders over imagery (layers.ts). Street
+// while Railways (Trams and metro) is unticked over the map; the small railways are light
+// while only Railways is ticked. Borders over imagery (layers.ts). Street
 // names turn white on a dark halo over imagery.
 import type { ExpressionSpecification, FilterSpecification, Map } from 'maplibre-gl'
 import { Layer, LayerGroup, type LayerSwitcher } from '@russss/maplibregl-layer-switcher'
@@ -19,7 +20,7 @@ import { highlightWholeLines } from './lane-highlight.ts'
 import { roadCard } from './popup.tsx'
 import { roadsKey } from './key.tsx'
 import { ROADS_PREFIX, roadLayers } from './layers.ts'
-import { RAILWAYS_PREFIX, TRANSIT_KINDS, TRANSIT_PREFIX } from './rail-layers.ts'
+import { RAILWAYS_PREFIX, SMALL_PREFIX, TRANSIT_KINDS, TRANSIT_PREFIX } from './rail-layers.ts'
 import { selectWholeRoads } from './whole-road.tsx'
 import { NAME_COLOUR, NAME_HALO_COLOUR, NAME_HALO_WIDTH } from './roads.constants.ts'
 
@@ -30,9 +31,11 @@ const ROADS = roadLayers()
 const ROADS_SWITCHER_ID = 'J'
 export const RAILWAYS_SWITCHER_ID = 'Y'
 export const TRANSIT_SWITCHER_ID = 'X'
+export const SMALL_SWITCHER_ID = 'small-railways'
 const ENTRIES: [prefix: string, entry: string][] = [
   [ROADS_PREFIX, ROADS_SWITCHER_ID],
   [RAILWAYS_PREFIX, RAILWAYS_SWITCHER_ID],
+  [SMALL_PREFIX, SMALL_SWITCHER_ID],
   [TRANSIT_PREFIX, TRANSIT_SWITCHER_ID]
 ]
 
@@ -42,17 +45,26 @@ export function isMapRoadLayer(layerId: string): boolean {
   return /^osm_roads_(?!pier)|^osm_rail/.test(layerId)
 }
 
+/** The small railways the background map's tiles tell apart (their kind_detail). */
+const SMALL_KINDS = ['narrow_gauge', 'preserved', 'funicular', 'monorail']
+
 /** Which of the background map's own railways show (a filter for its railway
  * layers), null for none: trains while Railways is unticked over the map, trams and
- * metro while Trams and metro is (its tiles mark trams from zoom 14). */
+ * metro while Trams and metro is (its tiles mark trams from zoom 14). The small
+ * railways are left out once theirs is ticked, those its tiles tell apart: a tourist
+ * line of standard gauge is drawn over. */
 export function mapRailFilter(ticked: string[], overImagery: boolean): FilterSpecification | null {
   const trains = !ticked.includes(RAILWAYS_SWITCHER_ID)
   const trams = !ticked.includes(TRANSIT_SWITCHER_ID)
   if (overImagery || (!trains && !trams)) return null
   const isTram: ExpressionSpecification = ['in', ['get', 'kind_detail'], ['literal', TRANSIT_KINDS]]
+  const isSmall: ExpressionSpecification = ['in', ['get', 'kind_detail'], ['literal', SMALL_KINDS]]
   const isRail: ExpressionSpecification = ['==', ['get', 'kind'], 'rail']
-  if (trains && trams) return isRail
-  return ['all', isRail, trams ? isTram : ['!', isTram]]
+  const asked: ExpressionSpecification[] = []
+  if (!trains) asked.push(isTram)
+  if (!trams) asked.push(['!', isTram])
+  if (ticked.includes(SMALL_SWITCHER_ID)) asked.push(['!', isSmall])
+  return asked.length ? ['all', isRail, ...asked] : isRail
 }
 
 const isMapRailLayer = (layerId: string) => layerId.startsWith('osm_rail')
@@ -64,11 +76,13 @@ export function entryOf(layerId: string): string | undefined {
 
 /** How a layer shows: bold once its entry is ticked (the borders always: they have
  * one look); else light over the map (railways, trams and metro hidden: the map's
- * own show, mapRailFilter), hidden over imagery. */
+ * own show, mapRailFilter; the small railways light once Railways is ticked, which
+ * hides the map's), hidden over imagery. */
 export function lookOf(entry: string | undefined, ticked: string[], overImagery: boolean) {
   if (entry === undefined || ticked.includes(entry)) return 'bold'
-  if (overImagery || entry !== ROADS_SWITCHER_ID) return 'hidden'
-  return 'light'
+  if (overImagery) return 'hidden'
+  if (entry === SMALL_SWITCHER_ID && ticked.includes(RAILWAYS_SWITCHER_ID)) return 'light'
+  return entry === ROADS_SWITCHER_ID ? 'light' : 'hidden'
 }
 
 /** The layers in the order they're drawn: the light ones, then the bold ones over
@@ -161,6 +175,7 @@ function streetNamesOverImagery(map: Map) {
 const entryNames = () => ({
   roads: t('layers.roads', 'Roads'),
   railways: t('layers.railways', 'Railways'),
+  small: t('layers.small-railways', 'Narrow-gauge and tourist railways'),
   transit: t('layers.trams-and-metro', 'Trams and metro')
 })
 
@@ -175,6 +190,7 @@ const roads: ForkModule = {
       new LayerGroup(t('layers.roads-and-railways', 'Roads and railways'), [
         new Layer(ROADS_SWITCHER_ID, names.roads, ROADS_PREFIX, false),
         new Layer(RAILWAYS_SWITCHER_ID, names.railways, RAILWAYS_PREFIX, false),
+        new Layer(SMALL_SWITCHER_ID, names.small, SMALL_PREFIX, false),
         new Layer(TRANSIT_SWITCHER_ID, names.transit, TRANSIT_PREFIX, false)
       ])
     ]

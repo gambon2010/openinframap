@@ -2,7 +2,8 @@
 // map's tiles the backend adds (web-backend/src/fork/background_build/zoomed_railways.py:
 // ranked from OpenStreetMap's tags, close tracks drawn as one). Railways: a line with
 // white dashes, one set of layers per rank (main lines drawn over the others), so the
-// key can hide each. Trams, metro and light rail zoomed out: a plain line, one set
+// key can hide each. Narrow-gauge and tourist lines and funiculars: drawn by the same
+// rules, one set per kind, with an entry of their own. Trams, metro and light rail zoomed out: a plain line, one set
 // per kind (from LANES_SHOWN_FROM, LOOM's lanes: lane-layers.ts). Sidings, yards and depots
 // of both their own set, at every zoom.
 import type { ExpressionSpecification } from 'maplibre-gl'
@@ -12,6 +13,8 @@ import { LANES_SHOWN_FROM } from './roads.constants.ts'
 
 export const RAILWAYS_PREFIX = 'railways_'
 export const TRANSIT_PREFIX = 'transit_'
+/** Narrow-gauge and tourist lines, funiculars. */
+export const SMALL_PREFIX = 'small_railways_'
 export const RAILWAYS_LAYER = 'railways'
 /** Trams, metro and light rail: drawn apart from the railways (the backend's
  * TRANSIT_KINDS, web-backend/src/fork/background_build/transit_lines.py; the background
@@ -19,6 +22,7 @@ export const RAILWAYS_LAYER = 'railways'
 export const TRANSIT_KINDS = ['tram', 'subway', 'light_rail']
 
 const isTransit: ExpressionSpecification = ['in', ['get', 'kind'], ['literal', TRANSIT_KINDS]]
+const isSmall: ExpressionSpecification = ['has', 'small']
 const isSiding: ExpressionSpecification = ['==', ['get', 'rank'], 'service']
 const railTunnel = (tunnel: boolean): ExpressionSpecification => [
   '==',
@@ -37,12 +41,24 @@ export interface TrackSet {
   kind?: string
 }
 
-/** The railways' sets, drawn in this order (main lines on top). */
+/** The ordinary railways' sets, drawn in this order (main lines on top). */
 export const RAILWAY_SETS: TrackSet[] = [
   { name: 'sidings', filter: isSiding },
   { name: 'minor', filter: ['==', ['get', 'rank'], 'minor'] },
   { name: 'branch', filter: ['==', ['get', 'rank'], 'branch'] },
   { name: 'main', filter: ['==', ['get', 'rank'], 'main'] }
+]
+
+function smallKind(name: string): TrackSet {
+  return { name, filter: ['all', ['==', ['get', 'small'], name], ['!', isSiding]] }
+}
+
+/** The small railways' sets (the backend's small_railway: zoomed_railways.py). */
+export const SMALL_SETS: TrackSet[] = [
+  { name: 'sidings', filter: isSiding },
+  smallKind('funicular'),
+  smallKind('tourist'),
+  smallKind('narrow_gauge')
 ]
 
 function transitKind(name: string, kind: string): TrackSet {
@@ -59,6 +75,7 @@ export const TRANSIT_SETS: TrackSet[] = [
 
 /** A set's layers' ids start with this (the key's rows hide them by it). */
 export const railwaySetPrefix = (set: TrackSet) => `${RAILWAYS_PREFIX}${set.name}_`
+export const smallSetPrefix = (set: TrackSet) => `${SMALL_PREFIX}${set.name}_`
 export const transitSetPrefix = (set: TrackSet) => `${TRANSIT_PREFIX}${set.name}_`
 
 /** A width by zoom whose minimum depends on the railway's rank (main lines never
@@ -76,12 +93,14 @@ export function byRank(width: ExpressionSpecification): ExpressionSpecification 
   return [operator, curve, input, ...widths] as ExpressionSpecification
 }
 
-/** A set of railways. Above ground: a light edge, a line, white dashes on it. In a
- * tunnel: the line see-through, like the roads' tunnels. */
-function addRailways(b: Builder, set: TrackSet, tunnel: boolean) {
-  const id = `${railwaySetPrefix(set)}${tunnel ? 'tunnel' : 'ground'}`
+/** A set of railways, ordinary or small. Above ground: a light edge, a line, white
+ * dashes on it. In a tunnel: the line see-through, like the roads' tunnels. */
+function addRailways(b: Builder, set: TrackSet, tunnel: boolean, small = false) {
+  const prefix = small ? smallSetPrefix(set) : railwaySetPrefix(set)
+  const id = `${prefix}${tunnel ? 'tunnel' : 'ground'}`
+  const which: ExpressionSpecification = small ? isSmall : ['!', isSmall]
   const width = byRank(resized(mapLineWidth('osm_rail'), 1, 0))
-  const filter: ExpressionSpecification = ['all', railTunnel(tunnel), ['!', isTransit], set.filter]
+  const filter: ExpressionSpecification = ['all', railTunnel(tunnel), ['!', isTransit], which, set.filter]
   const opacity = fading(FULL)
   if (tunnel) {
     const seeThrough = fading(tunnelOpacity(FULL, true))
@@ -131,9 +150,10 @@ function addTransit(b: Builder, set: TrackSet, tunnel: boolean) {
   b.line(id, filter, { 'line-color': look.TRAM_COLOUR, 'line-width': width, 'line-opacity': opacity }, from)
 }
 
-/** Every set of railways, then of trams and metro (zoomed out), in a tunnel or above
+/** Every set of railways (the small ones under the others), then of trams and metro (zoomed out), in a tunnel or above
  * ground. */
 export function addTracks(b: Builder, tunnel: boolean) {
+  for (const set of SMALL_SETS) addRailways(b, set, tunnel, true)
   for (const set of RAILWAY_SETS) addRailways(b, set, tunnel)
   for (const set of TRANSIT_SETS) addTransit(b, set, tunnel)
 }
