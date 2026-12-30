@@ -3212,3 +3212,15 @@ for on the web. About 590 sites changed.
   *As built*.
 - **Found on the way:** Escape didn't close a window once the button clicked in it had gone
   (the keyboard's focus went with it). Fixed for every window (`ui/modal.tsx`).
+
+## Satellite images by date (2026-12-30)
+
+- **Sentinel-2 images of chosen places, on a timeline** (spec 10.64): downloaded for the
+  dates picked, kept, compared two by two. The map's own imagery isn't touched. What was
+  decided on the way: `docs/plans/archive/satellite-dates.md`.
+- **The clouds' figure can't be trusted:** on 14 November the official mask said 0 % over
+  Strasbourg under a sky of clouds. The picture's white is measured too, and the dates are
+  chosen from small pictures.
+- **Found on the way:** just after the backend started, a tile could come back empty while
+  another request was still opening the map files, and a grey square stayed on the map.
+  The others wait now (`pmtiles_files.py`).
