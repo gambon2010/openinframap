@@ -16,9 +16,14 @@ const MANY = 5000
 export function download(layers: UserLayer[], format: Format) {
   const title = layers.length === 1 ? layers[0].name : t('userlayers.title', 'My layers')
   const blob = new Blob([exportLayers(layers, format, title)], { type: MIME[format] })
+  downloadBlob(blob, `${title}.${EXTENSIONS[format]}`)
+}
+
+/** Download a file of that name (without what a name can't have). */
+export function downloadBlob(blob: Blob, name: string) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = `${title.replace(/[\\/:*?"<>|]+/g, '_')}.${EXTENSIONS[format]}`
+  a.download = name.replace(/[\\/:*?"<>|]+/g, '_')
   document.body.append(a)
   a.click()
   a.remove()

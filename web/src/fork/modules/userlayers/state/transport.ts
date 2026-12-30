@@ -17,10 +17,20 @@ export interface Saved {
 export const nothingSaved = (): Saved => ({ last: 0, layers: new Map(), deletedBy: new Map() })
 
 function layerFrom(
-  { id, name, style, access, owner, version, updated_by, updated_at }: Omit<LoadedLayer, 'features'>,
+  {
+    id,
+    name,
+    style,
+    access,
+    received,
+    owner,
+    version,
+    updated_by,
+    updated_at
+  }: Omit<LoadedLayer, 'features'>,
   features: UserLayer['features']
 ): UserLayer {
-  return { id, name, style, access, owner, version, updated_by, updated_at, features }
+  return { id, name, style, access, received, owner, version, updated_by, updated_at, features }
 }
 
 /** Everything you can see. */

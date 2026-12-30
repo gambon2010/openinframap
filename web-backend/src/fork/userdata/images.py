@@ -13,6 +13,10 @@ from .layers import read_json
 from .schema import ensure_schema
 
 MAX_IMAGE_BYTES = 2_000_000
+IMAGE_TYPES = ("image/png", "image/jpeg", "image/webp", "image/svg+xml")
+# Opened on its own, a picture (an SVG can hold a script) does nothing: it may come from
+# another computer.
+INERT = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
 
 
 async def add_image(request: Request) -> Response:
@@ -21,7 +25,7 @@ async def add_image(request: Request) -> Response:
     await ensure_schema(db)
     body = await read_json(request)
     mime = str(body.get("mime") or "")
-    if mime not in ("image/png", "image/jpeg", "image/webp", "image/svg+xml"):
+    if mime not in IMAGE_TYPES:
         raise HTTPException(400, "Only PNG, JPEG, WebP or SVG images")
     try:
         data = base64.b64decode(body.get("data") or "", validate=True)
@@ -48,4 +52,5 @@ async def get_image(request: Request) -> Response:
     if not row:
         raise HTTPException(404, "No such image")
     # Images never change (a new one gets a new id).
-    return Response(row.data, media_type=row.mime, headers={"Cache-Control": "max-age=31536000, immutable"})
+    headers = {"Cache-Control": "max-age=31536000, immutable", "Content-Security-Policy": INERT}
+    return Response(row.data, media_type=row.mime, headers=headers)

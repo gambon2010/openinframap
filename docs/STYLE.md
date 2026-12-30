@@ -121,6 +121,9 @@ The reference is My layers (`modules/userlayers/ui`); the shared pieces are in
   military area mapped around them (a forest's magazines; a strongpoint's bunkers,
   grey as disused sites are) get a base made for them: their hull, titled by its
   kind.
+- **Something waiting that holds nothing up** (two computers' changes to check, a layer
+  offered) starts as a bar or a lit button, never an open window; the window that opens has
+  the conflicts' look (`conflicts.css`): what stayed in blue, the other in orange.
 - **A line of sight's colours, on the map and its profile:** green clear, yellow
   through trees, red blocked; a yellow or red stretch is never drawn shorter than 8
   pixels (`NOTICEABLE_PIXELS`, widened about its middle, drawn on top), so a short

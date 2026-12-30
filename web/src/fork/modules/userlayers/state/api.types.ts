@@ -6,6 +6,7 @@ export interface LoadedLayer {
   name: string
   style: UserLayer['style']
   access: LayerAccess
+  received?: UserLayer['received']
   owner: string | null
   version: number
   updated_by: string | null

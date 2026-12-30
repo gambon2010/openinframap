@@ -18,8 +18,17 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ..userdata.schema import ensure_schema
 from .sessions import COOKIE, user_of
 
-# Open without a session: the login page and what it calls.
-OPEN = ("/login", "/auth/login", "/auth/setup", "/auth/me", "/auth/check", "/auth/logout")
+# Open without a session: the login page and what it calls; and the linked computers'
+# messages, which only their keys open (userdata/exchange/network.py).
+OPEN = (
+    "/peer/exchange",
+    "/login",
+    "/auth/login",
+    "/auth/setup",
+    "/auth/me",
+    "/auth/check",
+    "/auth/logout",
+)
 
 
 def cookie(scope: Mapping[str, Any], name: str) -> str | None:

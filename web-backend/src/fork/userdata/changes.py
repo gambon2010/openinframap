@@ -43,6 +43,23 @@ async def one_at_a_time(db: AsyncConnection) -> None:
     await db.execute(text("SELECT pg_advisory_xact_lock(:lock)"), {"lock": SAVE_LOCK})
 
 
+async def new_save(db: AsyncConnection, user: User, note: str | None = None) -> int:
+    """What changes saved together are logged under: whose, and when."""
+    return (
+        await db.execute(
+            text(
+                """INSERT INTO userdata.save (author, note, user_id) VALUES (:author, :note, :user)
+                   RETURNING id"""
+            ),
+            {
+                "author": user.name or None,
+                "note": note,
+                "user": int(user.id) if user.id is not None else None,
+            },
+        )
+    ).scalar_one()
+
+
 async def layer_json(db: AsyncConnection, layer_id: uuid.UUID) -> dict | None:
     row = (
         await db.execute(
@@ -107,10 +124,17 @@ async def check_layer_access(
     if op != "layer_update":
         await access.require(db, user, layer_id, "owner")
         return
-    await access.require(db, user, layer_id, "modify")
-    locked = (before or {}).get("style", {}).get("locked")
-    if "style" in data and bool((data.get("style") or {}).get("locked")) != bool(locked):
+    style = (before or {}).get("style", {})
+    new_style = (data.get("style") or {}) if "style" in data else style
+    if bool(new_style.get("locked")) != bool(style.get("locked")):
         await access.require(db, user, layer_id, "owner")
+    only_locks = data.keys() <= {"style"} and without_lock(new_style) == without_lock(style)
+    if not only_locks:
+        await access.require(db, user, layer_id, "modify")
+
+
+def without_lock(style: dict) -> dict:
+    return {key: value for key, value in style.items() if key != "locked"}
 
 
 async def check_feature_access(
@@ -225,14 +249,17 @@ async def log_change(
 ) -> None:
     """The change in the change log: what it was before and after, and when it was
     made (in the browser), for the history and its playback; and that it was made on this
-    installation, where its number is its place in the log."""
+    installation, where its number is its place in the log. Its stamp: after every change
+    known here, even one from a computer whose clock is ahead (exchange/made.py)."""
     await db.execute(
         text(
             """WITH next AS (SELECT nextval('userdata.change_id_seq') AS id)
                INSERT INTO userdata.change (id, save_id, op, layer_id, feature_id, before, after,
-                                            made_at, origin, origin_number)
+                                            made_at, origin, origin_number, stamp)
                SELECT id, :save_id, :op, :layer_id, :feature_id, :before, :after, :made_at,
-                      :origin, id
+                      :origin, id,
+                      greatest(floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint,
+                               (SELECT max(stamp) + 1 FROM userdata.change))
                  FROM next"""
         ),
         {

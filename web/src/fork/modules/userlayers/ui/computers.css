@@ -1,0 +1,47 @@
+/* Fork: the other computers' window (computers.tsx, linked-computer.tsx). */
+.oim-ul-computers {
+  width: min(520px, calc(100vw - 32px));
+}
+.oim-ul-computers h3 {
+  margin: 0.8em 0 0.4em;
+}
+.oim-ul-computer {
+  margin-bottom: 0.6em;
+  padding: 0.5em 0.6em;
+  border: 1px solid var(--oim-light-grey);
+  border-radius: var(--oim-radius-small);
+}
+.oim-ul-computer p {
+  margin: 0.4em 0;
+}
+.oim-ul-computer-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.oim-ul-computers .oim-ul-computer-head button {
+  margin-left: auto;
+}
+.oim-ul-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em;
+}
+/* Read out digit by digit. */
+.oim-ul-code {
+  font-family: monospace;
+  font-size: 1.2rem;
+  text-align: center;
+}
+.oim-ul-new-link {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin-bottom: 0.8em;
+}
+.oim-ul-new-link textarea {
+  flex: 1;
+  font: inherit;
+  resize: vertical;
+}

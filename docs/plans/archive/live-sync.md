@@ -143,7 +143,7 @@ Events are kept too: the browser reconnects by itself, the gate passes them, and
 here needs a WebSocket (sending is an ordinary request).
 
 It stays open for computers without a common server: that's
-`docs/plans/peer-to-peer-layers.md`, whose bundles are this log.
+`docs/plans/archive/peer-to-peer-layers.md`, whose bundles are this log.
 
 ## Steps
 

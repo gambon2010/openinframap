@@ -78,6 +78,11 @@ export function layerMenu(list: Outliner, layer: UserLayer): MenuItem[] {
       run: () => store.setActive(layer.id),
       disabled: layer.id === store.activeLayer
     })
+  } else if (layer.received?.read_only) {
+    const { computer } = layer.received
+    items.push({
+      heading: t('userlayers.computer-view-only', 'From {{name}}, to view only', { name: computer })
+    })
   } else items.push({ heading: t('userlayers.view-only', 'Shared with you to view only') })
   items.push(...zoomEntries(list, layer))
   if (changeable)

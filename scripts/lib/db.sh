@@ -279,7 +279,7 @@ fresh_database() {
 put_back_my_layers() {
     if [[ -f "$USERDATA_DUMP" ]]; then
         run_with_timer --keep-going "Putting back My layers" restore_user_data \
-            || warn "Putting back My layers failed; they're still in $USERDATA_DUMP"
+            || { warn "Putting back My layers failed; they're still in $USERDATA_DUMP"; forget_installation; }
     fi
     run_with_timer --keep-going "Numbering towers along their lines" number_towers \
         || warn "Numbering towers failed; towers have no numbers. Retry: bash scripts/number-towers.sh"

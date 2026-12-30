@@ -86,7 +86,8 @@ Behind it, the **gate** (`gate/nginx.conf`, the `gate` Compose service) is the o
 way in from the network: it checks the session on every request, for the map tiles,
 the background map and the page too. The database, Tegola, the backend and the
 background map server only listen on this computer (127.0.0.1), and the backend
-refuses any call without a session too. The frontend dev server (port 5173) only
+refuses any call without a session too. One path is open, `/peer/exchange`: the messages
+of linked computers, read only when sealed by one of them. The frontend dev server (port 5173) only
 listens on this computer; it passes the same requests to the same services.
 
 ---
@@ -874,6 +875,34 @@ colour). Only you can lock, share or delete it. A layer shared with you shows �
 can change it) or 👁 (view only). Layers made before there were accounts are open to
 everyone; an admin who shares one becomes its owner. A situation is seen only by
 those who can see all the layers it covers (the ones shown when it was made).
+
+**Sharing with another computer** that has its own copy of the app, without a server.
+(If the two can always reach each other, it's simpler to open the first one's address on
+the second and log in.) Once, on both, as an admin:
+
+1. The two linked screens under the list → **Other computers**. Give this one a name,
+   **Copy its link text**, send it by any means, and paste the other's under *Linked
+   computers* → **Link it**.
+2. Compare the code both show, by phone for instance, then **The codes are the same**.
+   Different: someone changed the text on its way; end the link.
+
+Then a layer's **Share…** lists the computer under the accounts: **Can view** or **Can
+change**. There, the button lights up and the layer waits to be accepted; it belongs to
+whoever accepts it. After that:
+
+- **By file:** *Save a file for it*, take it there by stick or mail, *Open a file from
+  another computer…*. It holds only what the other doesn't have yet, encrypted for it
+  alone; opening one twice, or an old one, does no harm.
+- **By network:** give one of the two its **Address**, as typed in a browser
+  (`https://192.168.1.20:8800`), before copying its text, or later on the other side. One
+  is enough. Changes then go both ways as they're saved, and catch up within half a minute
+  when the network is back. Between two places, through a VPN with no central server, such
+  as WireGuard or Yggdrasil: the address is the one the VPN gives.
+
+**Both changed the same thing while apart:** the later stays on both, and a bar at the
+bottom of the map says so: both values, who wrote them, and *Put the other back*. An item
+deleted on one side and changed on the other is kept, and to check. Situations, folders,
+locks and accounts aren't sent. Keep both clocks right: they say which change is later.
 
 The **My layers** button (top right, the stacked-layers icon with a red dot) turns
 on the My layers workspace; click it again to close it. It has two parts:

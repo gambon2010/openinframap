@@ -10,7 +10,7 @@ from starlette.responses import JSONResponse, Response
 from ... import Request, get_db
 from . import access
 from .bell import bell
-from .changes import apply_change, one_at_a_time, stale
+from .changes import apply_change, new_save, one_at_a_time, stale
 from .news import features_json, last_change, layers_json, news_since, since_of, visible_layers
 from .schema import ensure_schema
 from .users import current_user
@@ -70,20 +70,7 @@ async def save(request: Request) -> Response:
     if conflicts:
         await db.rollback()
         return JSONResponse({"error": "Changed by someone else meanwhile", "conflicts": conflicts}, 409)
-    save_id = (
-        await db.execute(
-            text(
-                """INSERT INTO userdata.save (author, note, user_id) VALUES (:author, :note, :user)
-                   RETURNING id"""
-            ),
-            {
-                # The account's name when logged in.
-                "author": user.name or None,
-                "note": body.get("note"),
-                "user": int(user.id) if user.id is not None else None,
-            },
-        )
-    ).scalar_one()
+    save_id = await new_save(db, user, body.get("note"))
     for place, change in enumerate(changes):
         try:
             await apply_change(db, save_id, change, user)
@@ -105,8 +92,11 @@ async def history(request: Request) -> Response:
     seen = {layer: level for layer, level in levels.items() if access.at_least(level, "view")}
     rows = await db.execute(
         text(
-            """SELECT c.id, s.saved_at, s.author, c.op, c.layer_id, c.feature_id, c.after, c.made_at
+            """SELECT c.id, s.saved_at, c.op, c.layer_id, c.feature_id, c.made_at,
+                      CASE WHEN c.received THEN c.outcome ELSE c.after END AS after,
+                      s.author || coalesce(' (' || i.name || ')', '') AS author
                  FROM userdata.change c JOIN userdata.save s ON s.id = c.save_id
+                 LEFT JOIN userdata.installation i ON i.id = s.origin
                 WHERE c.id > :since AND c.layer_id = ANY(:seen)
                 ORDER BY c.id"""
         ),

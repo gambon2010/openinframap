@@ -306,15 +306,28 @@ def test_a_change_says_where_it_was_made_and_its_number_there(run):
     run(test)
 
 
-def test_the_changes_from_before_origins_get_one_of_their_own(run):
+def test_the_changes_from_before_origins_get_one_of_their_own(run, monkeypatch):
     async def test(server: Server) -> None:
-        async with server.engine.begin() as db:
-            await db.exec_driver_sql("ALTER TABLE userdata.change DROP origin, DROP origin_number")
-            await db.exec_driver_sql("DELETE FROM userdata.schema_version WHERE version >= 10")
+        newest = schema.MIGRATIONS
+        before = [migration for migration in newest if migration[0] < 10]
         async with server.engine.connect() as db:
+            await db.exec_driver_sql("DROP SCHEMA userdata CASCADE")
+            monkeypatch.setattr(schema, "MIGRATIONS", before)
             await schema.ensure_schema(db)
-            rows = (await db.exec_driver_sql("SELECT id, origin, origin_number FROM userdata.change")).all()
-        assert [r.origin_number for r in rows] == [r.id for r in rows] == [1, 2]
+            for saved_at in ("2026-01-02", "2026-01-01"):
+                await db.exec_driver_sql(f"INSERT INTO userdata.save (saved_at) VALUES ('{saved_at}')")
+            await db.exec_driver_sql(
+                f"""INSERT INTO userdata.change (save_id, op, layer_id, made_at)
+                    SELECT save, 'layer_create', '{LAYER}', now() FROM unnest(ARRAY[1, 1, 2]) AS save"""
+            )
+            await db.commit()
+            monkeypatch.setattr(schema, "MIGRATIONS", newest)
+            await schema.ensure_schema(db)
+            columns = "id, origin, origin_number, stamp"
+            rows = (await db.exec_driver_sql(f"SELECT {columns} FROM userdata.change ORDER BY id")).all()
+        assert [r.origin_number for r in rows] == [r.id for r in rows] == [1, 2, 3]
         assert len({r.origin for r in rows}) == 1 and rows[0].origin != installation.installation_id()
+        # In the log's order, even when the clock went back.
+        assert rows[0].stamp < rows[1].stamp < rows[2].stamp
 
     run(test)

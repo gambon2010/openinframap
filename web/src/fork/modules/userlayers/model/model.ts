@@ -79,6 +79,9 @@ export interface UserLayer {
   /** Your access (docs/plans/archive/sync.md): its owner (one you just made: none said),
    * shared with you to modify, or to view (read-only). */
   access?: LayerAccess
+  /** From another computer, kept up to date from there: which, and whether it only lets
+   * this one see it. */
+  received?: { computer: string; read_only: boolean } | null
   /** Its owner's name, for a layer shared with you. */
   owner?: string | null
   /** As saved on the server: its version, who saved it last and when (merge.ts). */
@@ -94,9 +97,14 @@ export function isOwner(layer: Pick<UserLayer, 'access'>): boolean {
   return layer.access === undefined || layer.access === 'owner'
 }
 
-/** Whether its items may be changed: not locked, not shared with you to view only. */
-export function isOpen(layer: Pick<UserLayer, 'style' | 'access'>): boolean {
-  return !layer.style.locked && layer.access !== 'view'
+/** Whether it was shared to view only, with you or with this computer (its owner too). */
+export function isViewOnly(layer: Pick<UserLayer, 'access' | 'received'>): boolean {
+  return layer.access === 'view' || Boolean(layer.received?.read_only)
+}
+
+/** Whether its items may be changed: not locked, not shared to view only. */
+export function isOpen(layer: Pick<UserLayer, 'style' | 'access' | 'received'>): boolean {
+  return !layer.style.locked && !isViewOnly(layer)
 }
 
 export type ChangeOp =

@@ -2,8 +2,8 @@
 // are (live), or at a moment (their items' own dates), editable but for the locked ones; or
 // the past, read-only: a step of the history, a situation.
 // Every "can I change this?" asks canEdit: a locked layer, or one shared with you
-// to view only (docs/plans/archive/sync.md), can't be changed.
-import { type UserFeature, type UserLayer, isOpen } from '../model/model.ts'
+// (or with this computer) to view only, can't be changed.
+import { type UserFeature, type UserLayer, isOpen, isViewOnly } from '../model/model.ts'
 import { isThereAt } from '../model/period.ts'
 import type { Situation } from './api.types.ts'
 
@@ -52,6 +52,6 @@ export class View {
 
   /** The layer itself (name, colour, folder) may be changed: as canEdit, locked or not. */
   canChangeLayer(layer: UserLayer | null | undefined): boolean {
-    return this.live && !!layer && layer.access !== 'view'
+    return this.live && !!layer && !isViewOnly(layer)
   }
 }

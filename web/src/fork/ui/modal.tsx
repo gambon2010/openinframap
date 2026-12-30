@@ -18,6 +18,18 @@ function Modal({ title, onClose, children, className }: ModalProps) {
   useEffect(() => {
     if (!backdrop.current?.contains(document.activeElement)) backdrop.current?.focus()
   }, [])
+  // A button that went away once clicked takes the focus with it: the keys then go to the
+  // page, and Escape still closes the window in front.
+  useEffect(() => {
+    const closeWithoutFocus = (event: globalThis.KeyboardEvent) => {
+      const inFront = [...document.querySelectorAll('.oim-modal-backdrop')].at(-1)
+      if (event.key !== 'Escape' || event.target !== document.body || inFront !== backdrop.current) return
+      event.stopPropagation()
+      onClose()
+    }
+    document.addEventListener('keydown', closeWithoutFocus, { capture: true })
+    return () => document.removeEventListener('keydown', closeWithoutFocus, { capture: true })
+  }, [onClose])
   const closeBeside = (event: MouseEvent) => {
     if (event.target === event.currentTarget) onClose()
   }

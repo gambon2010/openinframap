@@ -31,6 +31,7 @@ from starlette.responses import Response, StreamingResponse
 from ... import Request
 from . import access
 from .bell import bell, wait_for
+from .exchange.links import count_offers
 from .news import last_change
 from .presence import Point, people_json, presence
 from .schema import ensure_schema
@@ -40,7 +41,7 @@ from .users import User, current_user
 # meanwhile...); a comment sent then keeps the connection open through proxies.
 LOOK_ANYWAY = 25.0
 # Paths main.py's database middleware leaves alone (they'd hold a connection).
-STREAMING = ("/userdata/events",)
+STREAMING = ("/userdata/events", "/peer/exchange")
 
 
 def event(kind: str, data: dict, event_id: int | None = None) -> str:
@@ -58,6 +59,10 @@ class Look:
     changed: bool
     # The layers they can see, and how.
     seen: dict[str, access.Level]
+    # Those received from other computers, by id.
+    received: dict[str, access.Received]
+    # How many layers other computers would like to share.
+    offers: int
     # Their own layers made since the last look.
     made: set[str]
     people: list[dict]
@@ -88,6 +93,8 @@ async def look(engine: AsyncEngine, user: User, since: int, last_point: int = 0)
         last = await last_change(db)
         levels = await access.levels(db, user, deleted=True)
         seen = {layer: level for layer, level in levels.items() if access.at_least(level, "view")}
+        received = await access.received_layers(db)
+        offers = await count_offers(db)
         changed, made = await layers_changed(db, since, last)
         told_of = {here.user_id for here in others} | {point.user_id for point in points}
         theirs = await access.seen_by(db, told_of)
@@ -95,6 +102,8 @@ async def look(engine: AsyncEngine, user: User, since: int, last_point: int = 0)
         last=last,
         changed=not changed.isdisjoint(seen),
         seen=seen,
+        received={layer: of for layer, of in received.items() if layer in seen},
+        offers=offers,
         # Not someone else's: it may have been shared after the page had heard of its making.
         made={layer for layer in made if seen.get(layer) == "owner"},
         people=people_json(others, set(seen), theirs),
@@ -106,7 +115,8 @@ def sees_differently(before: Look, now: Look) -> bool:
     """Whether what they can see changed, other than by layers they've just made."""
     just_made = now.made - before.seen.keys()
     others = {layer: level for layer, level in now.seen.items() if layer not in just_made}
-    return others != before.seen
+    shared_by_others = (now.received, now.offers) != (before.received, before.offers)
+    return others != before.seen or shared_by_others
 
 
 def told(before: Look, now: Look) -> Iterator[str]:

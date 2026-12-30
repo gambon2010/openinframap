@@ -79,6 +79,7 @@ exports[`what the list shows > folders, layers, groups and items 2`] = `
 [
   "New layer",
   "A folder to drag layers into",
+  "Other computers: share layers without a server",
   "Import a file: GeoJSON, KML or GPX (a new layer with what it has)",
   "Export the layers shown",
 ]

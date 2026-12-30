@@ -79,6 +79,8 @@ beforeEach(() => {
     selection: () => actions.selected,
     newLayer: vi.fn(),
     exportLayers: vi.fn(),
+    openComputers: vi.fn(),
+    offers: () => 0,
     importFile: vi.fn(),
     zoomToLayer: vi.fn(),
     reordered: vi.fn(),
@@ -136,6 +138,7 @@ describe('what the list shows', () => {
     expect(footerTitles()).toEqual([
       'New layer',
       'A folder to drag layers into',
+      expect.stringMatching(/Other computers/),
       expect.stringMatching(/Import/)
     ])
   })
@@ -251,9 +254,11 @@ describe('clicks', () => {
   test('the footer buttons ask for a new layer, an import; + Folder makes one', async () => {
     // (With no layer at all, the list says so instead of showing folders.)
     act(() => void store.createLayer('One'))
-    const [layer, folder, importButton] = footer.querySelectorAll('button')
+    const [layer, folder, computers, importButton] = footer.querySelectorAll('button')
     await userEvent.click(layer)
     expect(actions.newLayer).toHaveBeenCalled()
+    await userEvent.click(computers)
+    expect(actions.openComputers).toHaveBeenCalled()
     await userEvent.click(importButton)
     expect(actions.importFile).toHaveBeenCalled()
     await userEvent.click(folder)

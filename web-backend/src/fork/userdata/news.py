@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from dataclasses import asdict
 from typing import Any
 
 from sqlalchemy import text
@@ -33,6 +34,7 @@ async def visible_layers(db: AsyncConnection, user: User) -> dict[str, access.Le
 
 async def layers_json(db: AsyncConnection, seen: dict[str, access.Level], ids: list[str]) -> list[dict]:
     """These layers, without their items, for someone who sees `seen`."""
+    received = await access.received_layers(db)
     rows = await db.execute(
         text(
             """SELECT l.id, l.name, l.style, l.version, l.updated_by, l.updated_at, u.name AS owner
@@ -51,6 +53,8 @@ async def layers_json(db: AsyncConnection, seen: dict[str, access.Level], ids: l
             "updated_by": r.updated_by,
             "updated_at": r.updated_at.isoformat(),
             "owner": r.owner,
+            # From another computer: which, and whether it can be changed here.
+            "received": asdict(received[str(r.id)]) if str(r.id) in received else None,
         }
         for r in rows
     ]

@@ -1,8 +1,9 @@
 // Fork: My layers' list (index.tsx): the filter chips, and the buttons under the list
 // (new layer, folder, import, export).
-import { t } from '../../../../core/i18n.ts'
+import { t, tn } from '../../../../core/i18n.ts'
 import { Chip } from '../../../../ui/chip.tsx'
 import { openContextMenuFor } from '../../../../ui/context-menu.tsx'
+import { ComputersIcon } from '../../../../ui/icons.tsx'
 import type { UserLayer } from '../../model/model.ts'
 import { ActionButton } from '../buttons.tsx'
 import { FILTERS } from './constants.ts'
@@ -71,6 +72,7 @@ export function FooterButtons({ list }: { list: Outliner }) {
         </>
       )}
       <span className="oim-ul-footer-gap" />
+      {!inPast && <ComputersButton list={list} />}
       {!inPast && (
         <ActionButton
           title={t(
@@ -91,6 +93,24 @@ export function FooterButtons({ list }: { list: Outliner }) {
         </ActionButton>
       )}
     </>
+  )
+}
+
+/** The other computers' window; lit when one would like to share a layer. */
+function ComputersButton({ list: { actions } }: { list: Outliner }) {
+  const offers = actions.offers()
+  const title = offers
+    ? tn(
+        'userlayers.computers-offers',
+        'Other computers: a layer waits to be accepted',
+        'Other computers: {{count}} layers wait to be accepted',
+        offers
+      )
+    : t('userlayers.computers-title', 'Other computers: share layers without a server')
+  return (
+    <ActionButton title={title} active={offers > 0} onClick={() => actions.openComputers()}>
+      <ComputersIcon />
+    </ActionButton>
   )
 }
 

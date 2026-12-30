@@ -1,5 +1,5 @@
 """Fork: merging two installations' changes to the same item or layer, field by field
-(docs/plans/peer-to-peer-layers.md). Pure.
+(docs/plans/archive/peer-to-peer-layers.md). Pure.
 
 The fields and the rules are the browser's (web/src/fork/modules/userlayers/state/merge.ts;
 merge-cases.json, beside it, checks both), but nobody is there to answer a question: of a

@@ -3,6 +3,7 @@ import { mapScale } from '../../../../core/geo.ts'
 import { download, importFile } from '../../io/files.ts'
 import { zoomToItems } from '../../map/zoom.ts'
 import { putLayerBackEntry } from '../put-back.ts'
+import { openComputers } from '../computers.tsx'
 import type { Workspace } from '../workspace.tsx'
 import type { OutlinerActions } from './types.ts'
 
@@ -26,6 +27,8 @@ export function outlinerActions(ws: Workspace): OutlinerActions {
     newLayer: (folder) => ws.newLayer(folder),
     exportLayers: (layers, format) => download(layers, format),
     importFile: () => void importFile(store, map),
+    offers: () => ws.toCheck.offers,
+    openComputers: () => openComputers(ws),
     zoomToLayer: (layer) => zoomToItems(map, [...layer.features.values()]),
     // The map draws the layers in the list's order.
     reordered: () => store.notify(),

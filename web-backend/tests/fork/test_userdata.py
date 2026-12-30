@@ -137,6 +137,16 @@ def test_routes_are_where_they_were():
         "/userdata/images/{image_id}",
         "/userdata/layers/{layer_id}/access",
         "/userdata/source-feature",
+        "/userdata/computers",
+        "/userdata/computers/me",
+        "/userdata/computers/open",
+        "/userdata/computers/{id}",
+        "/userdata/computers/{id}/file",
+        "/userdata/computers/{id}/layers/{layer_id}",
+        "/userdata/layers/{layer_id}/computers",
+        "/userdata/to-check",
+        "/userdata/to-check/{mark_id:int}",
+        "/peer/exchange",
     }
 
 

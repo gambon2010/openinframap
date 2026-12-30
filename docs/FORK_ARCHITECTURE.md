@@ -277,6 +277,7 @@ state/   store.ts (the Store the UI uses: the changes one can make) on synced.ts
                          500; history-words.ts what a change or a piece of work was
            put-back.ts   pure: the changes that make an item or a layer what it was
            api.ts        the backend
+           computers.ts  the linked computers; to-check.ts, what two of them changed at once
          fake-server.ts, for the tests of several people
 kinds/   the kinds of item, one file each (symbol, graphic, image, marker,
          drawing, building, measure, copy, status); types.ts says what a kind defines, index.ts lists them
@@ -338,6 +339,8 @@ ui/      workspace.tsx (opens, keyboard, wiring) and its components: toolbar,
          in that section), status-form.tsx (the states and rows, the
          card's too);
          sending.tsx (the state word, the draft's buttons), people.tsx (who's there),
+         computers.tsx, linked-computer.tsx (the other computers' window), sharing.tsx (a
+         layer's: the accounts, shared-computers.tsx), to-check.tsx (two computers' changes);
          pings.tsx ("Look here"), replaced-notices.tsx, lost.ts (what can't be saved where
          it is);
          userlayers.css lists the CSS files in order (order matters)
@@ -461,10 +464,18 @@ every route but logging in needs a session):
   - `schema.py` and `migrations/` (numbered, run once each: `userdata.schema_version`);
   - `changes.py` (applying and logging, no HTTP; saves take turns, so the log's numbers
     come out in order);
-  - `installation.py` (this installation's identity, in `data/local/installation/`: each
+  - `installation.py` (this installation's identity, its id, name and key, in
+    `data/local/installation/`: outside the database, made again when that is lost; each
     change keeps where it was made and its number there) and `merge.py` (merging two
-    installations' changes; the same cases check it and the browser's `state/merge.ts`):
-    the groundwork of `docs/plans/peer-to-peer-layers.md`, nothing sends changes yet;
+    installations' changes; the same cases check it and the browser's `state/merge.ts`);
+  - `exchange/`, layers between computers (`docs/plans/archive/peer-to-peer-layers.md`):
+    `fold.py` (an item, from all its known changes in the order they were made: computers
+    that know the same changes have the same item), `made.py`, `log.py` (the changes as
+    sent, and the last held from each computer), `links.py` (who, which layers, to view or
+    change), `sealed.py` (encryption, the link's text and code), `outgoing.py`,
+    `incoming.py`, `messages.py` (making a message, taking one in; the same by file and by
+    network), `to_check.py`, `computers.py` (the browser's requests), `network.py`
+    (`/peer/exchange`, and the loops that call the others, started with the app);
   - `news.py` (what changed since a change of the log), `events.py` (each open page's
     connection, Server-Sent Events), `bell.py` (wakes them; in the process: there's one),
     `presence.py` (who's there, in memory);

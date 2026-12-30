@@ -1,8 +1,8 @@
-# My layers between computers without a central server (plan, 2026-11-22, revised 2026-12-30)
+# My layers between computers without a central server (plan, 2026-11-22, revised and done 2026-12-30)
 
 Asked (spec 10.105): today a layer is shared by the users of one installation. Wanted:
 share a layer with someone else's computer, each with its own installation, no central
-server. Step 1 is done (2026-12-30).
+server. Done (2026-12-30): what was built differently is under *As built*.
 
 **When it isn't needed:** two computers that can always reach each other. The second one
 opens the first one's address and logs in: live sync does the rest. This plan is for
@@ -121,3 +121,27 @@ open pages see what arrived without reloading.
 
 - The same field changed on both sides: the later wins and is marked to check.
 - Situations aren't sent with their layer at first: they rely on each computer's history.
+
+## As built (2026-12-30)
+
+- **An item is worked out again from all its known changes**, in the order they were made,
+  each time one arrives, rather than merging two states: that's what makes any number of
+  computers end up the same, whatever the order. "Made" is a clock that never goes back and
+  is always after every change known (a hybrid logical clock). One more than a day ahead
+  is refused.
+- **Encrypted between two keys** (PyNaCl's `Box`), not signed apart: only the two of them
+  can make or read a message, which is all that's needed here.
+- **A code of 24 digits** to compare, not words: the same in every language.
+- **No QR code:** nothing on a computer reads one. The text is pasted.
+- **The gate's certificate isn't checked:** the messages are sealed end to end, so someone
+  in between learns nothing and can change nothing.
+- **A layer is chosen in its own sharing window**, by computer, beside the accounts; one
+  file per computer holds all the layers shared with it.
+- An item moved out of the shared layers is sent as gone, one moved in as new: what's in a
+  layer that isn't shared never leaves.
+
+Tried between two real installations on this computer: linked in the browser; a change
+seen on the other within 0.1 s; the network cut, then back: caught up within 30 s;
+both renaming one item while apart, then a file each way: the same on both, one mark to
+check; a layer shared to view refused there; the link ended: nothing more goes. Three
+computers in a circle end up the same over random runs (`test_exchange_sql.py`).

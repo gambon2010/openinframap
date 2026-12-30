@@ -31,7 +31,9 @@ import { Playback } from '../state/playback.ts'
 import { Presence } from '../state/presence.ts'
 import { Sender } from '../state/sender.ts'
 import type { Store } from '../state/store.ts'
+import { ToCheck } from '../state/to-check.ts'
 import { ConflictWindow } from './conflicts.tsx'
+import { ToCheckWindow } from './to-check.tsx'
 import { DragBoxOutline } from './drag-box-outline.tsx'
 import { Inspector } from './inspector.tsx'
 import { offerCopy } from './lost.ts'
@@ -70,6 +72,8 @@ export class Workspace extends Changes {
   /** Who else is there, and the places they point at. */
   readonly presence = new Presence()
   readonly pings: Pings
+  /** What two computers changed without knowing of each other. */
+  readonly toCheck = new ToCheck()
   /** What's being done ("Publishing"), shown on the Publish button. */
   busy = ''
   isOpen = false
@@ -90,6 +94,7 @@ export class Workspace extends Changes {
       void offerCopy(store)
     })
     tools.onChange(() => this.update())
+    this.toCheck.onChange(() => this.notify())
     document.addEventListener('keydown', (e) => this.keydown(e))
   }
 
@@ -232,6 +237,7 @@ function OnMap({ ws }: { ws: Workspace }) {
       <Toast tools={ws.tools} />
       <SituationBanner ws={ws} />
       <ConflictWindow store={ws.store} />
+      {ws.isOpen && ws.store.view.live && !ws.store.conflicts.length && <ToCheckWindow ws={ws} />}
       <div className="oim-ul-notices" role="status">
         <ReplacedNotices ws={ws} />
         <PingAway pings={ws.pings} />

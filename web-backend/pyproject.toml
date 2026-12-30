@@ -28,6 +28,7 @@ dependencies = [
     "pillow>=13.0.0",
     "contourpy>=1.4.0",
     "scipy>=1.14",
+    "pynacl>=1.6.2",
 ]
 
 [tool.ruff]

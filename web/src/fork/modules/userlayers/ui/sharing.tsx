@@ -1,5 +1,6 @@
 // Fork: sharing a layer (docs/plans/archive/sync.md, "Owners and sharing"), from its menu
-// (outliner/menus.tsx), for its owner: every other account, with no access, view or modify.
+// (outliner/menus.tsx), for its owner: every other account, with no access, view or modify,
+// then the linked computers (shared-computers.tsx).
 // Saved at once (backend: userdata/sharing.py), in a draft too.
 import { useEffect, useState } from 'react'
 import { t } from '../../../core/i18n.ts'
@@ -7,8 +8,8 @@ import { showModal } from '../../../ui/modal.tsx'
 import type { UserLayer } from '../model/model.ts'
 import type { LayerSharing } from '../state/api.types.ts'
 import { layerSharing, shareLayer } from '../state/api.ts'
-
-type Level = 'view' | 'modify' | null
+import { SharedComputers } from './shared-computers.tsx'
+import { type Level, LevelSelect } from './level-select.tsx'
 
 export function openSharing(layer: UserLayer) {
   showModal(
@@ -37,6 +38,7 @@ function Sharing({ layerId }: { layerId: string }) {
   return (
     <>
       {sharing && <People people={sharing.people} onShare={(person, level) => void share(person, level)} />}
+      <SharedComputers layerId={layerId} />
       {error && <p className="oim-ul-sharing-error">{error}</p>}
     </>
   )
@@ -60,15 +62,7 @@ function People({ people, onShare }: PeopleProps) {
               <tr key={id}>
                 <td>{name}</td>
                 <td>
-                  <select
-                    aria-label={name}
-                    value={level ?? ''}
-                    onChange={(event) => onShare(id, (event.target.value || null) as Level)}
-                  >
-                    <option value="">{t('userlayers.share-none', 'No access')}</option>
-                    <option value="view">{t('userlayers.share-view', 'Can view')}</option>
-                    <option value="modify">{t('userlayers.share-modify', 'Can change')}</option>
-                  </select>
+                  <LevelSelect name={name} level={level} onChange={(chosen) => onShare(id, chosen)} />
                 </td>
               </tr>
             ))}

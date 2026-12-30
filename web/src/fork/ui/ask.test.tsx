@@ -1,7 +1,8 @@
-import { act, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, test } from 'vitest'
 import { askForPassword, askForText, askToConfirm, tell } from './ask.tsx'
+import { type ShownModal, showModal } from './modal.tsx'
 
 const ask = () => act(() => askToConfirmDelete())
 let answer: Promise<boolean>
@@ -94,4 +95,20 @@ test('a message settles once closed', async () => {
   await click('OK')
   await told
   expect(closed).toBe(true)
+})
+
+test('Escape closes the window in front, even when what had the focus is gone', async () => {
+  const show = (title: string) => {
+    let shown!: ShownModal
+    act(() => void (shown = showModal(title, () => <p>{title}</p>)))
+    return shown
+  }
+  const [behind, front] = [show('Behind'), show('In front')]
+  await screen.findByText('In front', { selector: 'p' })
+  ;(document.activeElement as HTMLElement).blur()
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  await act(() => front.closed)
+  expect(screen.queryByText('In front')).toBeNull()
+  expect(screen.queryAllByText('Behind')).not.toHaveLength(0)
+  act(() => behind.close())
 })

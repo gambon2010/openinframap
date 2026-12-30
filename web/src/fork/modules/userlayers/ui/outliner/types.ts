@@ -19,6 +19,10 @@ export interface OutlinerActions {
   exportLayers: (layers: UserLayer[], format: Format) => void
   /** Choose a file: a new layer with its items. */
   importFile: () => void
+  /** The linked computers' window (ui/computers.tsx). */
+  openComputers: () => void
+  /** Layers other computers would like to share. */
+  offers: () => number
   /** Move the map to show all of a layer's items. */
   zoomToLayer: (layer: UserLayer) => void
   /** The layers' order changed: the map draws them again. */

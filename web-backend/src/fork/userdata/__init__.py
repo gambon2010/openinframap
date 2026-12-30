@@ -11,7 +11,8 @@ points in that history) and images people put on the map.
 - users.py: who is asking (one place for login and access control, later)
 - changes.py: applying and logging changes (no HTTP)
 - installation.py: which installation this is, for the changes made here
-- merge.py: merging two installations' changes (nothing sends them yet)
+- merge.py: merging two installations' changes
+- exchange/: layers between computers without a central server
 - layers.py: the layers, saving changes and the history
 - news.py: only what changed since the last change a page has
 - situations.py, images.py
@@ -24,6 +25,7 @@ points in that history) and images people put on the map.
 from starlette.routing import Route
 
 from . import events, images, layers, news, presence, settings, sharing, situations
+from .exchange import computers, network, to_check
 
 routes = [
     Route("/userdata", endpoint=layers.everything),
@@ -38,4 +40,7 @@ routes = [
     Route("/userdata/images/{image_id}", endpoint=images.get_image),
     Route("/userdata/layers/{layer_id}/access", endpoint=sharing.layer_access, methods=["GET", "PUT"]),
     *presence.routes,
+    *computers.routes,
+    *to_check.routes,
+    *network.routes,
 ]

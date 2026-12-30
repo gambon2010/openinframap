@@ -17,13 +17,19 @@ interface Refusal {
   conflicts?: string[]
 }
 
-async function json<T>(response: Response): Promise<T> {
+export async function json<T>(response: Response): Promise<T> {
   if (!response.ok) {
     // The backend's errors are plain text ("That layer doesn't exist (any more)").
     const detail = (await response.text().catch(() => '')) || response.statusText
     throw new Error(detail)
   }
   return response.json() as Promise<T>
+}
+
+/** Send a value; the answer. */
+export async function sendJson<T>(method: string, url: string, body?: unknown): Promise<T> {
+  const headers = { 'Content-Type': 'application/json' }
+  return json(await fetch(url, { method, headers, body: JSON.stringify(body) }))
 }
 
 export async function loadAll(): Promise<Everything> {
@@ -103,9 +109,8 @@ export interface NewSituation {
   moment: string | null
 }
 
-async function sendSituation(method: string, path: string, body: unknown): Promise<Situation> {
-  const headers = { 'Content-Type': 'application/json' }
-  return json(await fetch(`${BASE}/situations${path}`, { method, headers, body: JSON.stringify(body) }))
+function sendSituation(method: string, path: string, body: unknown): Promise<Situation> {
+  return sendJson(method, `${BASE}/situations${path}`, body)
 }
 
 /** Only those who can see all its layers see it. */
@@ -125,18 +130,12 @@ export async function layerSharing(layerId: string): Promise<LayerSharing> {
   return json(await fetch(`${BASE}/layers/${layerId}/access`))
 }
 
-export async function shareLayer(
+export function shareLayer(
   layerId: string,
   userId: number,
   level: 'view' | 'modify' | null
 ): Promise<LayerSharing> {
-  return json(
-    await fetch(`${BASE}/layers/${layerId}/access`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user_id: userId, level })
-    })
-  )
+  return sendJson('PUT', `${BASE}/layers/${layerId}/access`, { user_id: userId, level })
 }
 
 async function post(path: string, body: unknown): Promise<void> {

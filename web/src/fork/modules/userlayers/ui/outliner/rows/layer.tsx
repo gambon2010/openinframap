@@ -3,7 +3,7 @@
 import { Fragment } from 'react'
 import clsx from 'clsx'
 import { t, tn } from '../../../../../core/i18n.ts'
-import { EyeIcon } from '../../../../../ui/icons.tsx'
+import { ComputersIcon, EyeIcon } from '../../../../../ui/icons.tsx'
 import { type UserLayer, isOwner } from '../../../model/model.ts'
 import { ActionButton } from '../../buttons.tsx'
 import { ToolIcon } from '../../tool-icons.tsx'
@@ -85,6 +85,7 @@ function LayerLabel({ list, layer, open }: { list: Outliner; layer: UserLayer; o
 function LayerSigns({ layer, owner, active }: { layer: UserLayer; owner?: string | null; active: boolean }) {
   return (
     <>
+      {layer.received && <ReceivedTag from={layer.received} />}
       {!isOwner(layer) && <SharedTag layer={layer} owner={owner ?? '?'} />}
       {layer.style.locked && (
         <RowSign title={t('userlayers.locked-layer', 'Locked: no changes to its items')}>
@@ -97,6 +98,21 @@ function LayerSigns({ layer, owner, active }: { layer: UserLayer; owner?: string
         </RowSign>
       )}
     </>
+  )
+}
+
+/** Another computer's layer: which one's, and whether it can be changed here. */
+function ReceivedTag({ from }: { from: NonNullable<UserLayer['received']> }) {
+  return (
+    <RowSign
+      title={
+        from.read_only
+          ? t('userlayers.received-view', 'From {{name}}, to view only', { name: from.computer })
+          : t('userlayers.received-modify', 'Shared with {{name}}: changed on both', { name: from.computer })
+      }
+    >
+      <ComputersIcon size={SIGN_SIZE} />
+    </RowSign>
   )
 }
 

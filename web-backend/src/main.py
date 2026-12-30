@@ -22,6 +22,7 @@ from .config import DATABASE_URL, DEBUG
 from .sitemap import sitemap
 from .views import routes
 from .fork import routes as fork_routes, middleware as fork_middleware, streaming_paths
+from .fork.userdata.exchange.network import exchanging
 
 
 @contextlib.asynccontextmanager
@@ -33,6 +34,7 @@ async def lifespan(app: Starlette) -> AsyncGenerator[State]:
         httpx.AsyncClient(
             headers={"User-Agent": "Open Infrastructure Map backend (https://openinframap.org)"}
         ) as client,
+        exchanging(db_engine),  # fork: layers between computers
     ):
         yield {"http_client": client, "db_engine": db_engine}
 

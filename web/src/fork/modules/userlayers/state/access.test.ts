@@ -26,4 +26,11 @@ describe('what can be changed, by access', () => {
     expect(isOwner(layer())).toBe(true)
     expect(isOwner(layer('modify'))).toBe(false)
   })
+
+  it("one from another computer, to view only, can't be changed even by its owner", () => {
+    const received = { computer: 'Laptop 2', read_only: true }
+    expect(view.canChangeLayer({ ...layer('owner'), received })).toBe(false)
+    expect(view.canEdit({ ...layer('owner'), received })).toBe(false)
+    expect(view.canEdit({ ...layer('owner'), received: { ...received, read_only: false } })).toBe(true)
+  })
 })

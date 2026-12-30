@@ -3202,4 +3202,13 @@ for on the web. About 590 sites changed.
 - **The plan of November was wrong on one point:** it left merging to the browser, but two
   computers exchanging changes by themselves have no page open. The backend can merge now
   (`userdata/merge.py`), and each change keeps the installation it was made on and its
-  number there (migration 010). Nothing to see yet (spec 10.105).
+  number there (migration 010).
+
+## Layers between computers: by file and by network (2026-12-30)
+
+- **Two installations share layers with no server** (spec 10.105): linked once by a pasted
+  text and a code to compare, then by encrypted file, or by themselves when one can reach
+  the other. What was decided on the way: `docs/plans/archive/peer-to-peer-layers.md`,
+  *As built*.
+- **Found on the way:** Escape didn't close a window once the button clicked in it had gone
+  (the keyboard's focus went with it). Fixed for every window (`ui/modal.tsx`).

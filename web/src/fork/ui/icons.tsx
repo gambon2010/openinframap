@@ -41,6 +41,11 @@ export function EyeIcon({ open }: { open: boolean }) {
   return <Icon paths={open ? EYE : EYE_CROSSED} />
 }
 
+/** Two screens and a line between them: other computers. */
+export function ComputersIcon({ size = 16 }: { size?: number }) {
+  return <Icon size={size} paths={['M2 4h9v7H2z', 'M13 13h9v7h-9z', 'M6.5 11v6H13', 'M17.5 13V7.5H11']} />
+}
+
 /** A gear: settings. */
 export function GearIcon() {
   return (
