@@ -58,6 +58,8 @@ services:
       # (background maps, terrain, satellite imagery) and the Wikidata cache
       # (scripts/fetch_images.py).
       - ./data/map:/data/map:ro,z
+      # Which installation this is (src/fork/userdata/installation.py).
+      - ./data/local/installation:/data/local/installation:z
     depends_on:
       db:
         condition: service_healthy

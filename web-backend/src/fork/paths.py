@@ -1,7 +1,7 @@
 """Fork: where the backend finds its data: the repository's data/ folder (the same
 folders as scripts/data_folders.py and scripts/lib/common.sh: a test checks they
-agree). In the container only data/map/ is mounted, read-only, at the same place
-(/data/map); the rest is for the commands run on this computer (grid_check)."""
+agree). In the container only data/map/, read-only, and data/local/installation/ are
+mounted, at the same place (/data/map...); the rest is for the commands run on this computer (grid_check)."""
 
 from pathlib import Path
 
@@ -15,6 +15,7 @@ WIKIDATA_JSON_DIR = MAP_DIR / "wikidata_json"
 
 # This installation's own, and what can be downloaded again.
 LOCAL_DIR = DATA_DIR / "local"
+INSTALLATION_DIR = LOCAL_DIR / "installation"
 DOWNLOADS_DIR = DATA_DIR / "downloads"
 OSM_DIR = DOWNLOADS_DIR / "osm"
 

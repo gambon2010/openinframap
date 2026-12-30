@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from starlette.exceptions import HTTPException
 
 from . import access
+from .installation import installation_id
 from .users import ANYONE, User
 
 LAYER_OPS = {"layer_create", "layer_update", "layer_delete"}
@@ -223,11 +224,16 @@ async def log_change(
     made_at: Any,
 ) -> None:
     """The change in the change log: what it was before and after, and when it was
-    made (in the browser), for the history and its playback."""
+    made (in the browser), for the history and its playback; and that it was made on this
+    installation, where its number is its place in the log."""
     await db.execute(
         text(
-            """INSERT INTO userdata.change (save_id, op, layer_id, feature_id, before, after, made_at)
-               VALUES (:save_id, :op, :layer_id, :feature_id, :before, :after, :made_at)"""
+            """WITH next AS (SELECT nextval('userdata.change_id_seq') AS id)
+               INSERT INTO userdata.change (id, save_id, op, layer_id, feature_id, before, after,
+                                            made_at, origin, origin_number)
+               SELECT id, :save_id, :op, :layer_id, :feature_id, :before, :after, :made_at,
+                      :origin, id
+                 FROM next"""
         ),
         {
             "save_id": save_id,
@@ -237,6 +243,7 @@ async def log_change(
             "before": json.dumps(before) if before is not None else None,
             "after": json.dumps(after) if after is not None else None,
             "made_at": parse_time(made_at),
+            "origin": installation_id(),
         },
     )
 

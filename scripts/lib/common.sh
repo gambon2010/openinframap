@@ -33,6 +33,9 @@ IMAGES_DIR="$MAP_DIR/images"
 WIKIDATA_JSON_DIR="$MAP_DIR/wikidata_json"
 # The gate's https certificate (gate/10-certificate.sh).
 GATE_CERT_DIR="$LOCAL_DIR/gate"
+# Which installation this is, for the changes made to My layers here (the backend's
+# src/fork/userdata/installation.py).
+INSTALLATION_DIR="$LOCAL_DIR/installation"
 # The services' ports on this computer (docker-compose.override.yml's: a test
 # checks they agree, with the gate's and the frontend's too).
 TEGOLA_PORT=7800

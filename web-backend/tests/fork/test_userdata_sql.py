@@ -13,7 +13,7 @@ import pytest
 from sqlalchemy.ext.asyncio import create_async_engine
 from starlette.exceptions import HTTPException
 
-from src.fork.userdata import events, layers, situations
+from src.fork.userdata import events, installation, layers, schema, situations
 from src.fork.userdata.events import look, told
 from src.fork.userdata.presence import Presence, Selected
 from src.fork.userdata.schema import ensure_schema
@@ -76,8 +76,10 @@ class Server:
 
 
 @pytest.fixture
-def run():
+def run(tmp_path, monkeypatch):
     """Runs a test's coroutine with a Server on a database of its own."""
+
+    monkeypatch.setattr(installation, "IDENTITY_FILE", tmp_path / "identity.json")
 
     async def with_server(test) -> None:
         await admin(f"DROP DATABASE IF EXISTS {NAME}")
@@ -288,5 +290,31 @@ def test_a_situation_needs_a_change_there_is_and_layers_you_see(run):
             with pytest.raises(HTTPException) as refused:
                 await server.ask(situations.situations, ANN, asked)
             assert refused.value.status_code == 400
+
+    run(test)
+
+
+def test_a_change_says_where_it_was_made_and_its_number_there(run):
+    async def test(server: Server) -> None:
+        async with server.engine.connect() as db:
+            rows = (await db.exec_driver_sql("SELECT id, origin, origin_number FROM userdata.change")).all()
+        assert [(r.origin_number, r.origin) for r in rows] == [
+            (1, installation.installation_id()),
+            (2, installation.installation_id()),
+        ]
+
+    run(test)
+
+
+def test_the_changes_from_before_origins_get_one_of_their_own(run):
+    async def test(server: Server) -> None:
+        async with server.engine.begin() as db:
+            await db.exec_driver_sql("ALTER TABLE userdata.change DROP origin, DROP origin_number")
+            await db.exec_driver_sql("DELETE FROM userdata.schema_version WHERE version >= 10")
+        async with server.engine.connect() as db:
+            await schema.ensure_schema(db)
+            rows = (await db.exec_driver_sql("SELECT id, origin, origin_number FROM userdata.change")).all()
+        assert [r.origin_number for r in rows] == [r.id for r in rows] == [1, 2]
+        assert len({r.origin for r in rows}) == 1 and rows[0].origin != installation.installation_id()
 
     run(test)

@@ -448,3 +448,17 @@ def test_remote_size_is_0_when_the_server_doesn_t_answer_in_time(tmp_path):
         FAKE_BIN=str(tmp_path),
     )
     assert size == "0"
+
+
+def test_a_database_wiped_without_its_layers_is_another_installation(tmp_path):
+    """Its changes' numbers start over (the backend's userdata/installation.py)."""
+    identity = tmp_path / "identity.json"
+    wipe = (
+        "docker() { :; }; start_db() { :; }; db_volume_exists() { return 0; }; "
+        "extra_feature_count() { echo 0; }; save_user_data() { :; }; "
+        "user_data_saves() { echo $SAVES; }; fresh_database >/dev/null"
+    )
+    for saves, kept in [("3", True), ("0", False)]:
+        identity.write_text("{}")
+        bash(wipe, INSTALLATION_DIR=str(tmp_path), SAVES=saves)
+        assert identity.exists() == kept

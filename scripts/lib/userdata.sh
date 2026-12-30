@@ -27,3 +27,9 @@ restore_user_data() {
     docker compose exec -T db pg_restore -U "$DB_USER" -d "$DB_NAME" --no-owner --no-privileges \
         --exit-on-error -n userdata < "$USERDATA_DUMP"
 }
+
+# forget_installation — the backend makes a new identity at the next change
+# (web-backend/src/fork/userdata/installation.py).
+forget_installation() {
+    rm -f "$INSTALLATION_DIR/identity.json"
+}

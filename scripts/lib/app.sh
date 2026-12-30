@@ -112,7 +112,7 @@ start_app() {
         ok "Backend already running."
     else
         # Create the cache folders first, or Docker creates them owned by root.
-        mkdir -p "$OFFLINE_MAPS_DIR" "$IMAGES_DIR" "$WIKIDATA_JSON_DIR"
+        mkdir -p "$OFFLINE_MAPS_DIR" "$IMAGES_DIR" "$WIKIDATA_JSON_DIR" "$INSTALLATION_DIR"
         up_services backend
         ok "Backend started (Docker). Its log: docker compose logs -f backend"
     fi

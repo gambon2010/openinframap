@@ -147,7 +147,7 @@ port_is_open() {
 # The backend is always made again: one left from before the drive was unplugged
 # still looks at the old connection.
 start_services() {
-    mkdir -p "$GATE_CERT_DIR"
+    mkdir -p "$GATE_CERT_DIR" "$INSTALLATION_DIR"
     up_services --force-recreate --no-deps backend
     up_services tegola gate
     run_with_timer "Waiting for the map to answer" wait_for_app

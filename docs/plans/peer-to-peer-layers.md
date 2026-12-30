@@ -2,7 +2,7 @@
 
 Asked (spec 10.105): today a layer is shared by the users of one installation. Wanted:
 share a layer with someone else's computer, each with its own installation, no central
-server. Not started.
+server. Step 1 is done (2026-12-30).
 
 **When it isn't needed:** two computers that can always reach each other. The second one
 opens the first one's address and logs in: live sync does the rest. This plan is for
@@ -28,10 +28,11 @@ What's missing:
 
 ## How it works
 
-**Each installation has an identity:** a random id and a pair of keys, made at first use in
-`data/local/`, outside the database. An export restored elsewhere, or the app on a drive,
+**Each installation has an identity:** a random id, and (from step 2) a pair of keys, made
+at first use in `data/local/installation/`, outside the database. An export restored elsewhere, or the app on a drive,
 would otherwise be a second computer with the same name and the same numbers. The id is
-renewed when an older database is put back, since its numbers would be given twice.
+renewed when the database is lost or replaced without its layers, since its numbers would
+be given twice.
 
 **Each change keeps where it was made** (installation and number there), here and wherever
 it goes next. So a change arriving twice, or by a third computer, is known and skipped, and
@@ -88,8 +89,9 @@ but the other's is checked against its key, as nobody signs them.
 Each can be used on its own; tests first; tried between two real installations (two
 Compose projects on this computer).
 
-1. **Groundwork, nothing to see:** identity, each change's origin (a migration; the changes
-   there already get this installation's), the backend's merge, the shared cases.
+1. **Groundwork, nothing to see** (done): the identity (`userdata/installation.py`), each
+   change's origin (migration 010; the changes from before get an origin of their own), the
+   backend's merge (`userdata/merge.py`), the shared cases (`state/merge-cases.json`).
 2. **By file.** Link two installations; "Send to another installation" on a layer writes
    one file with what the other doesn't have yet (or everything); opening it there merges
    it. The file also says what its sender has, so the answer holds only what's new. Works by
@@ -115,8 +117,7 @@ open pages see what arrived without reloading.
   simulation, not whole layers with their history.
 - **Accounts shared between installations.**
 
-## To decide
+## Decided (2026-12-30)
 
-1. The same field changed on both sides: the later wins and is marked to check
-   (recommended), or it waits for an answer.
-2. Situations sent with their layer: later (recommended), or from the start.
+- The same field changed on both sides: the later wins and is marked to check.
+- Situations aren't sent with their layer at first: they rely on each computer's history.

@@ -1,0 +1,820 @@
+[
+  {
+    "name": "only one side changed: theirs",
+    "base": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "mine": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "theirs": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Bravo",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "merged": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Bravo",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "conflicts": []
+  },
+  {
+    "name": "different fields: both",
+    "base": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "mine": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [8, 49]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "theirs": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Bravo",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "merged": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [8, 49]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Bravo",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "conflicts": []
+  },
+  {
+    "name": "the symbol code's parts and each detail on their own",
+    "base": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "mine": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SHGPUCI----D---",
+        "modifiers": {
+          "T": "2",
+          "H": "x"
+        }
+      }
+    },
+    "theirs": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGAUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "y"
+        }
+      }
+    },
+    "merged": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SHGAUCI----D---",
+        "modifiers": {
+          "T": "2",
+          "H": "y"
+        }
+      }
+    },
+    "conflicts": []
+  },
+  {
+    "name": "the same field, differently: yours, a conflict",
+    "base": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "mine": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Charlie",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "theirs": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Bravo",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "merged": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Charlie",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "conflicts": ["properties.name"]
+  },
+  {
+    "name": "the same field, to the same value",
+    "base": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "mine": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Bravo",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "theirs": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Bravo",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "merged": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Bravo",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "conflicts": []
+  },
+  {
+    "name": "one detail differently, another by one side",
+    "base": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "mine": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "2",
+          "H": "x"
+        }
+      }
+    },
+    "theirs": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "3",
+          "H": "y"
+        }
+      }
+    },
+    "merged": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "2",
+          "H": "y"
+        }
+      }
+    },
+    "conflicts": ["modifiers.T"]
+  },
+  {
+    "name": "a field added, a field taken away",
+    "base": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        },
+        "notes": "old"
+      }
+    },
+    "mine": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        },
+        "notes": "old",
+        "speed": "3"
+      }
+    },
+    "theirs": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "merged": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        },
+        "speed": "3"
+      }
+    },
+    "conflicts": []
+  },
+  {
+    "name": "moved to another layer is one more field",
+    "base": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "mine": {
+      "id": "f",
+      "layer_id": "M",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "theirs": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Bravo",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "merged": {
+      "id": "f",
+      "layer_id": "M",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Bravo",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "conflicts": []
+  },
+  {
+    "name": "deleted on one side, unchanged on the other",
+    "base": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "mine": null,
+    "theirs": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "merged": null,
+    "conflicts": []
+  },
+  {
+    "name": "deleted on both",
+    "base": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "mine": null,
+    "theirs": null,
+    "merged": null,
+    "conflicts": []
+  },
+  {
+    "name": "deleted on one side, changed on the other: a conflict",
+    "base": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "mine": null,
+    "theirs": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Bravo",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "conflicts": ["deleted"]
+  },
+  {
+    "name": "changed on one side, deleted on the other: a conflict",
+    "base": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "mine": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Bravo",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "theirs": null,
+    "conflicts": ["deleted"]
+  },
+  {
+    "name": "made on one side",
+    "base": null,
+    "mine": null,
+    "theirs": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "merged": {
+      "id": "f",
+      "layer_id": "L",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [7, 48]
+      },
+      "properties": {
+        "kind": "symbol",
+        "name": "Alpha",
+        "sidc": "SFGPUCI----D---",
+        "modifiers": {
+          "T": "1",
+          "H": "x"
+        }
+      }
+    },
+    "conflicts": []
+  },
+  {
+    "name": "a layer's name and style, each from who changed it",
+    "base": {
+      "id": "L",
+      "name": "Units",
+      "style": {}
+    },
+    "mine": {
+      "id": "L",
+      "name": "My units",
+      "style": {}
+    },
+    "theirs": {
+      "id": "L",
+      "name": "Units",
+      "style": {
+        "locked": true
+      }
+    },
+    "merged": {
+      "id": "L",
+      "name": "My units",
+      "style": {
+        "locked": true
+      }
+    },
+    "conflicts": []
+  },
+  {
+    "name": "a layer's name, differently: yours, a conflict",
+    "base": {
+      "id": "L",
+      "name": "Units",
+      "style": {}
+    },
+    "mine": {
+      "id": "L",
+      "name": "A",
+      "style": {}
+    },
+    "theirs": {
+      "id": "L",
+      "name": "B",
+      "style": {
+        "color": "#d32f2f"
+      }
+    },
+    "merged": {
+      "id": "L",
+      "name": "A",
+      "style": {
+        "color": "#d32f2f"
+      }
+    },
+    "conflicts": ["name"]
+  }
+]

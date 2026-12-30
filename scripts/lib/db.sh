@@ -246,7 +246,7 @@ put_back_indoor() {
 # download again). Sets SERVICES_WERE_RUNNING: the backend and the gate, if running
 # (restart_map_services brings them back: the wipe stops every service).
 fresh_database() {
-    local extra_region="${1:-}" count
+    local extra_region="${1:-}" count my_layers_kept=0
     SERVICES_WERE_RUNNING=$(docker compose ps --services --status running 2>/dev/null </dev/null \
         | grep -xE 'backend|gate' || true)
     if db_volume_exists; then
@@ -261,9 +261,13 @@ fresh_database() {
         if [[ "$(user_data_saves)" -gt 0 ]]; then
             run_with_timer --keep-going "Saving My layers" save_user_data \
                 || die "Saving My layers failed, so the database was left as it was."
+            my_layers_kept=1
             ok "Saved to $USERDATA_DUMP"
         fi
     fi
+    # My layers' numbers start over, from an export's or an older copy: another
+    # installation from now on, or two changes would have the same number.
+    [[ "$my_layers_kept" == 1 ]] || forget_installation
     # -v removes this project's volumes only (database, imposm cache).
     docker compose --progress quiet down -v --remove-orphans </dev/null
     start_db

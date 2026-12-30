@@ -3196,3 +3196,10 @@ for on the web. About 590 sites changed.
   were made: the key looks for a sign's name in the layer's expression, and the names were
   put together there ("landmark_" and the kind). They're named in full now, and a test
   checks every key row hides something.
+
+## Layers between computers: the groundwork (2026-12-30)
+
+- **The plan of November was wrong on one point:** it left merging to the browser, but two
+  computers exchanging changes by themselves have no page open. The backend can merge now
+  (`userdata/merge.py`), and each change keeps the installation it was made on and its
+  number there (migration 010). Nothing to see yet (spec 10.105).

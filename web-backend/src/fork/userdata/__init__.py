@@ -10,6 +10,8 @@ points in that history) and images people put on the map.
 - schema.py: the userdata schema, made on first use
 - users.py: who is asking (one place for login and access control, later)
 - changes.py: applying and logging changes (no HTTP)
+- installation.py: which installation this is, for the changes made here
+- merge.py: merging two installations' changes (nothing sends them yet)
 - layers.py: the layers, saving changes and the history
 - news.py: only what changed since the last change a page has
 - situations.py, images.py
