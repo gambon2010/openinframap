@@ -2,7 +2,7 @@
 """
 Fork: what the warehouses' public documents (scripts/depot_documents.py) say of their use:
 the sentences that name who is there or which goods, a few per site, the most telling
-first, to read by hand (docs/plans/depots.md, step 3). A program can't answer from them: a
+first, to read by hand (docs/plans/archive/depots.md, step 3). A program can't answer from them: a
 standard clause ("à l'exclusion des produits alimentaires") looks like an answer.
 
     uv run --project scripts scripts/depot_sentences.py AIOT [AIOT...]

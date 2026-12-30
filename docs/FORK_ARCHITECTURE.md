@@ -495,7 +495,7 @@ filter and the schema fingerprint builds and exports carry.
   `sites` (from a temp copy of `osm_site`, indexed: through the view it ran for over
   20 minutes), `grid` (the power grid network), `tower-numbers` + `number_towers`,
   `indoor` → search indexes → buildings' interiors (`import_indoor`)
-  → extra data, `extra`, `depot-uses`, `depots`, `search`, `poi`, `search-places`, `search-markers`,
+  → extra data, `extra`, `depot-uses`, `depot-findings`, `depots`, `smaller-depots`, `search`, `poi`, `search-places`, `search-markers`,
   `military-units`, `landmarks` → EEZ →
   `local-stats` (a fast per-country stats snapshot) → `oim_build_info` → Tegola →
   the offline maps queued in the menu (a background map: made from the area's
@@ -539,10 +539,12 @@ filter and the schema fingerprint builds and exports carry.
   (`landmark`: peaks, each from the zoom where it's the highest around, passes, and what
   stands 50 m or more, OpenStreetMap's and the ANFR's as one; made again after the
   ANFR's data changes), `depot-uses.sql` (`depot_activity`: what a company's activity says
-  its depot is for; `depot_finding`: what was found by hand, with the sentence that says so)
-  and `depots.sql` (`depot`: each large warehouse with its use, the first of what was found,
-  a factory's activity, the approved food sites, the activity; made again after the
-  registers it reads change),
+  its depot is for; `depot_finding`, filled by `depot-findings.sql`: what was found by hand,
+  with the sentence that says so), `depots.sql` (`depot`: each large warehouse with its use,
+  the first of what was found, a factory's activity, the approved food sites, the activity;
+  made again after the registers it reads change) and `smaller-depots.sql` (the depots the
+  register leaves out: a wholesaler or warehousing company in a large building, and the
+  approved cold stores),
   `eez.sql`, `local-stats.sql`. My layers' schema is the backend's numbered
   migrations (`userdata/migrations/`).
 - **Tegola (`tegola/`):** `config.toml` is generated from `tegola.yml`, `layers.yml`
@@ -718,7 +720,9 @@ filter and the schema fingerprint builds and exports carry.
   injection points into `extra.facility`; `depots.py`: the ICPE register's large
   warehouses with their volume (`warehouses.py`, `extra.warehouse`) and the approved food
   sites (`extra.food_site`); `scripts/depot_documents.py` downloads the warehouses' public
-  documents and keeps their text), and `SOURCES`.
+  documents and keeps their text, `scripts/depot_sentences.py` picks the sentences that name
+  goods or a tenant, to be read by hand; `scripts/osm_large_buildings.py`: OpenStreetMap's
+  large buildings, for the smaller depots), and `SOURCES`.
 - **Exports** (`export-db.sh`, `import-db.sh`) carry the database: a `pg_dump` of
   the `public`, `countries`, `stats`, `extra` and `userdata` schemas and a manifest.
   The restore skips what a fresh database already has (PostGIS, `spatial_ref_sys`,

@@ -751,6 +751,23 @@ area", its details noting what it may be). Then run the build's SQL again (with 
 other database work running), once all the corrections are in:
 `bash scripts/rebuild-sql.sh --sites` (below).
 
+## Depots and warehouses
+
+*Data layers → Critical sites → Depots and warehouses* (off at first) shows France's
+depots by what they're used for, each use with its own tick box: the large ones from the
+register of classified installations, the largest from zoom 6, and from zoom 11 the
+smaller ones, a wholesaler or a warehousing company in a building of 2,000 m² or more. A
+depot's details say its use, its goods and who is there when known, and **what says so**:
+an official document (the sentence, its date and a link), the operator's own words, the
+approved food sites, its activity or its name. What nothing tells is "unknown".
+
+To correct one, or add what you know: its row in `schema/fork/depot-findings.sql` (its
+number is in the ICPE register's link, or its SIRET for a smaller one), then
+`bash scripts/rebuild-sql.sh`. What the public documents say comes from
+`uv run --project scripts scripts/depot_documents.py` (hours: Géorisques stops answering
+a computer that asks fast; run again, it goes on where it was) and
+`scripts/depot_sentences.py NUMBER`, which prints a site's telling sentences.
+
 ---
 
 ## Extra data (not from OpenStreetMap)

@@ -1,5 +1,5 @@
 """Fork: extra data (scripts/extra_data.py): what France's depots are made from
-(schema/fork/depots.sql, docs/plans/depots.md): the large warehouses of the ICPE register
+(schema/fork/depots.sql, docs/plans/archive/depots.md): the large warehouses of the ICPE register
 (warehouses.py; Géorisques, the download georisques_icpe.py keeps) and the food sites the
 Ministry of Agriculture approves, cold stores among them, each with its SIRET."""
 

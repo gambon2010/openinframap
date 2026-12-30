@@ -258,7 +258,7 @@ metro (`modules/roads`), the same at every zoom over the map and imagery.
 - **Depots** (`modules/depots`, Data layers → Critical sites → Depots and warehouses, off
   at first): a site's sign (a white circle ringed in a colour), a colour and a picture per
   use, `web/src/icons/depot_*.svg`; the unknown a grey question mark, a factory's own store
-  hidden at first. Volumes of 300,000 m³ from zoom 6, 100,000 from 8, all from 10; signs
+  hidden at first. Volumes of 300,000 m³ from zoom 6, 100,000 from 8, the rest of the register's from 10, the smaller depots from 11; signs
   that overlap give way to the largest up to zoom 11, then all show, and from 12 under each
   who is there, else its operator. Drawn over the ICPE register's dot of the same place.
 - **Building numbers** ("WIS-47", `modules/buildings/numbers.tsx`): in the map's
