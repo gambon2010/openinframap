@@ -103,8 +103,10 @@ reflections in streets, indoors.
 
 ### 5. Real building heights (France)
 
-- IGN's BD TOPO: a height for nearly every building, by département. Only the buildings are kept, as heights
-  on the grid. Its size is measured on one département before any larger download.
+- IGN's BD TOPO, which gives buildings' heights: 327 MB for Bas-Rhin, 16 GB for all of
+  France in one go (compressed, every theme). Only the buildings are kept, as heights on the
+  grid; the download can go afterwards. How many buildings do have a height is checked on
+  Bas-Rhin first.
 - Also used by the line of sight and the 3D view, where 5 m is just as wrong.
 - Trees stay at one height (15 m, changeable).
 
@@ -124,5 +126,5 @@ reflections in streets, indoors.
 
 1. **Which radios** do you use or want to simulate? The presets above are common ones;
    real models or frequencies would make better ones.
-2. **Real building heights (step 5):** a sizeable download from IGN. All of France, or only the départements
-   you choose? Recommended: Bas-Rhin first, then decide on seeing the difference.
+2. **Real building heights (step 5):** all of France (16 GB to download), or only some départements?
+   Recommended: Bas-Rhin first (327 MB), then all of France if the difference shows.
