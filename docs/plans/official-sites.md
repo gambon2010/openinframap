@@ -120,9 +120,28 @@ In *Health and emergency*, each with its own row, sign and search:
 - new: **nursing homes**, **medical laboratories**, **health centres**, **dialysis**, **blood
   donation**. OpenStreetMap's and the list's together. From zoom 12 or 14, unticked at first.
 
+**Shelters**, a group of its own in Critical sites, off at first. One sign, a colour per type,
+and a tick box per type, so any of them can be shown alone:
+
+| Type | In the list (all of France) | What it holds |
+|---|---|---|
+| Homeless people, emergency | 2,841 | reinsertion centres (CHRS, 883), other reception centres (1,681), beds with medical care (277) |
+| Asylum seekers and refugees | 579 | CADA (415), provisional housing centres (164) |
+| Children and teenagers | 3,518 | children's homes (1,888 MECS, 274 foyers, 55 villages, 46 nurseries), small living places (794), parent and child centres (209), placements by the courts (219), unaccompanied minors (33) |
+| Women | not a type of the list | those whose name says so ("Solidarité femmes", "femmes victimes de violences"), taken out of the types above; OpenStreetMap's tags |
+| Social residences | 3,206 | boarding houses (1,095), young workers' homes (707), migrant workers' homes (127), others (1,277): long stays rather than shelter, so a type apart |
+
+- The card says the official kind in full, who runs it, the phone, and what both sources know.
+- Few carry their number in OpenStreetMap (17 of the 883 CHRS, 5 of the 415 CADA, 270 of the
+  1,888 MECS), so most are tied by name or are new: more to check by hand than elsewhere.
+- **The address may be an office:** many centres house people in flats around a town, and the
+  list gives one address. Not told apart in the list, so the card says "address as declared".
+- Only what the two sources publish: no address is looked for elsewhere.
+- The filter also works in the search ("shelter", "CADA", "foyer").
+
 Left out: services with no place to visit (home help, home nursing, coordination bodies,
-schools), and **shelters** (child protection, asylum seekers, women, homeless people): those
-who live there may need the address not to be easy to find.
+schools). Homes for disabled people (about 5,200) are neither health sites nor shelters: not
+asked for, easy to add as a type later.
 
 ## How it fits the code
 
@@ -145,7 +164,8 @@ Tests first, each checked in the real app. The database is rebuilt once per step
 2. **Fuel stations:** the matching on the easy case, about 100 new at most.
 3. **Health, what the map shows already:** pharmacies, hospitals, clinics.
 4. **Health, the new kinds.**
-5. **The doubtful ones**, by hand, hospitals first.
+5. **Shelters**, with their types.
+6. **The doubtful ones**, by hand, hospitals first.
 
 What must hold, tested on the whole database after every build:
 
@@ -158,9 +178,9 @@ What must hold, tested on the whole database after every build:
 
 And 100 of each kind drawn at random, looked at one by one, the count written here.
 
-## To decide
+## Decided (2026-12-30)
 
-1. **The new kinds:** all five? (Suggested: yes, unticked at first.)
-2. **Fuel prices:** left out? They're out of date within a day, and the map is offline.
-   (Suggested: left out; the fuels sold are kept.)
-3. **Tanks to Oil & Natural Gas, dams to Water?** (Suggested: yes.)
+- The five new health kinds, unticked at first.
+- No fuel prices.
+- Tanks go to Oil & Natural Gas, dams to Water.
+- Shelters are shown, as a group of their own, filtered by type.
