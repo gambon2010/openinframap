@@ -2,7 +2,7 @@
 -- register's large warehouses (extra.warehouse), each with its use, how sure it is and
 -- what says so. Drawn by Tegola's depots map (tegola/layers.fork.yml).
 --
--- After extra.sql and depot-uses.sql (with depot-findings-*.sql), before search.sql (which
+-- After extra.sql and depot-uses.sql (with depot-findings.sql), before search.sql (which
 -- finds them, and is made again after this); run by the build, rebuild-sql.sh and
 -- scripts/extra_data.py.
 

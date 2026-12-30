@@ -64,7 +64,7 @@ project_images() {
 SITE_SCHEMA_FILES=(site-rules site-overrides-named site-overrides-unnamed site-overrides-closed site-overrides-not-military site-overrides-likely site-overrides site-kinds sites site-parts site-points)
 
 # Those that make the depots, in the order they run.
-DEPOT_SCHEMA_FILES=(depot-uses depot-findings-1 depots smaller-depots)
+DEPOT_SCHEMA_FILES=(depot-uses depot-findings depots smaller-depots)
 
 # The SQL files that make a built database, by name (schema_file finds them:
 # upstream's in schema/, the fork's in schema/fork/), in the order they run:
@@ -99,7 +99,7 @@ declare -A SCHEMA_LABELS=(
     [indoor]="Preparing building interiors"
     [extra]="Creating extra data tables"
     [depot-uses]="Reading what depots are used for"
-    [depot-findings-1]="Reading what was found about each depot"
+    [depot-findings]="Reading what was found about each depot"
     [depots]="Placing the depots"
     [smaller-depots]="Finding the smaller depots"
     [search]="Preparing search"

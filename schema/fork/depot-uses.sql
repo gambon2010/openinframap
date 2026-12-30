@@ -1,5 +1,5 @@
 -- Fork: what a depot is used for (docs/plans/archive/depots.md), read by depots.sql: from its
--- company's activity (a row per use here), or found by hand (depot-findings-*.sql). The
+-- company's activity (a row per use here), or found by hand (depot-findings.sql). The
 -- uses' words and icons: web/src/fork/modules/depots/.
 --
 -- An activity (NAF rév. 2 code) that doesn't tell isn't here: warehousing (52), carriers

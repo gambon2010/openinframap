@@ -2,7 +2,7 @@
 """
 Fork: the public documents of France's large warehouses (Géorisques: inspection reports,
 the prefect's orders), as text, to read what each is used for (docs/plans/depots.md,
-step 2). What they say goes by hand into schema/fork/depot-findings-*.sql; the map needs
+step 2). What they say goes by hand into schema/fork/depot-findings.sql; the map needs
 none of this.
 
     uv run --project scripts scripts/depot_documents.py

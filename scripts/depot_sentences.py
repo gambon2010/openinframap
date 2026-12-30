@@ -32,6 +32,7 @@ SHORTEST = 30
 WHO = re.compile(
     r"\b(?:(?:sous-|co-)?locataires?|louée?s? (?:par|à|au)|occupée?s? par|occupants?"
     r"|pour le compte d|(?:son|ses|leurs?|principa(?:l|ux)|unique|seul) clients?"
+    r"|base logistique|magasins? (?:du|de l|pour)|enseignes?\b"
     r"|preneurs?|utilisateurs?|mis(?:e|es)? à disposition d|exploitant.{0,60}? au (?:profit|bénéfice) d)",
     re.IGNORECASE,
 )
@@ -66,9 +67,14 @@ PURPOSE = re.compile(
 STANDARD_CLAUSE = re.compile(
     r"à l['’]exc(?:eption|lusion)|établissements? recevant|rubriques?\s*(?:n°\s*)?\d"
     r"|sont interdit|est interdit|ne sont pas (?:admis|stock)|ne (?:peut|doit|doivent|peuvent)"
-    r"|arrêté ministériel|code de l['’]environnement|incompatib|susceptibles? d|locaux (?:occupés|habités)"
-    r"|occupés? par des tiers|piles ou batteries|télérecours|téléservice|disconn|distribution alimentaire\b.{0,12}\)|gaz polluants"
-    r"|mobilier urbain|grillages?|incompatib|bio-déchets|jardins? d|déchets|mentions? de danger|incendie de|poteaux?|siège social|caoutchouc|consommables|surface (?:occupée|concernée)|notifié|réhabilitation|affiché|partie d['’]un entrepôt|emplacements destinés|coupe-feu 2|mesures de prévention|bon état de propreté|d['’]engrais solides|dans le mois qui|gaz inflammable|jour de la semaine|eaux (?:usées|pluviales|vannes)|régime de|matières premières",
+    r"|arrêté ministériel|code de l['’]environnement|incompatib|susceptibles? d"
+    r"|locaux (?:occupés|habités)|occupés? par des tiers|piles ou batteries|télérecours"
+    r"|téléservice|disconn|distribution alimentaire\b.{0,12}\)|gaz polluants|mobilier urbain"
+    r"|grillages?|bio-déchets|jardins? d|déchets|mentions? de danger|incendie de|poteaux?"
+    r"|siège social|caoutchouc|consommables|surface (?:occupée|concernée)|notifié|réhabilitation"
+    r"|affiché|partie d['’]un entrepôt|emplacements destinés|coupe-feu 2|mesures de prévention"
+    r"|bon état de propreté|d['’]engrais solides|dans le mois qui|gaz inflammable"
+    r"|jour de la semaine|eaux (?:usées|pluviales|vannes)|régime de|matières premières",
     re.IGNORECASE,
 )
 STAND_ALONE_NAME = re.compile(r"\b[A-ZÉÈ][A-ZÉÈ&'-]{3,}\b")

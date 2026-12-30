@@ -104,7 +104,7 @@ note.
   where it stopped; offline afterwards.
 - `schema/fork/depot-uses.sql` (new): the activities, a row each with the use they mean, and
   the table of what was found by hand.
-- `schema/fork/depot-findings-*.sql` (new): what was read by hand, with its sentence.
+- `schema/fork/depot-findings.sql` (new): what was read by hand, with its sentence.
 - `schema/fork/depots.sql` (new): one table, `depot` (use, how sure, why, operator,
   volume, zoom, place). Run by the build and `rebuild-sql.sh`.
 - `tegola/layers.fork.yml`; `web/src/fork/modules/depots/` (new): entry, drawing, key, card.
