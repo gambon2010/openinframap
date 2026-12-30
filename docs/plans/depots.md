@@ -78,33 +78,33 @@ The largest first: over 300,000 m³ from zoom 6, over 100,000 from 8, the rest f
 The card says: the use; **why** ("Inspection report of 3 June 2026: *…*", or "activity
 declared to INSEE") with a link to the report; who runs it and who owns it, when known;
 the tenants named; the volume; what it may store; Seveso status; the date of the clue.
-Three levels, in words: **stated** (a report says so), **declared** (the activity),
-**may be** (the rubriques or the name alone). A "may be" is drawn as unknown, its
-possibility in the card, as the military sites do.
+What says so, in words: an official document, the company's own description, the list of
+approved food sites, its declared activity, its name, or the web. What only *may* be (the
+rubriques) is a line of its own, "Allowed to store", and the depot stays unknown.
 
 A company closed there since the register was updated: "the operator may have changed".
 Companies at exactly the same address are listed as "also registered here", never as the
 tenant. A use comes with its date: tenants change (one building went from Intermarché to
 Stellantis batteries in a year), and an old document (2007) is said to be one.
 
-A depot already on the map from OpenStreetMap is drawn once, with this use added. In the
-ICPE layer, a warehouse isn't drawn a second time while this layer is on.
+In the ICPE layer a warehouse's dot is at the same place, so its sign covers it. The sites
+from OpenStreetMap stay as they are: only 58 of its supermarket and wholesale depots are
+within 300 m of one of these.
 
 As everything on the map: found by the search, copied into a layer, given a status or a
 note.
 
 ## How it fits the code
 
-- `scripts/extradata/georisques_icpe.py`: also keeps each site's SIRET, rubrique numbers
-  and warehouse volume. No new download.
-- `scripts/extradata/icpe_reports.py` (new): downloads the documents, takes their text (OCR
-  for the scans), keeps the **text only**, in `data/downloads/extra/fr-icpe-reports/`.
-  Resumes where it stopped; offline afterwards.
-- `scripts/extradata/dgal_food_sites.py` (new): the approved food sites, by SIRET.
-- `scripts/extradata/inpi_rne_read.py`: also the activity in words, of the depots only.
-- `schema/fork/depot-uses.sql` (new): the words, activities and rubriques, a row each with
-  the use they mean, as `site-rules.sql` does for military sites.
-- `schema/fork/depot-overrides.sql` (new): what was read by hand, with its reason.
+- `scripts/extradata/warehouses.py` (new): the register's warehouses, with their SIRET,
+  rubriques and volume. No new download.
+- `scripts/extradata/depots.py` (new): loads them and the approved food sites, by SIRET.
+- `scripts/depot_documents.py` (new): downloads the documents, takes their text (OCR for the
+  scans), keeps the **text only**, in `data/downloads/extra/fr-icpe-documents/`. Resumes
+  where it stopped; offline afterwards.
+- `schema/fork/depot-uses.sql` (new): the activities, a row each with the use they mean, and
+  the table of what was found by hand.
+- `schema/fork/depot-findings-*.sql` (new): what was read by hand, with its sentence.
 - `schema/fork/depots.sql` (new): one table, `depot` (use, how sure, why, operator,
   volume, zoom, place). Run by the build and `rebuild-sql.sh`.
 - `tegola/layers.fork.yml`; `web/src/fork/modules/depots/` (new): entry, drawing, key, card.
@@ -145,5 +145,5 @@ Checks that matter most:
 - **Factories' own warehouses** (over 1,000) are in the layer, under their own switch, off
   at first (2026-12-30).
 - **The documents' PDFs** aren't kept, only their text: the card quotes the sentence, and
-  links to the original online. Keeping the hard cases' files would take about 13 GB.
-  (Proposed, to confirm.)
+  links to the original online. Keeping the hard cases' files would take about 13 GB
+  (2026-12-30).

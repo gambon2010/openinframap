@@ -63,12 +63,15 @@ project_images() {
 # Those that make the critical sites (military ones among them), in the order they run.
 SITE_SCHEMA_FILES=(site-rules site-overrides-named site-overrides-unnamed site-overrides-closed site-overrides-not-military site-overrides-likely site-overrides site-kinds sites site-parts site-points)
 
+# Those that make the depots, in the order they run.
+DEPOT_SCHEMA_FILES=(depot-uses depots)
+
 # The SQL files that make a built database, by name (schema_file finds them:
 # upstream's in schema/, the fork's in schema/fork/), in the order they run:
 # functions.sql when the database is created, eez.sql with the country boundaries,
 # the rest in build-region.sh. A test (scripts/tests) checks every schema file is
 # either here or in SCHEMA_NOT_BUILT, and that build-region.sh runs these in order.
-SCHEMA_FILES=(functions views distances stats osm-objects places "${SITE_SCHEMA_FILES[@]}" grid tower-numbers indoor extra search poi search-places search-markers military-units landmarks eez local-stats)
+SCHEMA_FILES=(functions views distances stats osm-objects places "${SITE_SCHEMA_FILES[@]}" grid tower-numbers indoor extra "${DEPOT_SCHEMA_FILES[@]}" search poi search-places search-markers military-units landmarks eez local-stats)
 
 # Not part of a build: database creation (dev-init, prod-init) and production jobs.
 SCHEMA_NOT_BUILT=(dev-init prod-init refresh_matviews)
@@ -95,6 +98,8 @@ declare -A SCHEMA_LABELS=(
     [osm-objects]="Preparing the fork's OpenStreetMap objects"
     [indoor]="Preparing building interiors"
     [extra]="Creating extra data tables"
+    [depot-uses]="Reading what depots are used for"
+    [depots]="Placing the depots"
     [search]="Preparing search"
     [poi]="Preparing the search for points of interest"
     [search-places]="Preparing the search for streets, waters, bridges and peaks"

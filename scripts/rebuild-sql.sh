@@ -36,7 +36,7 @@ run_all_steps() {
     run_schema distances osm-objects places "${SITE_SCHEMA_FILES[@]}" grid tower-numbers indoor
     run_with_timer "Creating search indexes" create_search_indexes
     run_with_timer "Numbering towers along their lines" number_towers
-    run_schema extra search poi search-places search-markers military-units landmarks
+    run_schema extra "${DEPOT_SCHEMA_FILES[@]}" search poi search-places search-markers military-units landmarks
     # With the country boundaries only (import_eez: a build without them has none).
     if [[ "$(db_query "SELECT to_regclass('countries.country_eez') IS NOT NULL")" == t ]]; then
         run_schema eez

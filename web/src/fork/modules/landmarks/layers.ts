@@ -2,6 +2,7 @@
 // it. Peaks that would overlap wait for a closer zoom, the highest drawn first; towers and
 // repeaters, few, all show (a town's name hid Strasbourg's cathedral).
 import type { ExpressionSpecification, SymbolLayerSpecification } from 'maplibre-gl'
+import { iconByKind } from '../../core/map-style.ts'
 import { font, text_paint } from '../../../style/common.ts'
 import { interpolate, zoom } from '../../../style/stylehelpers.ts'
 import type { LayerSpecificationWithZIndex } from '../../../style/types.ts'
@@ -18,14 +19,14 @@ import {
   REPEATER_ICON,
   REPEATER_OFF_ICON,
   TOWERS_LAYER,
-  TOWER_KINDS
+  TOWER_KINDS,
+  iconOf
 } from './landmarks.constants.ts'
 
 /** Where callsigns are written: below, the signs alone. */
 const CALLSIGNS_FROM_ZOOM = 11
 
 const metres: ExpressionSpecification = ['concat', ['to-string', ['round', ['get', 'metres']]], ' m']
-const kindIcon: ExpressionSpecification = ['concat', 'landmark_', ['get', 'kind']]
 
 type SymbolLayout = NonNullable<SymbolLayerSpecification['layout']>
 
@@ -54,7 +55,7 @@ function landmarkLayer(id: string, kinds: string[], layout: SymbolLayout): Layer
     filter: ['in', ['get', 'kind'], ['literal', kinds]],
     layout: {
       ...signLayout,
-      'icon-image': kindIcon,
+      'icon-image': iconByKind('kind', kinds, iconOf),
       'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'metres'], 0]],
       ...layout
     },

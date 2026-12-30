@@ -255,6 +255,12 @@ metro (`modules/roads`), the same at every zoom over the map and imagery.
   it's the highest around (50 km at zoom 6, 20 at 8, 8 at 10, 3 at 11, all from 13),
   towers of 100 m from zoom 8, of 50 m from 10, passes from 12; where two peaks
   overlap, the highest is drawn; towers and repeaters, few, are never left out.
+- **Depots** (`modules/depots`, Data layers → Critical sites → Depots and warehouses, off
+  at first): a site's sign (a white circle ringed in a colour), a colour and a picture per
+  use, `web/src/icons/depot_*.svg`; the unknown a grey question mark, a factory's own store
+  hidden at first. Volumes of 300,000 m³ from zoom 6, 100,000 from 8, all from 10; signs
+  that overlap give way to the largest up to zoom 11, then all show, and from 12 under each
+  who is there, else its operator. Drawn over the ICPE register's dot of the same place.
 - **Building numbers** ("WIS-47", `modules/buildings/numbers.tsx`): in the map's
   label style (`text_paint`), 11 px, from zoom 16; where two would overlap, one waits
   for a closer zoom.

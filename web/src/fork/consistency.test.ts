@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { Layer, LayerGroup } from '@russss/maplibregl-layer-switcher'
 import extra from './modules/extra/index.tsx'
+import depots from './modules/depots/index.tsx'
 import landmarks from './modules/landmarks/index.tsx'
 import sites from './modules/sites/index.tsx'
 import satellite from './modules/satellite/index.ts'
@@ -14,9 +15,10 @@ import buildings from './modules/buildings/index.tsx'
 import terrain from './modules/terrain/index.ts'
 import indoor from './modules/indoor/index.tsx'
 import userlayers from './modules/userlayers/index.tsx'
+import { type StyleLayer, specConditions } from './ui/key/feature-hider.ts'
 import { EXTRA_LINES_SOURCE } from './modules/extra/extra.constants.ts'
 
-const MODULES = [extra, landmarks, sites, satellite, roads, grid, buildings, indoor]
+const MODULES = [extra, landmarks, sites, depots, satellite, roads, grid, buildings, indoor]
 const BACKEND_SOURCES = ['basemap', 'transit', EXTRA_LINES_SOURCE]
 // Upstream's layer switcher entries that fork layers join (openinframap.ts).
 const UPSTREAM_PREFIXES = ['power_', 'petroleum_', 'boundaries_']
@@ -76,4 +78,13 @@ test("a module's label layers are its own map layers (a click on one opens what'
     const labels = module.labelLayers?.() ?? []
     expect(labels.filter((id) => !own.has(id))).toEqual([])
   }
+})
+
+test('every key row hides something on the map', async () => {
+  const layers = forkStyleLayers as unknown as StyleLayer[]
+  const sections = (await Promise.all(MODULES.map((m) => m.key?.() ?? []))).flat()
+  const rows = sections.flatMap((section) => section.rows)
+  expect(rows.length).toBeGreaterThan(50)
+  const without = rows.filter(([, , hides]) => hides && specConditions(hides, layers).size === 0)
+  expect(without.map(([label]) => label)).toEqual([])
 })

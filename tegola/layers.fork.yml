@@ -158,6 +158,37 @@ layers:
     from: landmark
     where: geometry && !BBOX! AND from_zoom <= !ZOOM!
 
+  # Fork: depots and warehouses (schema/fork/depots.sql), as their own map, each from the
+  # zoom the table gives it.
+  - name: depot
+    map:
+      - depots
+    geometry_type: Point
+    min_zoom: 6
+    field_sets: [geom]
+    fields:
+      - name: name
+      - name: use
+      - name: basis
+      - name: goods
+      - name: tenants
+      - name: why
+      - name: said
+        sql: said::text
+      - name: url
+      - name: activity
+      - name: company_closed
+        sql: company_closed::text
+      - name: also_here
+      - name: rubriques
+        sql: array_to_string(rubriques, ',')
+      - name: volume
+      - name: seveso
+      - name: commune
+    id_field: id
+    from: depot
+    where: geometry && !BBOX! AND from_zoom <= !ZOOM!
+
   # Fork: critical sites (scripts/osm_object_kinds.py, schema/fork/sites.sql), as their own map.
   # Areas (military zones, ports, airports, landfills, hospitals...) from zoom 8,
   # 12 or 14 depending on how important they are, and one point per site (an

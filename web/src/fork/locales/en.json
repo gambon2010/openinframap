@@ -28,7 +28,8 @@
     "tall-towers": "Tall towers (50 m or more)",
     "repeaters": "Amateur radio repeaters",
     "landmarks": "Landmarks",
-    "small-railways": "Narrow-gauge and tourist railways"
+    "small-railways": "Narrow-gauge and tourist railways",
+    "depots": "Depots and warehouses"
   },
   "search": {
     "place": {
@@ -1381,5 +1382,64 @@
     "born-line": "born {{year}}",
     "people_one": "{{number}} person",
     "people_other": "{{number}} people"
+  },
+  "depots": {
+    "source": "From Géorisques (classified installations), INSEE (SIRENE) and the Ministry of Agriculture (DGAL).",
+    "used-for": "Used for",
+    "goods": "Goods",
+    "tenants": "Who is there",
+    "why": "What says so",
+    "activity": "Operator's activity",
+    "left": "Operator",
+    "also-here": "Also registered here",
+    "may-store": "Allowed to store",
+    "volume": "Volume",
+    "company-left": "Closed here on {{date}}: it may have changed hands",
+    "open": "Open it (online)",
+    "found": "Depot: {{use}}",
+    "use": {
+      "food": "Food",
+      "food-cold": "Chilled and frozen food",
+      "drinks": "Drinks",
+      "supermarket": "Supermarket chain",
+      "farming": "Farming: grain, seeds, feed, fertiliser",
+      "medical": "Medicines and medical goods",
+      "dangerous": "Dangerous goods, chemicals",
+      "vehicles": "Cars, tyres and spare parts",
+      "technology": "Electronics, electrical goods, machines",
+      "building": "Building materials, tools",
+      "home": "Household, hygiene and leisure goods",
+      "clothes": "Clothes, shoes, textiles",
+      "paper": "Paper, packaging, books",
+      "parcels": "Parcels and express",
+      "general": "Several kinds of goods",
+      "unknown": "Use unknown",
+      "factory": "A factory's own store"
+    },
+    "basis": {
+      "document": "Stated in an official document",
+      "web": "Found on the web",
+      "words": "The company's own description of its activity",
+      "food-list": "On the list of approved food sites",
+      "activity": "The company's declared activity",
+      "name": "The company's name"
+    },
+    "may": {
+      "cold": "chilled or frozen goods",
+      "plastics": "plastics, rubber, tyres",
+      "flammable": "flammable liquids",
+      "aerosols": "aerosols",
+      "toxic": "toxic products",
+      "water": "products dangerous for water",
+      "oxidising": "oxidising products",
+      "paper": "paper and cardboard",
+      "wood": "wood",
+      "grain": "grain",
+      "compost": "fertiliser and compost",
+      "explosives": "explosives",
+      "gas": "flammable gas",
+      "spirits": "spirits",
+      "coal": "coal, charcoal, bitumen"
+    }
   }
 }

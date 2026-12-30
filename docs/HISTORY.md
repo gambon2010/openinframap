@@ -3185,3 +3185,14 @@ for on the web. About 590 sites changed.
     brought 18 graphics back. The corrections are in `scripts/symbol_names.py`.
   - The printed legend's pictures cut the labels at a line's ends and wrote the fields
     nobody had filled in over each other ("MIN ALT:"): both fixed.
+
+## Depots and warehouses (2026-12-30)
+
+- **A layer of France's large warehouses by what they're used for** (spec 10.60): 3,856 in
+  the ICPE register, their use first from what their company does and the approved food
+  sites, then from what their public documents say, read one by one
+  (`docs/plans/archive/depots.md`).
+- **Found on the way:** the landmarks' tick boxes in Data layers hid nothing, since they
+  were made: the key looks for a sign's name in the layer's expression, and the names were
+  put together there ("landmark_" and the kind). They're named in full now, and a test
+  checks every key row hides something.

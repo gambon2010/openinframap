@@ -5,7 +5,7 @@
 -- town to tell apart the many
 -- features with the same name ("Mairie", "Château d'eau"...).
 --
--- Run after schema/fork/sites.sql, osm-objects.sql and extra.sql; scripts/extra_data.py
+-- Run after schema/fork/sites.sql, osm-objects.sql, extra.sql and depots.sql; scripts/extra_data.py
 -- and osm_objects.py refresh it when they change. Safe to run more than once.
 
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
@@ -118,6 +118,10 @@ WITH named AS (
     UNION ALL
     SELECT 'extra', 'distribution_substation', kind, name, NULL, NULL, NULL, 2, ST_Centroid(geometry)
       FROM extra.power_substation WHERE name <> ''
+    -- The depots (depots.sql): by who is there, when that isn't the operator (whose name
+    -- the ICPE site above has).
+    UNION ALL
+    SELECT 'extra', 'depot', use, tenants, NULL, name, commune, 1, geometry FROM depot WHERE tenants <> ''
 )
 -- Searched in lower case without accents ("hopital" finds "Hôpital"), also as the
 -- name and town together ("mairie duppigheim").

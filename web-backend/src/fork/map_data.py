@@ -58,6 +58,7 @@ SOURCE_TABLES: dict[str, tuple[str, str]] = {
     "extra_facility": ("extra.facility", "id"),
     "extra_repeater": ("extra.repeater_site", "id"),
     "landmark": ("landmark", "id"),
+    "depot": ("depot", "id"),
     "sites_area": ("osm_site", "osm_id"),
     "sites_point": ("osm_site", "osm_id"),
     # A base made by joining sites (site-parts.sql): not a tile layer's name, what the

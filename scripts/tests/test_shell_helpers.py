@@ -142,7 +142,9 @@ def test_every_schema_file_is_built_and_fingerprinted():
     # build-region.sh runs them in the listed order (functions.sql and eez.sql run
     # elsewhere: at database creation, and in import_eez), with run_schema.
     sites = bash('echo "${SITE_SCHEMA_FILES[@]}"')
+    depots = bash('echo "${DEPOT_SCHEMA_FILES[@]}"')
     script = BUILD_SCRIPT.replace('"${SITE_SCHEMA_FILES[@]}"', sites)
+    script = script.replace('"${DEPOT_SCHEMA_FILES[@]}"', depots)
     ran = [
         name
         for line in re.findall(r"^\s*run_schema ([a-z -]+)$", script, re.MULTILINE)

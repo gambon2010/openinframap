@@ -86,6 +86,8 @@ FEATURE_TABLES = [
     "company_officer",
     "elected_mandate",
     "map_sheet",
+    "warehouse",
+    "food_site",
 ]
 # The addresses: each street's numbers (extra.address names no source, its street does).
 ADDRESS_COUNT = """(SELECT count(*) FROM extra.address a JOIN extra.address_street s ON s.id = a.street

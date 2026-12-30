@@ -72,3 +72,14 @@ export function hitLine(
     paint: { 'line-color': '#000000', 'line-opacity': 0, 'line-width': width }
   }
 }
+
+/** The icon of a feature's kind (a property of its), each named in full: the key finds
+ * what a row hides by its icon's name in the expression. */
+export function iconByKind(
+  property: string,
+  kinds: string[],
+  iconOf: (kind: string) => string
+): ExpressionSpecification {
+  const cases = kinds.flatMap((kind) => [kind, iconOf(kind)])
+  return ['match', ['get', property], ...cases, ''] as unknown as ExpressionSpecification
+}

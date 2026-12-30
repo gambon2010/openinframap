@@ -277,6 +277,33 @@ INSERT INTO extra.radio_service_word (service, fr, en) VALUES
     ('railway', 'gsm-r', 'gsm-r'), ('radar', 'radar', 'radar'),
     ('mobile', 'antenne relais', 'mobile mast'), ('satellite', 'station satellite', 'satellite station');
 
+-- France's large warehouses (the ICPE register's rubriques 1510 and 1511, over 500 t of
+-- goods) and the sites approved for food (DGAL): what the depots are made from
+-- (depots.sql; scripts/extradata/depots.py).
+CREATE TABLE IF NOT EXISTS extra.warehouse (
+    aiot bigint PRIMARY KEY,        -- the register's number
+    source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,
+    siret bigint,                   -- its operator's establishment
+    name text NOT NULL,             -- its operator: often a landlord
+    commune text,
+    insee text,
+    street_number text,             -- with the street's last word: who else is there
+    street_word text,
+    rubriques text[] NOT NULL,      -- all it may hold or do, by number ("1510", "4331")
+    volume bigint,                  -- m³, of its largest warehouse rubrique
+    seveso text,
+    updated date,
+    geometry geometry(Point, 3857) NOT NULL
+);
+CREATE TABLE IF NOT EXISTS extra.food_site (
+    approval text PRIMARY KEY,      -- "67.300.001"
+    source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,
+    siret bigint NOT NULL,
+    name text,
+    activities text                 -- by section: 0(CS) a cold store, I(CP) meat cutting...
+);
+CREATE INDEX IF NOT EXISTS extra_food_site_siret ON extra.food_site (siret);
+
 -- France's addresses (the Base Adresse Nationale: scripts/extradata/ban.py), for the
 -- search box ("12 rue de la Gare Molsheim": web-backend search/addresses.py). Each
 -- street once (1.75 million in France), its addresses a number, suffix and position

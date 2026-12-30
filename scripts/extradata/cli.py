@@ -23,6 +23,8 @@ from .base import (
 )
 from .checked import all_checked, checked_stamp, note_checked
 from .communes import FrenchCommunes
+from .depots import FrenchDepots
+from .sirene import SireneCompanies
 
 
 def ensure_schema(cur) -> None:
@@ -110,36 +112,56 @@ def command_offer(args) -> None:
     sys.exit(0 if found else 1)
 
 
-def refresh_search(conn, cur) -> None:
-    """The search box searches the extra data too (schema/fork/search.sql)."""
+def has_search(cur) -> bool:
+    """Whether the search is built (a build makes it after the extra data)."""
     cur.execute("SELECT to_regclass('search_feature') IS NOT NULL")
-    if cur.fetchone()[0]:
-        started = time.monotonic()
-        cur.execute("REFRESH MATERIALIZED VIEW search_feature")
-        conn.commit()
-        print(f"Search updated ({time.monotonic() - started:.0f} s).", flush=True)
+    return cur.fetchone()[0]
 
 
-# The tables made from a source's data, by its id: what each is, its table and the file of
-# schema/fork/ that makes it. The streets, waters and peaks the search finds are placed
-# in their commune; a tall tower may be the ANFR's.
+def refresh_made(conn, cur, source_ids: Iterable[str]) -> None:
+    """What's made from the extra data, made again: the tables of these sources, then
+    the search box's, which reads them too (made anew: a table it reads may be)."""
+    searchable = has_search(cur)
+    refresh_made_from(conn, cur, source_ids)
+    if searchable:
+        run_schema_files(conn, cur, "Search", ["search.sql"])
+
+
+def run_schema_files(conn, cur, what: str, files: list[str]) -> None:
+    started = time.monotonic()
+    for file in files:
+        cur.execute((REPO_ROOT / "schema" / "fork" / file).read_text())
+    conn.commit()
+    print(f"{what} updated ({time.monotonic() - started:.0f} s).", flush=True)
+
+
+# The tables made from a source's data, by its id: what each is, its table and the files of
+# schema/fork/ that make it. The streets, waters and peaks the search finds are placed
+# in their commune; a tall tower may be the ANFR's; a depot has its company's activity.
+DEPOTS = ("Depots", "depot", ["depots.sql"])
 MADE_FROM = {
-    FrenchCommunes.id: ("Streets' communes", "search_place_more", "search-places.sql"),
-    AnfrRadioSites.id: ("Landmarks", "landmark", "landmarks.sql"),
+    FrenchCommunes.id: (
+        "Streets' communes",
+        "search_place_more",
+        ["search-places.sql"],
+    ),
+    AnfrRadioSites.id: ("Landmarks", "landmark", ["landmarks.sql"]),
+    FrenchDepots.id: DEPOTS,
+    SireneCompanies.id: DEPOTS,
 }
 
 
 def refresh_made_from(conn, cur, source_ids: Iterable[str]) -> None:
-    """The tables made from these sources' data, made again."""
-    for source_id in MADE_FROM.keys() & set(source_ids):
-        what, table, file = MADE_FROM[source_id]
+    """The tables made from these sources' data, made again, each once."""
+    made = {
+        MADE_FROM[source_id][0]: MADE_FROM[source_id]
+        for source_id in source_ids
+        if source_id in MADE_FROM
+    }
+    for what, table, files in made.values():
         cur.execute("SELECT to_regclass(%s) IS NOT NULL", (table,))
-        if not cur.fetchone()[0]:
-            continue  # not built yet: the build makes it after the extra data
-        started = time.monotonic()
-        cur.execute((REPO_ROOT / "schema" / "fork" / file).read_text())
-        conn.commit()
-        print(f"{what} updated ({time.monotonic() - started:.0f} s).", flush=True)
+        if cur.fetchone()[0]:  # else not built yet: the build makes it after
+            run_schema_files(conn, cur, what, files)
 
 
 def total_duplicates(cur, source_id: str) -> None:
@@ -195,7 +217,7 @@ def command_dedupe(conn, cur, again: bool) -> None:
         total_duplicates(cur, source_id)
         conn.commit()
         print(f"{source_id}: {total} removed in all.")
-    refresh_search(conn, cur)
+    refresh_made(conn, cur, [])
     print("Refresh the tile server: docker compose up -d --force-recreate tegola")
 
 
@@ -204,8 +226,7 @@ def command_remove(conn, cur, source_id: str) -> None:
     cur.execute("DELETE FROM extra.source WHERE source = %s", (source_id,))
     conn.commit()
     print(f"Removed {source_id} ({cur.rowcount} source).")
-    refresh_search(conn, cur)
-    refresh_made_from(conn, cur, [source_id])
+    refresh_made(conn, cur, [source_id])
 
 
 def command_list(sources, region_name: str) -> None:
@@ -298,8 +319,7 @@ def command_import(conn, cur, args, sources, region_name: str) -> None:
         print(f"  {count} features imported.")
     for name in wanted - {s.id for s, _ in sources}:
         print(f"{name} doesn't cover {region_name}; nothing imported.")
-    refresh_search(conn, cur)
-    refresh_made_from(conn, cur, wanted)
+    refresh_made(conn, cur, wanted)
     # Tegola caches tiles up to zoom 13; recreating it drops the cache.
     print(
         "If the tile server is running, refresh it with: docker compose up -d --force-recreate tegola"

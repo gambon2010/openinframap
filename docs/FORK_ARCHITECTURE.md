@@ -74,6 +74,8 @@ modules/   one folder per feature, each a ForkModule, listed in MODULES:
   extra        data from outside OSM
   landmarks    peaks and passes, tall towers, amateur radio repeaters (layers.ts: the
                signs and what shows from where; card.tsx)
+  depots       depots and warehouses by what they're used for (words.ts: the uses, what
+               says so, what one may store; card.tsx)
   sites        critical sites; petroleum.tsx: Oil & Natural Gas's facilities in their
                look (areas in the fuel colour, an icon from tegola's
                petroleum_facility, their key row); parts.ts: a military base's
@@ -493,7 +495,7 @@ filter and the schema fingerprint builds and exports carry.
   `sites` (from a temp copy of `osm_site`, indexed: through the view it ran for over
   20 minutes), `grid` (the power grid network), `tower-numbers` + `number_towers`,
   `indoor` → search indexes → buildings' interiors (`import_indoor`)
-  → extra data, `extra`, `search`, `poi`, `search-places`, `search-markers`,
+  → extra data, `extra`, `depot-uses`, `depots`, `search`, `poi`, `search-places`, `search-markers`,
   `military-units`, `landmarks` → EEZ →
   `local-stats` (a fast per-country stats snapshot) → `oim_build_info` → Tegola →
   the offline maps queued in the menu (a background map: made from the area's
@@ -536,7 +538,11 @@ filter and the schema fingerprint builds and exports carry.
   and `search_unit`, each at its garrison's site where that's certain), `landmarks.sql`
   (`landmark`: peaks, each from the zoom where it's the highest around, passes, and what
   stands 50 m or more, OpenStreetMap's and the ANFR's as one; made again after the
-  ANFR's data changes),
+  ANFR's data changes), `depot-uses.sql` (`depot_activity`: what a company's activity says
+  its depot is for; `depot_finding`: what was found by hand, with the sentence that says so)
+  and `depots.sql` (`depot`: each large warehouse with its use, the first of what was found,
+  a factory's activity, the approved food sites, the activity; made again after the
+  registers it reads change),
   `eez.sql`, `local-stats.sql`. My layers' schema is the backend's numbered
   migrations (`userdata/migrations/`).
 - **Tegola (`tegola/`):** `config.toml` is generated from `tegola.yml`, `layers.yml`
@@ -709,7 +715,10 @@ filter and the schema fingerprint builds and exports carry.
   kept out of the database, compressed per dataset in
   `data/local/extra/agence-ore/`, made into `fr-agence-ore.pmtiles` by
   tippecanoe, `tools/tippecanoe`; `agence_ore_biomethane.py`: its biomethane
-  injection points into `extra.facility`), and `SOURCES`.
+  injection points into `extra.facility`; `depots.py`: the ICPE register's large
+  warehouses with their volume (`warehouses.py`, `extra.warehouse`) and the approved food
+  sites (`extra.food_site`); `scripts/depot_documents.py` downloads the warehouses' public
+  documents and keeps their text), and `SOURCES`.
 - **Exports** (`export-db.sh`, `import-db.sh`) carry the database: a `pg_dump` of
   the `public`, `countries`, `stats`, `extra` and `userdata` schemas and a manifest.
   The restore skips what a fresh database already has (PostGIS, `spatial_ref_sys`,

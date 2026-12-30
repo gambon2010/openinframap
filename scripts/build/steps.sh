@@ -109,7 +109,7 @@ import_osm() {
         || warn "Reading buildings' interiors failed; the map works without them. Retry with: bash scripts/import-indoor.sh"
     # Then everything with a name, for the search box (extra_data.py and
     # osm_objects.py refresh it when they change).
-    run_schema extra search poi search-places search-markers military-units landmarks
+    run_schema extra "${DEPOT_SCHEMA_FILES[@]}" search poi search-places search-markers military-units landmarks
     put_back_my_layers
 }
 
