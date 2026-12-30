@@ -3170,3 +3170,18 @@ for on the web. About 590 sites changed.
   zoom 8 instead of 11. Lines too short to read there aren't drawn (parks' trains made
   specks).
 - Dropped: SNCF's open data (10.109).
+
+## Tactical graphics: which version, and what each is (2026-12-30)
+
+- **The version chosen before drawing** (spec 9.39): the picker always drew the first, so
+  Block picked under *Obstacles* drew the black task. A button for each now; the picture is
+  the category's version, or the one searched for, or the one used last.
+- **Every graphic has its picture** in the picker, drawn by the map's renderer: about 3 ms
+  each, so all at once rather than as they come into view, as planned.
+- **Names that stand alone:** 57 changed ("Belt" was an obstacle belt, "Unspecified" a wire
+  obstacle, "One-way traffic" a supply route).
+- **Found on the way:**
+  - The catalogue had been corrected by hand since it was made: making it again would have
+    brought 18 graphics back. The corrections are in `scripts/symbol_names.py`.
+  - The printed legend's pictures cut the labels at a line's ends and wrote the fields
+    nobody had filled in over each other ("MIN ALT:"): both fixed.

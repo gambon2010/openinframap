@@ -932,7 +932,7 @@ on the My layers workspace; click it again to close it. It has two parts:
 |---|---|
 | V | Select and move |
 | S | Symbol: military and emergency symbols (the ones ODIN uses). A picker opens under the toolbar: search at the top, on one line under it the identity (friend / hostile / neutral / unknown frames), the echelon and marks (HQ, task force, dummy) every unit you place gets, and Planned, the categories in a column on the left (first your favourites, ☆ on any symbol, and recently used; while searching, how many match in each) and the symbols on the right. |
-| A | Arrow or graphic: axes, attacks, phase lines, areas, obstacles, tasks such as block or breach |
+| A | Arrow or graphic: axes, attacks, phase lines, areas, obstacles, tasks such as block or breach. Some exist in two versions (Block as a task or an obstacle, Main attack as an axis or a direction): a button for each under the name; the lit one is what a click on the picture draws |
 | L / R | Line / area: click points, double-click or Enter to finish |
 | M | Marker |
 | P | Picture: your own image or icon |

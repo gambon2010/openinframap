@@ -13,13 +13,16 @@ https://github.com/spatialillusions/mil-std-2525 (Måns Beckman):
 Tactical graphics are included: point ones are drawn by signs like the other
 symbols; lines, areas and arrows (4th field "L", "A" or "M") are drawn by the C5ISR
 renderer (@armyc2.c5isr.renderer/mil-sym-ts-web, Apache-2.0) from the points the user
-clicks (web/src/fork/modules/userlayers/map/graphics.ts).
+clicks (web/src/fork/modules/userlayers/graphics/graphics.ts). Those left out or
+renamed are in symbol_names.py.
 """
 
 import csv
 import json
 import sys
 from pathlib import Path
+
+from symbol_names import as_offered
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 OUT = (
@@ -166,10 +169,11 @@ def graphic_groups(tables: Path, seen: set[str]) -> list[dict]:
             if not code or code in seen:
                 continue
             seen.add(code)
-            entry = [code, title(row["name"]), len(parts) - 2]
-            if GEOMETRY[geometry]:
-                entry.append(GEOMETRY[geometry])
-            symbols.append(entry)
+            offered = as_offered(code, title(row["name"]), GEOMETRY[geometry])
+            if offered:
+                offered_code, name, shape = offered
+                entry = [offered_code, name, len(parts) - 2]
+                symbols.append([*entry, shape] if shape else entry)
         groups.append({"name": group, "symbols": symbols})
     return groups
 

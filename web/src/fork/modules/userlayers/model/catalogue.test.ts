@@ -2,11 +2,16 @@ import { describe, expect, test } from 'vitest'
 import {
   catalogueCode,
   concreteSidc,
+  entriesOf,
   entryOf,
   categoriesFor,
+  rowCode,
   searchCatalogue,
-  symbolName
+  sharedName,
+  symbolName,
+  versionsOf
 } from './catalogue.ts'
+import { VARIANTS } from '../graphics/variants.ts'
 import { CATEGORIES } from './catalogue.constants.ts'
 import catalogue from './symbols-2525c.json'
 
@@ -42,7 +47,7 @@ describe('the catalogue', () => {
 describe('search', () => {
   test('every word must match, any order, any case', () => {
     const names = searchCatalogue('ATTACK main', 'graphics').map((e) => e[1])
-    expect(names).toContain('Main attack')
+    expect(names).toContain('Main attack (axis of advance)')
     expect(names.every((n) => /main/i.test(n) && /attack/i.test(n))).toBe(true)
   })
 
@@ -62,9 +67,13 @@ describe('search', () => {
       expect.arrayContaining(['Arrows', 'Tasks', 'Lines', 'Areas', 'Obstacles'])
     )
     expect(categoriesFor('symbols')).toEqual(expect.arrayContaining(['Units', 'Incidents and emergencies']))
-    expect(searchCatalogue('', 'graphics', 'Arrows').map((e) => e[1])).toContain('Main attack')
+    expect(searchCatalogue('', 'graphics', 'Arrows').map((e) => e[1])).toContain(
+      'Main attack (axis of advance)'
+    )
     expect(searchCatalogue('', 'graphics', 'Lines').map((e) => e[1])).toContain('Phase line')
-    expect(searchCatalogue('', 'graphics', 'Lines').map((e) => e[1])).not.toContain('Main attack')
+    expect(searchCatalogue('', 'graphics', 'Lines').map((e) => e[1])).not.toContain(
+      'Main attack (axis of advance)'
+    )
   })
 
   test('every symbol and graphic is in at least one category', () => {
@@ -81,18 +90,43 @@ describe('search', () => {
 })
 
 describe('graphics with two versions: one row each', () => {
-  test("a search shows the first version once; the second version's name finds it too", () => {
-    const names = (q: string) => searchCatalogue(q, 'graphics').map((e) => e[1])
-    expect(names('block').filter((n) => n.startsWith('Block'))).toEqual(['Block'])
-    // "obstacle" (Block (obstacle)) and "direction" (Main attack (direction of attack))
-    expect(names('obstacle')).toContain('Block')
-    expect(names('direction of attack')).toContain('Main attack')
-    expect(names('main attack').filter((n) => n.startsWith('Main attack'))).toEqual(['Main attack'])
+  const AXIS = 'G*G*OLAGM------'
+  const DIRECTION = 'G*G*OLKGM------'
+  const names = (query: string, category?: string, recent?: string[]) =>
+    searchCatalogue(query, 'graphics', category, recent).map((entry) => entry[1])
+  const mainAttacks = (query: string, recent?: string[]) =>
+    names(query, undefined, recent).filter((name) => name.startsWith('Main attack'))
+
+  test("a category's row is its own version", () => {
+    expect(names('block', 'Obstacles').filter((name) => name.startsWith('Block'))).toEqual([
+      'Block (obstacle)'
+    ])
+    expect(names('block', 'Tasks')).toEqual(['Block (task)'])
   })
 
-  test('the whole list: every type once, no second version', () => {
-    const all = searchCatalogue('', 'graphics')
-    expect(new Set(all.map((e) => e[0])).size).toBe(all.length)
-    expect(all.some((e) => e[1] === 'Block (obstacle)')).toBe(false)
+  test('the version searched for; when both match, the one used last, else the first', () => {
+    expect(mainAttacks('direction of attack')).toEqual(['Main attack (direction of attack)'])
+    expect(mainAttacks('main attack')).toEqual(['Main attack (axis of advance)'])
+    expect(mainAttacks('main attack', [DIRECTION, AXIS])).toEqual(['Main attack (direction of attack)'])
+  })
+
+  test('one favourite, shown as the version used last', () => {
+    const favourite = entriesOf([AXIS], 'graphics', [DIRECTION])
+    expect(favourite.map(([code]) => code)).toEqual([DIRECTION])
+    expect(rowCode(favourite[0])).toBe(AXIS)
+  })
+
+  test('both versions of a pair are called the same', () => {
+    const paired = searchCatalogue('', 'graphics').flatMap((entry) => {
+      const versions = versionsOf(entry)
+      return versions ? [versions.map(sharedName)] : []
+    })
+    expect(paired.length).toBe(VARIANTS.length)
+    expect(paired.every(([first, second]) => first === second)).toBe(true)
+  })
+
+  test('no two graphics have the same name', () => {
+    const all = searchCatalogue('', 'graphics').flatMap((entry) => versionsOf(entry) ?? [entry])
+    expect(new Set(all.map((entry) => entry[1].toLowerCase())).size).toBe(all.length)
   })
 })

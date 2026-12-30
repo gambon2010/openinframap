@@ -1,8 +1,6 @@
 // Fork: the symbol and graphics picker of "My layers": MIL-STD-2525C symbols and
 // tactical graphics (model/catalogue.ts), one row per type (a graphic's two versions
-// are one row). Point symbols are previewed by the symbol library; lines, areas and
-// arrows are drawn on the map by the C5ISR renderer (graphics/), so the picker shows
-// their kind instead.
+// share one, with a button for each), each with its picture.
 import { Fragment, useState } from 'react'
 import clsx from 'clsx'
 import { t } from '../../../core/i18n.ts'
@@ -14,18 +12,23 @@ import {
   concreteSidc,
   drawableGraphics,
   entriesOf,
-  searchCatalogue
+  rowCode,
+  searchCatalogue,
+  sharedName,
+  versionsOf
 } from '../model/catalogue.ts'
 import type { Entry, PaletteMode, Pick } from '../model/catalogue.types.ts'
 import { type UnitModifiers, symbolKind, withUnitModifiers } from '../model/sidc.ts'
 import type { PersonalSettings } from '../state/personal.ts'
 import { Select } from '../../../ui/form.tsx'
 import { AFFILIATIONS, GEOMETRY_ICONS, MAX_RESULTS } from './palette.constants.ts'
+import { GraphicPicture } from './graphic-picture.tsx'
 import { SymbolPicture, useSymbolsReady } from './symbol-picture.tsx'
 import { ToolIcon } from './tool-icons.tsx'
 import { MarkChips, echelonOptions } from './unit-marks.tsx'
 
-/** Pictures' sizes: an identity's empty frame, a symbol, a graphic's kind (pixels). */
+/** Pictures' sizes: an identity's empty frame, a symbol, what stands for a graphic
+ * until it's drawn (pixels). */
 const FRAME_SIZE = 14
 const SYMBOL_SIZE = 18
 const KIND_SIZE = 20
@@ -180,7 +183,7 @@ function Results({ query, category, ...palette }: ResultsProps) {
   if (!ready || (palette.mode === 'graphics' && !drawable))
     return t('userlayers.palette.loading', 'Loading symbols...')
   if (!query && !category) return <Yours {...palette} />
-  const matches = searchCatalogue(query, palette.mode, category).filter(
+  const matches = searchCatalogue(query, palette.mode, category, palette.personal.data.recent).filter(
     ([code, , , geometry]) => !geometry || drawable?.has(code)
   )
   if (!matches.length)
@@ -212,7 +215,7 @@ function Yours(palette: PaletteProps) {
     [t('userlayers.palette.recent', 'Recently used'), recent]
   ]
   return lists.map(([title, codes]) => {
-    const entries = entriesOf(codes, palette.mode)
+    const entries = entriesOf(codes, palette.mode, recent)
     if (!entries.length) return null
     return (
       <Fragment key={title}>
@@ -227,38 +230,69 @@ function SymbolGrid({ entries, ...palette }: PaletteProps & { entries: Entry[] }
   return (
     <div className="oim-ul-symbol-grid">
       {entries.map((entry) => (
-        <SymbolEntry key={entry[0]} entry={entry} {...palette} />
+        <SymbolEntry key={rowCode(entry)} entry={entry} {...palette} />
       ))}
     </div>
   )
 }
 
-/** A type: its picture (clicked, it's picked), its name, its star. */
+/** A type: its picture (clicked, it's picked), its name, a graphic's two versions, its
+ * star. */
 function SymbolEntry({ entry, ...palette }: PaletteProps & { entry: Entry }) {
   const [code, name, , geometry] = entry
   const { choices, onPick, personal } = palette
-  const sidc = withUnitMarks(concreteSidc(code, choices.affiliation, statusOf(choices)), choices.unit)
-  const pick = () => {
-    personal.rememberRecent(code)
-    onPick({ sidc, name, geometry })
+  const sidcOf = (catalogueCode: string) =>
+    withUnitMarks(concreteSidc(catalogueCode, choices.affiliation, statusOf(choices)), choices.unit)
+  const pick = ([picked, pickedName]: Entry) => {
+    personal.rememberRecent(picked)
+    onPick({ sidc: sidcOf(picked), name: pickedName, geometry })
   }
-  // A graphic with two versions: which, chosen on the card.
-  const versions = geometry ? variantsOf(code) : null
+  const versions = versionsOf(entry)
+  const sidc = sidcOf(code)
   return (
     <div className="oim-ul-symbol-entry">
       {/* Its name is written beside it: no tooltip saying it again. */}
-      <button type="button" className="oim-ul-symbol" aria-label={name} onClick={pick}>
+      <button type="button" className="oim-ul-symbol" aria-label={name} onClick={() => pick(entry)}>
         {geometry ? (
-          <ToolIcon id={GEOMETRY_ICONS[geometry] ?? 'graphic'} size={KIND_SIZE} />
+          <GraphicPicture
+            sidc={sidc}
+            instead={<ToolIcon id={GEOMETRY_ICONS[geometry] ?? 'graphic'} size={KIND_SIZE} />}
+          />
         ) : (
           <SymbolPicture sidc={sidc} size={SYMBOL_SIZE} instead="?" />
         )}
       </button>
-      <span>
-        {name}
-        {versions && <small className="oim-ul-versions">{versions.variants.labels().join(' / ')}</small>}
-      </span>
-      <Star code={code} {...palette} />
+      <span>{versions ? sharedName(entry) : name}</span>
+      {versions && <VersionButtons versions={versions} shown={entry} onPick={pick} />}
+      <Star code={rowCode(entry)} {...palette} />
+    </div>
+  )
+}
+
+interface VersionButtonsProps {
+  versions: [Entry, Entry]
+  /** The one in the picture, which a click on it draws. */
+  shown: Entry
+  onPick: (version: Entry) => void
+}
+
+/** Which of a graphic's two versions to draw. */
+function VersionButtons({ versions, shown, onPick }: VersionButtonsProps) {
+  const labels = variantsOf(versions[0][0])?.variants.short()
+  return (
+    <div className="oim-ul-versions">
+      {versions.map((version, index) => (
+        <button
+          key={version[0]}
+          type="button"
+          className={clsx(version === shown && 'oim-on')}
+          title={version[1]}
+          aria-label={version[1]}
+          onClick={() => onPick(version)}
+        >
+          {labels?.[index]}
+        </button>
+      ))}
     </div>
   )
 }

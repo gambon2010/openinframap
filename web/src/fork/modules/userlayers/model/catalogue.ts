@@ -1,6 +1,6 @@
 // Fork: the catalogue of MIL-STD-2525C symbols and tactical graphics (made by
 // scripts/make_symbol_catalog.py), as the picker offers it (ui/palette.tsx): one entry
-// per type (a graphic's two versions are one: offeredAs), found by name or category.
+// per type (a graphic's two versions share one: rowsOf), found by name or category.
 import { graphicsLibrary, pointCount, standardName } from '../graphics/graphics.ts'
 import { graphicKey } from '../graphics/labels.ts'
 import { variantsOf } from '../graphics/variants.ts'
@@ -42,38 +42,59 @@ export function symbolName(sidc: string): string | undefined {
   return entryOf(sidc)?.[1] ?? standardName(sidc) ?? undefined
 }
 
-/**
- * The entry a graphic is offered as: a graphic with two versions (graphics/
- * variants.ts: Block as a task or an obstacle, an arrow as an axis or a direction)
- * is one row, its first version; the card switches between them.
- */
-export function offeredAs(entry: Entry): Entry {
-  const versions = entry[3] ? variantsOf(entry[0]) : null
-  if (!versions || versions.index === 0) return entry
-  return BY_KEY.get(versions.variants.keys[0]) ?? entry
+/** A graphic's two versions (graphics/variants.ts: Block as a task or an obstacle, an
+ * arrow as an axis or a direction); null for anything else. */
+export function versionsOf([code, , , geometry]: Entry): [Entry, Entry] | null {
+  const versions = geometry ? variantsOf(code) : null
+  if (!versions) return null
+  const [first, second] = versions.variants.keys.map((key) => BY_KEY.get(key))
+  return first && second ? [first, second] : null
 }
 
-/** Entries of the mode (in a category, if given), matching every word of the query;
- * a graphic's second version is found by its name too, as its first (offeredAs). */
-export function searchCatalogue(query: string, mode: PaletteMode, category?: string): Entry[] {
+/** What a graphic's two versions are both called: "Block", for "Block (obstacle)". */
+export function sharedName([, name]: Entry): string {
+  return name.replace(/ \([^)]*\)$/, '')
+}
+
+/** The code a row is starred by: one star for a graphic's two versions. */
+export function rowCode(entry: Entry): string {
+  return versionsOf(entry)?.[0][0] ?? entry[0]
+}
+
+/** One row per type: of a graphic's versions among `entries`, the one used last (first
+ * in `recent`, codes), else the first. */
+function rowsOf(entries: Entry[], recent: string[]): Entry[] {
+  const rows = new Map<string, Entry>()
+  const lastUsed = ([code]: Entry) => {
+    const place = recent.indexOf(code)
+    return place < 0 ? Infinity : place
+  }
+  for (const entry of entries) {
+    const row = rowCode(entry)
+    const other = rows.get(row)
+    if (!other || lastUsed(entry) < lastUsed(other)) rows.set(row, entry)
+  }
+  return [...rows.values()]
+}
+
+/** The rows of the mode (in a category, if given) matching every word of the query. Of a
+ * graphic's versions, one that matches: the obstacle in Obstacles, or for "obstacle". */
+export function searchCatalogue(
+  query: string,
+  mode: PaletteMode,
+  category?: string,
+  recent: string[] = []
+): Entry[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   const cat = category ? CATEGORIES.find((c) => c.mode === mode && c.label === category) : undefined
-  const out: Entry[] = []
-  const seen = new Set<string>()
-  for (const g of catalogue.groups) {
-    if (cat && !cat.groups.includes(g.name)) continue
-    for (const entry of g.symbols as Entry[]) {
-      if ((mode === 'graphics') !== Boolean(entry[3])) continue
-      if (cat?.test && !cat.test(entry)) continue
-      const name = entry[1].toLowerCase()
-      if (!words.every((w) => name.includes(w))) continue
-      const offered = offeredAs(entry)
-      if (seen.has(offered[0])) continue
-      seen.add(offered[0])
-      out.push(offered)
-    }
-  }
-  return out
+  const matches = (entry: Entry) =>
+    (mode === 'graphics') === Boolean(entry[3]) &&
+    (!cat?.test || cat.test(entry)) &&
+    words.every((word) => entry[1].toLowerCase().includes(word))
+  const found = catalogue.groups
+    .filter((group) => !cat || cat.groups.includes(group.name))
+    .flatMap((group) => (group.symbols as Entry[]).filter(matches))
+  return rowsOf(found, recent)
 }
 
 /** The categories of a mode that have entries. */
@@ -83,17 +104,15 @@ export function categoriesFor(mode: PaletteMode): string[] {
   )
 }
 
-/** The entries of these codes (your favourites, the last used) in a mode, each type
- * once (both versions of a graphic may have been starred or used). */
-export function entriesOf(codes: string[], mode: PaletteMode): Entry[] {
-  const offered = new Map<string, Entry>()
-  for (const code of codes) {
-    const entry = entryOf(code)
-    if (!entry || (mode === 'graphics') !== Boolean(entry[3])) continue
-    const as = offeredAs(entry)
-    offered.set(as[0], as)
-  }
-  return [...offered.values()]
+/** The rows of these codes (your favourites, the last used) in a mode. */
+export function entriesOf(codes: string[], mode: PaletteMode, recent: string[]): Entry[] {
+  const entries = codes
+    .map(entryOf)
+    .filter((entry): entry is Entry => !!entry && (mode === 'graphics') === Boolean(entry[3]))
+  return rowsOf(
+    entries.flatMap((entry) => versionsOf(entry) ?? [entry]),
+    recent
+  )
 }
 
 let drawable: Promise<Set<string>> | undefined

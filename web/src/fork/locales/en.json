@@ -736,7 +736,9 @@
       "task": "Task",
       "obstacle": "Obstacle",
       "axis": "Axis of advance (wide)",
-      "direction": "Direction of attack (thin)"
+      "direction": "Direction of attack (thin)",
+      "axis-short": "Axis",
+      "direction-short": "Direction"
     },
     "layer-row-title": "Click: open · right-click: more",
     "locked-layer": "Locked: no changes to its items",

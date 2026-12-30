@@ -302,7 +302,8 @@ map/     render.ts (the Renderer: when layers are drawn, selection, handles; how
          legend.ts
 graphics/ tactical graphics: graphics.ts (the C5ISR renderer: codes, points,
          squaring), labels.ts (plain labels, English/French), variants.ts (two
-         versions of one graphic), svg.ts (drawn small, for the legend)
+         versions of one graphic), svg.ts (drawn small, for the picker and
+         the legend)
 io/      files: formats.ts (GeoJSON, KML, GPX), files.ts (choose, download)
 measure/ measurements, pure: ticks.ts (marks along a distance), features.ts
          (labels, marks); the Earth's geometry and the norths are core's (earth.ts,
@@ -324,7 +325,8 @@ ui/      workspace.tsx (opens, keyboard, wiring) and its components: toolbar,
          outliner/ (the list: outliner.ts what it keeps, tree.ts what it shows (pure),
          actions.ts what it asks the workspace; index.tsx, rows/ item, layer, folder;
          menus.tsx, editing.ts, name-field.tsx, drag.ts, footer.tsx; filter.ts,
-         order.ts), palette.tsx (the picker), toolbox.ts (the tool chosen),
+         order.ts), palette.tsx (the picker; graphic-picture.tsx,
+         symbol-picture.tsx its pictures), toolbox.ts (the tool chosen),
          toolbar.tsx (the tools in groups) and
          tool-icons.tsx (its icons, drawn as ui/icons.tsx's), identity-icons.tsx (identities as their frames), unit-marks.tsx (a unit's echelon and marks);
          status-details.tsx (the status section in a feature's details), status-picks.tsx

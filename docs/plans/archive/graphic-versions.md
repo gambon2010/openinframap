@@ -1,7 +1,7 @@
 # Tactical graphics with two versions: chosen before drawing, named alike everywhere (plan, 2026-12-30)
 
 Asked (spec 9.39): clearer names in the list for the graphics that exist in two versions,
-for example Block as a task or as an obstacle. Not started.
+for example Block as a task or as an obstacle. Done 2026-12-30, pictures for all.
 
 ## What there is (since 2026-11-06, spec 9.29)
 

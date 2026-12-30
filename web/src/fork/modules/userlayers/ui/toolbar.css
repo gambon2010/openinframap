@@ -180,3 +180,42 @@
   top: 0;
   right: 0;
 }
+/* A graphic's picture is wider than a symbol's: its labels stay readable. */
+.oim-ul-picker .oim-ul-symbol {
+  width: 72px;
+  height: 44px;
+}
+.oim-ul-picker .oim-ul-symbol svg {
+  max-width: 68px;
+  max-height: 40px;
+}
+/* A graphic's two versions: a button for each, side by side. */
+.oim-ul-versions {
+  display: flex;
+  width: 100%;
+}
+.oim-ul-versions button {
+  flex: 1;
+  padding: 2px 0;
+  border: 1px solid var(--oim-grey);
+  background: none;
+  color: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+.oim-ul-versions button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.oim-ul-versions button:last-child {
+  border-left: 0;
+  border-radius: 0 4px 4px 0;
+}
+.oim-ul-versions button:hover {
+  background: var(--oim-light-grey);
+}
+.oim-ul-versions button.oim-on {
+  background: var(--oim-on-background);
+}
+.oim-ul-picker .oim-ul-symbol-entry span {
+  flex: none;
+}

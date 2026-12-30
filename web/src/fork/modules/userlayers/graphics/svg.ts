@@ -56,7 +56,119 @@ export function samplePoints(
   ]
 }
 
+/** The picture's longest side for the graphic itself, the margin around it, and its
+ * labels' size (pixels). */
+const GRAPHIC_PX = 56
+const MARGIN_PX = 4
+const FONT_PX = 9
+/** A letter's width, about, for its height of 1. */
+const LETTER_WIDTH = 0.65
+
+/** Labels stay readable over the graphic's lines. */
+const HALO = 'stroke="#ffffff" stroke-width="2.5" paint-order="stroke"'
+
+type XY = [x: number, y: number]
+type Properties = Record<string, unknown>
+
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
+
+/** A geometry's lines and outlines. */
+function linesOf(geometry: GeoJSON.Geometry): number[][][] {
+  switch (geometry.type) {
+    case 'LineString':
+      return [geometry.coordinates]
+    case 'MultiLineString':
+    case 'Polygon':
+      return geometry.coordinates
+    case 'MultiPolygon':
+      return geometry.coordinates.flat()
+    default:
+      return []
+  }
+}
+
+/** The text a piece writes (none: '', and for a field nobody filled in: "MIN ALT:"). */
+function writtenBy(piece: GeoJSON.Feature): string {
+  const label = String(piece.properties?.label ?? '').trim()
+  return label.endsWith(':') ? '' : label
+}
+
+/** What a piece covers, in pixels: its points, and its text's corners. */
+function covered(piece: GeoJSON.Feature, at: (position: number[]) => XY): XY[] {
+  if (piece.geometry.type !== 'Point') return linesOf(piece.geometry).flat().map(at)
+  const [x, y] = at(piece.geometry.coordinates)
+  const halfWidth = (writtenBy(piece).length * FONT_PX * LETTER_WIDTH) / 2
+  return [
+    [x - halfWidth, y - FONT_PX / 2],
+    [x + halfWidth, y + FONT_PX / 2]
+  ]
+}
+
+function extentOf(points: XY[]) {
+  const xs = points.map(([x]) => x)
+  const ys = points.map(([, y]) => y)
+  const [left, top] = [Math.min(...xs), Math.min(...ys)]
+  return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top }
+}
+
+/** Where the map's positions go in the picture: the graphic's lines fit GRAPHIC_PX. */
+function fitted(pieces: GeoJSON.Feature[]): (position: number[]) => XY {
+  const positions = pieces.flatMap(({ geometry }) =>
+    geometry.type === 'Point' ? [geometry.coordinates] : linesOf(geometry).flat()
+  )
+  // Latitudes go up, a picture's y down.
+  const { left, top, width, height } = extentOf(positions.map(([lon, lat]): XY => [lon, -lat]))
+  const scale = GRAPHIC_PX / (Math.max(width, height) || 1)
+  return ([lon, lat]) => [(lon - left) * scale, (-lat - top) * scale]
+}
+
+function textSvg(piece: GeoJSON.Feature<GeoJSON.Point>, at: (position: number[]) => XY, colour: string) {
+  const [x, y] = at(piece.geometry.coordinates)
+  return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${FONT_PX}" font-family="sans-serif" text-anchor="middle" dominant-baseline="middle" ${HALO} fill="${colour}">${escape(writtenBy(piece))}</text>`
+}
+
+function linesSvg({ geometry, properties }: GeoJSON.Feature, at: (position: number[]) => XY, colour: string) {
+  const p = (properties ?? {}) as Properties
+  const polygon = geometry.type === 'Polygon' || geometry.type === 'MultiPolygon'
+  const tag = polygon ? 'polygon' : 'polyline'
+  const fill = polygon && p.fill ? `fill="${p.fill}" fill-opacity="${p.fillOpacity ?? 0.3}"` : 'fill="none"'
+  const dashes = p.dashed ? ' stroke-dasharray="4 3"' : ''
+  const pointsOf = (line: number[][]) =>
+    line
+      .map((position) =>
+        at(position)
+          .map((value) => value.toFixed(1))
+          .join(',')
+      )
+      .join(' ')
+  return linesOf(geometry)
+    .map(
+      (line) =>
+        `<${tag} points="${pointsOf(line)}" ${fill} stroke="${p.stroke ?? colour}" stroke-width="1.6" stroke-linejoin="round"${dashes}/>`
+    )
+    .join('')
+}
+
+function pieceSvg(piece: GeoJSON.Feature, at: (position: number[]) => XY, colour: string): string {
+  if (piece.geometry.type !== 'Point') return linesSvg(piece, at, colour)
+  if (!writtenBy(piece)) return ''
+  const textColour = (piece.properties?.color as string | undefined) ?? colour
+  return textSvg(piece as GeoJSON.Feature<GeoJSON.Point>, at, textColour)
+}
+
+/** The renderer's pieces of a graphic drawn from made-up points (null: it can't). */
+async function samplePieces(sidc: string, color?: string): Promise<GeoJSON.Feature[] | null> {
+  const lib = await graphicsLibrary()
+  const count = pointCount(lib, sidc)
+  if (!count) return null
+  const points = samplePoints(sidc, count, isAxis(lib, sidc), SQUARE[graphicKey(sidc)])
+  try {
+    return renderGraphic(lib, { sidc, points, ...(color ? { color } : {}), scale: mapScale(13, 0) })
+  } catch {
+    // A heading of the catalogue, or a graphic needing more than points.
+    return null
+  }
+}
 
 /** A graphic drawn small in `colour` (none: the renderer's, as on the map), as SVG,
  * and the labels written on it (null: the renderer can't draw it). */
@@ -64,69 +176,18 @@ export async function graphicSvg(
   sidc: string,
   colour?: string
 ): Promise<{ svg: string; labels: string[] } | null> {
-  const lib = await graphicsLibrary()
-  const count = pointCount(lib, sidc)
-  if (!count) return null
-  const points = samplePoints(sidc, count, isAxis(lib, sidc), SQUARE[graphicKey(sidc)])
-  let pieces: GeoJSON.Feature[]
-  try {
-    pieces = renderGraphic(lib, {
-      sidc,
-      points,
-      ...(colour ? { color: colour } : {}),
-      scale: mapScale(13, 0)
-    })
-  } catch {
-    return null
-  }
-  // Everything's extent, to fit the picture to it (y up on the map, down in SVG).
-  const xs: number[] = []
-  const ys: number[] = []
-  const rings = (g: GeoJSON.Geometry): number[][][] =>
-    g.type === 'LineString'
-      ? [g.coordinates]
-      : g.type === 'MultiLineString' || g.type === 'Polygon'
-        ? g.coordinates
-        : g.type === 'MultiPolygon'
-          ? g.coordinates.flat()
-          : []
-  for (const piece of pieces) {
-    for (const ring of rings(piece.geometry))
-      for (const [x, y] of ring) {
-        xs.push(x)
-        ys.push(y)
-      }
-    if (piece.geometry.type === 'Point') {
-      xs.push(piece.geometry.coordinates[0])
-      ys.push(piece.geometry.coordinates[1])
-    }
-  }
-  if (!xs.length) return null
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  const size = Math.max(x1 - x0, y1 - y0) || 1
-  const k = 56 / size
-  const width = Math.max(8, (x1 - x0) * k + 8)
-  const height = Math.max(8, (y1 - y0) * k + 8)
-  const at = ([x, y]: number[]) => `${((x - x0) * k + 4).toFixed(1)},${((y1 - y) * k + 4).toFixed(1)}`
-  let body = ''
-  for (const piece of pieces) {
-    const p = (piece.properties ?? {}) as Record<string, unknown>
-    const stroke = (p.stroke as string) ?? colour ?? '#000000'
-    const g = piece.geometry
-    if (g.type === 'Point' && p.label) {
-      body += `<text x="${at(g.coordinates).split(',')[0]}" y="${at(g.coordinates).split(',')[1]}" font-size="9" font-family="sans-serif" text-anchor="middle" dominant-baseline="middle" fill="${(p.color as string) ?? colour ?? '#000000'}">${escape(String(p.label))}</text>`
-      continue
-    }
-    const polygon = g.type === 'Polygon' || g.type === 'MultiPolygon'
-    const fill = polygon && p.fill ? `fill="${p.fill}" fill-opacity="${p.fillOpacity ?? 0.3}"` : 'fill="none"'
-    for (const ring of rings(g)) {
-      const tag = polygon ? 'polygon' : 'polyline'
-      body += `<${tag} points="${ring.map(at).join(' ')}" ${fill} stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"${p.dashed ? ' stroke-dasharray="4 3"' : ''}/>`
-    }
-  }
-  const labels = [...new Set(pieces.map((p) => String(p.properties?.label ?? '').trim()).filter(Boolean))]
+  const pieces = await samplePieces(sidc, colour)
+  if (!pieces?.length) return null
+  const at = fitted(pieces)
+  const { left, top, width, height } = extentOf(pieces.flatMap((piece) => covered(piece, at)))
+  const size = [width + 2 * MARGIN_PX, height + 2 * MARGIN_PX].map((side) => side.toFixed(1))
+  const box = `${(left - MARGIN_PX).toFixed(1)} ${(top - MARGIN_PX).toFixed(1)} ${size.join(' ')}`
+  const [labels, lines] = [true, false].map((isLabel) =>
+    pieces.filter((piece) => (piece.geometry.type === 'Point') === isLabel)
+  )
+  const body = [...lines, ...labels].map((piece) => pieceSvg(piece, at, colour ?? '#000000')).join('')
   return {
-    labels,
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${width.toFixed(0)}" height="${height.toFixed(0)}" viewBox="0 0 ${width.toFixed(1)} ${height.toFixed(1)}">${body}</svg>`
+    labels: [...new Set(pieces.map(writtenBy).filter(Boolean))],
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${size[0]}" height="${size[1]}" viewBox="${box}">${body}</svg>`
   }
 }
