@@ -20,27 +20,41 @@ it, as 46.90Z (general wholesale), without a headcount.
 
 ## What tells the use
 
-Four clues, the surest first:
+The clues, the surest first:
 
-1. **The inspection report.** The inspector says what the site does: "stockage de vins",
-   "systèmes d'éclairage", "serviettes et nappes en papier", "pour le compte de son
-   client FREUDENBERG", "le locataire NIPPON EXPRESS".
-2. **The company's activity** (SIRENE): 46.34Z is drinks wholesale, 10.x a food factory,
-   21.x medicines. Says something for 2,003 of the 3,895. The other 1,892 are landlords,
-   general logistics, carriers, head offices or unknown: "a warehouse", no more.
-3. **What it's allowed to store** (the register's other rubriques): 1511 cold stores, 4755
-   spirits, 4331 flammable liquids, 4510 products dangerous for water, 2663 plastics.
-   1,083 of those 1,892 have such a clue. It's what *may* be there, not what is.
-4. **The operator's name:** Lidl, Auchan, U Logistique (supermarkets), STEF (chilled and
-   frozen food), IKEA (furniture).
+1. **The site's public documents** (Géorisques): inspection reports and the prefect's
+   orders. The inspector says what is there: "l'unique locataire est CULTURA", "dédié à un
+   unique client : EURODEP, distributeur de produits pharmaceutiques", "des pare-chocs en
+   cellules 2 et 3 et des pneus et jantes en cellule 1".
+2. **The approved food sites** (Ministry of Agriculture, one PDF, updated daily, with SIRETs):
+   2,433 cold stores, 304 rewrapping plants. 104 of the hard cases below are on it.
+3. **The activity in the company's own words** (INPI's register, on disk already, by SIRET):
+   "Stockage logistique vente de mobilier de bureau". Names goods for about 280 of the hard
+   cases; often only "entreposage", and nothing useful for a landlord.
+4. **The company's activity code** (SIRENE): 46.34Z is drinks wholesale, 10.x a food factory,
+   21.x medicines. Says something for 2,003 of the 3,895. The other 1,892, **the hard
+   cases**, are landlords, general logistics, carriers, head offices or unknown.
+5. **Who else is registered at exactly the same address** (SIRENE), of a depot's trade: 332
+   more of the hard cases. A lead to a tenant, not a proof. (Companies merely nearby were
+   tried too: mostly unrelated.)
+6. **What it's allowed to store** (the register's other rubriques): 1511 cold stores, 4755
+   spirits, 4331 flammable liquids. What *may* be there, not what is.
+7. **The operator's name:** Lidl, U Logistique (supermarkets), STEF (chilled food), Aldi
+   behind "Immaldi".
+8. **The web**, by hand: press releases of leases, landlords' pages. Tried on three: one
+   answered (Ablaincourt: Intermarché), one unclear, one nothing.
 
-What the reports give, on 60 of the 1,892 hard cases (up to 3 reports each): 26 have a
-summary that can be read as text, about 7 of them naming the goods. Others name the goods
-or tenants further on, in the findings. 7 have no file. About 4 files in 10 are scans, which
-need reading by OCR (Tesseract, installed here; tried on one, read well).
+Measured on 60 hard cases drawn at random, read by hand:
 
-**So not every depot will get an answer.** A landlord's building let to several tenants
-often stays "unknown", and is shown so rather than guessed.
+| What was read | Goods or use known | Only a tenant's name | Nothing |
+|---|---|---|---|
+| The latest reports' summary only (first version of this plan) | about 7 | | |
+| Every document, up to 8 per site, scans included | 34 | 6 | 20 |
+| The other sources too (2, 3, 5, 7) | 37 | 6 | 17 |
+
+So **about 6 in 10 of the hard cases** should get a use, 7 in 10 at least a tenant. The
+others stay "unknown", shown so rather than guessed. Three quarters of the files are scans
+or have unreadable text: OCR (Tesseract, installed here) read nearly all of them.
 
 ## On the map
 
@@ -69,8 +83,9 @@ Three levels, in words: **stated** (a report says so), **declared** (the activit
 possibility in the card, as the military sites do.
 
 A company closed there since the register was updated: "the operator may have changed".
-Neighbouring companies aren't shown as tenants: tried on the landlords, most were
-unrelated (a flower grower, a temp agency).
+Companies at exactly the same address are listed as "also registered here", never as the
+tenant. A use comes with its date: tenants change (one building went from Intermarché to
+Stellantis batteries in a year), and an old document (2007) is said to be one.
 
 A depot already on the map from OpenStreetMap is drawn once, with this use added. In the
 ICPE layer, a warehouse isn't drawn a second time while this layer is on.
@@ -82,9 +97,11 @@ note.
 
 - `scripts/extradata/georisques_icpe.py`: also keeps each site's SIRET, rubrique numbers
   and warehouse volume. No new download.
-- `scripts/extradata/icpe_reports.py` (new): downloads the reports, takes their text (OCR
+- `scripts/extradata/icpe_reports.py` (new): downloads the documents, takes their text (OCR
   for the scans), keeps the **text only**, in `data/downloads/extra/fr-icpe-reports/`.
   Resumes where it stopped; offline afterwards.
+- `scripts/extradata/dgal_food_sites.py` (new): the approved food sites, by SIRET.
+- `scripts/extradata/inpi_rne_read.py`: also the activity in words, of the depots only.
 - `schema/fork/depot-uses.sql` (new): the words, activities and rubriques, a row each with
   the use they mean, as `site-rules.sql` does for military sites.
 - `schema/fork/depot-overrides.sql` (new): what was read by hand, with its reason.
@@ -98,14 +115,16 @@ note.
 Each can be used on its own, tests first, checked in the real app.
 
 1. **The layer, from what's here:** the register's 3,895 warehouses, the use from the
-   activity, the rubriques and the name. About half get a use.
-2. **The reports:** download, text, OCR; the use, tenants and owner from their words, with
-   the sentence as the reason. At the sample's pace (60 sites in 70 s) about an hour and a
-   quarter of download, plus the OCR, unattended.
-3. **By hand:** the largest still unknown, one by one, as the military sites: every one
-   over 300,000 m³, then down the list. Search the web where the reports say nothing.
-4. **Smaller depots, from SIRENE** (Pro à Pro): wholesalers and warehouses not in the
-   register. 20,461 with 10 employees or more, far too many of them offices, and a
+   activity code, INPI's words, the food sites and the name. A little over half get a use.
+2. **The documents:** all of the 1,892 hard cases' (9,295 files), the latest report of the
+   others, for their tenants. At the sample's pace, about 5 and a half hours for the hard
+   cases, download and OCR, unattended; the others' reports come on top.
+3. **Reading what they say:** a script pulls out the sentences that name goods, tenants or
+   clients; they're then read one by one, as the military sites were: a standard clause
+   ("à l'exclusion des produits...") looks like an answer to a script. Then the web for the
+   largest still unknown, those over 300,000 m³ first.
+4. **Smaller depots, from SIRENE** (Pro à Pro), and the approved cold stores: wholesalers
+   and warehouses not in the register. 20,461 with 10 employees or more, far too many of them offices, and a
    headcount limit would miss Pro à Pro. So: only those on or beside a large building.
    Starts by measuring how many that leaves; **stops to check with you** if the result is
    mostly noise.
@@ -117,12 +136,14 @@ Checks that matter most:
 - Dartess in Izon is wine, SCI Longueil in Longueil-Sainte-Marie lighting, STEF in
   Duppigheim cold food, each with its reason;
 - Pro à Pro in Duppigheim shows after step 4;
-- a landlord with no report stays unknown;
+- Prologis Moissy II DC4 is Cultura's, Prologis Copernic medicines (both only in scans);
+- a landlord with no document that says stays unknown;
 - 100 sites drawn at random and read by hand: how many uses are wrong, written here.
 
-## To decide
+## Decided
 
-1. **Factories' own warehouses** (over 1,000: food, chemicals, medicines): in the layer
-   under their own switch, off at first (recommended), or left out?
-2. **The reports' PDFs:** the text only (recommended), or the files too, to open them
-   offline? Around 7 GB going by the sample.
+- **Factories' own warehouses** (over 1,000) are in the layer, under their own switch, off
+  at first (2026-12-30).
+- **The documents' PDFs** aren't kept, only their text: the card quotes the sentence, and
+  links to the original online. Keeping the hard cases' files would take about 13 GB.
+  (Proposed, to confirm.)
