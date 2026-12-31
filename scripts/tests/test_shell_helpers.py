@@ -1,7 +1,9 @@
 """scripts/lib/common.sh helpers, run by bash (no Docker, database or network)."""
 
 import json
+import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -484,3 +486,83 @@ def test_accounts_alone_are_worth_keeping():
         "user_data_count"
     )
     assert bash(count) == "2"
+
+
+def test_an_older_installations_downloads_are_sorted(tmp_path):
+    old = {
+        "osm/france-latest.osm.pbf": "sources/osm/france-latest.osm.pbf",
+        "osm/france-filtered.osm.pbf": "cache/osm/france-filtered.osm.pbf",
+        "osm/france-filtered.osm.pbf.stamp": "cache/osm/france-filtered.osm.pbf.stamp",
+        "osm/france-latest.objects/stamp": "cache/osm/france-latest.objects/stamp",
+        "osm/build-history.log": "local/logs/build-history.log",
+        "basemap/france.stamp": "cache/basemap/france.stamp",
+        "basemap/qrank.csv.gz": "sources/basemap/qrank.csv.gz",
+        "EEZ_x.zip": "sources/eez/EEZ_x.zip",
+        "extra/fr-sirene/a.zip": "sources/extra/fr-sirene/a.zip",
+    }
+    for name in old:
+        path = tmp_path / "data" / "downloads" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(name)
+    sort_downloads(tmp_path)
+    for name, new in old.items():
+        assert (tmp_path / "data" / new).read_text() == name
+    assert not (tmp_path / "data" / "downloads").exists()
+    assert "Don't delete" in (tmp_path / "data" / "sources" / "README.txt").read_text()
+    assert "any time" in (tmp_path / "data" / "cache" / "README.txt").read_text()
+
+
+def test_sorting_replaces_nothing(tmp_path):
+    for folder, text in (("downloads/extra", "old"), ("sources/extra", "new")):
+        path = tmp_path / "data" / folder / "a.zip"
+        path.parent.mkdir(parents=True)
+        path.write_text(text)
+    assert "Some files stay" in sort_downloads(tmp_path)
+    assert (tmp_path / "data/sources/extra/a.zip").read_text() == "new"
+    assert (tmp_path / "data/downloads/extra/a.zip").read_text() == "old"
+
+
+def sort_downloads(root: Path) -> str:
+    """prepare_data_folders in a copy of the scripts of its own: its data/ is there."""
+    shutil.copytree(SCRIPTS / "lib", root / "scripts" / "lib")
+    result = subprocess.run(
+        ["bash", "-ec", f'source "{root}/scripts/lib/common.sh"; prepare_data_folders'],
+        capture_output=True,
+        text=True,
+        check=True,
+        env={key: value for key, value in os.environ.items() if key != "OIM_LOCAL_DIR"},
+    )
+    return result.stdout + result.stderr
+
+
+def database_url(tmp_path: Path, port: str) -> subprocess.CompletedProcess:
+    fakes = Path(__file__).parent / "fakes"
+    return subprocess.run(
+        ["bash", "-c", f'source "{COMMON}"; database_url'],
+        capture_output=True,
+        text=True,
+        check=False,
+        env={
+            **os.environ,
+            "PATH": f"{fakes}:{os.environ['PATH']}",
+            "FAKE_LOG": str(tmp_path / "log"),
+            "FAKE_DB_PORT": port,
+        },
+    )
+
+
+def test_the_database_is_the_projects_own(tmp_path):
+    # A fixed port once loaded the test build's Luxembourg into the real database.
+    found = database_url(tmp_path, "127.0.0.1:49153")
+    assert found.stdout.strip() == "postgresql://osm:osm@127.0.0.1:49153/osm"
+
+
+def test_no_database_port_stops_rather_than_guessing(tmp_path):
+    for port in ("", ":0"):
+        found = database_url(tmp_path, port)
+        assert found.returncode != 0 and "postgresql:" not in found.stdout
+
+
+def test_no_script_loads_through_a_fixed_port():
+    for script in (*SCRIPTS.glob("lib/*.sh"), *SCRIPTS.glob("build/*.sh")):
+        assert "localhost:5432" not in script.read_text(), script.name

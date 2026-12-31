@@ -11,7 +11,7 @@ none of this.
 The latest document of each site, the sites whose company's activity says nothing first;
 --whole reads all those of the sites given (their ICPE numbers), when the latest didn't tell.
 
-A file per site in data/downloads/extra/fr-icpe-documents/; a site already there is
+A file per site in data/sources/extra/fr-icpe-documents/; a site already there is
 skipped, so a run stopped goes on where it was. The PDFs aren't kept (about 20 GB). Two in
 three are scans, or text no program can read: read by OCR (Tesseract, with French letters
 downloaded once). Needs pdftotext, pdftoppm and tesseract on this computer, and SIRENE

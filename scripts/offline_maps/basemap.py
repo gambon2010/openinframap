@@ -8,7 +8,7 @@ data/map/offline-maps/<area>.pmtiles; the world, zoomed out, is still downloaded
 
 The profile's other inputs (Natural Earth, OpenStreetMap's land and water polygons,
 Daylight's land cover, QRank, a font encoding: about 2.5 GB) are downloaded once into
-data/downloads/basemap/, by netsafe as every download (not by Planetiler)."""
+data/sources/basemap/, by netsafe as every download (not by Planetiler)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from pathlib import Path
 import psycopg2
 
 import netsafe
-from data_folders import DATA_DIR, DOWNLOADS_DIR
+from data_folders import CACHE_DIR, DATA_DIR, SOURCES_DIR
 from database import DEFAULT_URL
 from stamps import is_current, stamp_of, write_stamp
 
@@ -28,7 +28,9 @@ from . import building_heights, docker, ui
 from .osm_extract import osm_extract
 from .pmtiles import read_metadata
 
-BASEMAP_DIR = DOWNLOADS_DIR / "basemap"
+BASEMAP_DIR = SOURCES_DIR / "basemap"
+# The area's outline and numbering areas while a map is made, and its stamp.
+MAKING_DIR = CACHE_DIR / "basemap"
 # The code a map is made by (map_stamp): this file, and the image's (tools/basemap).
 TOOLS = Path(__file__).resolve().parents[2] / "tools" / "basemap"
 MAP_CODE = [
@@ -37,7 +39,7 @@ MAP_CODE = [
     TOOLS / "basemap.patch",
     *sorted((TOOLS / "src").rglob("*.java")),
 ]
-# data/ in the container (the image links /tiles/data/sources to its downloads).
+# data/ in the container (the image links /tiles/data/sources to its inputs).
 MOUNT = "/w"
 # Planetiler's working files: a Docker volume on Docker's disk (tools/basemap).
 WORK = "/work"
@@ -115,10 +117,11 @@ def make_basemap(
     # Deleted since the map there was made: without them, its buildings would quietly
     # go back to 5 m.
     building_heights.fetch_missing(heights_in(out))
-    stamp_file = BASEMAP_DIR / f"{area}.stamp"
-    clip = clip_file(outline, BASEMAP_DIR / f"{area}.clip.geojson")
+    MAKING_DIR.mkdir(parents=True, exist_ok=True)
+    stamp_file = MAKING_DIR / f"{area}.stamp"
+    clip = clip_file(outline, MAKING_DIR / f"{area}.clip.geojson")
     areas = numbering_areas(
-        outline, BASEMAP_DIR / f"{area}.numbering-areas.geojson", db_url
+        outline, MAKING_DIR / f"{area}.numbering-areas.geojson", db_url
     )
     try:
         stamp = map_stamp(extract, outline, areas)
@@ -252,6 +255,19 @@ def fetch_inputs() -> None:
         netsafe.fetch_file(url, path)
 
 
+def command_missing_sources(args) -> None:
+    """What making the area's map would download first, a line each: address (none for
+    the building heights), a tab, what it is."""
+    for name, url, _ in INPUTS:
+        if not (BASEMAP_DIR / name).exists():
+            print(f"{url}\t{name}")
+    wanted = heights_in(Path(args.maps_dir) / f"{args.area}.pmtiles")
+    missing = building_heights.missing(wanted)
+    if missing:
+        size = ui.human(len(missing) * building_heights.ARCHIVE_BYTES)
+        print(f"\tthe building heights of {len(missing)} départements, about {size}")
+
+
 def inside(path: Path) -> str:
     """A path under data/ as the container sees it."""
     return f"{MOUNT}/{path.resolve().relative_to(DATA_DIR.resolve())}"
@@ -263,9 +279,7 @@ def planetiler_args(
     """Planetiler's command line (paths as the container sees them); with `areas`, the
     buildings' numbers (tools/basemap/src: BuildingNumbers); with IGN's building
     heights if they were fetched (BuildingHeights)."""
-    given = [
-        f"--{arg}={MOUNT}/downloads/basemap/{name}" for name, _, arg in INPUTS if arg
-    ]
+    given = [f"--{arg}={inside(BASEMAP_DIR / name)}" for name, _, arg in INPUTS if arg]
     numbers = [f"-D{NUMBERING_AREAS_PROPERTY}={areas}"] if areas else []
     heights = (
         [f"-D{BUILDING_HEIGHTS_PROPERTY}={inside(building_heights.FOLDER)}"]

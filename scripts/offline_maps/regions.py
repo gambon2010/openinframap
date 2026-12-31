@@ -1,4 +1,4 @@
-"""Fork: offline maps. Geofabrik's index of regions (data/downloads/osm/geofabrik-index-v1.json):
+"""Fork: offline maps. Geofabrik's index of regions (data/sources/osm/geofabrik-index-v1.json):
 their names, which is inside which, their outlines."""
 
 from __future__ import annotations

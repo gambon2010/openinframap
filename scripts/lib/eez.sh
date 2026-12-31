@@ -6,14 +6,14 @@
 # download it (it's behind a free form) if needed. Returns 1 if they skip.
 ensure_eez_zip() {
     if [[ ! -f "$EEZ_ZIP" && -f "$HOME/Downloads/$EEZ_NAME.zip" ]]; then
-        info "Found $EEZ_NAME.zip in ~/Downloads — copying to data/."
-        mkdir -p "$DOWNLOADS_DIR"
+        info "Found $EEZ_NAME.zip in ~/Downloads — copying to data/sources/eez/."
+        mkdir -p "$EEZ_DIR"
         cp "$HOME/Downloads/$EEZ_NAME.zip" "$EEZ_ZIP"
     fi
     [[ -f "$EEZ_ZIP" ]] && return 0
 
     if [[ "$ASSUME_YES" == 1 ]]; then
-        warn "EEZ boundaries not found at data/$EEZ_NAME.zip — they will be skipped."
+        warn "EEZ boundaries not found at data/sources/eez/$EEZ_NAME.zip — they will be skipped."
         return 1
     fi
 
@@ -42,17 +42,17 @@ ensure_eez_zip() {
             return 1
         fi
         if [[ -f "$HOME/Downloads/$EEZ_NAME.zip" && ! -f "$EEZ_ZIP" ]]; then
-            mkdir -p "$DOWNLOADS_DIR"
+            mkdir -p "$EEZ_DIR"
             cp "$HOME/Downloads/$EEZ_NAME.zip" "$EEZ_ZIP"
         fi
         [[ -f "$EEZ_ZIP" ]] && return 0
-        warn "Still can't find $EEZ_NAME.zip in ~/Downloads or data/."
+        warn "Still can't find $EEZ_NAME.zip in ~/Downloads or data/sources/eez/."
     done
 }
 
 # Import $EEZ_ZIP into the countries schema (see ensure_eez_zip).
 import_eez() {
-    local sql="$DOWNLOADS_DIR/$EEZ_NAME/$EEZ_NAME.sql"
+    local sql="$EEZ_DIR/$EEZ_NAME/$EEZ_NAME.sql"
     [[ -f "$sql" ]] || convert_eez "$sql"
     db_psql -c "CREATE SCHEMA IF NOT EXISTS countries;
                 DROP TABLE IF EXISTS countries.country_eez CASCADE;"

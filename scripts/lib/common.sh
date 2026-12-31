@@ -5,26 +5,32 @@
 # ---------------------------------------------------------------------------
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-# data/ in three parts (the same as scripts/data_folders.py and the backend's
+# data/ in parts (the same as scripts/data_folders.py and the backend's
 # src/fork/paths.py: scripts/tests/test_one_source.py checks they agree):
 #   map/        what the app needs: copied to a drive, only read when running
 #   local/      this installation's own: never overwritten by an update (run.sh keeps
 #               it on the computer instead, not on the drive: OIM_LOCAL_DIR)
-#   downloads/  downloaded again when needed: can be deleted any time
+#   sources/    what the map is made from: never deleted without asking (the next
+#               rebuild needs it; some of it takes days to download again)
+#   cache/      made here from the sources: can be deleted any time (only costs time)
 #   installers/ Docker and the development tools, for computers without the internet
 DATA_DIR="$REPO_ROOT/data"
 MAP_DIR="$DATA_DIR/map"
 LOCAL_DIR="${OIM_LOCAL_DIR:-$DATA_DIR/local}"
 # Long jobs' logs (the offline maps a build starts in the background...).
 LOGS_DIR="$LOCAL_DIR/logs"
-DOWNLOADS_DIR="$DATA_DIR/downloads"
+SOURCES_DIR="$DATA_DIR/sources"
+CACHE_DIR="$DATA_DIR/cache"
 INSTALLERS_DIR="$DATA_DIR/installers"
-OSM_DIR="$DOWNLOADS_DIR/osm"
+OSM_DIR="$SOURCES_DIR/osm"
+# What's made from an OpenStreetMap extract, kept for the next build.
+OSM_CACHE_DIR="$CACHE_DIR/osm"
+EEZ_DIR="$SOURCES_DIR/eez"
 EEZ_NAME="EEZ_land_union_v4_202410"
-EEZ_ZIP="$DOWNLOADS_DIR/$EEZ_NAME.zip"
+EEZ_ZIP="$EEZ_DIR/$EEZ_NAME.zip"
 EEZ_DOWNLOAD_URL="https://marineregions.org/download_file.php?name=$EEZ_NAME.zip"
 EEZ_INFO_URL="https://marineregions.org/sources.php#unioneezcountry"
-BUILD_LOG="$OSM_DIR/build-history.log"
+BUILD_LOG="$LOGS_DIR/build-history.log"
 # Offline maps: background maps (<area>.pmtiles), terrain and satellite imagery
 # (<area>.sat-*.pmtiles), all served by the backend.
 OFFLINE_MAPS_DIR="$MAP_DIR/offline-maps"
@@ -57,8 +63,8 @@ WEB_ENV="$REPO_ROOT/web/.env"
 EXPORTS_DIR="$MAP_DIR/exports"
 DOCKER_IMAGES_TAR="$EXPORTS_DIR/docker-images.tar.gz"
 # Extra data (scripts/extra_data.py) saved before a rebuild wipes the database,
-# one file per region: data/downloads/extra/<region>.extra.dump (+ .json).
-EXTRA_DIR="$DOWNLOADS_DIR/extra"
+# one file per region: data/sources/extra/<region>.extra.dump (+ .json).
+EXTRA_DIR="$SOURCES_DIR/extra"
 DB_USER=osm
 DB_NAME=osm
 
@@ -85,6 +91,8 @@ source "$REPO_ROOT/scripts/lib/docker.sh"
 source "$REPO_ROOT/scripts/lib/stamps.sh"
 # shellcheck source=lib/db.sh
 source "$REPO_ROOT/scripts/lib/db.sh"
+# shellcheck source=lib/data-folders.sh
+source "$REPO_ROOT/scripts/lib/data-folders.sh"
 # shellcheck source=lib/eez.sh
 source "$REPO_ROOT/scripts/lib/eez.sh"
 # shellcheck source=lib/extra.sh

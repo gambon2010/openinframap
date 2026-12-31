@@ -200,7 +200,7 @@ boundaries, Wikidata cache, recent builds), then shows a menu:
 All questions come first; after that it runs unattended:
 
 1. **Download** from Geofabrik (or planet.openstreetmap.org for the world) to
-   `data/downloads/osm/`. Resumable and checksum-verified. If you already have the region and
+   `data/sources/osm/`. Resumable and checksum-verified. If you already have the region and
    Geofabrik has a newer extract, it asks; the default is to keep yours.
 2. **Filter** it down to infrastructure with osmium. The filter is generated from
    the imposm mapping, so the imported data is the same, just much faster
@@ -227,11 +227,11 @@ bash scripts/build-region.sh --region russia --rebuild --yes   # ignore an expor
 bash scripts/build-region.sh --help                          # all options
 ```
 
-**Build history:** `data/downloads/osm/build-history.log` records every build, export and
+**Build history:** `data/local/logs/build-history.log` records every build, export and
 import, and whether it finished, failed (and at which step) or was interrupted.
 
 **Rebuilding faster.** A build reuses what's made from the same extract and code as
-last time, kept beside the extract in `data/downloads/osm/`: the filtered extract,
+last time, kept in `data/cache/osm/`: the filtered extract,
 the fork's objects' rows (`<region>-latest.objects/`), the buildings' interiors
 (`<region>-latest.indoor.dump`), and the background map; Agence ORE's lines aren't
 checked against OpenStreetMap again if they were against this data already. France
@@ -284,7 +284,7 @@ Protomaps' files, from the same OpenStreetMap date as the build's data. Each bui
 makes the region's again once it's there. The menu shows each area's edition (its
 OpenStreetMap date). Several areas can be made; they show together. Its other data
 (Natural Earth, OpenStreetMap's land and water, Daylight's land cover, QRank:
-2.4 GB) is downloaded once into `data/downloads/basemap/`; Planetiler's working files
+2.4 GB) is downloaded once into `data/sources/basemap/`; Planetiler's working files
 go to a Docker volume (`basemap-work`) on Docker's disk. The whole world is
 Protomaps' file itself, downloaded (~140 GB); the whole world to zoom 8 (560 MB:
 every country's borders and names zoomed out) comes by default with any download
@@ -310,7 +310,7 @@ drawn in its lane and colour, side by side where lines share a track, joined
 through junctions, by LOOM (University of Freiburg, built from `tools/loom`) into
 `data/map/offline-maps/<region>.transit.pmtiles` (France: 9 minutes, 5 MB; the build says
 which lines it couldn't draw). The railways come from the region's OpenStreetMap extract
-(`data/downloads/osm/<region>-latest.osm.pbf`, the build's, downloaded if missing: France
+(`data/sources/osm/<region>-latest.osm.pbf`, the build's, downloaded if missing: France
 5 GB), cut into `<region>.railways.osm.pbf` with the tram and metro routes (France:
 3.5 minutes, 20 MB); its taxiways into `<region>.taxiways.osm.pbf`, so the stand
 lead-in lines some airports map as taxiways aren't drawn. The backend adds them to the background
@@ -630,14 +630,15 @@ DATABASE_URL=postgresql+asyncpg://osm:osm@localhost:5432/osm
 
 ## Where the data is
 
-Everything the scripts download or make is in `data/` (never in git), in three
-parts:
+Everything the scripts download or make is in `data/` (never in git), in folders
+that each say, in their `README.txt`, what happens if they're deleted:
 
 | Folder | What | Copy it? |
 |---|---|---|
 | `data/map/` | what the app needs: the offline maps (`offline-maps/`), the Wikidata cache (`images/`, `wikidata_json/`), the exports (`exports/`) | yes: `prepare-drive.sh` does |
 | `data/local/` | this computer's own: the gate's certificate, My layers' copy made during an import, Agence ORE's lines as imported (3 to 4 hours to download again), checks, logs | no |
-| `data/downloads/` | what can be downloaded again: OpenStreetMap extracts, extra data's sources, sea boundaries | no, but the next rebuild needs it: see `docs/plans/data-folders.md` before deleting anything |
+| `data/sources/` | what the map is made from: OpenStreetMap extracts (`osm/`), extra data's files (`extra/`), the background map's other inputs (`basemap/`), IGN's building heights, sea boundaries (`eez/`). **Don't delete it:** the next rebuild needs it, and some of it takes days to download again | no |
+| `data/cache/` | made here from the sources, to rebuild faster. Can be deleted any time | no |
 | `data/installers/` | Docker and the development tools, for computers without the internet (below) | yes, with the map |
 
 ### Installers for computers without the internet
@@ -863,9 +864,9 @@ pass `--extra` (all) or `--extra-only gas,icpe`. Later:
 `uv run --project scripts scripts/extra_data.py import --choose gas,icpe`.
 The health places, shelters and fuel stations (`import fr-finess fr-fuel`, a new list a month) are put on the map
 by `scripts/rebuild-sql.sh --sites` after the import.
-Rebuilding a region keeps its extra data: it's saved to `data/downloads/extra/` before the
+Rebuilding a region keeps its extra data: it's saved to `data/sources/extra/` before the
 database is wiped and put back afterwards, without downloading it again. The raw
-downloads are kept too (`data/downloads/extra/agence-ore/`), so importing again, or for
+downloads are kept too (`data/sources/extra/agence-ore/`), so importing again, or for
 another French region, reuses them; `uv run --project scripts scripts/extra_data.py import --refresh`
 downloads them again.
 To do it on an existing database:
@@ -1177,7 +1178,7 @@ If you add your own mounts, add `:z` too.
 
 **Not enough disk space.** Docker keeps its data in `/var/lib/docker` by default,
 often on the system disk. The script shows the estimate before starting. Downloads
-and filtered files in `data/downloads/osm/` are reused, so after freeing space just re-run.
+(`data/sources/osm/`) and filtered files (`data/cache/osm/`) are reused, so after freeing space just re-run.
 The scripts remove the project's old images after each build, and keep Docker's
 build cache under 5 GB. On a **btrfs** system disk (Fedora's default) the database
 can stop with "No space left on device" while `df` still shows free space: btrfs has

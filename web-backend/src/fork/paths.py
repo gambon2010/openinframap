@@ -20,11 +20,10 @@ RADIO_DIR = MAP_DIR / "radio"
 # Which things have a page in the wiki files kept here (scripts/wiki_pages.py).
 WIKI_DIR = MAP_DIR / "wiki"
 
-# This installation's own, and what can be downloaded again.
+# This installation's own, and what the map is made from.
 LOCAL_DIR = DATA_DIR / "local"
 INSTALLATION_DIR = LOCAL_DIR / "installation"
-DOWNLOADS_DIR = DATA_DIR / "downloads"
-OSM_DIR = DOWNLOADS_DIR / "osm"
+OSM_DIR = DATA_DIR / "sources" / "osm"
 
 # Agence ORE's lines and gas pipes (scripts/extradata/agence_ore_tiles.py makes it).
 AGENCE_ORE_TILES = OFFLINE_MAPS_DIR / "fr-agence-ore.pmtiles"

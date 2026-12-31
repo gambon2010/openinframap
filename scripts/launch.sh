@@ -17,6 +17,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 cd "$REPO_ROOT"
 
 banner "local dev setup"
+prepare_data_folders
 
 # ---------------------------------------------------------------------------
 # 1. Prerequisites — report, never install

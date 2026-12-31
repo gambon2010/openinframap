@@ -197,6 +197,7 @@ def test_the_rows_reused_for_the_same_extract_and_code(tmp_path, monkeypatch):
     monkeypatch.setattr(
         osm_objects.sys, "argv", ["osm_objects.py", "--extract", str(extract)]
     )
+    monkeypatch.setattr(osm_objects, "OSM_CACHE_DIR", tmp_path)
     osm_objects.main()
     osm_objects.main()
     rows = tmp_path / "france-latest.objects"

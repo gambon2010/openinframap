@@ -22,8 +22,8 @@ RUN mvn test -Dtest='org.openinframap.basemap.*Test' -Dsurefire.failIfNoSpecifie
 FROM eclipse-temurin:22-jre-alpine
 COPY --from=build /basemaps/tiles/target/protomaps-basemap-HEAD-with-deps.jar /tiles/protomaps-basemap.jar
 # The profile reads QRank and its font encoding from data/sources/ under where it
-# runs: there, the downloads' folder (data/ is mounted at /w).
-RUN mkdir -p /tiles/data && ln -s /w/downloads/basemap /tiles/data/sources
+# runs: there, their folder (data/ is mounted at /w).
+RUN mkdir -p /tiles/data && ln -s /w/sources/basemap /tiles/data/sources
 # Its working files (node locations, features: tens of GB for France, read at random):
 # a Docker volume (docker-compose.override.yml), on Docker's disk, not data/'s hard
 # disk where reading them at random crawled. Writable by the user it runs as.

@@ -517,7 +517,7 @@ the numbered main roads and railways into `osm_ref_way`: `osm_markers.py`) → t
 → Tegola (vector tiles) → the frontend. Changing the mapping changes the osmium
 filter and the schema fingerprint builds and exports carry.
 
-- **The build's steps, in order:** region menu → download to `data/downloads/osm/` → osmium
+- **The build's steps, in order:** region menu → download to `data/sources/osm/` → osmium
   filter → `docker compose down -v` → imposm import → `views`, `distances`, `stats`,
   `osm-objects` → the fork's OpenStreetMap objects (`load_osm_objects`), the altitudes
   of peaks mapped without one (`read_peak_heights`, from the terrain) → `places`,
@@ -623,15 +623,18 @@ filter and the schema fingerprint builds and exports carry.
   - `images`: the Docker images saved beside the exports (`save_images`, only when they
     changed; `load_images`);
   - `drive`: `run.sh`'s steps (sourced by it only);
-  - `eez`, `extra`, `userdata`, `exports`, `app`, `basemap` (`select_basemap`: the
+  - `data-folders`, `eez`, `extra`, `userdata`, `exports`, `app`, `basemap` (`select_basemap`: the
     frontend pointed at the backend's background map), `geofabrik` (the index, region lookups,
     extracts), `offline-maps` (the imagery list, the menu during a build).
 - **`data_folders.py`:** where the scripts keep their data, for the Python ones
   (`lib/common.sh` for the shell; the backend's `paths.py`; a test checks the three
   agree): `data/map/` (what the app needs: `offline-maps/`, `images/`,
   `wikidata_json/`, `exports/`), `data/local/` (this installation's own: `gate/`,
-  `userdata/`, `installation/`, `checks/`, `logs/`), `data/downloads/` (downloaded again when needed:
-  `osm/`, `extra/`, the EEZ files), `data/installers/` (below).
+  `userdata/`, `installation/`, `checks/`, `logs/`), `data/sources/` (what the map is made from:
+  `osm/`, `extra/`, `basemap/`, `building-heights/`, `eez/`; never deleted without asking),
+  `data/cache/` (made here from the sources, or an archive being unpacked: can go any time),
+  `data/installers/` (below). `lib/data-folders.sh` writes each one's rule in it, and sorts an
+  older installation's `data/downloads/` into them.
 - **`fetch_installers.py`** and **`installers/`:** installers kept for computers
   without the internet, in `data/installers/`: Docker's packages for each supported
   Ubuntu, Debian, Fedora and RHEL (also Rocky, Alma, CentOS Stream) on Intel/AMD and
@@ -912,7 +915,7 @@ keeps its settings only (`settings.ts`, whose limits a test compares with the ba
 ## Building heights
 
 `scripts/offline-maps.py building-heights` downloads IGN's BD TOPO one département at a time and
-keeps its outlines and heights (`data/downloads/building-heights/fr-<code>.heights`, written by
+keeps its outlines and heights (`data/sources/building-heights/fr-<code>.heights`, written by
 `web-backend/src/fork/background_build/building_heights.py`). `tools/basemap` reads them when the
 background map is made (`BuildingHeights.java`): a building without a height in OpenStreetMap
 takes that of the IGN building covering most of it, marked `height_source` = `ign`. Everything

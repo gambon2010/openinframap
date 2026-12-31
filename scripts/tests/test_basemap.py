@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from offline_maps import basemap, building_heights
+from offline_maps import basemap, building_heights, cli
 
 
 @pytest.fixture(autouse=True)
@@ -14,9 +14,9 @@ def no_building_heights(tmp_path, monkeypatch):
     monkeypatch.setattr(building_heights, "FOLDER", tmp_path / "building-heights")
 
 
-def test_planetiler_reads_each_input_from_the_downloads():
+def test_planetiler_reads_each_input_from_the_sources():
     args = basemap.planetiler_args(
-        "/w/downloads/osm/x.osm.pbf", "/w/clip.geojson", "/w/out.pmtiles", None
+        "/w/sources/osm/x.osm.pbf", "/w/clip.geojson", "/w/out.pmtiles", None
     )
     assert args[:4] == [
         "java",
@@ -24,8 +24,8 @@ def test_planetiler_reads_each_input_from_the_downloads():
         "-jar",
         "/tiles/protomaps-basemap.jar",
     ]
-    assert "--osm_path=/w/downloads/osm/x.osm.pbf" in args
-    assert "--osm_water_path=/w/downloads/basemap/water-polygons-split-3857.zip" in args
+    assert "--osm_path=/w/sources/osm/x.osm.pbf" in args
+    assert "--osm_water_path=/w/sources/basemap/water-polygons-split-3857.zip" in args
     # Its working files on Docker's disk, not data/'s.
     assert f"--tmpdir={basemap.WORK}" in args
     assert "--clip=/w/clip.geojson" in args and "--maxzoom=15" in args
@@ -79,6 +79,7 @@ def test_inputs_downloaded_once(tmp_path, monkeypatch):
 
 def test_its_working_files_removed_after_a_run(tmp_path, monkeypatch):
     monkeypatch.setattr(basemap, "BASEMAP_DIR", tmp_path)
+    monkeypatch.setattr(basemap, "MAKING_DIR", tmp_path)
     monkeypatch.setattr(basemap, "DATA_DIR", tmp_path)
     monkeypatch.setattr(basemap, "fetch_inputs", lambda: None)
     monkeypatch.setattr(basemap, "osm_extract", lambda area: tmp_path / "x.osm.pbf")
@@ -108,6 +109,7 @@ def test_its_working_files_removed_after_a_run(tmp_path, monkeypatch):
 
 def test_a_map_made_from_the_same_kept(tmp_path, monkeypatch):
     monkeypatch.setattr(basemap, "BASEMAP_DIR", tmp_path)
+    monkeypatch.setattr(basemap, "MAKING_DIR", tmp_path)
     monkeypatch.setattr(basemap, "DATA_DIR", tmp_path)
     monkeypatch.setattr(basemap, "fetch_inputs", lambda: None)
     monkeypatch.setattr(basemap, "osm_extract", lambda area: tmp_path / "x.osm.pbf")
@@ -162,3 +164,20 @@ def test_a_map_says_whose_building_heights_it_has(tmp_path, monkeypatch):
     monkeypatch.setattr(basemap, "read_metadata", lambda out: {})
     basemap.write_manifest(tmp_path / "x.pmtiles", "x")
     assert basemap.heights_in(tmp_path / "x.pmtiles") == ["2A"]
+
+
+def test_what_is_missing_is_listed(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(basemap, "BASEMAP_DIR", tmp_path)
+    for name, _, _ in basemap.INPUTS[1:]:
+        (tmp_path / name).write_bytes(b"there")
+    (tmp_path / "france.json").write_text('{"building_heights": ["01", "02"]}')
+    monkeypatch.setattr(
+        basemap.building_heights, "file_of", lambda code: tmp_path / f"{code}.heights"
+    )
+    (tmp_path / "01.heights").write_bytes(b"there")
+    cli.main(["missing-sources", "--area", "france", "--maps-dir", str(tmp_path)])
+    name, url, _ = basemap.INPUTS[0]
+    assert capsys.readouterr().out.splitlines() == [
+        f"{url}\t{name}",
+        "\tthe building heights of 1 départements, about 300 MB",
+    ]

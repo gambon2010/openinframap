@@ -81,7 +81,7 @@ find_region_source() {
         warn "          connection, 2–3 hours at 10 MB/s. It resumes if interrupted."
         warn "Filtering: roughly 30–60 min (osmium reads the whole file once)."
         warn "Import, views and stats: probably under an hour."
-        warn "Disk: ~100 GB in data/downloads/osm/ plus 30–50 GB for the database (checked below)."
+        warn "Disk: ~100 GB in data/sources/osm/ plus 30–50 GB for the database (checked below)."
         info "Everything runs unattended after the questions, and finished steps aren't"
         info "repeated if you re-run, so it's fine to leave it overnight."
         ask_yes_no "Build the whole world?" y || die "Aborted — nothing was changed."
@@ -120,7 +120,7 @@ check_space() {
     mkdir -p "$OSM_DIR"
     need=$(( DOWNLOAD_SIZE * 115 / 100 ))
     [[ "$DOWNLOAD" == no && -f "$PBF_SOURCE" ]] && need=$(( $(stat -c%s "$PBF_SOURCE") * 15 / 100 ))
-    room_for "$need" "$OSM_DIR" "data/downloads/osm/" || die "Not enough disk space in $OSM_DIR."
+    room_for "$need" "$OSM_DIR" "data/sources/osm/" || die "Not enough disk space in $OSM_DIR."
     DOCKER_ROOT=$(docker info -f '{{.DockerRootDir}}' 2>/dev/null || true)
     if [[ -n "$DOCKER_ROOT" ]] && free_bytes "$DOCKER_ROOT" >/dev/null 2>&1; then
         raw=$DOWNLOAD_SIZE
@@ -252,4 +252,43 @@ maps_area() {
 # Satellite imagery (lib/offline-maps.sh).
 ask_satellite() {
     choose_offline_maps "$(maps_area)"
+}
+
+# What the build will download, so that a source deleted by mistake is noticed before.
+say_what_is_fetched() {
+    local for_map="" found=0
+    section "To download"
+    if [[ "$DOWNLOAD" == yes ]]; then
+        found=1
+        info "OpenStreetMap's extract: $(human_size "$DOWNLOAD_SIZE")"
+    fi
+    if [[ -n "$BASEMAP_AREA" ]]; then
+        # Only told: the build goes on, and downloads what it needs either way.
+        for_map=$(scripts_python "$REPO_ROOT/scripts/offline-maps.py" missing-sources --area "$BASEMAP_AREA" </dev/null) \
+            || { found=1; warn "Couldn't tell what the background map needs."; }
+    fi
+    if [[ -n "$for_map" ]]; then
+        found=1
+        say_map_sources "$for_map"
+    fi
+    if [[ "$EXTRA_NEW" == yes ]]; then
+        found=1
+        info "The extra data chosen (files already in data/sources/extra/ are reused)"
+    fi
+    if [[ "$found" == 0 ]]; then
+        ok "Nothing: everything the build needs is here."
+    fi
+}
+
+# say_map_sources LINES — each source of the background map to download (its address, if
+# it has one, a tab, its name), with its size.
+say_map_sources() {
+    local url what size
+    while IFS='|' read -r url what; do
+        size=""
+        if [[ -n "$url" ]]; then
+            size=": $(human_size "$(remote_size "$url")")"
+        fi
+        info "For the background map, $what$size"
+    done < <(tr '\t' '|' <<<"$1")
 }

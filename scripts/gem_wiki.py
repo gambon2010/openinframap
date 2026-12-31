@@ -8,7 +8,7 @@ file of that wiki.
     uv run --project scripts --group wiki scripts/gem_wiki.py pack FOLDER
 
 `download` asks for one page every few seconds, as the wiki's rules allow (article pages
-and their pictures only), into data/downloads/extra/gem-wiki/; what's there already is
+and their pictures only), into data/sources/extra/gem-wiki/; what's there already is
 skipped, so a run stopped goes on where it was. `pack` writes gem-wiki_en_<month>.zim in
 the folder given: the articles without the site's menus, scripts and trackers.
 """

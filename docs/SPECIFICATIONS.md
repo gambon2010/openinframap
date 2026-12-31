@@ -35,7 +35,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 |---|---|---|
 | 2.1 | Interactive script that builds the data for a chosen region (continents, countries, sub-regions from Geofabrik). | ✅ `scripts/build-region.sh` |
 | 2.2 | An option for the whole world, with a warning that it takes long. | ✅ |
-| 2.3 | Keep downloads and show which files are already present; don't re-download (e.g. Russia). Keep a log of builds. | ✅ `data/downloads/osm/`, build log |
+| 2.3 | Keep downloads and show which files are already present; don't re-download (e.g. Russia). Keep a log of builds. | ✅ `data/sources/osm/`, build log |
 | 2.4 | EEZ boundaries: explain them; ask the user to download them (with the link) or skip; show progress so the script never looks frozen. | ✅ |
 | 2.5 | At the end, offer to fill the Wikidata image cache, warning it can take long and naming the script to run later. | ✅ `scripts/fetch_images.py` |
 | 2.6 | Offer to start the frontend/backend in a new terminal window; open the browser on the map when ready. | ✅ `start_app`, `open_in_terminal` |
@@ -44,7 +44,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 2.9 | Backend in Docker so the project is easy to copy. | ✅ Compose service `backend` |
 | 2.10 | Build performance: per-country stats fast for big countries. | ✅ `schema/fork/local-stats.sql` |
 | 2.11 | Extra data (not from OSM) is offered in the build script for the regions it covers (e.g. France or a French sub-region), and is included in export/import. | ✅ |
-| 2.12 | Rebuilding the OSM data must not delete the extra data (it's slow to download): keep it, and keep the raw downloads to rebuild from. | ✅ `data/downloads/extra/` |
+| 2.12 | Rebuilding the OSM data must not delete the extra data (it's slow to download): keep it, and keep the raw downloads to rebuild from. | ✅ `data/sources/extra/` |
 | 2.13 | List the dependencies needed to run the project from nothing. | ✅ LOCAL_DEVELOPMENT "Prerequisites" |
 | 2.14 | Rebuilds and imports keep My layers (they belong to the computer). | ✅ |
 | 2.15 | Should the setup scripts have tests? (asked 2026-10-30) | ✅ yes: every setup script and Python tool is tested (11.2), the last ones added 2026-11-07 (`number-towers.sh`, `fetch_images.py`) |
@@ -371,7 +371,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.148 | Know what a storage tank holds: said when the data says it, never guessed. | ✅ 2026-12-31 |
 | 10.149 | Accurate building heights (France), used by the 3D view as well as by the line of sight and radio range. | ✅ 2026-12-31: `docs/plans/archive/signal-propagation.md` |
 | 10.150 | Radio range counts reflections off tall buildings (heard by way of the cathedral without a direct line); landmarks counted by their parts, not as one block (line of sight too). | ✅ (2026-12-31) |
-| 10.151 | The data folders organised so that nothing needed to rebuild the data can be deleted by mistake. | 📋 plan `docs/plans/data-folders.md` (2026-12-31) |
+| 10.151 | The data folders organised so that nothing needed to rebuild the data can be deleted by mistake. | ✅ 2026-12-31: `data/sources/` and `data/cache/` (`docs/plans/archive/data-folders.md`) |
 | 10.152 | Pictures from the local wiki, for the items without one here. | ✅ 2026-12-31 (354 features) |
 | 10.153 | A pass over the whole app once the plans under way are done: bugs, architecture and what could be better; a plan written and carried out for anything big. | ✅ 2026-12-31: `docs/plans/archive/app-pass.md` |
 | 10.154 | Clicking a place on the map (shop, restaurant, service) shows its opening hours, open or closed now, phone, website and the like, as Google Maps does. | 📋 plan `docs/plans/place-cards.md` (2026-12-31), awaiting approval |

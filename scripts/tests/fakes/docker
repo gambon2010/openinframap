@@ -30,6 +30,9 @@ if has("ps", "--quiet"):
 if args[:1] == ["save"]:
     print("FAKE IMAGES")
     sys.exit(0)
+if args[:3] == ["compose", "port", "db"]:
+    print(os.environ.get("FAKE_DB_PORT", "127.0.0.1:5432"))
+    sys.exit(0)
 if has("compose", "config"):
     print("postgis:test" if "--images" in args else "name: oimtest\nservices:\n  db:\n    image: postgis:test")
     sys.exit(0)

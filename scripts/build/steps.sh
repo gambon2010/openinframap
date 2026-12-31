@@ -40,9 +40,10 @@ filter_extract() {
     IMPORT_PBF="$PBF_SOURCE"
     [[ "$FILTER" == yes ]] || return 0
     section "Filtering the extract down to infrastructure..."
-    local filtered="$OSM_DIR/$REGION_ID-filtered.osm.pbf" stamp
-    scripts_python "$REPO_ROOT/scripts/osm_filter.py" > "$OSM_DIR/filter.txt"
-    stamp=$(stamp_of "$PBF_SOURCE" -- "$OSM_DIR/filter.txt")
+    local filtered="$OSM_CACHE_DIR/$REGION_ID-filtered.osm.pbf" stamp
+    mkdir -p "$OSM_CACHE_DIR"
+    scripts_python "$REPO_ROOT/scripts/osm_filter.py" > "$OSM_CACHE_DIR/filter.txt"
+    stamp=$(stamp_of "$PBF_SOURCE" -- "$OSM_CACHE_DIR/filter.txt")
     if [[ -f "$filtered" ]] && is_current "$filtered.stamp" "$stamp"; then
         ok "Already filtered."
     else
@@ -146,7 +147,8 @@ SQL
 # Extra data: after the build info, which says which region to cover. Kept data
 # is checked against the new OSM data (which may now have some of it).
 import_extra_data() {
-    local db_url="postgresql://$DB_USER:osm@localhost:5432/$DB_NAME" args=()
+    local db_url args=()
+    db_url=$(database_url)
     if [[ "$EXTRA_RESTORED" == 1 && "$EXTRA_NEW" != yes ]]; then
         section "Checking the kept extra data against the new OSM data..."
         scripts_python "$REPO_ROOT/scripts/extra_data.py" --db-url "$db_url" dedupe \

@@ -15,6 +15,7 @@ def folder(tmp_path, monkeypatch):
     """The heights' folder, IGN and the backend's step stood in for."""
     found = tmp_path / "building-heights"
     monkeypatch.setattr(building_heights, "FOLDER", found)
+    monkeypatch.setattr(building_heights, "WORK", tmp_path / "cache")
     monkeypatch.setattr(building_heights, "editions", lambda *_: [NEWEST])
     monkeypatch.setattr(building_heights, "first_served", lambda names: names[0])
     monkeypatch.setattr(
@@ -26,9 +27,12 @@ def folder(tmp_path, monkeypatch):
         (into / "IGN" / "BDT.gpkg").write_text(wanted)
 
     monkeypatch.setattr(building_heights, "unpack", unpack)
-    monkeypatch.setattr(
-        building_heights, "keep_buildings", lambda gpkg, out: out.write_text(gpkg.name)
-    )
+
+    def keep_buildings(gpkg: Path, out: Path) -> Path:
+        out.write_text(gpkg.name)
+        return out
+
+    monkeypatch.setattr(building_heights, "keep_buildings", keep_buildings)
     return found
 
 
@@ -60,6 +64,7 @@ def test_only_the_whole_of_a_departement_in_a_geopackage():
 
 def test_the_background_map_takes_them_when_they_are_there(tmp_path, monkeypatch):
     monkeypatch.setattr(basemap, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(basemap, "BASEMAP_DIR", tmp_path / "basemap")
     folder = tmp_path / "building-heights"
     folder.mkdir()
     monkeypatch.setattr(building_heights, "FOLDER", folder)

@@ -40,7 +40,7 @@ import psycopg2
 # to them for data_folders and offline_maps.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from data_folders import OSM_DIR
+from data_folders import OSM_CACHE_DIR
 from database import DEFAULT_URL
 from offline_maps.osm_extract import built_region_extract, run_osmium
 from osm_groups import GROUPS, cut_groups, group_relations, member_rows
@@ -51,8 +51,8 @@ from osm_named_ways import expressions as named_way_expressions
 from osm_object_kinds import AREA_PLACES, POINT_ONLY_PLACES, SITES
 from stamps import is_current, stamp_of, write_stamp
 
-# Where the cut's files go while it runs (removed after): beside the extracts.
-WORK = OSM_DIR / "osm-objects"
+# Where the cut's files go while it runs (removed after).
+WORK = OSM_CACHE_DIR / "osm-objects"
 # The rows kept for the next build (rows_folder), and the code they're made by: rows
 # made from the same extract by the same code are reused.
 OBJECTS_FILE, MEMBERS_FILE = "objects.csv.gz", "members.csv.gz"
@@ -107,9 +107,9 @@ def main() -> None:
 
 
 def rows_folder(extract: Path) -> Path:
-    """Where an extract's objects' rows are kept for the next build (beside it:
-    france-latest.objects/; about 0.5 GB for France)."""
-    return extract.with_name(extract.name.removesuffix(".osm.pbf") + ".objects")
+    """Where an extract's objects' rows are kept for the next build
+    (france-latest.objects/; about 0.5 GB for France)."""
+    return OSM_CACHE_DIR / (extract.name.removesuffix(".osm.pbf") + ".objects")
 
 
 def make_rows(extract: Path, rows: Path, stamp: str) -> None:

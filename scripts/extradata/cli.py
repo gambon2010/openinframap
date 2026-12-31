@@ -72,7 +72,7 @@ def parse_args() -> argparse.Namespace:
     imp.add_argument(
         "--refresh",
         action="store_true",
-        help="download again rather than reuse earlier downloads (data/downloads/extra/)",
+        help="download again rather than reuse earlier downloads (data/sources/extra/)",
     )
     imp.add_argument(
         "--choose",

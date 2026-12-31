@@ -100,7 +100,7 @@ note.
   rubriques and volume. No new download.
 - `scripts/extradata/depots.py` (new): loads them and the approved food sites, by SIRET.
 - `scripts/depot_documents.py` (new): downloads the documents, takes their text (OCR for the
-  scans), keeps the **text only**, in `data/downloads/extra/fr-icpe-documents/`. Resumes
+  scans), keeps the **text only**, in `data/sources/extra/fr-icpe-documents/`. Resumes
   where it stopped; offline afterwards.
 - `schema/fork/depot-uses.sql` (new): the activities, a row each with the use they mean, and
   the table of what was found by hand.

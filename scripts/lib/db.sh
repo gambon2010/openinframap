@@ -193,23 +193,36 @@ number_towers() {
     backend_python -m src.fork.tower_numbers >/dev/null
 }
 
+# database_url — this Compose project's own database, from this computer. Docker is asked
+# for its port: a fixed one would reach another project's database (the map's own, from
+# the test build's).
+database_url() {
+    local address
+    address=$(docker compose port db 5432 2>/dev/null | head -1)
+    # Port 0: Docker's answer for a port that isn't published.
+    [[ -n "$address" && "$address" != *:0 ]] || die "The database's port isn't published on this computer (docker-compose.override.yml)."
+    echo "postgresql://$DB_USER:osm@$address/$DB_NAME"
+}
+
 # load_osm_objects [EXTRACT] — the fork's OpenStreetMap objects (sites, places, named
 # buildings, interiors' pieces, points of interest) from the region's extract
 # (scripts/osm_objects.py), into osm_object. Before the SQL that reads them.
 load_osm_objects() {
-    local extract="${1:-}" args=()
+    local extract="${1:-}" args=() db_url
+    db_url=$(database_url) || return
     [[ -n "$extract" ]] && args+=(--extract "$extract")
     scripts_python "$REPO_ROOT/scripts/osm_objects.py" \
-        --db-url "postgresql://$DB_USER:osm@localhost:5432/$DB_NAME" "${args[@]}"
+        --db-url "$db_url" "${args[@]}"
 }
 
 # load_large_buildings [EXTRACT] — the buildings large enough to be a depot, from the
 # region's extract (scripts/osm_large_buildings.py), into osm_large_building.
 load_large_buildings() {
-    local extract="${1:-}" args=()
+    local extract="${1:-}" args=() db_url
+    db_url=$(database_url) || return
     [[ -n "$extract" ]] && args+=(--extract "$extract")
     scripts_python "$REPO_ROOT/scripts/osm_large_buildings.py" \
-        --db-url "postgresql://$DB_USER:osm@localhost:5432/$DB_NAME" "${args[@]}"
+        --db-url "$db_url" "${args[@]}"
 }
 
 # read_peak_heights — the altitude of the peaks mapped without one, from the terrain
@@ -222,12 +235,12 @@ read_peak_heights() {
 # import_indoor [EXTRACT] — buildings' interiors (scripts/indoor.py fills osm_indoor
 # from osm_object's pieces), then each piece's building on the background map (the
 # backend's src/fork/indoor). After indoor.sql and load_osm_objects. With the build's
-# EXTRACT: kept beside it for the next build, and put back instead when made from the
+# EXTRACT: kept in the cache for the next build, and put back instead when made from the
 # same extract, background map and code (France: 18 minutes saved).
 import_indoor() {
-    local extract="${1:-}" saved stamp
+    local extract="${1:-}" saved stamp db_url
     if [[ -n "$extract" ]]; then
-        saved="${extract%.osm.pbf}.indoor.dump"
+        saved="$OSM_CACHE_DIR/$(basename "$extract" .osm.pbf).indoor.dump"
         stamp=$(indoor_stamp "$extract")
         if [[ -f "$saved" ]] && is_current "$saved.stamp" "$stamp"; then
             info "Interiors linked from this extract and background map already: put back."
@@ -236,8 +249,9 @@ import_indoor() {
         fi
     fi
     # Each step after the last has worked (run with --keep-going, errexit is off here).
+    db_url=$(database_url) || return
     scripts_python "$REPO_ROOT/scripts/indoor.py" \
-        --db-url "postgresql://$DB_USER:osm@localhost:5432/$DB_NAME" || return
+        --db-url "$db_url" || return
     backend_python -m src.fork.indoor || return
     # Both steps rewrite every row (its building, its floors): the old copies freed.
     db_psql -c "VACUUM (FULL, ANALYZE) osm_indoor, indoor_building;" || return
@@ -254,8 +268,9 @@ indoor_stamp() {
 }
 
 # save_indoor FILE / put_back_indoor FILE — the interiors' two tables kept for the next
-# build (beside the extract: a cache, made again when lost).
+# build (in data/cache/: made again when lost).
 save_indoor() {
+    mkdir -p "$(dirname "$1")"
     rm -f "$1.stamp"
     docker compose exec -T db pg_dump -U "$DB_USER" -Fc --data-only -t osm_indoor -t indoor_building \
         "$DB_NAME" > "$1.part" && mv "$1.part" "$1"
@@ -287,7 +302,7 @@ fresh_database() {
             run_with_timer --keep-going "Saving the extra data ($(printf "%'d" "$count") features)" \
                 save_extra_data "$extra_region" \
                 || die "Saving the extra data failed, so the database was left as it was."
-            ok "Saved to data/downloads/extra/$extra_region.extra.dump"
+            ok "Saved to data/sources/extra/$extra_region.extra.dump"
         fi
         if [[ "$mine" -gt 0 ]]; then
             run_with_timer --keep-going "Saving My layers" save_user_data \

@@ -2,7 +2,7 @@
 with osmium (in Docker) beside its background map, for the backend's zoomed out
 build: its railways (railways.py), its taxiways (taxiways.py).
 
-The extract is the region build's (data/downloads/osm/<area>-latest.osm.pbf), downloaded from
+The extract is the region build's (data/sources/osm/<area>-latest.osm.pbf), downloaded from
 Geofabrik if it isn't there (France: 5 GB, kept for the next build)."""
 
 from __future__ import annotations
@@ -96,7 +96,7 @@ def mounted(args: tuple[str | Path, ...]) -> tuple[list[str], Path]:
 
 def built_region_extract(connection) -> Path:
     """The extract of the region the database was built for (oim_build_info;
-    data/downloads/osm/<region>-latest.osm.pbf); exits if it isn't there."""
+    data/sources/osm/<region>-latest.osm.pbf); exits if it isn't there."""
     with connection.cursor() as cur:
         cur.execute("SELECT value FROM oim_build_info WHERE key = 'region_id'")
         row = cur.fetchone()

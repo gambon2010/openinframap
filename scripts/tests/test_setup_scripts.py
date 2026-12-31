@@ -25,7 +25,7 @@ from conftest import BUILD_SCRIPT, SCRIPTS
 
 REPO = SCRIPTS.parent
 # Where the real build test finds downloads already made (scripts/data_folders.py).
-REPO_DOWNLOADS = REPO / "data" / "downloads"
+REPO_SOURCES = REPO / "data" / "sources"
 FAKES = Path(__file__).parent / "fakes"
 RECORDED = [
     "xdg-open",
@@ -482,11 +482,12 @@ NOT_COPIED = shutil.ignore_patterns(
     ".env.bak",
     "*.mbtiles",
 )
-# Published ports would clash with the running stack: the test project has none
-# (the scripts reach the database through `docker compose exec`).
-NO_PORTS = """services:
+# The running stack's ports would clash: the test project's database gets a free one
+# (database_url asks Docker which), the rest none.
+OWN_PORTS = """services:
   db:
-    ports: !reset []
+    ports: !override
+      - "127.0.0.1::5432"
   tegola:
     ports: !reset []
   backend:
@@ -500,24 +501,25 @@ NO_PORTS = """services:
 )
 def test_real_build_export_and_import(tmp_path):
     """End to end with real Docker, in its own Compose project ("oimtest": its own
-    containers and volumes, no published ports), so the real map database and the
-    running app are left alone. Uses the Luxembourg extract in data/downloads/osm/ (downloaded
+    containers and volumes, a database port of its own), so the real map database and the
+    running app are left alone. Uses the Luxembourg extract in data/sources/osm/ (downloaded
     if missing). Builds, exports, imports the export back, and removes everything."""
     root = tmp_path / "repo"
     shutil.copytree(REPO, root, ignore=NOT_COPIED)
-    downloads = root / "data" / "downloads"
+    sources = root / "data" / "sources"
     exports = root / "data" / "map" / "exports"
-    (downloads / "osm").mkdir(parents=True)
+    for folder in ("osm", "eez"):
+        (sources / folder).mkdir(parents=True)
     for name in (
         "luxembourg-latest.osm.pbf",
         "luxembourg-latest.osm.pbf.md5",
         "geofabrik-index-v1.json",
     ):
-        if (REPO_DOWNLOADS / "osm" / name).exists():
-            shutil.copy2(REPO_DOWNLOADS / "osm" / name, downloads / "osm" / name)
-    for eez in REPO_DOWNLOADS.glob("EEZ_*.zip"):
-        shutil.copy2(eez, downloads / eez.name)
-    (root / "compose.test.yml").write_text(NO_PORTS)
+        if (REPO_SOURCES / "osm" / name).exists():
+            shutil.copy2(REPO_SOURCES / "osm" / name, sources / "osm" / name)
+    for eez in (REPO_SOURCES / "eez").glob("EEZ_*.zip"):
+        shutil.copy2(eez, sources / "eez" / eez.name)
+    (root / "compose.test.yml").write_text(OWN_PORTS)
     env = {
         **os.environ,
         "COMPOSE_PROJECT_NAME": "oimtest",

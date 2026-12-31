@@ -19,7 +19,7 @@ set -euo pipefail
 # boundaries → extra data → Tegola → background map and satellite imagery →
 # Wikidata images → export again if the ready-made one is out of date.
 #
-# Downloads and filtered extracts are kept in data/downloads/osm/ and reused. Downloads
+# Downloads are kept in data/sources/osm/, filtered extracts in data/cache/osm/, and reused. Downloads
 # wait for a lost connection (scripts/lib/net.sh). The steps are the functions
 # below, run in order at the end of the file.
 # ---------------------------------------------------------------------------
@@ -44,7 +44,7 @@ Usage: bash scripts/build-region.sh [options]
   --extra         Also download open data from outside OpenStreetMap that covers
                   the region (e.g. French distribution networks; see
                   scripts/extra_data.py). Extra data already imported for the
-                  region is kept across rebuilds anyway (saved in data/downloads/extra/)
+                  region is kept across rebuilds anyway (saved in data/sources/extra/)
   --extra-only LIST  Only these extra datasets, e.g. gas,icpe (choices: electricity,
                   gas, biomethane, icpe; see: uv run --project scripts scripts/extra_data.py offer)
   --no-extra      No extra data at all, and don't ask about it
@@ -74,7 +74,7 @@ EOF
 # The region
 REGION_ID=""          # Geofabrik id, or the local file's name (--pbf)
 REGION_NAME=""        # shown, and stored in oim_build_info
-PBF_SOURCE=""         # the .osm.pbf read: data/downloads/osm/<id>-latest.osm.pbf, or --pbf
+PBF_SOURCE=""         # the .osm.pbf read: data/sources/osm/<id>-latest.osm.pbf, or --pbf
 PBF_URL=""            # where it's downloaded from ("" for a local file)
 DOWNLOAD_SIZE=0       # bytes to download (0: nothing to download)
 DOWNLOAD=no           # yes: download the extract (missing, or a newer one)
@@ -136,7 +136,7 @@ case "$BASEMAP_MODE" in
     *) die "--basemap must be full or none." ;;
 esac
 
-# Unfinished builds are noted in data/downloads/osm/build-history.log.
+# Unfinished builds are noted in data/local/logs/build-history.log.
 BUILD_STARTED=0
 BUILD_DONE=0
 trap 'echo; warn "Interrupted. Re-run the script to continue — downloads resume where they stopped."; exit 130' INT
@@ -154,6 +154,8 @@ source "$REPO_ROOT/scripts/build/questions.sh"
 # shellcheck source=build/steps.sh
 source "$REPO_ROOT/scripts/build/steps.sh"
 
+prepare_data_folders
+
 # ---------------------------------------------------------------------------
 # The build: all the questions first, then it runs on its own.
 # ---------------------------------------------------------------------------
@@ -168,6 +170,7 @@ ask_boundaries_and_images
 ask_extra_data
 prepare_background_map
 ask_satellite
+say_what_is_fetched
 start_building
 download_extract
 filter_extract

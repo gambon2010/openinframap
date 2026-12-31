@@ -8,7 +8,7 @@ when it's in one.
 
 Run by the region build after the import (build/steps.sh), from the whole extract: the
 import's filtered one has no buildings. France has 50 million: about 10 minutes, the rows
-kept beside the extract for the next build.
+kept in data/cache/ for the next build.
 """
 
 import argparse
@@ -27,12 +27,12 @@ import psycopg2
 # to them for data_folders and offline_maps.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from data_folders import OSM_DIR
+from data_folders import OSM_CACHE_DIR
 from database import DEFAULT_URL
 from offline_maps.osm_extract import built_region_extract, osmium_lines, run_osmium
 from stamps import is_current, stamp_of, write_stamp
 
-WORK = OSM_DIR / "large-buildings"
+WORK = OSM_CACHE_DIR / "large-buildings"
 
 # A smaller one is a shop, a workshop or a farm's barn as often as a depot (m²).
 SMALLEST = 2000
@@ -54,9 +54,9 @@ def main() -> None:
     args = parse_args()
     connection = psycopg2.connect(args.db_url)
     extract = args.extract or built_region_extract(connection)
-    rows = extract.with_name(
-        extract.name.removesuffix(".osm.pbf") + ".large-buildings.csv.gz"
-    )
+    OSM_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    name = extract.name.removesuffix(".osm.pbf") + ".large-buildings.csv.gz"
+    rows = OSM_CACHE_DIR / name
     stamp_file, stamp = Path(f"{rows}.stamp"), stamp_of([extract], [Path(__file__)])
     if is_current(stamp_file, stamp):
         print("The large buildings read from this extract already: loading them.")

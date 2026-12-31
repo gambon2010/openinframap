@@ -7,10 +7,11 @@
 # Helpers for the steps
 # ---------------------------------------------------------------------------
 
-# Run osmium (Docker) with the source extract at /src.osm.pbf and data/downloads/osm at /osm.
+# Run osmium (Docker) with the source extract at /src.osm.pbf and data/cache/osm at /osm.
 osmium() {
+    mkdir -p "$OSM_CACHE_DIR"  # or Docker makes it, as root
     compose_run --user "$(id -u):$(id -g)" \
-        -v "$PBF_SOURCE:/src.osm.pbf:ro,z" -v "$OSM_DIR:/osm:z" osmium "$@"
+        -v "$PBF_SOURCE:/src.osm.pbf:ro,z" -v "$OSM_CACHE_DIR:/osm:z" osmium "$@"
 }
 
 # docker_need BYTES FILTERED — room Docker needs for the database built from an
@@ -59,9 +60,9 @@ show_local_files() {
         found=1
         f=$(extract_file "$id")
         ok "$(printf '%-22s %7s  extract from %s%s' "$id" "$(human_size "$(stat -c%s "$f")")" "$(file_date "$f")" \
-            "$([[ -f "$OSM_DIR/$id-filtered.osm.pbf" ]] && echo ', filtered')")"
+            "$([[ -f "$OSM_CACHE_DIR/$id-filtered.osm.pbf" ]] && echo ', filtered')")"
     done
-    [[ "$found" == 1 ]] || info "No region downloads yet (they're kept in data/downloads/osm/)."
+    [[ "$found" == 1 ]] || info "No region downloads yet (they're kept in data/sources/osm/)."
     for f in "$OFFLINE_MAPS_DIR"/*.pmtiles; do
         [[ -f "$f" ]] || continue
         ok "$(printf '%-22s %7s  offline background map, %s detail' "$(basename "$f" .pmtiles)" \
@@ -79,7 +80,7 @@ show_local_files() {
     fi
     if [[ -s "$BUILD_LOG" ]]; then
         info ""
-        info "Recent builds (data/downloads/osm/build-history.log):"
+        info "Recent builds (data/local/logs/build-history.log):"
         tail -n 5 "$BUILD_LOG" | sed "s/^/      ${DIM}/; s/$/${RESET}/"
     fi
 }
@@ -177,7 +178,7 @@ find_kept_extra_data() {
     local saved="$EXTRA_DIR/$REGION_ID.extra.json"
     EXTRA_KEPT=""
     if [[ "$EXTRA_KEEP" == no ]]; then
-        return 0  # --no-extra: none at all (a saved copy stays in data/downloads/extra/)
+        return 0  # --no-extra: none at all (a saved copy stays in data/sources/extra/)
     fi
     if [[ "$EXISTING_REGION_ID" == "$REGION_ID" && "$EXISTING_EXTRA" -gt 0 ]]; then
         EXTRA_KEPT="$(printf "%'d" "$EXISTING_EXTRA") features in the current database"

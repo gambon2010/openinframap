@@ -74,7 +74,13 @@ def test_the_data_folders_agree_everywhere():
         reference = getattr(data_folders, name)
         assert shell_path(name) == reference, name
         assert getattr(backend, name) == reference, name
-    for name in ("DOWNLOADS_DIR", "EXTRA_DIR", "INSTALLERS_DIR"):
+    for name in (
+        "SOURCES_DIR",
+        "CACHE_DIR",
+        "OSM_CACHE_DIR",
+        "EXTRA_DIR",
+        "INSTALLERS_DIR",
+    ):
         assert shell_path(name) == getattr(data_folders, name), name
     assert shell_path("LOCAL_DIR") == backend.LOCAL_DIR == data_folders.LOCAL_DIR
     assert shell_path("INSTALLATION_DIR") == backend.INSTALLATION_DIR

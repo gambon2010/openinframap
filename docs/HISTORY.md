@@ -3303,6 +3303,17 @@ All of the fork's code read again for bugs: about thirty found and corrected, li
   map files are read with `pread` (`pmtiles_files.py`). Seen only by using the app during an export: with
   the files in memory, nothing shows.
 
+## The data folders (2026-12-31)
+
+`data/downloads/` was "can be deleted any time", yet held files that take days to get back. A folder now
+says whether it's needed, not where its files came from: `data/sources/`, `data/cache/`
+(`docs/plans/archive/data-folders.md`). A build lists what it would download before it starts, so that a
+source deleted by mistake is noticed.
+
+Checking it with the real test build replaced six of the live map's tables with Luxembourg's: the loaders used
+`localhost:5432`, whichever project they ran for. They were put back from the export made that evening.
+`database_url` (`scripts/lib/db.sh`) now asks Docker for the project's own database.
+
 ## Building heights for all of France (2026-12-31)
 
 IGN's heights for the 89 départements, in the background map: in the centres of Paris, Strasbourg and

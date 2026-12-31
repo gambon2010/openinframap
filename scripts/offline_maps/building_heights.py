@@ -11,16 +11,20 @@ import shutil
 import sys
 from pathlib import Path
 
-from data_folders import DOWNLOADS_DIR
+from data_folders import CACHE_DIR, SOURCES_DIR
 
 from . import docker
 from .departements import DEPARTEMENTS, area_name, unit_code, unit_name
 from .ign_downloads import download_archive, editions, first_served, unpack
 from .sources import GDAL_IMAGE
 
-FOLDER = DOWNLOADS_DIR / "building-heights"
+FOLDER = SOURCES_DIR / "building-heights"
+# Where an archive is downloaded and unpacked.
+WORK = CACHE_DIR / "building-heights"
 SUFFIX = ".heights"
 DATASET = "BDTOPO"
+# A département's archive, on average.
+ARCHIVE_BYTES = 300_000_000
 # Every theme, in a GeoPackage, Lambert 93 (IGN has no smaller one with the buildings).
 EDITION = re.compile(
     r"^BDTOPO_(\d+)-(\d+)_TOUSTHEMES_GPKG_LAMB93_D(\w{3})_(\d{4}-\d{2}-\d{2})$"
@@ -49,10 +53,14 @@ def command_building_heights(args) -> None:
 
 def fetch_missing(codes: list[str], gdal_image: str = GDAL_IMAGE) -> None:
     """The files of these départements that aren't there."""
-    missing = [code for code in codes if not file_of(code).exists()]
-    for n, code in enumerate(missing, 1):
-        say(f"Building heights [{n}/{len(missing)}]: {unit_name(code)} ({code})")
+    wanted = missing(codes)
+    for n, code in enumerate(wanted, 1):
+        say(f"Building heights [{n}/{len(wanted)}]: {unit_name(code)} ({code})")
         fetch_departement(code, gdal_image)
+
+
+def missing(codes: list[str]) -> list[str]:
+    return [code for code in codes if not file_of(code).exists()]
 
 
 def file_of(code: str) -> Path:
@@ -65,28 +73,30 @@ def fetch_departement(code: str, gdal_image: str) -> None:
     resource = first_served(editions(DATASET, EDITION, code))
     if resource is None:
         raise RuntimeError(f"IGN serves no buildings of département {code}.")
-    work = FOLDER / f".{area_name(code)}"
+    work = WORK / area_name(code)
     unpacked = work / "unpacked"
     unpacked.mkdir(parents=True, exist_ok=True)
     archive = download_archive(resource, work)
     unpack(archive, unpacked, WANTED, gdal_image)
     [gpkg] = unpacked.rglob(WANTED)
-    keep_buildings(gpkg, file_of(code))
+    FOLDER.mkdir(parents=True, exist_ok=True)
+    keep_buildings(gpkg, work / file_of(code).name).replace(file_of(code))
     shutil.rmtree(work)
 
 
-def keep_buildings(gpkg: Path, out: Path) -> None:
-    """The buildings' heights out of a GeoPackage under FOLDER, into a file there."""
-    paths = [f"/work/{path.relative_to(FOLDER)}" for path in (gpkg, out)]
+def keep_buildings(gpkg: Path, out: Path) -> Path:
+    """The buildings' heights out of a GeoPackage under WORK, into `out` there."""
+    paths = [f"/work/{path.relative_to(WORK)}" for path in (gpkg, out)]
     python = "/app/.venv/bin/python"
     # As root: the backend image's Python is root's.
     docker.run_service(
         "backend",
         [python, "-m", MODULE, *paths],
-        FOLDER,
+        WORK,
         at="/work",
         as_root=True,
     )
+    return out
 
 
 def say(message: str) -> None:

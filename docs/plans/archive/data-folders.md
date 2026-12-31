@@ -45,8 +45,9 @@ of it (measured 2026-12-31, 34 GB):
    doesn't cause a rebuild. Checked by building twice.
 4. Docs, `.gitignore`, the drive's preparation.
 
-**When:** once the two downloads running now have ended (the warehouses' documents, the
-building heights): moving their folders under them would break them.
+**Done (2026-12-31)**, while Géorisques was closed and nothing wrote in the folders. The sea boundaries
+converted to SQL stay with the sources: converting them needs the internet. The builds' log is in
+`data/local/logs/`.
 
 Already done (2026-12-31): a map records whose building heights it has; made again, those
 deleted since are fetched, instead of going back to 5 m without a word.

@@ -21,6 +21,7 @@ from .building_heights import command_building_heights
 from .departements import DEPARTEMENTS
 from .download import MBTiles, cell_exists, download_tiles
 from .estimate import world_cells, world_overview_tiles, worldcover_cells
+from .basemap import command_missing_sources
 from .extract import PMTILES_IMAGE, command_basemap, command_zoomed_out
 from .gdal import regional_pipeline, to_pmtiles
 from .inventory import imagery_list, imagery_summary, write_imagery_list
@@ -377,6 +378,11 @@ def add_script_commands(sub: Commands) -> None:
     sub.add_parser("sources", help="the aerial photo sources (JSON)")
     p = sub.add_parser("imagery", help="write the map's imagery list (imagery.json)")
     p.add_argument("--maps-dir", default=OFFLINE_MAPS_DIR)
+    p = sub.add_parser(
+        "missing-sources", help="what an area's background map would download first"
+    )
+    p.add_argument("--area", required=True)
+    p.add_argument("--maps-dir", default=OFFLINE_MAPS_DIR)
     p = sub.add_parser("summary", help="the imagery there is, in words")
     p.add_argument("--maps-dir", default=OFFLINE_MAPS_DIR)
 
@@ -395,5 +401,6 @@ def run_command(args) -> None:
         "terrain-sea": command_terrain_sea,
         "sources": command_sources,
         "imagery": command_imagery,
+        "missing-sources": command_missing_sources,
         "summary": command_summary,
     }[args.command](args)
