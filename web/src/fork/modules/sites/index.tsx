@@ -24,7 +24,7 @@ import { facilityKey, facilityLayers, recolourFacilities } from './petroleum.tsx
 import { PART_ROOF_LAYER, followView3d, partLabel, partLayers, partsSummary } from './parts.ts'
 import { SHELTER } from './shelters.ts'
 import { contentLabel } from './tanks.ts'
-import { OfficialEntries, doubtfulLabel } from './official.tsx'
+import { ContactRows, OfficialEntries, doubtfulLabel } from './official.tsx'
 import { VesselsRow } from './vessels.tsx'
 import { basisLabel, siteNote } from './why.ts'
 import { PART_ROOF_OPACITY } from './parts.constants.ts'
@@ -66,6 +66,7 @@ const sites: ForkModule = {
     recolourFacilities(map)
     tellShownEntries(map, layerSwitcher)
     addDetailsExtra('row', VesselsRow)
+    addDetailsExtra('row', ContactRows)
     addDetailsExtra('section', OfficialEntries)
     // The areas' fill a little stronger over imagery, the parts' roofs see-through
     // (bug: this waited for the map's load event, already past when modules start,

@@ -10,21 +10,30 @@ import { DetailsLine, type DetailsRow } from '../../ui/details.tsx'
 import { site_category_label, site_kind_label } from './kinds.ts'
 import { SHELTER } from './shelters.ts'
 
+/** The phone and opening hours, from whichever source has them. */
+export function ContactRows({ feature }: { feature: MapGeoJSONFeature }) {
+  const official = usePlaceFacts(feature)?.official
+  if (!official) return null
+  const { phones, opening_hours } = official
+  return (
+    <>
+      {phones.length > 0 && <DetailsLine label={t('info.phone', 'Phone')} value={<Values said={phones} />} />}
+      {opening_hours.length > 0 && (
+        <DetailsLine
+          label={t('info.opening-hours', 'Opening hours')}
+          value={<Values said={opening_hours} />}
+        />
+      )}
+    </>
+  )
+}
+
 export function OfficialEntries({ feature }: { feature: MapGeoJSONFeature }) {
   const official = usePlaceFacts(feature)?.official
   if (!official) return null
-  const { entries, unlisted, phones, opening_hours } = official
+  const { entries, unlisted } = official
   return (
     <>
-      <Rows
-        rows={[
-          [t('info.phone', 'Phone'), phones.length > 0 && <Values said={phones} />],
-          [
-            t('info.opening-hours', 'Opening hours'),
-            opening_hours.length > 0 && <Values said={opening_hours} />
-          ]
-        ]}
-      />
       {unlisted && (
         <p>{t('sites.official.unlisted', 'No longer in the official list: it may have closed.')}</p>
       )}

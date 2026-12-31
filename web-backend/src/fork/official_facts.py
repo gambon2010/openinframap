@@ -19,9 +19,11 @@ SITE = """
     SELECT id, osm_id, tags->'phone' AS phone, tags->'contact:phone' AS contact_phone,
            tags->'opening_hours' AS opening_hours
       FROM site_feature
-     WHERE CASE WHEN :own THEN tags->'own_id' = CAST(:id AS text) ELSE osm_id = :id AND kind = :kind END
+     WHERE {condition}
      LIMIT 1
 """
+OWN_SITE = SITE.format(condition="tags ? 'own_id' AND tags->'own_id' = CAST(CAST(:id AS bigint) AS text)")
+MAPPED_SITE = SITE.format(condition="osm_id = :id AND kind = :kind")
 ENTRIES = """
     SELECT p.source, p.number, p.kind, p.name, p.phone, p.address, p.postcode, p.town, p.opened, p.details
       FROM official_sign g JOIN extra.official_place p USING (source, number)
@@ -44,8 +46,11 @@ UNLISTED = """
 
 async def official_facts(database: AsyncConnection, kind: str, place: int) -> dict:
     """{entries, unlisted, phones, opening_hours} of a site; none of them for anything else."""
-    asked = {"kind": kind, "id": place, "own": kind == OWN_KIND}
-    site = (await database.execute(text(SITE), asked)).mappings().first()
+    if kind == OWN_KIND:
+        found = await database.execute(text(OWN_SITE), {"id": place})
+    else:
+        found = await database.execute(text(MAPPED_SITE), {"id": place, "kind": kind})
+    site = found.mappings().first()
     if site is None:
         return {"entries": [], "unlisted": False, "phones": [], "opening_hours": []}
     rows = (await database.execute(text(ENTRIES), {"site": site["id"]})).mappings().all()
