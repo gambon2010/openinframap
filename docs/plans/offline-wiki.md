@@ -32,45 +32,43 @@ The 105 missing are articles written or renamed since January 2024. Opening a pa
 
 ## How it works
 
-**The map's backend reads the wiki files itself**, with `libzim`, the library made by Kiwix's
-own authors. The AI project's kiwix-serve isn't needed for it. Why not link to kiwix-serve:
+**Links open on the Kiwix server** (asked 2026-12-31), `http://127.0.0.1:8094`, which the AI
+project runs: the article as Kiwix shows it, with its search and its pictures. Its address is a
+setting (Settings → Data sources); empty, links go online as before.
 
-- it only listens on this computer: links would be dead from another computer using the map;
-- it would have to be running; the map would depend on the other project;
-- a missing page has to be known before the link is shown, not after the click.
+**The map's backend only answers two questions**, reading the same files with `libzim` (Kiwix's own
+library): is this article there, and what is its first photo. Asked before the link is shown, so
+a link is never dead.
 
-What the two projects share is the folder. Nothing is copied, nothing written in it.
-
-1. `/wiki/<language>/<title>` shows the article from the file, behind the map's login. The
-   languages in turn: the interface's, English, then any other there is a file for.
+1. A card's Wikipedia link leads to the article on the server: the interface's language, English,
+   then any other there is a file for.
 2. **An article that isn't in the files:** the link goes online, as today, and is marked as such.
-   Never a dead link.
-3. A line at the top of the page: which copy it is ("January 2024"), and the online page.
-4. Links between articles work. An article's coordinates open the map there.
-5. The pages can't run scripts or reach the map's session (they come from a file we didn't make).
-6. A newer or another language's file put in the folder is found by itself at the next start:
-   its language, date and page addresses (older files have an `A/` prefix) are read from the file.
+3. **The server isn't running, or the map is used from another computer** (the server only answers
+   on this one): the link goes online too. The browser asks the server once, at the start.
+4. A newer or another language's file put in the folder is found by itself at the next start. Its
+   page addresses (older files have an `A/` prefix) are read from the file.
 
-**GEM's wiki** isn't available as a Kiwix file. Its 724 pages are fetched once, slowly (article pages
-only, which its rules allow; about an hour), and packed into a file of the same kind: the same code
-reads it, and the AI can too.
+What the two projects share is the folder and the server. The map writes nothing in the folder
+but GEM's file.
+
+**GEM's wiki** (Global Energy Monitor: power plants, mines, pipelines) has no Kiwix file: ours is
+made by `scripts/gem_wiki.py`, pictures included, which says which pictures it couldn't have. It
+goes in the same folder, and in the server's list of files, so the AI has it too.
 
 ## Steps
 
-1. **The reader** (`web-backend/src/fork/wiki/`): the files found, an article, its pictures and styles,
-   redirects, the safety rules. Tests on a tiny file made by the test.
+1. **The reader** (`web-backend/src/fork/wiki/`): the files found, whether an article is there, its
+   first photo, redirects. Tests on a tiny file made by the test.
 2. **The links:** the cards' Wikipedia link (one line in upstream's `external-links.ts`), and items that
    only have a `wikipedia` tag. A mark tells a local page from an online one.
 3. **Pictures** for the items without one.
-4. **GEM's pages:** the script, the file, the link.
-5. **The external drive:** the wiki offered as an option, with its size; without it, links go online.
+4. **GEM's pages:** the script (done 2026-12-31), the file, the link.
+5. **The external drive:** the wiki offered as an option, with its size, and a Kiwix server to show it;
+   without it, links go online.
 6. Docs, the whole check on ten items in the real app with the network cut in the browser.
 
 ## Decided (2026-12-31)
 
-No German Wikipedia for now, maybe later: those links go online, as today.
-
-## To decide
-
-**The power plant wiki's pages** (GEM, Global Energy Monitor: a free encyclopedia of the world's
-power plants, mines and pipelines): fetched into a file in `/mnt/HDD1/Kiwix`?
+- No German Wikipedia for now, maybe later: those links go online, as today.
+- GEM's pages kept, with their pictures, in a file Kiwix can serve.
+- Wiki pages open on the Kiwix server, not in a page of the map's own.

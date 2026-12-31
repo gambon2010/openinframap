@@ -17,7 +17,9 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "mypy", "types-psycopg2>=2.9.21.20261030", "pyyaml", "types-pyyaml"]
+# GEM's wiki packed for Kiwix (gem_wiki.py): only for whoever makes that file.
+wiki = ["beautifulsoup4>=4.12", "libzim>=4.1.0"]
+dev = [{ include-group = "wiki" }, "pytest", "mypy", "types-psycopg2>=2.9.21.20261030", "pyyaml", "types-pyyaml"]
 
 [tool.uv]
 package = false
