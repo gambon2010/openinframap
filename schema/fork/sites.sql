@@ -98,7 +98,7 @@ CREATE INDEX ON site_object (osm_id);
 ANALYZE site_object;
 
 -- Made again, with what reads it (site-parts.sql, the search: run after this one).
-DROP TABLE IF EXISTS site_feature CASCADE;
+DROP TABLE IF EXISTS site_feature, site_before_official CASCADE;
 CREATE TABLE site_feature AS
 WITH s AS (
     SELECT o.id AS site_id, o.osm_id, o.geometry, o.name,
@@ -403,3 +403,4 @@ SELECT n.id, n.osm_id, n.geometry, n.name, coalesce(b.kind, n.kind) AS kind, n.c
  WHERE NOT EXISTS (SELECT 1 FROM twin t WHERE t.id = n.id AND t.twin_kept);
 CREATE INDEX site_feature_geometry ON site_feature USING gist (geometry);
 CREATE INDEX site_feature_importance ON site_feature (importance);
+CREATE INDEX site_feature_osm_id ON site_feature (osm_id);

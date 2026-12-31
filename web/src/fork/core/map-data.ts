@@ -28,14 +28,15 @@ export async function sourceGeometry(
   }
 }
 
-/** What a site made by joining others is asked for as: it has no OpenStreetMap number,
- * and its own changes at each build (schema/fork/site-parts.sql). */
-export const MERGED_SITE = 'merged_site'
+/** What a site without an OpenStreetMap number is asked for as, and saved as in statuses:
+ * a base made by joining others (schema/fork/site-parts.sql), a place only an official
+ * list has (official-sites.sql). Its tile's id changes at each build. */
+export const OWN_SITE = 'merged_site'
 
-/** Such a site's lasting number (its first part's); null for anything else. */
-export function mergedSiteNumber({ properties }: Pick<GeoJSON.Feature, 'properties'>): number | null {
-  const number = Number(properties?.first_part)
-  return properties?.first_part && Number.isFinite(number) ? number : null
+/** Such a site's lasting number; null for anything else. */
+export function ownSiteNumber({ properties }: Pick<GeoJSON.Feature, 'properties'>): number | null {
+  const number = Number(properties?.own_id)
+  return properties?.own_id && Number.isFinite(number) ? number : null
 }
 
 /** A geometry's first position, null for an empty one. */

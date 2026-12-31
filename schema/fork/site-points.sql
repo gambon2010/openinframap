@@ -74,7 +74,7 @@ LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
            -- Groups of different kinds in one place would sit on top of each other:
            -- each group's is moved ~10 px (on a 512 px tile) its own way.
            CROSS JOIN LATERAL (SELECT ARRAY['health', 'government', 'religion', 'fuel', 'transport', 'military',
-                                            'food', 'water_waste', 'police', 'military_disused', 'oil_gas', 'water'] AS all_groups) g
+                                            'food', 'water_waste', 'police', 'military_disused', 'oil_gas', 'water', 'shelter'] AS all_groups) g
            CROSS JOIN LATERAL (SELECT 2 * pi() * (array_position(g.all_groups, groups.grp) - 1)
                                       / cardinality(g.all_groups) AS angle) a
            CROSS JOIN (SELECT 40075016.68557849 / power(2, zoom) / 512 AS px) s

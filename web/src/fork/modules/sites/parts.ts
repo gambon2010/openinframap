@@ -21,7 +21,8 @@ import {
   PART_ZONE_WIDTH,
   TOWER_PART
 } from './parts.constants.ts'
-import { military_colour, site_kind_label } from './style.ts'
+import { site_kind_label } from './kinds.ts'
+import { military_colour } from './style.ts'
 
 /** The building parts' roof layer (index.ts follows the background with it). */
 export const PART_ROOF_LAYER = 'sites_military_part_building'

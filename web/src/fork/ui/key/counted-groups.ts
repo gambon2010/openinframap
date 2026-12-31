@@ -3,12 +3,13 @@
 // it holds (`kinds`: ",fuel:12,storage_tank:3,"), and its layer says, in its metadata,
 // which key icon each kind has (COUNTS: kind → icon). When the key hides kinds
 // (feature-hider.ts), the count shown is of the other kinds, sized by it, and a group
-// of hidden kinds only isn't drawn.
+// of hidden kinds only isn't drawn. A kind of several rows (a shelter for women and
+// homeless people) has all their icons, and is counted while any of them is shown.
 import type { ExpressionSpecification } from 'maplibre-gl'
 
-/** A layer's metadata key: its kinds' key icons (kind → icon). */
+/** A layer's metadata key: its kinds' key icons (kind → icon, or icons). */
 export const COUNTS = 'oim:counts'
-type Counts = Record<string, string>
+type Counts = Record<string, string | string[]>
 
 /** The fields a group layer's style reads: the count (as given, for every kind), and
  * as shown ("1.2k"). Replaced by the count of the kinds shown. */
@@ -38,10 +39,13 @@ export function kindCount(kind: string): ExpressionSpecification {
   ]
 }
 
+const allHidden = (icons: string | string[], hiddenIcons: Set<string>) =>
+  [icons].flat().every((icon) => hiddenIcons.has(icon))
+
 /** How many a group holds of the kinds whose icon isn't hidden. */
 export function shownCount(counts: Counts, hiddenIcons: Set<string>): ExpressionSpecification {
   const shown = Object.entries(counts)
-    .filter(([, icon]) => !hiddenIcons.has(icon))
+    .filter(([, icons]) => !allHidden(icons, hiddenIcons))
     .map(([kind]) => kindCount(kind))
   return ['+', 0, 0, ...shown]
 }
@@ -73,5 +77,5 @@ export function withCount(value: unknown, count: ExpressionSpecification): unkno
 
 /** Whether a group layer counts any of these hidden icons. */
 export function countsHidden(counts: Counts, hiddenIcons: Set<string>): boolean {
-  return Object.values(counts).some((icon) => hiddenIcons.has(icon))
+  return Object.values(counts).some((icons) => allHidden(icons, hiddenIcons))
 }

@@ -101,7 +101,7 @@ INSERT INTO poi_kind_word (what, fr, en) VALUES
 -- read with the points of interest's (poi_kind_word). Not those no one looks for by
 -- kind (silos, sirens, disused works).
 DROP TABLE IF EXISTS site_kind_word;
-CREATE TABLE site_kind_word (kind text PRIMARY KEY, fr text NOT NULL, en text NOT NULL);
+CREATE TABLE site_kind_word (kind text NOT NULL, fr text NOT NULL, en text NOT NULL, PRIMARY KEY (kind, fr));
 INSERT INTO site_kind_word (kind, fr, en) VALUES
     ('convenience', 'supérette', 'convenience store'), ('supermarket', 'supermarché', 'supermarket'),
     ('wholesale', 'grossiste', 'wholesaler'), ('fuel', 'station-service', 'petrol station'),
@@ -118,7 +118,19 @@ INSERT INTO site_kind_word (kind, fr, en) VALUES
     ('police_municipal', 'police municipale', 'municipal police'), ('police_national', 'commissariat', 'police station'),
     ('customs', 'douane', 'customs'), ('christian', 'église', 'church'), ('muslim', 'mosquée', 'mosque'),
     ('jewish', 'synagogue', 'synagogue'), ('airport', 'aéroport', 'airport'), ('port', 'port', 'port'),
-    ('dam', 'barrage', 'dam'), ('landfill', 'déchetterie', 'landfill');
+    ('dam', 'barrage', 'dam'), ('landfill', 'déchetterie', 'landfill'),
+    ('nursing_home', 'maison de retraite', 'nursing home'), ('nursing_home', 'ehpad', 'retirement home'),
+    ('laboratory', 'laboratoire', 'laboratory'), ('health_centre', 'centre de santé', 'health centre'),
+    ('health_centre', 'maison de santé', 'medical centre'), ('dialysis', 'dialyse', 'dialysis'),
+    ('blood_donation', 'don du sang', 'blood donation');
+-- A shelter's kind holds all its types.
+INSERT INTO site_kind_word
+SELECT kind, word.fr, word.en
+  FROM (SELECT DISTINCT kind FROM site_feature WHERE category = 'shelter') shelter
+       JOIN (VALUES ('', 'foyer', 'shelter'), ('', 'hébergement', 'housing'), ('asylum', 'cada', 'asylum centre'),
+                    ('homeless', 'chrs', 'homeless shelter'), ('children', 'foyer de l''enfance', 'children''s home'),
+                    ('residence', 'résidence sociale', 'social residence')) word (type, fr, en)
+         ON shelter.kind LIKE '%' || word.type || '%';
 
 -- What the search box finds of them: one row each, not the critical sites already
 -- found as such (by their OpenStreetMap id), and the interiors' named rooms, halls and

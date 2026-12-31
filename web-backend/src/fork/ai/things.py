@@ -18,7 +18,7 @@ SHORT = (
     "substance metres town commune address category"
 ).split()
 # Of no use to a model: the tables' own numbers, words kept for searching, the map's zooms.
-INTERNAL = set("id geometry from_zoom importance name_plain name_town kind_town first_part".split())
+INTERNAL = set("id geometry from_zoom importance name_plain name_town kind_town own_id".split())
 # The things `details` tells of each kind.
 MOST_OF_A_KIND = 3
 # The columns that hold what's known under names of its own.

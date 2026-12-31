@@ -1,5 +1,5 @@
 // Fork: what the backend knows of a place beyond its tile (web-backend place_facts.py):
-// the tanks and silos inside a plant, the official registers' entries about it.
+// the tanks and silos inside a plant, the official registers' and lists' entries about it.
 import type { MapGeoJSONFeature } from 'maplibre-gl'
 import { BACKEND_BASE_URL } from '../config.ts'
 
@@ -13,11 +13,44 @@ export interface Vessels {
 /** A classified installation, as the register's own dot has it (its tile's properties). */
 export type Installation = { name: string | null; aiot: string } & Record<string, string | number | null>
 
+/** A value, and the sources that give it. */
+export interface Said {
+  value: string
+  sources: string[]
+}
+
+/** An official list's entry about a place: what the list doesn't say is missing. */
+export interface OfficialEntry {
+  list: string
+  number: string
+  kind: string
+  name: string | null
+  address: string | null
+  opened: string | null
+  category?: string
+  operator?: string | null
+  publics?: string[]
+  ages?: [number, number]
+  places?: number
+  fuels?: string[]
+  services?: string[]
+  day_and_night?: boolean
+}
+
+export interface OfficialFacts {
+  entries: OfficialEntry[]
+  /** Its official number is no longer in the list. */
+  unlisted: boolean
+  phones: Said[]
+  opening_hours: Said[]
+}
+
 export interface PlaceFacts {
   vessels: Vessels[]
   installations: Installation[]
   /** For a tank that doesn't say what it holds: the classified site it may be on. */
   nearby: (Installation & { metres: number }) | null
+  official: OfficialFacts
 }
 
 /** Upstream's tile layers of the plants (schema/fork/site-plants.sql), by plant. */
@@ -34,10 +67,11 @@ const PLANT_OF_LAYER: { [tileLayer: string]: string } = {
 
 type Clicked = Pick<MapGeoJSONFeature, 'source' | 'sourceLayer' | 'properties' | 'id'>
 
-/** "power_plant/123": how the backend knows a clicked place; null for anything else. */
+/** "power_plant/123", "own/456" (no OpenStreetMap number): how the backend knows a clicked place; null for anything else. */
 export function placeOf(feature: Clicked): string | null {
   const { source, sourceLayer, properties, id } = feature
   if (source === 'depots') return `depot/${id}`
+  if (source === 'sites' && properties.own_id) return `own/${properties.own_id}`
   if (source === 'sites') return properties.osm_id ? `${properties.kind}/${properties.osm_id}` : null
   const plant = PLANT_OF_LAYER[sourceLayer ?? '']
   return plant ? `${plant}/${properties.osm_id ?? id}` : null

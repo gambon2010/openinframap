@@ -4,7 +4,7 @@
 import type { MapGeoJSONFeature } from 'maplibre-gl'
 import { t } from '../../../core/i18n.ts'
 import { BUILDINGS_SOURCE_LAYER, buildingId, isBuildingLayer } from '../../../core/buildings.ts'
-import { MERGED_SITE, mergedSiteNumber } from '../../../core/map-data.ts'
+import { OWN_SITE, ownSiteNumber } from '../../../core/map-data.ts'
 import { relativeTime } from './fields.ts'
 import type { UserFeature, UserLayer } from './model.ts'
 import { STATES } from './status.constants.ts'
@@ -32,8 +32,8 @@ export function numberedSubject(feature: TileFeature): FeatureSubject | null {
     return id === undefined ? null : { layer: BUILDINGS_SOURCE_LAYER, id }
   }
   const tileLayer = feature.sourceLayer ?? ''
-  const firstPart = mergedSiteNumber(feature)
-  if (firstPart !== null) return { layer: MERGED_SITE, id: firstPart }
+  const ownNumber = ownSiteNumber(feature)
+  if (ownNumber !== null) return { layer: OWN_SITE, id: ownNumber }
   const field = tileLayer.startsWith(OPEN_DATA_PREFIX) ? OFFICIAL_NUMBERS[tileLayer] : 'osm_id'
   const value = field ? feature.properties[field] : undefined
   if (value === undefined || value === null || value === '' || !Number.isFinite(Number(value))) return null

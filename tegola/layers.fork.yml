@@ -231,9 +231,10 @@ layers:
         sql: CASE WHEN kind = 'storage_tank' THEN oim_tank_content(tags -> 'content') END
       - name: power_plant
         sql: tags -> 'power_plant'
-      # A base made by joining sites (site-parts.sql): what it's known by.
-      - name: first_part
-        sql: tags -> 'first_part'
+      # A site without an OpenStreetMap number (a base made by joining sites, a place
+      # only an official list has): what it's known by.
+      - name: own_id
+        sql: tags -> 'own_id'
       # A building part's height in 3D (metres, or floors).
       - name: height
         sql: tags -> 'height'
@@ -279,9 +280,10 @@ layers:
         sql: CASE WHEN kind = 'storage_tank' THEN oim_tank_content(tags -> 'content') END
       - name: power_plant
         sql: tags -> 'power_plant'
-      # A base made by joining sites (site-parts.sql): what it's known by.
-      - name: first_part
-        sql: tags -> 'first_part'
+      # A site without an OpenStreetMap number (a base made by joining sites, a place
+      # only an official list has): what it's known by.
+      - name: own_id
+        sql: tags -> 'own_id'
       - name: operator
         sql: tags -> 'operator'
       - name: religion

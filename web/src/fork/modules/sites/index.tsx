@@ -7,24 +7,24 @@ import { ForkModule, KeyRow, KeySection } from '../../types.ts'
 import { OIM_ATTRIBUTION, OIM_TILES } from '../../config.ts'
 import { DetailsLine, addDetailsExtra } from '../../ui/details.tsx'
 import { KeySprite } from '../../ui/key/key-data.tsx'
-import layers, {
-  AREA_OPACITY_OVER_IMAGERY,
+import layers, { AREA_OPACITY_OVER_IMAGERY, area_layer_id, area_opacity } from './style.ts'
+import {
   HIDDEN_AT_FIRST,
   LAYER_IDS,
-  area_layer_id,
-  area_opacity,
   key_icons,
   key_kinds,
   site_colours,
   site_kinds,
   site_kind_label,
   site_category_label
-} from './style.ts'
+} from './kinds.ts'
 import { followBackground } from '../../services/background.ts'
 import { tellShownEntries } from '../../services/shown-entries.ts'
 import { facilityKey, facilityLayers, recolourFacilities } from './petroleum.tsx'
 import { PART_ROOF_LAYER, followView3d, partLabel, partLayers, partsSummary } from './parts.ts'
+import { SHELTER } from './shelters.ts'
 import { contentLabel } from './tanks.ts'
+import { OfficialEntries, doubtfulLabel } from './official.tsx'
 import { VesselsRow } from './vessels.tsx'
 import { basisLabel, siteNote } from './why.ts'
 import { PART_ROOF_OPACITY } from './parts.constants.ts'
@@ -45,6 +45,7 @@ const sites: ForkModule = {
   switcherGroups: () => [
     new LayerGroup(t('layers.sites', 'Critical sites'), [
       new Layer('H', t('sites.category.health', 'Health and emergency'), 'sites_health', false),
+      new Layer('shelters', t('sites.category.shelter', 'Shelters, social housing'), 'sites_shelter', false),
       new Layer('N', t('sites.category.police', 'Police, gendarmerie, customs'), 'sites_police', false),
       new Layer(
         'G',
@@ -65,10 +66,11 @@ const sites: ForkModule = {
     recolourFacilities(map)
     tellShownEntries(map, layerSwitcher)
     addDetailsExtra('row', VesselsRow)
+    addDetailsExtra('section', OfficialEntries)
     // The areas' fill a little stronger over imagery, the parts' roofs see-through
     // (bug: this waited for the map's load event, already past when modules start,
     // so it never ran).
-    for (const category of Object.keys(site_colours))
+    for (const category of Object.keys(site_colours).filter((category) => category !== SHELTER))
       followBackground(map, area_layer_id(category), 'fill-opacity', {
         map: area_opacity,
         imagery: AREA_OPACITY_OVER_IMAGERY
@@ -119,7 +121,7 @@ const sites: ForkModule = {
       'kinds',
       'part',
       'part_what',
-      'first_part',
+      'own_id',
       'power_plant'
     ],
     renderKey: (key, value) => {
@@ -145,10 +147,13 @@ const sites: ForkModule = {
     title: siteTitle
   },
 
-  searchDescription: (result) =>
-    result.type === 'feature' && result.source === 'site' && result.kind
-      ? site_kind_label(result.kind) + (result.town ? `, ${result.town}` : '')
-      : undefined
+  searchDescription: (result) => {
+    if (result.type !== 'feature') return undefined
+    const town = result.town ? `, ${result.town}` : ''
+    if (result.source === 'site' && result.kind) return site_kind_label(result.kind) + town
+    if (result.kind === 'official_doubt') return doubtfulLabel(result.subtype ?? '') + town
+    return undefined
+  }
 }
 
 /** An unnamed site's title: what a base's part is (a bunker), else its kind. */

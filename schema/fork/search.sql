@@ -122,6 +122,12 @@ WITH named AS (
     -- the ICPE site above has).
     UNION ALL
     SELECT 'extra', 'depot', use, tenants, NULL, name, commune, 1, geometry FROM depot WHERE tenants <> ''
+    -- The official lists' entries the map doesn't draw, in doubt (official-sites.sql):
+    -- where the list puts them, said to be checked.
+    UNION ALL
+    SELECT 'extra', 'official_doubt', g.kind, p.name, NULL, p.details ->> 'operator', p.town, 2, e.geometry
+      FROM official_sign g JOIN extra.official_place p USING (source, number) JOIN official_entry e USING (source, number)
+     WHERE g.state = 'doubt' AND p.name <> ''
 )
 -- Searched in lower case without accents ("hopital" finds "Hôpital"), also as the
 -- name and town together ("mairie duppigheim").

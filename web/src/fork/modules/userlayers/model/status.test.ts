@@ -45,8 +45,8 @@ describe('which feature a status is about', () => {
   })
 
   test('a site made by joining others: its first part’s number (its own changes at each build)', () => {
-    const area = numberedSubject(tile('sites_area', { first_part: '-42' }, 'sites_military_area', 229_832))
-    const icon = numberedSubject(tile('sites_point', { first_part: '-42' }, 'sites_military_icon', 230_001))
+    const area = numberedSubject(tile('sites_area', { own_id: '-42' }, 'sites_military_area', 229_832))
+    const icon = numberedSubject(tile('sites_point', { own_id: '-42' }, 'sites_military_icon', 230_001))
     expect(area).toEqual({ layer: 'merged_site', id: -42 })
     expect(icon).toEqual(area)
   })

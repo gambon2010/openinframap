@@ -145,6 +145,8 @@ def test_every_schema_file_is_built_and_fingerprinted():
     depots = bash('echo "${DEPOT_SCHEMA_FILES[@]}"')
     script = BUILD_SCRIPT.replace('"${SITE_SCHEMA_FILES[@]}"', sites)
     script = script.replace('"${DEPOT_SCHEMA_FILES[@]}"', depots)
+    official = bash('echo "${OFFICIAL_SCHEMA_FILES[@]}"')
+    script = script.replace('"${OFFICIAL_SCHEMA_FILES[@]}"', official)
     ran = [
         name
         for line in re.findall(r"^\s*run_schema ([a-z0-9 -]+)$", script, re.MULTILINE)

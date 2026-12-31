@@ -66,12 +66,16 @@ SITE_SCHEMA_FILES=(site-rules site-overrides-named site-overrides-unnamed site-o
 # Those that make the depots, in the order they run.
 DEPOT_SCHEMA_FILES=(depot-uses depot-findings depots smaller-depots)
 
+# Those that tie the official lists' entries to places and put the missing ones on the map,
+# in the order they run: after the sites and the extra data's tables.
+OFFICIAL_SCHEMA_FILES=(official-checked official-ties official-sites)
+
 # The SQL files that make a built database, by name (schema_file finds them:
 # upstream's in schema/, the fork's in schema/fork/), in the order they run:
 # functions.sql when the database is created, eez.sql with the country boundaries,
 # the rest in build-region.sh. A test (scripts/tests) checks every schema file is
 # either here or in SCHEMA_NOT_BUILT, and that build-region.sh runs these in order.
-SCHEMA_FILES=(functions views distances stats osm-objects places "${SITE_SCHEMA_FILES[@]}" grid tower-numbers indoor extra "${DEPOT_SCHEMA_FILES[@]}" site-records search poi search-places search-markers military-units landmarks eez local-stats)
+SCHEMA_FILES=(functions views distances stats osm-objects places "${SITE_SCHEMA_FILES[@]}" grid tower-numbers indoor extra "${DEPOT_SCHEMA_FILES[@]}" "${OFFICIAL_SCHEMA_FILES[@]}" site-records search poi search-places search-markers military-units landmarks eez local-stats)
 
 # Not part of a build: database creation (dev-init, prod-init) and production jobs.
 SCHEMA_NOT_BUILT=(dev-init prod-init refresh_matviews)
@@ -92,6 +96,9 @@ declare -A SCHEMA_LABELS=(
     [site-kinds]="Reading what critical sites are"
     [site-plants]="Finding the tanks and silos inside plants"
     [sites]="Sorting critical sites"
+    [official-checked]="Reading the official places checked by hand"
+    [official-ties]="Matching the official lists with the map"
+    [official-sites]="Adding the official lists' places"
     [site-records]="Tying the registers to places"
     [site-parts]="Finding the military bases' parts"
     [site-points]="Grouping critical sites"
@@ -150,6 +157,12 @@ missing_tables() {
 LOADER_CODE=(scripts/osm_objects.py scripts/osm_groups.py scripts/osm_object_kinds.py scripts/osm_named_ways.py scripts/osm_markers.py scripts/osm_large_buildings.py scripts/indoor.py
     web-backend/src/fork/indoor/link.py web-backend/src/fork/indoor/__main__.py)
 
+# mapping_hash — of what imposm imports alone: with the same, `rebuild-sql.sh --objects`
+# can bring a database up to the loaders' changes.
+mapping_hash() {
+    cat "$REPO_ROOT"/imposm/*.py | md5sum | cut -c1-12
+}
+
 # import_hash — a fingerprint of what the imported data is made by: imposm's mapping
 # and LOADER_CODE. Stored in builds: rebuild-sql.sh refuses a database whose differs.
 import_hash() {
@@ -169,7 +182,7 @@ schema_hash() {
 schema_hash_without_sites() {
     local files=() name
     for name in "${SCHEMA_FILES[@]}"; do
-        [[ " ${SITE_SCHEMA_FILES[*]} " == *" $name "* ]] || files+=("$(schema_file "$name")")
+        [[ " ${SITE_SCHEMA_FILES[*]} ${OFFICIAL_SCHEMA_FILES[*]} " == *" $name "* ]] || files+=("$(schema_file "$name")")
     done
     cat "${files[@]}" | md5sum | cut -c1-12
 }

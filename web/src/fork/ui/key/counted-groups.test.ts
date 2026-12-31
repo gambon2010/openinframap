@@ -14,6 +14,13 @@ describe('groups counting only the kinds shown', () => {
     expect(JSON.stringify(kindCount('fuel'))).toContain('",fuel:"')
   })
 
+  test('a kind of two rows is counted while one of them is shown', () => {
+    const both = { shelter_homeless_women: ['site_shelter_homeless', 'site_shelter_women'] }
+    const kind = JSON.stringify(kindCount('shelter_homeless_women'))
+    expect(JSON.stringify(shownCount(both, new Set(['site_shelter_women'])))).toContain(kind)
+    expect(JSON.stringify(shownCount(both, new Set(both.shelter_homeless_women)))).not.toContain(kind)
+  })
+
   test('the style reads the count shown instead of the count given', () => {
     const count = shownCount(counts, new Set(['site_fuel']))
     expect(withCount(['get', 'count_label'], count)).toEqual(countLabel(count))

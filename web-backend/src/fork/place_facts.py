@@ -5,7 +5,8 @@
         ("power_plant"), a depot by its id: the tanks and silos inside it, counted
         (schema/fork/site-plants.sql); the register's entries about it
         (site-records.sql); for a tank that doesn't say what it holds, the nearest
-        classified site, within REACH.
+        classified site, within REACH; what the official lists say of a site
+        (official_facts.py: one without an OpenStreetMap number as "own/its own number").
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from starlette.routing import Route
 
 from .. import Request, get_db
 from ..util import cache_for
+from .official_facts import official_facts
 
 # How far (metres) the classified site a tank may belong to is looked for.
 REACH = 150
@@ -60,6 +62,7 @@ async def place(request: Request) -> Response:
             "vessels": [dict(row._mapping) for row in vessels],
             "installations": [installation(row.name, row.details) for row in entries],
             "nearby": await nearby(database, asked) if asked["kind"] == "tank_unknown" else None,
+            "official": await official_facts(database, asked["kind"], asked["id"]),
         }
     )
 

@@ -671,6 +671,32 @@ def test_rebuild_sql_runs_the_sql_again_when_the_import_is_the_same(sandbox):
     assert not sandbox.wiped()
 
 
+def test_rebuild_sql_of_the_objects_refused_when_the_mapping_changed(sandbox):
+    result = sandbox.run(
+        "rebuild-sql.sh",
+        "--objects",
+        FAKE_DB_EXISTS="1",
+        FAKE_DB_ANSWERS=answers(
+            import_hash="0123456789ab", mapping_hash="0123456789ab"
+        ),
+    )
+    assert result.returncode != 0
+    assert "build it in full" in result.stderr + result.stdout
+
+
+def test_rebuild_sql_of_the_objects_needs_the_regions_extract(sandbox):
+    result = sandbox.run(
+        "rebuild-sql.sh",
+        "--objects",
+        FAKE_DB_EXISTS="1",
+        FAKE_DB_ANSWERS=answers(
+            import_hash="0123456789ab", mapping_hash=current_hash("mapping_hash")
+        ),
+    )
+    assert result.returncode != 0
+    assert "extract isn't here" in result.stderr + result.stdout
+
+
 def test_rebuild_sql_of_the_sites_only(sandbox):
     result = sandbox.run(
         "rebuild-sql.sh",

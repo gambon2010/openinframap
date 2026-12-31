@@ -244,7 +244,8 @@
       "food": "Food supply",
       "water-waste": "Dams, landfills, weather stations",
       "police": "Police, gendarmerie, customs",
-      "waste-weather": "Waste and weather"
+      "waste-weather": "Waste and weather",
+      "shelter": "Shelters, social housing"
     },
     "kind": {
       "hospital": "Hospital",
@@ -305,7 +306,13 @@
       "military-airfield": "Military airfield, air base (grey: former)",
       "military-airfield-disused": "Former military airfield",
       "military-naval-base": "Naval base, arsenal",
-      "tank-unknown": "Tank, contents not given"
+      "tank-unknown": "Tank, contents not given",
+      "clinic-only": "Clinic, day hospital",
+      "health-centre": "Health centre, group practice",
+      "nursing-home": "Nursing home",
+      "laboratory": "Medical laboratory",
+      "dialysis": "Dialysis",
+      "blood-donation": "Blood donation"
     },
     "part": {
       "of": "Part of",
@@ -368,6 +375,31 @@
       "silos": "Silos: {{count}}",
       "not-given": "contents not given",
       "tanks": "Storage tanks: {{count}} ({{held}})"
+    },
+    "official": {
+      "unlisted": "No longer in the official list: it may have closed.",
+      "entry": "Official list ({{list}})",
+      "for": "For",
+      "ages": "Ages",
+      "places": "Places",
+      "fuels": "Fuels",
+      "services": "Services",
+      "card-payment": "Card payment",
+      "day-and-night": "Day and night",
+      "opened": "Opened",
+      "number": "Official number",
+      "declared-address": "Address, as declared",
+      "address": "Address",
+      "ages-from-to": "{{youngest}} to {{oldest}}",
+      "shelter": "Shelter, social housing",
+      "doubtful": "{{kind}} (official list, to be checked)"
+    },
+    "shelter": {
+      "residence": "Social residence, boarding house",
+      "homeless": "Shelter for homeless people, emergency",
+      "asylum": "Asylum seekers and refugees",
+      "children": "Children's and teenagers' home",
+      "women": "Women, victims of violence"
     }
   },
   "line": {
@@ -1693,5 +1725,9 @@
     "add": "Add a program",
     "name": "Its name, as the history will show it",
     "get-key": "Get a key"
+  },
+  "info": {
+    "phone": "Phone",
+    "opening-hours": "Opening hours"
   }
 }

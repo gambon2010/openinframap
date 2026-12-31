@@ -152,13 +152,41 @@ LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
                        'butane', 'biogas', 'hydrogen')
 $$;
 
+-- A shelter's kind: all its types in it ("shelter_homeless_women"), as it's shown when any
+-- of them is (web/src/fork/modules/sites/shelters.ts has the same types).
+CREATE OR REPLACE FUNCTION oim_shelter_kind(types text[]) RETURNS text
+LANGUAGE sql IMMUTABLE AS $$
+    SELECT 'shelter_' || string_agg(type, '_' ORDER BY type) FROM (SELECT DISTINCT unnest(types) AS type) t
+$$;
+
+-- What a social facility is: a nursing home, a shelter by who it's for; NULL for the rest
+-- (day centres, workshops, homes for disabled people).
+CREATE OR REPLACE FUNCTION oim_social_kind(tags hstore) RETURNS text
+LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
+    SELECT CASE
+        WHEN what = 'nursing_home' AND NOT coalesce(for_whom, '') ~ 'disabl|mental' THEN 'nursing_home'
+        WHEN what = 'group_home' AND for_whom ~ 'senior' THEN 'nursing_home'
+        WHEN what NOT IN ('group_home', 'shelter') OR for_whom ~ 'disabl|mental' THEN NULL
+        ELSE oim_shelter_kind(array_remove(ARRAY[
+            CASE WHEN for_whom ~ 'child|juvenile' THEN 'children' END,
+            CASE WHEN for_whom ~ 'migrant|refugee|asylum' THEN 'asylum' END,
+            CASE WHEN for_whom ~ 'wom[ae]n|abused' THEN 'women' END,
+            CASE WHEN what = 'group_home' AND for_whom ~ 'underprivileged' THEN 'residence' END,
+            -- What the tag means when it doesn't say who for.
+            CASE WHEN for_whom ~ 'homeless' OR (what = 'shelter' AND coalesce(for_whom, 'underprivileged') ~ 'underprivileged')
+                 THEN 'homeless' END], NULL)) END
+      FROM (SELECT tags->'social_facility' AS what, tags->'social_facility:for' AS for_whom) t
+$$;
+
 CREATE OR REPLACE FUNCTION site_kind(key text, type text, tags hstore) RETURNS text
 LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
     SELECT CASE
         -- health and emergency
         WHEN type = 'hospital' THEN 'hospital'
-        WHEN type IN ('clinic', 'centre') THEN 'clinic'
-        WHEN type = 'pharmacy' THEN 'pharmacy'
+        WHEN type = 'clinic' THEN 'clinic'
+        WHEN key = 'healthcare' AND type = 'centre' THEN 'health_centre'
+        WHEN type IN ('pharmacy', 'nursing_home', 'laboratory', 'dialysis', 'blood_donation') THEN type
+        WHEN key = 'social_facility' OR type = 'social_facility' THEN oim_social_kind(tags)
         WHEN type = 'fire_station' THEN 'fire_station'
         WHEN type = 'ambulance_station' THEN 'ambulance'
         WHEN type = 'siren' THEN 'siren'
@@ -239,7 +267,9 @@ $$;
 CREATE OR REPLACE FUNCTION site_category(kind text) RETURNS text
 LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
     SELECT CASE
-        WHEN kind IN ('hospital', 'clinic', 'pharmacy', 'fire_station', 'ambulance', 'siren') THEN 'health'
+        WHEN kind IN ('hospital', 'clinic', 'pharmacy', 'health_centre', 'nursing_home', 'laboratory', 'dialysis',
+                      'blood_donation', 'fire_station', 'ambulance', 'siren') THEN 'health'
+        WHEN kind LIKE 'shelter\_%' THEN 'shelter'
         WHEN kind IN ('gendarmerie', 'police_national', 'police_municipal', 'police', 'customs', 'border') THEN 'police'
         WHEN kind IN ('townhall', 'tax', 'prefecture', 'social', 'employment', 'national', 'government',
                       'courthouse', 'prison', 'embassy', 'university') THEN 'government'
@@ -284,7 +314,7 @@ LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
         WHEN kind = 'supermarket' THEN CASE WHEN area > 5000 THEN 1 ELSE 2 END
         -- Convenience stores: many small ones, from zoom 14.
         WHEN kind = 'convenience' THEN 2
-        WHEN kind = 'tank_unknown' THEN 2
+        WHEN kind IN ('tank_unknown', 'laboratory', 'health_centre', 'nursing_home') OR kind LIKE 'shelter\_%' THEN 2
         WHEN kind IN ('pharmacy', 'worship', 'silo', 'military_disused', 'fuel')
           AND NOT tags ? 'wikidata' THEN 2
         ELSE 1

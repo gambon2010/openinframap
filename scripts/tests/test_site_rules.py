@@ -1,19 +1,19 @@
 """schema/fork/site-rules.sql and the site-overrides-*.sql give only kinds the map draws
-(web/src/fork/modules/sites/style.ts's site_kinds), or those sites.sql resolves."""
+(web/src/fork/modules/sites/kinds.ts's site_kinds), or those sites.sql resolves."""
 
 import re
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = REPO_ROOT / "schema" / "fork"
-STYLE = REPO_ROOT / "web" / "src" / "fork" / "modules" / "sites" / "style.ts"
+KINDS = REPO_ROOT / "web" / "src" / "fork" / "modules" / "sites" / "kinds.ts"
 # Kinds the name rules give that sites.sql turns into others (or leaves out).
 RESOLVED_IN_SITES_SQL = {"not_military", "shooting_stand", "military_camp"}
 
 
 def drawn_kinds() -> set[str]:
-    style = STYLE.read_text()
-    table = style[style.index("export const site_kinds") :]
+    kinds = KINDS.read_text()
+    table = kinds[kinds.index("export const site_kinds") :]
     table = table[: table.index("\n}\n")]
     return set(re.findall(r"'([a-z_]+)'", table))
 

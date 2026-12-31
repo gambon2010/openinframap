@@ -3,7 +3,7 @@
 import type { Map, MapGeoJSONFeature } from 'maplibre-gl'
 import { BACKEND_BASE_URL, EXTRA_LINES_TILES, OIM_TILES } from '../../../config.ts'
 import { INTERIOR_PREFIX, exactOutline, isBuildingLayer } from '../../../core/buildings.ts'
-import { MERGED_SITE, mergedSiteNumber, sourceGeometry } from '../../../core/map-data.ts'
+import { OWN_SITE, ownSiteNumber, sourceGeometry } from '../../../core/map-data.ts'
 import { numberedSubject, subjectAt } from '../model/status.ts'
 import type { CarriedLine, FeatureSubject } from '../model/status.types.ts'
 
@@ -71,9 +71,9 @@ export async function featureSubject(map: Map, feature: MapGeoJSONFeature): Prom
 /** A map feature's whole shape (an icon's area too), else what's on screen. */
 export async function wholeShape(map: Map, feature: MapGeoJSONFeature): Promise<GeoJSON.Geometry> {
   if (isBuildingLayer(feature.layer.id)) return (await exactOutline(map, feature)) ?? feature.geometry
-  const firstPart = mergedSiteNumber(feature)
-  if (firstPart !== null)
-    return (await sourceGeometry(MERGED_SITE, firstPart, feature.geometry)) ?? feature.geometry
+  const ownNumber = ownSiteNumber(feature)
+  if (ownNumber !== null)
+    return (await sourceGeometry(OWN_SITE, ownNumber, feature.geometry)) ?? feature.geometry
   const id = tileNumber(feature)
   if (!feature.sourceLayer || !Number.isFinite(id)) return feature.geometry
   return (await sourceGeometry(feature.sourceLayer, id, feature.geometry)) ?? feature.geometry

@@ -11,7 +11,8 @@ import { t } from '../../core/i18n.ts'
 import type { KeySection } from '../../types.ts'
 import { KeySprite } from '../../ui/key/key-data.tsx'
 import type { LayerSpecificationWithZIndex } from '../../../style/types.ts'
-import { area_opacity, site_colours } from './style.ts'
+import { site_colours } from './kinds.ts'
+import { area_opacity } from './style.ts'
 
 /** Upstream's layer of the facilities' areas (style_oim_petroleum.ts). */
 const AREA_LAYER = 'petroleum_site'

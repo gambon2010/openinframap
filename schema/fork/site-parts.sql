@@ -128,7 +128,7 @@ DROP MATERIALIZED VIEW IF EXISTS site_made_base;
 -- and joined (oim_made_base_margin, oim_made_base_closing), with ids after
 -- site_feature's; named after the place the works' names share (the Biesenberg) or
 -- the article (its link kept), else unnamed (titled by its kind). Its kind is its
--- parts' (site_basis: why.ts says it). Its id changes at each build: first_part, its
+-- parts' (site_basis: why.ts says it). Its id changes at each build: own_id, its
 -- parts' lowest OpenStreetMap number, is what a status or a note knows it by.
 CREATE MATERIALIZED VIEW site_made_base AS
 WITH military AS (
@@ -214,7 +214,7 @@ WITH military AS (
     -- Named as its works' place is most often written (accents kept).
     SELECT kind, mode() WITHIN GROUP (ORDER BY split.place) FILTER (WHERE split.stem_group IS NOT NULL
                                                                      AND lower(unaccent(split.place)) = split_part(split.stem_group, '|', 1)) AS name,
-           hstore(ARRAY['site_basis', 'inside', 'first_part', min(osm_id)::text]) AS tags,
+           hstore(ARRAY['site_basis', 'inside', 'own_id', min(osm_id)::text]) AS tags,
            ST_Union(ST_Buffer(geometry, oim_units(oim_made_base_margin(), geometry))) AS geometry
       FROM split
      GROUP BY kind, base_key, piece
@@ -223,7 +223,7 @@ WITH military AS (
     -- of the kind its plots say most often, saying more than a military area.
     SELECT coalesce(mode() WITHIN GROUP (ORDER BY kind) FILTER (WHERE kind <> 'military_area'), 'military_area'),
            regexp_replace(article, '^[a-z-]+:', ''),
-           hstore(ARRAY['wikipedia', article, 'site_basis', 'inside', 'first_part', min(osm_id)::text]),
+           hstore(ARRAY['wikipedia', article, 'site_basis', 'inside', 'own_id', min(osm_id)::text]),
            ST_Union(ST_Buffer(geometry, oim_units(oim_made_base_margin(), geometry)))
       FROM article_plot WHERE cluster IS NOT NULL
      GROUP BY article, cluster

@@ -24,6 +24,8 @@ from .base import (
 from .checked import all_checked, checked_stamp, note_checked
 from .communes import FrenchCommunes
 from .depots import FrenchDepots
+from .finess import Finess
+from .fuel_stations import FuelStations
 from .georisques_icpe import GeorisquesICPE
 from .sirene import SireneCompanies
 
@@ -132,6 +134,8 @@ def run_schema_files(conn, cur, what: str, files: list[str]) -> None:
     started = time.monotonic()
     for file in files:
         cur.execute((REPO_ROOT / "schema" / "fork" / file).read_text())
+        # A file run for two sources makes its temporary tables twice.
+        cur.execute("DISCARD TEMP")
     conn.commit()
     print(f"{what} updated ({time.monotonic() - started:.0f} s).", flush=True)
 
@@ -141,6 +145,11 @@ def run_schema_files(conn, cur, what: str, files: list[str]) -> None:
 # in their commune; a tall tower may be the ANFR's; a depot has its company's activity; a
 # register's entry is about a depot or another place.
 DEPOTS = ("Depots", "depot", ["depots.sql", "smaller-depots.sql", "site-records.sql"])
+OFFICIAL_SITES = (
+    "Official lists' places",
+    "official_sign",
+    ["official-ties.sql", "official-sites.sql", "site-records.sql"],
+)
 MADE_FROM = {
     FrenchCommunes.id: (
         "Streets' communes",
@@ -150,6 +159,8 @@ MADE_FROM = {
     AnfrRadioSites.id: ("Landmarks", "landmark", ["landmarks.sql"]),
     FrenchDepots.id: DEPOTS,
     SireneCompanies.id: DEPOTS,
+    Finess.id: OFFICIAL_SITES,
+    FuelStations.id: OFFICIAL_SITES,
     GeorisquesICPE.id: ("Registers' entries", "site_record", ["site-records.sql"]),
 }
 
