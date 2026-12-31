@@ -222,7 +222,12 @@ metro (`modules/roads`), the same at every zoom over the map and imagery.
   card. A register's entry is about a place, in that place's card; it has a dot only when
   no layer that is on shows the place. Things of one kind look alike whichever layer draws
   them (oil and gas facilities in the fuel depots' colour and icon). What isn't known is
-  said, not guessed: a tank that doesn't say what it holds is hollow, off at first.
+  said, not guessed: a tank that doesn't say what it holds is hollow, off at first. An
+  official list's entry the map doesn't have gets a sign only when it's sure; in doubt, only
+  the search finds it, marked so. A value two sources give differently is shown twice, each
+  with its source.
+- **Shelters** (`modules/sites/shelters.ts`): one glyph (a bed), a ring colour and a key row a
+  type; a shelter of several types is drawn while any of them is ticked.
 - **Hill shading** (`modules/terrain`, Data layers → Terrain → Hill shading, on at
   first): MapLibre's `hillshade` from the terrain's elevations, light from the
   north-west (several directions blended, so slopes away from it don't go flat),

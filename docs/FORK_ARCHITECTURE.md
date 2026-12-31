@@ -402,7 +402,7 @@ every route but logging in needs a session):
   build step, `python -m src.fork.indoor`; `/indoor/building/{id}`, its floors and
   what's inside: the interiors' named points and `osm_object`'s points of interest
   in its outline, the same left out as the search's, `poi.sql`; `/plan`, its floor
-  plan for My layers' copy to keep), `place_facts.py` (a place's card: the tanks inside a plant, the register's entries about it), `company.py` (a company's card: its officers,
+  plan for My layers' copy to keep), `place_facts.py` (a place's card: the tanks inside a plant, the register's entries about it), `official_facts.py` (the same card: what the official lists say, phones and hours merged with their sources), `company.py` (a company's card: its officers,
   `/company/{siren}/officers`, a company running it with its head office as the
   search finds it), `directory/` (companies and people filtered, below), `people.py` (how
   a person is written, their number), `elected.py` (elected officials' cards: a commune's council at a
@@ -541,7 +541,7 @@ filter and the schema fingerprint builds and exports carry.
   (`military_name_rule`: what a military site's name says it is, a row per language
   and kind), `site-overrides.sql` (`site_override`: kinds set by hand, by OSM id and
   name (none for an unnamed one), with why; it joins five lists: `site-overrides-named.sql`,
-  `site-overrides-unnamed.sql`, in use, and `site-overrides-closed.sql`, closed, `site-overrides-not-military.sql`, and `site-overrides-likely.sql`, a kind only likely: shown as a note on an "other military area"; a kind set there holds whatever is around or inside the site), `site-kinds.sql` (what a site is: `site_kind`, `military_kind`, `site_category`, `site_importance`; reads the rules; what a tank holds: `oim_tank_content`), `site-plants.sql` (`site_plant`, the plants the infrastructure layers draw, and `site_plant_piece`, the tanks and silos inside them, left to their cards), `sites.sql` (`site_feature`, the sites the map shows; reads the overrides), `site-parts.sql` (`site_made_base`, bases made for buildings of one kind standing together with none mapped, their parts widened and joined, named after the place the works' names share (`oim_work_place`), and for unnamed plots sharing a Wikipedia article, named after it; `site_military`, every military site; `site_part`, a military base's parts: building, own kind or zone; `site_part_count`, a base's parts counted, and the radio towers inside a site; `site_tile`, what the tiles read), `site-points.sql` (`site_points`, grouped zoomed out, leaving out a base's building and zone parts below zoom 15), `site-records.sql` (`site_record`, which place each entry of an official register is about; after the depots), `grid.sql` (`grid_node` / `grid_edge`, used by
+  `site-overrides-unnamed.sql`, in use, and `site-overrides-closed.sql`, closed, `site-overrides-not-military.sql`, and `site-overrides-likely.sql`, a kind only likely: shown as a note on an "other military area"; a kind set there holds whatever is around or inside the site), `site-kinds.sql` (what a site is: `site_kind`, `military_kind`, `site_category`, `site_importance`; reads the rules; what a tank holds: `oim_tank_content`), `site-plants.sql` (`site_plant`, the plants the infrastructure layers draw, and `site_plant_piece`, the tanks and silos inside them, left to their cards), `sites.sql` (`site_feature`, the sites the map shows; reads the overrides), `site-parts.sql` (`site_made_base`, bases made for buildings of one kind standing together with none mapped, their parts widened and joined, named after the place the works' names share (`oim_work_place`), and for unnamed plots sharing a Wikipedia article, named after it; `site_military`, every military site; `site_part`, a military base's parts: building, own kind or zone; `site_part_count`, a base's parts counted, and the radio towers inside a site; `site_tile`, what the tiles read), `site-points.sql` (`site_points`, grouped zoomed out, leaving out a base's building and zone parts below zoom 15), `site-records.sql` (`site_record`, which place each entry of the register of classified installations is about; after the depots), `official-checked.sql` (what was settled by hand of the official lists' entries), `official-ties.sql` (`official_tie`: which OpenStreetMap object each entry of FINESS and of the fuel stations' list is about, the surest clue first), `official-sites.sql` (`official_sign`: each entry tied, new, or in doubt; changes `site_feature`, whose first state it keeps in `site_before_official`), `grid.sql` (`grid_node` / `grid_edge`, used by
   `/grid/line`, the tower numbers and the grid check), `tower-numbers.sql`, `osm-objects.sql`
   (`osm_object`, empty until `osm_objects.py` fills it, and its views:
   `osm_building_name`), `indoor.sql`
@@ -688,12 +688,15 @@ filter and the schema fingerprint builds and exports carry.
   its result, the result reused when they're the same: the osmium filter, the fork's
   objects' rows, the interiors (`import_indoor`), the background map
   (`offline_maps/basemap.py`); Agence ORE's check (`extradata/checked.py`). Builds
-  record `import_hash` (imposm's mapping, the loaders' code: `LOADER_CODE`).
+  record `import_hash` (imposm's mapping, the loaders' code: `LOADER_CODE`) and
+  `mapping_hash` (the mapping alone).
 - **`rebuild-sql.sh`:** the build's SQL steps again on the database built (then the
   search's indexes, tower numbers, Tegola, the export); refused when its
   `import_hash` isn't the current one. `--sites`: the critical sites' steps
   (`SITE_SCHEMA_FILES`) and those reading them (search, points of interest, army
   units) only; refused when another step's SQL changed (`schema_hash_without_sites`).
+  `--objects`: what the loaders read from the extract first, after a change in them;
+  refused when the mapping changed.
 - **`site_photos.py`:** sites' aerial photos, to check them by hand (the lists in
   `data/local/checks/`): each site's outline and those around it over the most
   detailed offline imagery covering it (`offline_maps/inventory.py`'s list, Pillow

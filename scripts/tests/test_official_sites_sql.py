@@ -48,6 +48,8 @@ OBJECTS = [
     (6, 8000, DOCTORS | {"ref:FR:FINESS": "106"}, "Maison de santé", None),
     (7, 10000, {"amenity": "clinic", "ref:FR:FINESS": "107"}, "Centre Voltaire", "clinic"),
     (8, 12000, {"amenity": "social_facility", "social_facility": "shelter"}, "Refuge Rive", "shelter_homeless"),
+    (9, 40000, {"amenity": "hospital"}, "Centre hospitalier Est", "hospital"),
+    (10, 42000, {"healthcare": "blood_donation"}, "Maison du don", "blood_donation"),
 ]  # fmt: skip
 # The entries: number, kind, how far east, name, and what else.
 ENTRIES = [
@@ -71,8 +73,17 @@ ENTRIES = [
     ("208", "pharmacy", 32300, "PHARMACIE PLACEE", {"siret": 2, "exact": False}),
     # Settled by hand (below).
     ("209", "hospital", 34000, "HOPITAL SUR", {}),
+    ("210", "hospital", 36000, "ESPACE ADOS", {}),
+    ("211", "hospital", 38000, "LABORATOIRE DU CH", {}),
+    # Another body's unit in a hospital; one of the blood service's, further than others' reach.
+    ("212", "hospital", 40020, "SMUR VOISIN", {}),
+    ("213", "blood_donation", 42500, "EFS SITE NORD", {}),
 ]  # fmt: skip
-CHECKED = ("list", "209", "new", None, "on its website")
+CHECKED = [
+    ("list", "209", "new", None, "on its website"),
+    ("list", "210", "clinic", None, "a day unit"),
+    ("list", "211", "none", None, "a laboratory"),
+]
 METRES_A_DEGREE = 111_319.49
 PLACED_AT = 32000
 
@@ -113,7 +124,7 @@ def run(cur, files: list[str]) -> None:
     for name in files:
         cur.execute((SCHEMA / f"{name}.sql").read_text())
         if name == "official-checked":
-            cur.execute(
+            cur.executemany(
                 "INSERT INTO official_checked VALUES (%s, %s, %s, %s, %s)", CHECKED
             )
         cur.execute("DISCARD TEMP")
@@ -191,6 +202,7 @@ def test_an_entry_is_tied_by_its_surest_clue(database):
     assert tied["101"] == ("n3", "phone")
     assert tied["102"] == ("n4", "name")
     assert tied["103"] == ("n5", "kind")
+    assert tied["212"] == ("n9", "inside")
 
 
 def test_only_what_is_sure_is_new(database):
@@ -201,6 +213,15 @@ def test_only_what_is_sure_is_new(database):
     assert state["204"] == ("new", None)
     assert state["207"] == ("doubt", "closed")
     assert state["209"] == ("new", None)
+    assert state["213"] == ("doubt", "maybe")
+
+
+def test_what_was_settled_by_hand_holds(database):
+    assert states(database)["211"] == ("none", "none")
+    names = drawn(database)
+    assert names["HOPITAL SUR"] == "hospital"
+    assert names["ESPACE ADOS"] == "clinic"
+    assert "LABORATOIRE DU CH" not in names
 
 
 def test_an_entry_goes_where_its_company_is_when_the_address_agrees(database):

@@ -242,10 +242,10 @@ sites, places, search...), no full build:
 ```bash
 bash scripts/rebuild-sql.sh            # the SQL steps again on the database built (~20 min for France)
 bash scripts/rebuild-sql.sh --sites    # the critical sites' only, after a change in them (~10 min)
+bash scripts/rebuild-sql.sh --objects  # the fork's objects read again from the extract first (their loaders changed)
 ```
 
-It refuses when the import itself would change (imposm's mapping, the loaders of the
-fork's objects and interiors): then build in full.
+It refuses when what imposm imports would change (its mapping): then build in full.
 
 **Losing the internet:** every download (the region, the background map, satellite
 imagery, extra data, the Wikidata cache) waits for the connection to come back, up

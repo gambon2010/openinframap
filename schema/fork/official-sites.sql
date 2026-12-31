@@ -15,11 +15,16 @@ CREATE OR REPLACE FUNCTION oim_official_id(source text, number text) RETURNS big
     SELECT ('x' || left(md5(source || '/' || number), 13))::bit(52)::bigint
 $$;
 
--- A day unit or a consultation of a hospital's, away from it: people go there, but it's no
--- hospital.
+-- A day unit, a consultation or a team of a hospital's, away from it: people go there, but
+-- it's no hospital.
 CREATE OR REPLACE FUNCTION oim_is_day_unit(name text) RETURNS boolean
 LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
-    SELECT coalesce(name ~* '\mC\.?M\.?P|CATT|\mCTT?P\M|h[oô]p(ital)?\.? de jour|\mH\.?D?\.?J\M|\mHJ|\mHDJ|consult|\mHTP\M|temps partiel|accueil th[ée]rap|psychoth', false)
+    SELECT coalesce(name ~* '\mC\.?M\.?P|CATT|\mCTT?P\M|h[oô]p(ital)?\.? de jour|\mH\.?D?\.?J\M|\mHJ|\mHDJ|consult|\mHTP\M|temps partiel|accueil th[ée]rap|psychoth|m[ée]dico[- ]psy|\mde jour\M|maison des (ado|femmes)|maison th[ée]rap|appartement|[ée]quipe|smur\M|\mCAMPS\M|ambulatoire|planification', false)
+$$;
+
+-- How far (real metres) from an entry an object nobody claims could still be its place.
+CREATE OR REPLACE FUNCTION oim_unclaimed_reach(kind text) RETURNS float LANGUAGE sql IMMUTABLE AS $$
+    SELECT CASE WHEN kind = 'blood_donation' THEN 600.0 ELSE 300.0 END
 $$;
 
 -- The tied entries' sites (site_id): their object's own; else the twin drawn instead of it
@@ -49,17 +54,18 @@ SELECT e.source, e.number, e.kind, CASE WHEN doubt IS NULL THEN 'new' WHEN doubt
        CROSS JOIN LATERAL (
            SELECT CASE
                WHEN c.verdict = 'none' THEN 'none'
-               WHEN c.verdict = 'new' THEN NULL
+               WHEN c.verdict IN ('new', 'clinic') THEN NULL
                WHEN NOT e.exact THEN 'position'
                WHEN e.company_closed THEN 'closed'
                WHEN EXISTS (SELECT 1 FROM official_object o
                              WHERE e.kind = ANY (o.kinds)
-                               AND ST_DWithin(o.geometry, e.geometry, oim_units(oim_tie_reach('kind'), e.geometry))) THEN 'beside'
-               -- One nobody claims, whose name doesn't say it's another.
+                               AND ST_DWithin(o.outline, e.geometry, oim_units(oim_tie_reach('kind'), e.geometry))) THEN 'beside'
+               -- One nobody claims, whose name doesn't say it's another (blood donation has one body
+               -- for all: its names say nothing).
                WHEN EXISTS (SELECT 1 FROM official_object o
                              WHERE e.kind = ANY (o.kinds)
-                               AND ST_DWithin(o.geometry, e.geometry, oim_units(300, e.geometry))
-                               AND (o.words = '{}' OR e.words = '{}' OR o.words && e.words)
+                               AND ST_DWithin(o.geometry, e.geometry, oim_units(oim_unclaimed_reach(e.kind), e.geometry))
+                               AND (e.kind = 'blood_donation' OR o.words = '{}' OR e.words = '{}' OR o.words && e.words)
                                AND NOT EXISTS (SELECT 1 FROM official_tie t WHERE t.osm_id = o.osm_id)) THEN 'maybe'
                -- Too large to be missing without a look, but for its units in town.
                WHEN e.kind = 'hospital' AND NOT oim_is_day_unit(p.name) THEN 'hospital' END AS doubt
@@ -81,8 +87,10 @@ $$;
 CREATE TEMP TABLE new_site AS
 WITH spot AS (
     SELECT g.source, g.number, g.kind, p.name, p.details, e.geometry,
+           oim_is_day_unit(p.name) OR c.verdict IS NOT DISTINCT FROM 'clinic' AS day_unit,
            CASE WHEN g.kind IN ('pharmacy', 'fuel') THEN 0 ELSE coalesce(e.siren, -row_number() OVER ()) END AS body
       FROM official_sign g JOIN official_entry e USING (source, number) JOIN extra.official_place p USING (source, number)
+           LEFT JOIN official_checked c USING (source, number)
      WHERE g.state = 'new'
 ), placed AS (
     SELECT *, ST_ClusterDBSCAN(geometry, oim_tie_reach('kind') * oim_max_stretch(), 1) OVER (PARTITION BY source, kind, body) AS place
@@ -91,7 +99,7 @@ WITH spot AS (
 SELECT source, min(number) AS number, array_agg(number) AS numbers, array_agg(DISTINCT kind) AS kinds,
        (array_agg(name ORDER BY number))[1] AS name, (array_agg(details->>'operator' ORDER BY number))[1] AS operator,
        ARRAY(SELECT DISTINCT type FROM unnest(array_agg(details)) d, jsonb_array_elements_text(d->'types') type) AS types,
-       bool_and(oim_is_day_unit(name)) AS day_unit, (array_agg(geometry ORDER BY number))[1] AS geometry
+       bool_and(day_unit) AS day_unit, (array_agg(geometry ORDER BY number))[1] AS geometry
   FROM placed GROUP BY source, kind, body, place;
 
 -- The objects tied but not drawn yet.

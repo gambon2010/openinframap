@@ -189,8 +189,9 @@ asked for, easy to add as a type later.
 - `scripts/extradata/finess.py`, `fuel_stations.py` (new), as the other sources:
   `extra_data.py import fr-finess`, `fr-fuel`; files kept, offline afterwards. The new files
   hold codes only: their words, from the Ministry's older files, in a table of the repository.
-- `schema/fork/site-records.sql` (new): the matching, one table: entry, place, which clue.
-  ICPE, FINESS and fuel use the same one. `site-records-checked.sql`: what was settled by hand.
+- `schema/fork/official-ties.sql`, `official-sites.sql`: FINESS and fuel, which place each entry
+  is about and what the map draws of it. `official-checked.sql`: what was settled by hand.
+- `schema/fork/site-records.sql`: the same for the register of classified installations.
 - `schema/fork/sites.sql`: new kinds, the merged details, places in several layers.
 - `scripts/osm_object_kinds.py`: the new kinds; `osm_objects.py`: the SIRET kept.
 - `web/src/fork/modules/sites/`: rows, signs, card; `ui/`: a layer standing in for another.
@@ -236,14 +237,43 @@ And 100 of each kind drawn at random, looked at one by one, the count written he
 - **An entry's dot** hides only while the layer that draws its place is on, and from the zoom
   it's drawn at.
 
-## Steps 2 to 5, under way (2026-12-31)
+## Steps 2 to 6, as tried on France (2026-12-31)
 
 - **Imported:** `extra_data.py import fr-finess fr-fuel` (55,076 places, 9,846 stations) into
-  `extra.official_place`; the loader keeps the SIRET and the new health kinds.
-- **Matching:** `schema/fork/official-ties.sql`, tried on France, not in the build yet. Left: tell new
-  places from doubtful ones, put them on the map (kinds, signs, shelters' types, cards).
-- A number far from its entry's address, with an unnumbered match at that address, is mostly a
+  `extra.official_place`.
+- **Matching:** `schema/fork/official-ties.sql`; the clues' order and reach are written there. A
+  number far from its entry's address, with an unnumbered match at that address, is mostly a
   place that moved: the match at the address wins.
+- **Where every entry went** (the three add up to the list, checked):
+
+| | Entries | On a place of the map | New | In doubt | Not a place |
+|---|---|---|---|---|---|
+| Pharmacies | 19,342 | 17,598 | 983 | 761 | |
+| Shelters | 10,526 | 944 | 6,802 | 2,779 | 1 |
+| Fuel stations | 9,846 | 9,816 | 16 | 14 | |
+| Nursing homes | 7,533 | 7,350 | 91 | 92 | |
+| Health centres | 6,727 | 1,195 | 3,655 | 1,877 | |
+| Hospitals and their units | 5,645 | 3,728 | 1,106 | 760 | 51 |
+| Laboratories | 4,448 | 3,190 | 555 | 703 | |
+| Dialysis | 647 | 106 | 318 | 223 | |
+| Blood donation | 208 | 40 | 55 | 113 | |
+
+- **How right the matching is**, tried with the numbers hidden: under 1 % wrong for the company
+  number and the phone. Entries that would have been given a second sign: fuel 2.8 %, pharmacies
+  1.3 %, nursing homes 1.8 %, laboratories 0.8 %, health centres 2.4 %, hospitals 3.7 %, dialysis
+  4.3 %, shelters 6.4 %.
+- **A hospital's day units and consultations in town** are shown as clinics, not hospitals. A
+  unit inside another place of care is a line in that place's card.
+- **By hand** (`schema/fork/official-checked.sql`): the hospitals whose position is good, judged
+  from their name, body, address and neighbours (not visited or looked up one by one), and the
+  fuel stations. What that doesn't settle stays in doubt, as do the places without a good
+  position: the search finds them.
+- **At random:** 100 new places of each kind (all of them when fewer), compared with what the map
+  has within 600 m. Perhaps already there under another name: laboratories 2, health centres 2,
+  hospitals 1, nursing homes 1, pharmacies 1, shelters 0, dialysis 0, fuel 0. Blood donation
+  failed (13 of 68): its names say nothing, so any unclaimed place within 600 m is now a doubt.
+- **Same name within 100 m:** four pairs left, looked at: three are residences in several
+  buildings or of two bodies; the fourth, a pharmacy, is twice in OpenStreetMap.
 
 ## Decided (2026-12-30)
 

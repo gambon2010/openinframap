@@ -6,10 +6,10 @@
 CREATE EXTENSION IF NOT EXISTS unaccent;
 
 -- How far (real metres) an entry's position may be from its place's, by clue: the same
--- company or phone number, the same name, nothing but the kind.
+-- company or phone number, the same name, inside another place, nothing but the kind.
 CREATE OR REPLACE FUNCTION oim_tie_reach(clue text) RETURNS float LANGUAGE sql IMMUTABLE AS $$
     SELECT CASE clue WHEN 'company' THEN 1000.0 WHEN 'phone' THEN 1000.0 WHEN 'name' THEN 400.0
-                     WHEN 'same_body' THEN 300.0 ELSE 50.0 END
+                     WHEN 'same_body' THEN 300.0 WHEN 'inside' THEN 30.0 ELSE 50.0 END
 $$;
 
 -- The words of a name that tell it from others of its kind, without accents.
@@ -83,7 +83,7 @@ $$;
 -- OpenStreetMap's side.
 DROP TABLE IF EXISTS official_object CASCADE;
 CREATE TABLE official_object AS
-SELECT osm_id, kinds, point AS geometry, oim_telling_words(name) AS words,
+SELECT osm_id, kinds, point AS geometry, coalesce(o.geometry, point) AS outline, oim_telling_words(name) AS words,
        string_to_array(replace(coalesce(tags->>'ref:FR:FINESS', tags->>'ref:FR:prix-carburants', ''), ' ', ''), ';') AS numbers,
        CASE WHEN tags->>'ref:FR:SIRET' ~ '^\d{14}$' THEN (tags->>'ref:FR:SIRET')::bigint END AS siret,
        oim_phone_digits(coalesce(tags->>'phone', tags->>'contact:phone')) AS phone,
@@ -98,6 +98,7 @@ SELECT osm_id, kinds, point AS geometry, oim_telling_words(name) AS words,
     OR tags ?| ARRAY['ref:FR:FINESS', 'ref:FR:prix-carburants'];
 CREATE UNIQUE INDEX official_object_osm_id ON official_object (osm_id);
 CREATE INDEX official_object_geometry ON official_object USING gist (geometry);
+CREATE INDEX official_object_outline ON official_object USING gist (outline);
 CREATE INDEX official_object_numbers ON official_object USING gin (numbers);
 ANALYZE official_object;
 
@@ -178,9 +179,22 @@ SELECT DISTINCT ON (e.source, e.number) e.source, e.number, t.osm_id, 'same_body
        JOIN official_tie t ON t.source = tied.source AND t.number = tied.number
        JOIN official_object o ON o.osm_id = t.osm_id
  WHERE NOT EXISTS (SELECT 1 FROM official_tie own WHERE own.source = e.source AND own.number = e.number)
+   AND NOT EXISTS (SELECT 1 FROM official_checked c WHERE c.source = e.source AND c.number = e.number)
    AND (ST_DWithin(tied.geometry, e.geometry, oim_units(oim_tie_reach('kind'), e.geometry))
         OR e.kind = 'hospital' AND ST_DWithin(o.geometry, e.geometry, oim_units(oim_tie_reach('same_body'), e.geometry)))
  ORDER BY e.source, e.number, ST_Distance(o.geometry, e.geometry);
+
+-- A hospital's entry inside another place of care (a unit of one body in another's hospital,
+-- a long-stay ward beside its nursing home): in that place's card.
+INSERT INTO official_tie
+SELECT DISTINCT ON (e.source, e.number) e.source, e.number, o.osm_id, 'inside', ST_Distance(o.outline, e.geometry)
+  FROM official_entry e
+       JOIN official_object o ON o.kinds && ARRAY['hospital', 'nursing_home']
+                             AND ST_DWithin(o.outline, e.geometry, oim_units(oim_tie_reach('inside'), e.geometry))
+ WHERE e.kind = 'hospital'
+   AND NOT EXISTS (SELECT 1 FROM official_tie own WHERE own.source = e.source AND own.number = e.number)
+   AND NOT EXISTS (SELECT 1 FROM official_checked c WHERE c.source = e.source AND c.number = e.number)
+ ORDER BY e.source, e.number, 'hospital' = ANY (o.kinds) DESC, ST_Distance(o.outline, e.geometry), o.area DESC;
 
 -- A fuel station registered again (a new owner): on the spot of one the map has.
 INSERT INTO official_tie
