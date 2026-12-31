@@ -118,7 +118,8 @@ Each can be used on its own, tests first, checked in the real app.
    activity code, INPI's words, the food sites and the name. A little over half get a use.
 2. **The documents:** the latest of each site, the hard cases first; a site's older ones only
    when the latest doesn't tell (`--whole`). One request every 10 seconds: Géorisques stopped
-   answering at about 100 a minute (2026-12-30). About 3,200 left, 9 hours, unattended.
+   answering at about 100 a minute (2026-12-30). The latest ones are all read; the older ones
+   of the 172 silent sites over 300,000 m³, then of the 417 over 100,000, are downloading.
 3. **Reading what they say:** a script pulls out the sentences that name goods, tenants or
    clients; they're then read one by one, as the military sites were: a standard clause
    ("à l'exclusion des produits...") looks like an answer to a script. Then the web for the
@@ -144,6 +145,10 @@ Checks that matter most:
   under "chemicals", household appliances under "electronics"). So the 550 large depots
   with nothing but an activity were read one by one: 76 set by hand, and three rules
   corrected (appliances are home goods, books and stationery paper, builders tell nothing).
+  Then, with every site's latest document in (2026-12-31), the 605 warehouses, other than
+  factories' own, known only by their activity or the food list were compared with what
+  their document says: 59 set by hand, 20 of them supermarket chains' depots shown as cold
+  food.
 
 ## Decided
 
