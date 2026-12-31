@@ -9,8 +9,10 @@ An MCP server (the common way to give a model tools) **inside the map's backend*
 the official Python package. Nothing more to start; it uses the same searches, rules and saves as
 the app, so there is one way to do each thing.
 
-**A model has its own account.** Under the user's menu, *AI access*: name it, get a key (shown once,
-stored hashed, removable). Then the existing rules do the work:
+**Each program connected has its own account and key** ("Open WebUI", "Claude Code"). Under the user's
+menu, *AI access*: name it, tick what it may do (read only, or change layers too), get a key (shown once,
+stored hashed, removable). The key says which program is calling, not which model in it: the history
+shows the program's name. Then the existing rules do the work:
 
 - it sees and changes only the layers **shared with it**, to view or to modify, like anyone else;
 - its new layers are shared with the person who made the key at once;
@@ -61,8 +63,8 @@ stored hashed, removable). Then the existing rules do the work:
 
 ## Not checked yet
 
-- How Open WebUI sends a fixed key to an MCP server (its documentation page couldn't be read): first
-  thing in step 1, before any other code. If it can't, its other tool format (OpenAPI) is the way out.
+- Open WebUI (0.14.3) can send a fixed key, and limit a connection to chosen users and tools: read in
+  its code by the AI project's session, not tried with a real server. First thing in step 1.
 - That its container reaches the backend (`host.containers.internal:8001`).
 
 ## To decide
