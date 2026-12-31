@@ -879,7 +879,9 @@ ITU-R P.1812, at a fixed version): compiled in a separate stage of the backend's
 by hand to run its tests here. `ground.py` is the terrain as one grid; `clutter.py` the trees
 and buildings on the same pixels, through the line of sight's reader (`terrain/obstacles.py`),
 one small file per terrain tile in `data/map/radio/<version of the background map>/`, made by
-several processes.
+several processes. `directions.py` samples both along 720 directions, `reach.py` gives the
+margin of signal along each, `picture.py` draws it, `computations.py` runs one at a time and
+keeps the answers, `routes.py` answers the map.
 
 ## Building heights
 

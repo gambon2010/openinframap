@@ -21,6 +21,7 @@ from . import (
     grid,
     imagery,
     map_data,
+    radio,
     satellite_dates,
     search,
     terrain,
@@ -58,6 +59,7 @@ routes: list[BaseRoute] = [
     *background_whole.routes,
     # Agence ORE's lines and pipes (data/map/offline-maps/fr-agence-ore.pmtiles).
     *extra_lines.routes,
+    *radio.routes,
     # Numbers for the buildings of a commune ("WIS-47"), kept for everyone.
     *building_numbers.routes,
     *indoor.routes,

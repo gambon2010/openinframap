@@ -47,6 +47,11 @@ WORTH_PROCESSES = 20
 Progress = Callable[[float], None]
 
 
+def part_of(progress: Progress, index: int, count: int) -> Progress:
+    """The progress of one of `count` pieces of work, as a share of them all."""
+    return lambda share: progress((index + share) / count)
+
+
 @lru_cache(maxsize=CACHED_SQUARES)
 def square(x: int, y: int, version: str) -> np.ndarray:
     """What stands on a terrain tile (its finest zoom's x and y). `version`: the background

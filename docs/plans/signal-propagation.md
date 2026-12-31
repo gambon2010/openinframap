@@ -138,12 +138,20 @@ At 100 km the grid takes 2.1 GB of memory: step 4 has to read it in rings, coars
 ### 4. The reach, and its picture
 
 - `reach.py`: 720 directions from the radio, out to where the power alone would no longer be
-  enough, or the horizon, 100 km at most. Past 30 km, coarser terrain (25 m).
+  enough, or the horizon, 100 km at most. Past 30 km, coarser terrain (50 m).
 - `picture.py`: the three steps as an image, and the area covered. The same question again gets
   the kept answer.
 - A computation can be cancelled (the radio moved meanwhile), and says how far it is.
 - Tests: over flat ground the published value; a ridge casts a shadow; a taller antenna never
   hears less; more power never reaches less.
+
+**Done (2026-12-31).** Asked at `/radio/reach` (`radio/__init__.py`), again every half second
+until it's ready; no longer asked for, it stops. Computed to 10 km, then 30, then 100, only
+while still heard near the end. Past 30 km the terrain is read every 50 m, not 25 (memory).
+In an area already read: 3 s to 30 km, about 18 s to 100. The first time there, a minute or more on a
+busy computer, most of it the disk. A walkie-talkie at Obernai: 106 km², up to 22 km away on
+the slopes facing it. Where the terrain files stop while it's still heard (the German border),
+the answer says so.
 
 ### 5. Reflections off tall buildings (spec 10.150)
 

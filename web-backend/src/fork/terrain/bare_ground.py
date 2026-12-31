@@ -19,8 +19,8 @@ COUNTRY = "FRA"
 _outline: shapely.Geometry | None = None
 
 
-async def bare_ground_test(database: AsyncConnection) -> Callable[[float, float], bool]:
-    """Whether a point (lon, lat) is on bare ground terrain (France)."""
+async def bare_ground_outline(database: AsyncConnection) -> shapely.Geometry:
+    """Where the terrain is bare ground (France)."""
     global _outline
     if _outline is None:
         row = (
@@ -34,5 +34,10 @@ async def bare_ground_test(database: AsyncConnection) -> Callable[[float, float]
         ).fetchone()
         _outline = shapely.from_wkb(bytes(row[0])) if row and row[0] else shapely.Polygon()
         shapely.prepare(_outline)
-    outline = _outline
+    return _outline
+
+
+async def bare_ground_test(database: AsyncConnection) -> Callable[[float, float], bool]:
+    """Whether a point (lon, lat) is on bare ground terrain."""
+    outline = await bare_ground_outline(database)
     return lambda lon, lat: bool(shapely.contains_xy(outline, lon, lat))
