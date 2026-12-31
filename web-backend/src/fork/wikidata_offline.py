@@ -27,6 +27,7 @@ from typing import Any
 
 import httpx
 
+from starlette.concurrency import run_in_threadpool
 from starlette.responses import PlainTextResponse
 from starlette.staticfiles import StaticFiles
 from starlette.types import Receive, Scope, Send
@@ -101,7 +102,7 @@ def _read_pages(file: Path, _made: int) -> dict[str, dict[str, str]]:
 def offline_get_wikidata(original):
     @wraps(original)
     async def get_wikidata(wikidata_id: str, client: httpx.AsyncClient) -> dict | None:
-        cached = cached_entity(wikidata_id)
+        cached = await run_in_threadpool(cached_entity, wikidata_id)
         if cached is not None:
             return cached
         try:
@@ -117,7 +118,7 @@ def offline_get_commons_thumbnail(original):
     @wraps(original)
     async def get_commons_thumbnail(filename: str, client: httpx.AsyncClient, *args: Any, **kw: Any):
         item = _current_item.get()
-        local = local_image(item) if item else None
+        local = await run_in_threadpool(local_image, item) if item else None
         if local:
             return {"imageinfo": [{"thumburl": local}]}
         try:
@@ -140,7 +141,7 @@ def remembering_item(original):
             found = await original(wikidata_id, http_client)
         finally:
             _current_item.reset(token)
-        return None if found is None else with_local_wiki(wikidata_id, found)
+        return None if found is None else await run_in_threadpool(with_local_wiki, wikidata_id, found)
 
     return wikidata_json
 

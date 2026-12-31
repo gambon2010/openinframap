@@ -6,6 +6,7 @@ from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
+from starlette.concurrency import run_in_threadpool
 
 from ..wikidata_offline import cached_entity
 from .areas import Place, circle
@@ -161,7 +162,7 @@ async def details(database: AsyncConnection, lat: float, lon: float, metres: flo
         _, rows = await things(database, kind, wanted)
         for row in rows:
             known = about(row)
-            articles = wikipedia(known.get("wikidata"))
+            articles = await run_in_threadpool(wikipedia, known.get("wikidata"))
             found.append({"is": kind.name, **where(row), "metres_away": round(row.away), **known, **articles})
     return sorted(found, key=lambda thing: thing["metres_away"])
 

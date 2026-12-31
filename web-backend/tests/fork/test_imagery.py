@@ -2,6 +2,7 @@
 the imagery files' tiles."""
 
 import json
+import threading
 
 from pmtiles.tile import Compression, TileType
 from pmtiles.writer import Writer
@@ -67,3 +68,19 @@ def test_a_files_tiles(tmp_path, monkeypatch):
     assert client.get("/satellite/lux.sat-regional/1/5/0.jpg").status_code == 404  # no such tile
     assert client.get("/satellite/other.sat-regional/1/1/0.jpg").status_code == 404
     assert client.get("/satellite/..%2Flux.sat-regional/1/1/0.jpg").status_code == 404
+
+
+def test_the_folder_is_never_listed_on_the_server_s_own_thread(tmp_path, monkeypatch):
+    """The bug: on a busy disk, one imagery tile held up every other request for half a minute."""
+    listed_on = []
+
+    class Watched(ArchiveFolder):
+        def archives(self):
+            listed_on.append(threading.current_thread().name)
+            return super().archives()
+
+    monkeypatch.setattr(imagery, "IMAGERY_FILES", Watched(tmp_path, lambda p: ".sat-" in p.name))
+    write_imagery(tmp_path / "lux.sat-regional.pmtiles", b"\xff\xd8 a photo")
+    with TestClient(Starlette(routes=imagery.routes)) as client:
+        assert client.get("/satellite/lux.sat-regional/1/1/0.jpg").status_code == 200
+    assert listed_on and all("worker thread" in name for name in listed_on)

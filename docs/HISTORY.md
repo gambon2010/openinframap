@@ -3299,3 +3299,6 @@ All of the fork's code read again for bugs: about thirty found and corrected, li
   backend out of reach as "no result".
 - **A file is written beside its place, then renamed**: IGN's sheets and the railways' cut were left broken
   and taken for finished.
+- **A mapped file (`mmap`) freezes all of Python while the disk answers**, its other threads included: the
+  map files are read with `pread` (`pmtiles_files.py`). Seen only by using the app during an export: with
+  the files in memory, nothing shows.

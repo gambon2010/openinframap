@@ -11,6 +11,7 @@ from typing import cast
 
 from jinja2 import ChoiceLoader, Environment, FileSystemLoader
 from sqlalchemy import text
+from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request as StarletteRequest
 from starlette.responses import Response
 from starlette.routing import Route
@@ -64,7 +65,7 @@ async def about(request: Request) -> Response:
         "request": request,
         "build": await build_info(db),
         "sources": await extra_sources(db),
-        "wikidata": wikidata_count(),
+        "wikidata": await run_in_threadpool(wikidata_count),
     }
     return templates.TemplateResponse(cast(StarletteRequest, request), "fork_about.html", context)
 

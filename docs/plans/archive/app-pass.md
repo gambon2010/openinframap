@@ -36,6 +36,7 @@ anything big, then start it.
 | Companies and people | The backend out of reach showed "no result". |
 | Satellite dates | A square that failed once stayed empty; "since the last one" on the day itself asked for a period ending before it began; the search said it was over with days still being looked at. |
 | Line of sight | "No terrain here" was also said when the server didn't answer. |
+| Backend | On a busy disk (an export, a large copy), **the whole app froze**, up to 16 s at a time measured: the map files were read in a way that stops all of Python while the disk answers, and each imagery tile listed its folder on the server's only thread. 13 ms now under the same load. |
 | Accounts | Recent searches were shown to whoever logged in next in the same browser. |
 | Everywhere | What loads once (symbols, graphics, fonts, whose account it is) stayed broken until the page was reloaded when its first loading failed. |
 

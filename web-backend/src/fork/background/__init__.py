@@ -15,9 +15,8 @@ it: a tile is a list of layers, so the two laid end to end are one tile with the
 layers of both. The companion's roads replace the background map's (its roads
 layer is dropped, mvt.py): the same roads, with what Protomaps leaves out there.
 
-The satellite imagery files (*.sat-*.pmtiles) are served by imagery.py. Files are
-read through mmap, each file's index cached (pmtiles_files.py), and
-picked up again when they change (no restart)."""
+The satellite imagery files (*.sat-*.pmtiles) are served by imagery.py. Each
+file's index is cached (pmtiles_files.py), and files are picked up again when they change (no restart)."""
 
 from __future__ import annotations
 

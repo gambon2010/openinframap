@@ -46,7 +46,9 @@ async def imagery(request: Request) -> Response:
 async def imagery_tile(request: Request) -> Response:
     """A tile of one imagery file, by its name (only a file of the folder: a name
     that isn't one of them finds nothing)."""
-    archive = IMAGERY_FILES.named(f"{request.path_params['file']}.pmtiles")
+    name = f"{request.path_params['file']}.pmtiles"
+    # Lists the folder, and opens its files the first time.
+    archive = await run_in_threadpool(IMAGERY_FILES.named, name)
     if archive is None:
         return Response(status_code=404)
     tile_type = archive.header["tile_type"]

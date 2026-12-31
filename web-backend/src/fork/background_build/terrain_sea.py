@@ -93,12 +93,10 @@ def flatten(terrain: Path, background_map: Path) -> None:
 
 def metadata(archive: Archive) -> dict:
     h = archive.header
-    start = h["metadata_offset"]
-    raw = archive.data[start : start + h["metadata_length"]]
-    return json.loads(unzipped(bytes(raw)) or b"{}")
+    return json.loads(unzipped(archive.read(h["metadata_offset"], h["metadata_length"])) or b"{}")
 
 
-# Each worker's own open files (an mmap can't go to another process).
+# Each worker's own open files (an open file can't go to another process).
 _files: dict[str, Archive] = {}
 
 
