@@ -22,7 +22,8 @@ DROP TABLE IF EXISTS grid_node CASCADE;
 
 -- 1. Lines: in service, 10 kV and more.
 CREATE TEMP TABLE grid_line AS
-SELECT row_number() OVER () AS line_id,
+-- In an order of its own, here and below: the same data gives the same numbers at each build.
+SELECT row_number() OVER (ORDER BY osm_id, ST_AsBinary(geometry)) AS line_id,
        osm_id,
        convert_voltage(voltage)::integer AS voltage,
        voltage AS voltage_tag,
@@ -73,7 +74,7 @@ SELECT v.line_id, v.idx,
        (SELECT s.kind || ':' || s.osm_id
           FROM grid_station AS s
          WHERE GeometryType(s.geom) <> 'POINT' AND ST_Intersects(s.geom, v.geom)
-         ORDER BY s.priority
+         ORDER BY s.priority, s.osm_id
          LIMIT 1) AS station
   FROM grid_vertex AS v;
 
@@ -127,7 +128,7 @@ SELECT DISTINCT ON (j.key) j.key, s.kind, s.osm_id
     OR kl.lines = 1
     OR EXISTS (SELECT 1 FROM unnest(string_to_array(s.voltage_tag, ';')) AS v
                 WHERE convert_voltage(v) >= kl.voltage)
- ORDER BY j.key, s.priority, ST_Distance(s.geom, j.geom);
+ ORDER BY j.key, s.priority, ST_Distance(s.geom, j.geom), s.osm_id;
 CREATE INDEX ON grid_key_station (key);
 ANALYZE grid_key_station;
 
@@ -145,12 +146,14 @@ CREATE TABLE grid_node (
 INSERT INTO grid_node (kind, osm_id, name, voltage_tag, geom)
 SELECT DISTINCT ON (s.kind, s.osm_id) s.kind, s.osm_id, s.name, s.voltage_tag, ST_PointOnSurface(s.geom)
   FROM grid_key_station AS ks
-  JOIN grid_station AS s USING (kind, osm_id);
+  JOIN grid_station AS s USING (kind, osm_id)
+ ORDER BY s.kind, s.osm_id, s.priority;
 
 INSERT INTO grid_node (kind, geom, key)
 SELECT DISTINCT ON (j.key) 'junction', j.geom, j.key
   FROM grid_junction AS j
- WHERE NOT EXISTS (SELECT 1 FROM grid_key_station AS ks WHERE ks.key = j.key);
+ WHERE NOT EXISTS (SELECT 1 FROM grid_key_station AS ks WHERE ks.key = j.key)
+ ORDER BY j.key;
 
 -- Junction position -> node.
 CREATE TEMP TABLE grid_key_node AS
@@ -196,7 +199,8 @@ SELECT l.osm_id, a.node_id, b.node_id, l.voltage, l.voltage_tag, l.name,
          WHERE v.line_id = p.line_id AND v.idx BETWEEN p.from_idx AND p.to_idx
        ) AS s
  WHERE p.to_key IS NOT NULL
-   AND a.node_id <> b.node_id;  -- stretches inside one station don't connect anything
+   AND a.node_id <> b.node_id  -- stretches inside one station don't connect anything
+ ORDER BY p.line_id, p.from_idx;
 
 CREATE INDEX ON grid_edge USING gist (geom);
 CREATE INDEX ON grid_edge (source);

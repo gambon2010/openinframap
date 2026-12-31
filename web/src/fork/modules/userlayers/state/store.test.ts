@@ -5,6 +5,12 @@ import { applyChange } from './changes.ts'
 
 const at = '2026-10-30T10:00:00Z'
 const point: GeoJSON.Point = { type: 'Point', coordinates: [7.75, 48.58] }
+const account = vi.hoisted(() => ({ name: 'Ann' }))
+vi.mock('../../../services/account.ts', () => ({
+  accountName: async () => account.name,
+  lastAccount: () => account.name
+}))
+
 /** The backend can't be reached (fetch fails as a browser's does). */
 const unreachable = () => Promise.reject(new TypeError('Failed to fetch'))
 
@@ -71,7 +77,7 @@ describe('Store', () => {
     expect(store.activeLayer).toBe(layer)
     expect(store.layerOf(id)?.id).toBe(layer)
     expect(store.pending.map((c) => c.op)).toEqual(['layer_create', 'feature_create'])
-    expect(JSON.parse(localStorage.getItem('oim-userlayers-pending')!)).toHaveLength(2)
+    expect(JSON.parse(localStorage.getItem('oim-userlayers-pending:Ann')!)).toHaveLength(2)
   })
 
   test('moving a feature to another layer: out of one, into the other', () => {
@@ -186,7 +192,7 @@ describe('importing a file', () => {
     expect(store.activeLayer).toBe(id)
     // Shown once, not once per item.
     expect(listener.mock.calls.length).toBeLessThan(5)
-    expect(JSON.parse(localStorage.getItem('oim-userlayers-pending')!)).toHaveLength(51)
+    expect(JSON.parse(localStorage.getItem('oim-userlayers-pending:Ann')!)).toHaveLength(51)
     store.undo()
     expect(store.layers.has(id)).toBe(false)
   })
@@ -208,17 +214,35 @@ describe('kept in this browser', () => {
     )
     // Kept by the page before the reload.
     localStorage.setItem(
-      'oim-userlayers-pending',
+      'oim-userlayers-pending:Ann',
       JSON.stringify([{ op: 'layer_create', layer_id: 'k', data: { name: 'Kept', style: {} }, made_at: at }])
     )
     const store = new Fresh()
     // Made before the kept ones were read: it mustn't overwrite them.
     store.createLayer('Since')
-    expect(JSON.parse(localStorage.getItem('oim-userlayers-pending')!)).toHaveLength(1)
+    expect(JSON.parse(localStorage.getItem('oim-userlayers-pending:Ann')!)).toHaveLength(1)
     await store.load()
     expect(store.pending.map((c) => c.data?.name)).toEqual(['Kept', 'Since'])
     expect([...store.layers.values()].map((l) => l.name).sort()).toEqual(['Kept', 'Since'])
-    expect(JSON.parse(localStorage.getItem('oim-userlayers-pending')!)).toHaveLength(2)
+    expect(JSON.parse(localStorage.getItem('oim-userlayers-pending:Ann')!)).toHaveLength(2)
+    vi.unstubAllGlobals()
+  })
+
+  test('what one account left unsent waits for it, unseen by the next', async () => {
+    vi.stubGlobal('fetch', unreachable)
+    const anns = new Fresh()
+    await anns.load()
+    anns.createLayer('Draft')
+    account.name = 'Bob'
+    vi.resetModules()
+    const bobs = new (await import('./store.ts')).Store()
+    await bobs.load()
+    expect(bobs.pending).toEqual([])
+    account.name = 'Ann'
+    vi.resetModules()
+    const again = new (await import('./store.ts')).Store()
+    await again.load()
+    expect(again.pending.map((change) => change.data?.name)).toEqual(['Draft'])
     vi.unstubAllGlobals()
   })
 

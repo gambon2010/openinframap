@@ -156,6 +156,19 @@ def test_a_change_refused_is_said_by_its_place_and_nothing_is_saved(run):
     run(test)
 
 
+def test_what_the_database_cannot_hold_is_refused_by_its_place(run):
+    async def test(server: Server) -> None:
+        broken = item("feature_create", str(uuid.uuid4()))
+        broken["data"]["geometry"] = {"type": "Point", "coordinates": ["here"]}
+        nowhere = item("feature_create", str(uuid.uuid4())) | {"layer_id": str(uuid.uuid4())}
+        for change in (broken, nowhere):
+            status, answer = await server.save(ANN, [item("feature_update"), change])
+            assert (status, answer["change"]) == (400, 1)
+        assert (await look(server.engine, ANN, 0)).last == 2
+
+    run(test)
+
+
 def test_saves_at_the_same_moment_are_heard_of_in_order(run):
     async def test(server: Server) -> None:
         async def follow(heard: list[int]) -> None:
@@ -329,5 +342,25 @@ def test_the_changes_from_before_origins_get_one_of_their_own(run, monkeypatch):
         assert len({r.origin for r in rows}) == 1 and rows[0].origin != installation.installation_id()
         # In the log's order, even when the clock went back.
         assert rows[0].stamp < rows[1].stamp < rows[2].stamp
+
+    run(test)
+
+
+def test_accounts_that_differ_by_their_capitals_are_told_apart(run, monkeypatch):
+    async def test(server: Server) -> None:
+        newest = schema.MIGRATIONS
+        async with server.engine.connect() as db:
+            await db.exec_driver_sql("DROP SCHEMA userdata CASCADE")
+            monkeypatch.setattr(schema, "MIGRATIONS", [each for each in newest if each[0] < 14])
+            await schema.ensure_schema(db)
+            await db.exec_driver_sql(
+                """INSERT INTO userdata.app_user (id, name, password_hash)
+                   VALUES (1, 'ann', ''), (2, 'Ann', ''), (3, 'Bob', '')"""
+            )
+            await db.commit()
+            monkeypatch.setattr(schema, "MIGRATIONS", newest)
+            await schema.ensure_schema(db)
+            names = await db.exec_driver_sql("SELECT name FROM userdata.app_user ORDER BY id")
+            assert list(names.scalars()) == ["ann", "Ann (2)", "Bob"]
 
     run(test)

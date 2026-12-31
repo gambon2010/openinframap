@@ -29,6 +29,7 @@ from ..userdata.layers import read_json
 from ..userdata.schema import ensure_schema
 from ..userdata.users import current_user
 from . import sessions
+from .cookies import cookie
 from .programs import program_routes
 from .passwords import MIN_LENGTH, check_password, hash_password
 
@@ -75,7 +76,10 @@ async def me(request: Request) -> Response:
     if not logged_in(request):
         return JSONResponse({"setup": not await has_users(request)}, status_code=401)
     user = current_user(request)
-    return JSONResponse({"name": user.name, "is_admin": user.is_admin})
+    response = JSONResponse({"name": user.name, "is_admin": user.is_admin})
+    token = cookie(request.scope, sessions.COOKIE)
+    # Asked as each page opens: the cookie lasts as long as its session, renewed while it's used.
+    return with_cookie(response, request, token) if token else response
 
 
 async def login(request: Request) -> Response:
@@ -99,8 +103,6 @@ async def login(request: Request) -> Response:
 
 
 async def logout(request: Request) -> Response:
-    from .middleware import cookie
-
     await sessions.end(get_db(request), cookie(request.scope, sessions.COOKIE))
     response = JSONResponse({"ok": True})
     response.delete_cookie(sessions.COOKIE, path="/")
@@ -215,7 +217,11 @@ async def update_user(request: Request) -> Response:
         raise HTTPException(400, "Nothing to change")
     sets = ", ".join(f"{key} = :{key}" for key in changes)
     result = await db.execute(
-        text(f"UPDATE userdata.app_user SET {sets} WHERE id = :id"), {**changes, "id": user_id}
+        text(
+            f"""UPDATE userdata.app_user SET {sets} WHERE id = :id
+                   AND NOT EXISTS (SELECT 1 FROM userdata.ai_program WHERE user_id = :id)"""
+        ),
+        {**changes, "id": user_id},
     )
     if result.rowcount == 0:  # type: ignore[attr-defined]
         raise HTTPException(404, "No such account")

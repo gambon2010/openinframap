@@ -15,12 +15,13 @@ async def search_features(
     database: AsyncConnection,
     query: str,
     language: str,
+    near: tuple[float, float],
     limit: Optional[int] = 10,
     bounds: Optional[Bounds] = None,
 ) -> list[dict]:
     """Everything else with a name (fork: schema/fork/search.sql): critical sites, power
-    lines, telecoms, pipelines, water, and the extra data from outside OSM; inside the
-    bounds when given."""
+    lines, telecoms, pipelines, water, and the extra data from outside OSM; of equal ones
+    ("Poste"), the nearest `near` first; inside the bounds when given."""
     if not await table_exists(database, "search_feature"):
         return []  # database built before search_feature existed
     # Matched without accents: "hopital" finds "Hôpital".
@@ -48,11 +49,11 @@ async def search_features(
         FROM search_feature
         WHERE (substr(name_plain, 1, 20) LIKE :query OR name_plain ~ :word OR ({town_match}))
           AND {in_view}
-        ORDER BY match_rank, importance, name, source, id
+        ORDER BY match_rank, importance, geometry <-> ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)
         LIMIT :limit
         """
         ),
-        {**params, **view},
+        {**params, **view, "lon": near[0], "lat": near[1]},
     )
     return [
         feature_result(

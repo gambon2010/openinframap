@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from http.cookies import SimpleCookie
 from typing import Any
 
 from asgiref.typing import ASGI3Application, ASGIReceiveCallable, ASGISendCallable, Scope
@@ -17,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ..userdata.schema import ensure_schema
 from ..userdata.users import User
+from .cookies import cookie
 from .programs import PROGRAMS_PATH, Program, program_of
 from .sessions import COOKIE, user_of
 
@@ -31,17 +31,6 @@ OPEN = (
     "/auth/check",
     "/auth/logout",
 )
-
-
-def cookie(scope: Mapping[str, Any], name: str) -> str | None:
-    """A cookie of the request (an ASGI scope)."""
-    for key, value in scope.get("headers", []):
-        if key == b"cookie":
-            jar: SimpleCookie = SimpleCookie()
-            jar.load(value.decode("latin-1"))
-            if name in jar:
-                return jar[name].value
-    return None
 
 
 def bearer_key(scope: Mapping[str, Any]) -> str | None:

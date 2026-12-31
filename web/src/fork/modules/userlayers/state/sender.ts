@@ -2,13 +2,12 @@
 // soon as it's done, one batch at a time; again after a while when the server can't be
 // reached. In a draft they wait until you publish them.
 import { Changes } from '../../../core/changes.ts'
+import { retryDelay } from '../../../core/retry.ts'
 import { readText, writeText } from '../../../core/storage.ts'
 import { RefusedError, StaleError } from './api.ts'
 import type { SyncedLayers } from './synced.ts'
 
 const DRAFT_KEY = 'oim-userlayers-draft'
-const FIRST_RETRY_MS = 1000
-const LONGEST_RETRY_MS = 30_000
 
 /** saved: nothing to send; draft: waiting for you to publish; offline: for the server. */
 export type SendingState = 'saved' | 'sending' | 'draft' | 'offline' | 'conflict'
@@ -20,7 +19,7 @@ export class Sender extends Changes {
   private offline = false
   /** Why the server didn't answer, the last time. */
   trouble = ''
-  private retryMs = FIRST_RETRY_MS
+  private failures = 0
   private timer: ReturnType<typeof setTimeout> | undefined
 
   constructor(private readonly store: SyncedLayers) {
@@ -74,7 +73,7 @@ export class Sender extends Changes {
     const answered = await this.exchange()
     this.busy = false
     this.offline = !answered
-    if (answered) this.retryMs = FIRST_RETRY_MS
+    if (answered) this.failures = 0
     else this.retryLater()
     this.notify()
     this.next()
@@ -101,7 +100,6 @@ export class Sender extends Changes {
 
   private retryLater() {
     clearTimeout(this.timer)
-    this.timer = setTimeout(() => this.tryNow(), this.retryMs)
-    this.retryMs = Math.min(this.retryMs * 2, LONGEST_RETRY_MS)
+    this.timer = setTimeout(() => this.tryNow(), retryDelay(this.failures++))
   }
 }

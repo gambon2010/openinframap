@@ -3,15 +3,18 @@
 // items folded in the list, folders made but still empty, the layer you draw into, your favourite and
 // recently used symbols. Kept for the account on the server (GET / PUT
 // /userdata/settings/userlayers), so it follows you to any computer, and in this
-// browser (to show it at once, and when the server can't be reached). What the
+// browser (to show it at once, and when the server can't be reached), each account's
+// apart. What the
 // account doesn't have yet is filled in empty.
 import { Changes } from '../../../core/changes.ts'
 import { readJson, writeJson } from '../../../core/storage.ts'
+import { accountName, lastAccount } from '../../../services/account.ts'
 import { measurePrefs } from '../../../services/measure-prefs.ts'
 
 const URL = '/userdata/settings/userlayers'
 const KEY = 'oim-userlayers-personal'
 const MAX_RECENT = 12
+const SEND_AFTER_MS = 500
 
 interface Personal {
   /** A layer's folder for you (null or absent: in none). */
@@ -60,11 +63,28 @@ export function complete(value: Partial<Personal> | null | undefined): Personal 
 
 /** Your settings; its listeners are told when they come from your account. */
 export class PersonalSettings extends Changes {
-  data: Personal = complete(readJson<Partial<Personal> | null>(KEY, null))
+  private account = lastAccount()
+  data = this.kept()
   private timer: ReturnType<typeof setTimeout> | undefined
+
+  constructor() {
+    super()
+    // The page is closing: a change made just before still goes to the server.
+    if (typeof window !== 'undefined') window.addEventListener('pagehide', () => this.sendWaiting(true))
+  }
+
+  /** What this browser keeps for the account. */
+  private kept(): Personal {
+    return complete(readJson<Partial<Personal> | null>(`${KEY}:${this.account}`, null))
+  }
 
   /** Your settings from the server (the first time: this browser's, sent there). */
   async load() {
+    const account = await accountName()
+    if (account !== this.account) {
+      this.account = account
+      this.data = this.kept()
+    }
     try {
       const response = await fetch(URL)
       if (!response.ok) return
@@ -79,20 +99,27 @@ export class PersonalSettings extends Changes {
   }
 
   private keep() {
-    writeJson(KEY, this.data)
+    writeJson(`${KEY}:${this.account}`, this.data)
   }
 
   /** Remember a change: in this browser at once, on the server a moment later. */
   save() {
     this.keep()
     clearTimeout(this.timer)
-    this.timer = setTimeout(() => {
-      void fetch(URL, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(this.data)
-      }).catch(() => undefined)
-    }, 500)
+    this.timer = setTimeout(() => this.sendWaiting(), SEND_AFTER_MS)
+  }
+
+  private sendWaiting(closing = false) {
+    if (this.timer === undefined) return
+    clearTimeout(this.timer)
+    this.timer = undefined
+    void fetch(URL, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(this.data),
+      // Sent even as the page closes; not always, as browsers take 64 kB at most this way.
+      keepalive: closing
+    }).catch(() => undefined)
   }
 
   /** A layer's folder for you. */

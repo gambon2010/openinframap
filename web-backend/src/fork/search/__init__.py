@@ -30,7 +30,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from ... import Request, get_db
-from ...util import cache_for
+from ..kept_answers import kept_a_moment
 
 # The languages are upstream's (src/views/search.py).
 from ...views.search import SEARCH_LANGUAGES
@@ -45,7 +45,7 @@ from .towers import TOWER_QUERY
 __all__ = ["TOWER_QUERY", "plain", "query_params", "result_tier", "routes", "sort_key"]
 
 
-@cache_for(86400)
+@kept_a_moment
 @says_when_too_long
 async def search(request: Request) -> Response:
     """What the query names, best first, as the browser asks for it."""

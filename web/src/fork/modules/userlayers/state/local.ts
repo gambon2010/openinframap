@@ -1,13 +1,14 @@
 // Fork: what My layers keeps in this browser: the unsent changes (so a reload or
 // crash doesn't lose them) and what they started from (the hidden layers and
-// folders are personal.ts).
+// folders are personal.ts); each account's apart: whoever logs in next neither sees
+// nor sends them.
 //
 // The unsent changes go in IndexedDB, which has room for big imported files
-// (localStorage, used before, holds about 5 MB per site); the first time, what
-// localStorage had is moved there. Where there's no IndexedDB, localStorage. When
+// (localStorage holds about 5 MB per site). Where there's no IndexedDB, localStorage. When
 // they can't be kept (storage full or blocked, a private window), `trouble` says
 // why and the page warns: they last only until the page closes.
 import { Change } from '../model/model.ts'
+import { accountName } from '../../../services/account.ts'
 import type { Bases } from './reconcile.ts'
 
 const PENDING_KEY = 'oim-userlayers-pending'
@@ -18,10 +19,16 @@ export interface Kept {
   bases: Bases
 }
 
+/** The keys an account's are kept under. */
+interface Keys {
+  pending: string
+  bases: string
+}
+
 interface Backend {
-  load(): Promise<Kept>
+  load(keys: Keys): Promise<Kept>
   /** Keep both (the newest wins; a backend may wait a moment to group writes). */
-  save(kept: Kept): Promise<void>
+  save(keys: Keys, kept: Kept): Promise<void>
   /** Write what's waiting now (the page is closing). */
   flush(): void
 }
@@ -38,11 +45,11 @@ function readStorage<T>(key: string, fallback: T): T {
 }
 
 const storageBackend: Backend = {
-  load: async () => ({ pending: readStorage(PENDING_KEY, []), bases: readStorage(BASES_KEY, {}) }),
-  save: async ({ pending, bases }) => {
+  load: async (keys) => ({ pending: readStorage(keys.pending, []), bases: readStorage(keys.bases, {}) }),
+  save: async (keys, { pending, bases }) => {
     // Throws when full or blocked: the caller reports it.
-    localStorage.setItem(PENDING_KEY, JSON.stringify(pending))
-    localStorage.setItem(BASES_KEY, JSON.stringify(bases))
+    localStorage.setItem(keys.pending, JSON.stringify(pending))
+    localStorage.setItem(keys.bases, JSON.stringify(bases))
   },
   flush: () => undefined
 }
@@ -65,24 +72,38 @@ function openDb(): Promise<IDBDatabase> {
   return request(open)
 }
 
+/** What was kept before the accounts were told apart, once: whoever opens the page first, as
+ * before, or it would be lost. */
+async function takeUnowned(db: IDBDatabase): Promise<Kept> {
+  const store = db.transaction(STORE, 'readwrite').objectStore(STORE)
+  const [pending, bases] = await Promise.all([
+    request(store.get(PENDING_KEY)) as Promise<Change[] | undefined>,
+    request(store.get(BASES_KEY)) as Promise<Bases | undefined>
+  ])
+  store.delete(PENDING_KEY)
+  store.delete(BASES_KEY)
+  return { pending: pending ?? [], bases: bases ?? {} }
+}
+
 function idbBackend(): Backend {
   let db: Promise<IDBDatabase> | undefined
   const database = () => (db ??= openDb())
-  let waiting: Kept | null = null
+  let waiting: { keys: Keys; kept: Kept } | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
   let done: { resolve: () => void; reject: (e: unknown) => void }[] = []
 
   const write = async () => {
     clearTimeout(timer)
-    const kept = waiting
+    const asked = waiting
     const promises = done
     waiting = null
     done = []
-    if (!kept) return
+    if (!asked) return
+    const { keys, kept } = asked
     try {
       const tx = (await database()).transaction(STORE, 'readwrite')
-      tx.objectStore(STORE).put(kept.pending, PENDING_KEY)
-      tx.objectStore(STORE).put(kept.bases, BASES_KEY)
+      tx.objectStore(STORE).put(kept.pending, keys.pending)
+      tx.objectStore(STORE).put(kept.bases, keys.bases)
       await new Promise<void>((resolve, reject) => {
         tx.oncomplete = () => resolve()
         tx.onerror = tx.onabort = () => reject(tx.error ?? new Error('not kept'))
@@ -94,30 +115,18 @@ function idbBackend(): Backend {
   }
 
   return {
-    async load() {
+    async load(keys) {
       const store = (await database()).transaction(STORE).objectStore(STORE)
       const [pending, bases] = await Promise.all([
-        request(store.get(PENDING_KEY)) as Promise<Change[] | undefined>,
-        request(store.get(BASES_KEY)) as Promise<Bases | undefined>
+        request(store.get(keys.pending)) as Promise<Change[] | undefined>,
+        request(store.get(keys.bases)) as Promise<Bases | undefined>
       ])
       if (pending !== undefined) return { pending, bases: bases ?? {} }
-      // The first time: what localStorage kept, moved here.
-      const old = await storageBackend.load()
-      if (old.pending.length) {
-        await this.save(old)
-        await write()
-      }
-      try {
-        localStorage.removeItem(PENDING_KEY)
-        localStorage.removeItem(BASES_KEY)
-      } catch {
-        // Nothing there to remove.
-      }
-      return old
+      return takeUnowned(await database())
     },
     // Edits come quickly (dragging, typing): written a moment after the last one.
-    save(kept) {
-      waiting = kept
+    save(keys, kept) {
+      waiting = { keys, kept }
       clearTimeout(timer)
       timer = setTimeout(() => void write(), 300)
       return new Promise((resolve, reject) => done.push({ resolve, reject }))
@@ -131,14 +140,14 @@ function idbBackend(): Backend {
 const backend: Backend = typeof indexedDB !== 'undefined' ? idbBackend() : storageBackend
 
 let current: Kept = { pending: [], bases: {} }
+// Nothing is written before what was kept has been read (load(), which says whose): an edit
+// made meanwhile would overwrite it. The store writes everything once it has merged them.
+let keys: Keys | undefined
 const troubleListeners: (() => void)[] = []
-// Nothing is written before what was kept has been read (load()): an edit made
-// meanwhile would overwrite it. The store writes everything once it has merged them.
-let loaded = false
 
 function keep() {
-  if (!loaded) return
-  backend.save(current).then(
+  if (!keys) return
+  backend.save(keys, current).then(
     () => setTrouble(null),
     (e: unknown) => setTrouble(String((e as Error)?.name ?? e))
   )
@@ -164,12 +173,14 @@ export const local = {
    * sets them again. */
   async load(): Promise<Kept> {
     let kept: Kept = { pending: [], bases: {} }
+    const account = await accountName()
+    const theirs = { pending: `${PENDING_KEY}:${account}`, bases: `${BASES_KEY}:${account}` }
     try {
-      kept = await backend.load()
+      kept = await backend.load(theirs)
     } catch (e) {
       setTrouble(String((e as Error)?.name ?? e))
     }
-    loaded = true
+    keys = theirs
     return kept
   },
   setPending(pending: Change[]) {

@@ -16,7 +16,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from .. import Request, get_db
-from ..util import cache_for
+from .kept_answers import kept_a_moment
 from .people import person_name
 from .search.companies import COLUMNS, numbers_between
 from .search.companies import result as company_result
@@ -40,7 +40,7 @@ HEAD_OFFICE = (
 )
 
 
-@cache_for(86400)
+@kept_a_moment
 async def company_officers(request: Request) -> Response:
     """A company's officers (the module's docstring)."""
     database = get_db(request)

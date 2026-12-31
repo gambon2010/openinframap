@@ -14,6 +14,7 @@ from starlette.exceptions import HTTPException
 
 from src.fork.auth import programs
 from src.fork.auth.middleware import who_asks
+from src.fork.auth.routes import update_user
 from src.fork.userdata.schema import ensure_schema
 from src.fork.userdata.users import User
 
@@ -133,5 +134,16 @@ def test_access_ends_with_a_new_key_or_taken_away_and_comes_back_reading_only():
             # Nor does a program outlive the account that made it.
             await db.execute(text("UPDATE userdata.app_user SET disabled = true WHERE id = 1"))
             assert await who_asks(db, with_key(again["key"])) == (None, None)
+
+    asyncio.run(run())
+
+
+def test_nobody_gives_a_program_a_password():
+    async def run():
+        async with database() as db:
+            made = await ask(db, programs.programs, ANN, "POST", {"name": "Claude"})
+            boss = User("1", "Ann", is_admin=True)
+            password = {"password": "long enough"}
+            await refused(404, ask(db, update_user, boss, "PATCH", password, user_id=str(made["id"])))
 
     asyncio.run(run())

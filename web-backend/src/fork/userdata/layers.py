@@ -4,6 +4,7 @@ import uuid
 from typing import Any
 
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncConnection
 from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse, Response
@@ -15,6 +16,11 @@ from .changes import apply_change, new_save, one_at_a_time, stale
 from .news import features_json, last_change, layers_json, news_since, since_of, visible_layers
 from .schema import ensure_schema
 from .users import User, current_user
+
+
+# PostgreSQL's errors about what it's given: a wrong value, a rule broken, and PostGIS's for a
+# shape it can't read.
+DATA_ERRORS = ("22", "23", "XX000")
 
 
 async def read_json(request: Request) -> dict:
@@ -97,6 +103,16 @@ async def apply_all(db: AsyncConnection, user: User, changes: list[dict], note: 
             await apply_change(db, save_id, change, user)
         except HTTPException as refused:
             raise ChangeRefused(refused, place) from refused
+        except DBAPIError as error:
+            if not is_about_the_data(error):
+                raise
+            raise ChangeRefused(HTTPException(400, "That change can't be saved"), place) from error
+
+
+def is_about_the_data(error: DBAPIError) -> bool:
+    """Whether trying again would fail for ever (a broken shape, a layer never made), rather than
+    the database being away for a moment."""
+    return str(getattr(error.orig, "sqlstate", None) or "").startswith(DATA_ERRORS)
 
 
 async def history(request: Request) -> Response:

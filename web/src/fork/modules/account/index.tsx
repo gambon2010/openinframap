@@ -7,6 +7,7 @@ import { MapButton, addMapButton } from '../../ui/map-button.tsx'
 import { PersonIcon } from '../../ui/icons.tsx'
 import { openContextMenuFor } from '../../ui/context-menu.tsx'
 import { t } from '../../core/i18n.ts'
+import { type Me, whoAmI } from '../../services/account.ts'
 import { ForkModule } from '../../types.ts'
 import { addSettingsSection } from '../../ui/settings.tsx'
 import { Accounts } from './accounts.tsx'
@@ -15,11 +16,6 @@ import './account.css'
 
 /** Its section's place in Settings. */
 const SETTINGS_ORDER = 90
-
-export interface Me {
-  name: string
-  is_admin: boolean
-}
 
 function loginUrl(): string {
   return `/login?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`
@@ -65,9 +61,8 @@ function AccountButton({ me }: { me: Me }) {
 const account: ForkModule = {
   init: ({ map }) => {
     watchForLogout()
-    void fetch('/auth/me').then(async (response) => {
-      if (!response.ok) return
-      const me = (await response.json()) as Me
+    void whoAmI().then((me) => {
+      if (!me) return
       addMapButton(map, <AccountButton me={me} />)
       if (me.is_admin) addSettingsSection({ content: <Accounts me={me} />, order: SETTINGS_ORDER })
     })

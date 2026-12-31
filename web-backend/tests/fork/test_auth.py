@@ -1,4 +1,5 @@
-from src.fork.auth.middleware import OPEN, cookie
+from src.fork.auth.cookies import cookie
+from src.fork.auth.middleware import OPEN
 from src.fork.auth.passwords import check_password, hash_password
 from src.fork.auth.sessions import token_hash
 
@@ -16,6 +17,11 @@ def test_the_session_cookie_is_read_from_the_headers():
     scope = {"headers": [(b"accept", b"*/*"), (b"cookie", b"a=1; oim_session=abc-DEF_1; b=2")]}
     assert cookie(scope, "oim_session") == "abc-DEF_1"
     assert cookie({"headers": []}, "oim_session") is None
+
+
+def test_another_apps_odd_cookie_does_not_hide_the_session():
+    scope = {"headers": [(b"cookie", b'prefs={"a": [1, 2]}; oim_session=abc')]}
+    assert cookie(scope, "oim_session") == "abc"
 
 
 def test_tokens_are_stored_hashed():

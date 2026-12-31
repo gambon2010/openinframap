@@ -34,7 +34,8 @@ core/      no UI, imported by anything: i18n.ts (t()), changes.ts (Changes: what
            (hex colours), tile-zooms.ts (vector tiles show half a zoom early: where
            hand-overs between layers go), map-style.ts (geometry-type filters; clickableArea and hitLine:
            areas clickable inside, thin lines easy to click), storage.ts (this
-           browser's storage, read and written safely), author.ts, map-data.ts,
+           browser's storage, read and written safely), retry.ts (how long to wait
+           before asking a server again), author.ts, map-data.ts,
            buildings.ts (the background map's buildings: their layer, a building's
            pieces joined across tiles), earth.ts (distances, bearings, circles and
            great circles on the Earth, Turf's; distances and bearings written for
@@ -56,7 +57,8 @@ ui/        shared building blocks you see: dock (right), left column, details
            and its rows on prints (key/; counted-groups.ts: a group's count of the
            kinds the key shows), a building's floors (floor-chips.tsx);
            react/: where React meets the page (below)
-services/  shared state and registries, nothing drawn: live updates (live.ts),
+services/  shared state and registries, nothing drawn: live updates (live.ts:
+           opened again when the browser gave up), whose account it is (account.ts),
            the Data layers' entries followed from code (layer-entries.ts),
            who has the map (map-mode.ts: measuring, drawing),
            what a printed map's legend lists (legend.ts), the background map's
@@ -418,7 +420,8 @@ every route but logging in needs a session):
   they change, `ArchiveFolder`: the background maps, the trams' lanes, the terrain,
   the imagery; Protomaps' `pmtiles` package decodes them); `tile_answers.py` (how a
   tile request is answered, for all of them: revalidated by an ETag from the files,
-  204 where there's nothing, gzipped tiles sent as they are);
+  204 where there's nothing, gzipped tiles sent as they are); `kept_answers.py` (how
+  long a browser keeps the other answers: five minutes);
 - `imagery.py` (the satellite imagery: its list, `/imagery`, the `imagery.json`
   the scripts write; each file's tiles, `/satellite/<file>/{z}/{x}/{y}.<format>`);
 - `background/` (serving: the background map's tiles, `/background/{z}/{x}/{y}.mvt`:

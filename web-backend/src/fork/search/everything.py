@@ -62,7 +62,7 @@ async def everything_found(database: AsyncConnection, asked: Asked) -> list[dict
             tg.create_task(search_substations(database, query, language, limit, bounds)),
             tg.create_task(search_plants(database, query, language, limit, bounds)),
             tg.create_task(search_places(database, query, language, limit, bounds)),
-            tg.create_task(search_features(database, query, language, limit, bounds)),
+            tg.create_task(search_features(database, query, language, near, limit, bounds)),
             tg.create_task(search_towers(database, query, limit, bounds)),
             tg.create_task(search_buildings(database, query, limit, near)),
             tg.create_task(search_pois(database, query, language, near, limit)),

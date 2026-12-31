@@ -101,8 +101,8 @@ async def write_numbers(database: AsyncConnection, numbered: list[tuple[int, int
                -- highest voltage line: its ref, short (tower_short_ref), else its number.
                SELECT k.osm_id, k.line_id, k.voltage, k.number, k.total,
                       t.geometry::geometry(Point, 3857) AS geometry,
-                      row_number() OVER (PARTITION BY k.osm_id ORDER BY k.voltage DESC, k.total DESC) = 1
-                          AS label,
+                      row_number() OVER (PARTITION BY k.osm_id
+                                         ORDER BY k.voltage DESC, k.total DESC, k.line_id) = 1 AS label,
                       coalesce(tower_short_ref(t.tags -> 'ref'), k.number) AS text
                  FROM kept AS k JOIN osm_power_tower AS t USING (osm_id)
                 WHERE GeometryType(t.geometry) = 'POINT'

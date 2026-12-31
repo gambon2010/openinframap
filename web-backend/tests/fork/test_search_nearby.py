@@ -65,7 +65,7 @@ class RecordingDatabase:
 @pytest.mark.parametrize(
     "search",
     [
-        lambda db, bounds: search_features(db, "mairie", "fr", 10, bounds),
+        lambda db, bounds: search_features(db, "mairie", "fr", (7.75, 48.58), 10, bounds),
         lambda db, bounds: search_places(db, "mairie", "fr", 10, bounds),
         lambda db, bounds: search_substations(db, "mairie", "fr", 10, bounds),
         lambda db, bounds: search_plants(db, "mairie", "fr", 10, bounds),

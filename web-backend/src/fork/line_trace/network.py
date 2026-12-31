@@ -109,7 +109,9 @@ async def load_index(database: AsyncConnection) -> GridIndex:
                 (r.dx - r.cx, r.dy - r.cy),
             )
         )
-    for r in await database.execute(text("SELECT node_id, kind, osm_id, name FROM grid_node")):
+    for r in await database.execute(
+        text("SELECT node_id, kind, osm_id, name FROM grid_node ORDER BY node_id")
+    ):
         index.nodes[r.node_id] = Node(r.kind, r.osm_id, r.name)
     _index = index
     return index

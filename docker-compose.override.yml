@@ -6,6 +6,8 @@ services:
     # What the processes of one query share (upstream's 128 MB: the joins of France's
     # companies and people ran out of it, and failed). Only taken when used.
     shm_size: 2gb
+    # Every service comes back with the computer, or after a crash; not once stopped.
+    restart: unless-stopped
     # The database port on the host, for the web-backend when it runs outside
     # Docker (uvicorn): postgresql://osm:osm@localhost:5432/osm.
     # This computer only: from the network, everything goes through the gate.
@@ -31,11 +33,11 @@ services:
       - "127.0.0.1:7800:80"
     # Tegola connects to the database once, at start, and exits if it can't (it
     # did when started together with it): it waits for the database to be ready,
-    # and tries again a few times if it still fails.
+    # and tries again until it's there (they all start at once with the computer).
     depends_on:
       db:
         condition: service_healthy
-    restart: on-failure:5
+    restart: unless-stopped
 
   # Web backend (stats pages, search, Wikidata popups). The image has its own
   # Python and packages, so it also runs on a computer without internet once
@@ -67,6 +69,7 @@ services:
       - ./data/map/radio:/data/map/radio:z
       # Which installation this is (src/fork/userdata/installation.py).
       - ./data/local/installation:/data/local/installation:z
+    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy

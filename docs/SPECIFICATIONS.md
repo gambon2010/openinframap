@@ -373,7 +373,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.150 | Radio range counts reflections off tall buildings (heard by way of the cathedral without a direct line); landmarks counted by their parts, not as one block (line of sight too). | ✅ (2026-12-31) |
 | 10.151 | The data folders organised so that nothing needed to rebuild the data can be deleted by mistake. | 📋 plan `docs/plans/data-folders.md` (2026-12-31) |
 | 10.152 | Pictures from the local wiki, for the items without one here. | ✅ 2026-12-31 (354 features) |
-| 10.153 | A pass over the whole app once the plans under way are done: bugs, architecture and what could be better; a plan written and carried out for anything big. | 📋 asked 2026-12-31; after the radio, buildings, depots, official sites, data folders, wiki and AI access plans |
+| 10.153 | A pass over the whole app once the plans under way are done: bugs, architecture and what could be better; a plan written and carried out for anything big. | 🚧 `docs/plans/app-pass.md`: started 2026-12-31, while the last downloads run |
 | 10.154 | Clicking a place on the map (shop, restaurant, service) shows its opening hours, open or closed now, phone, website and the like, as Google Maps does. | 📋 plan `docs/plans/place-cards.md` (2026-12-31), awaiting approval |
 
 ## 11. Quality

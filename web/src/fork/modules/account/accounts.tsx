@@ -3,9 +3,9 @@
 // /auth/users (web-backend/src/fork/auth/routes.py).
 import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { t } from '../../core/i18n.ts'
+import type { Me } from '../../services/account.ts'
 import { askForPassword } from '../../ui/ask.tsx'
 import { call } from './api.ts'
-import type { Me } from './index.tsx'
 
 interface Account {
   id: number

@@ -16,8 +16,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from .. import Request, get_db
-from ..util import cache_for
+from .. import Request, get_db, path_param
+from .kept_answers import kept_a_moment
 from .official_facts import official_facts
 
 # How far (metres) the classified site a tank may belong to is looked for.
@@ -50,11 +50,11 @@ NEARBY = """
 """
 
 
-@cache_for(86400)
+@kept_a_moment
 async def place(request: Request) -> Response:
     """A place's facts (the module's docstring)."""
     database = get_db(request)
-    asked = {"kind": request.path_params["kind"], "id": int(request.path_params["id"])}
+    asked = {"kind": request.path_params["kind"], "id": path_param(request, "id", int)}
     vessels = await database.execute(text(VESSELS), asked)
     entries = await database.execute(text(INSTALLATIONS), asked)
     return JSONResponse(

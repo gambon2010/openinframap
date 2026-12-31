@@ -22,7 +22,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from .. import Request, get_db
-from ..util import cache_for
+from .kept_answers import kept_a_moment
 from .people import person_name, person_number
 from .search.matching import table_exists
 
@@ -79,7 +79,7 @@ PERSON_MANDATES = f"""
 KIND_ORDER = ["cm", "ca", "epci", "cd", "cr", "ma", "dep", "sen", "rpe", "consfde", "afe"]
 
 
-@cache_for(86400)
+@kept_a_moment
 async def council(request: Request) -> Response:
     """The council of the commune at a point (the module's docstring)."""
     database = get_db(request)
@@ -104,7 +104,7 @@ async def council(request: Request) -> Response:
     )
 
 
-@cache_for(86400)
+@kept_a_moment
 async def person(request: Request) -> Response:
     """A person's mandates (the module's docstring)."""
     database = get_db(request)

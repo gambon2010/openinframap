@@ -2,6 +2,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { PersonalSettings, complete } from './personal.ts'
 import { Store } from './store.ts'
 
+const account = vi.hoisted(() => ({ name: 'Ann' }))
+vi.mock('../../../services/account.ts', () => ({
+  accountName: async () => account.name,
+  lastAccount: () => account.name
+}))
+
 const layer = (id: string) => ({ id })
 
 function answer(value: unknown, ok = true) {
@@ -10,6 +16,7 @@ function answer(value: unknown, ok = true) {
 
 beforeEach(() => {
   localStorage.clear()
+  account.name = 'Ann'
   vi.useFakeTimers()
 })
 
@@ -84,7 +91,7 @@ describe('personal settings', () => {
   test("loading for the first time sends this browser's to the account", async () => {
     const fetch = answer(null)
     vi.stubGlobal('fetch', fetch)
-    localStorage.setItem('oim-userlayers-personal', '{"hidden": ["a"]}')
+    localStorage.setItem('oim-userlayers-personal:Ann', '{"hidden": ["a"]}')
     const p = new PersonalSettings()
     await p.load()
     vi.advanceTimersByTime(600)
@@ -92,9 +99,31 @@ describe('personal settings', () => {
     expect(JSON.parse(put[1].body as string).hidden).toEqual(['a'])
   })
 
+  test("another account's stay theirs", async () => {
+    const fetch = answer(null)
+    vi.stubGlobal('fetch', fetch)
+    localStorage.setItem('oim-userlayers-personal:Ann', '{"hidden": ["a"]}')
+    const p = new PersonalSettings()
+    account.name = 'Bob'
+    await p.load()
+    expect(p.data.hidden).toEqual([])
+  })
+
+  test('a change made just before the page closes is sent', () => {
+    const fetch = answer(null)
+    vi.stubGlobal('fetch', fetch)
+    new PersonalSettings().toggle('hidden', 'closing', true)
+    // (The other tests' settings hear the page close too.)
+    const sent = () => fetch.mock.calls.filter((call) => JSON.stringify(call).includes('closing'))
+    window.dispatchEvent(new Event('pagehide'))
+    expect(sent()).toHaveLength(1)
+    vi.runAllTimers()
+    expect(sent()).toHaveLength(1)
+  })
+
   test("the server can't be reached: this browser's are kept", async () => {
     vi.stubGlobal('fetch', answer(null, false))
-    localStorage.setItem('oim-userlayers-personal', '{"hidden": ["a"]}')
+    localStorage.setItem('oim-userlayers-personal:Ann', '{"hidden": ["a"]}')
     const p = new PersonalSettings()
     await p.load()
     expect(p.data.hidden).toEqual(['a'])
