@@ -211,7 +211,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 
 | # | Item | Status |
 |---|---|---|
-| 10.1 | Wikipedia and GEM wiki links in popups open offline (cached pages; Kiwix, GEM bulk download looked into). | 🗂 |
+| 10.1 | Wikipedia and GEM wiki links in popups open offline, from the wiki files shared with the local AI project. | 📋 plan `docs/plans/offline-wiki.md` (2026-12-31) |
 | 10.2 | Military grid coordinates (MGRS) under the cursor and in search; range rings; distance/area measuring. | ✅ `fork/modules/measure/` (2026-11-01) |
 | 10.3 | Terrain: hillshading and line of sight (Copernicus 30 m elevation, offline). | ✅ see 10.57 |
 | 10.4 | Grid what-if: what loses its connection if a substation is hit. | ✖ dropped (2026-12-23, no longer needed) |
@@ -365,13 +365,14 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.142 | Corrections to sites: all made first, then one rebuild, of the sites only. | ✅ (2026-12-29) `rebuild-sql.sh --sites` |
 | 10.143 | The drive plugged into any PC, one setup run, everything starts: local copies of all it needs, Docker included, for Linux and Windows; all the data on it. | ✅ (2026-12-29) with 10.67 |
 | 10.144 | Your own notes on any site of the map. | ✅ (2026-12-30) an item of My layers tied to what it's about, as a status (`model/notes.ts`, `ui/note-row.tsx`): written in a feature's details, a sheet of paper on the map, *Data layers → My layers → Notes* |
-| 10.145 | An access for AI models (an MCP server or the like): they get information from the map and its database, and make changes to things. | 🗂 backlog (2026-12-30) |
+| 10.145 | An access for AI models (an MCP server or the like): they get information from the map and its database, and make changes to things. | 📋 plan `docs/plans/ai-access.md` (2026-12-31) |
 | 10.146 | A rule for which layer shows what: some sites are in OpenInfraMap's layers, others in Critical sites; each thing in one place, merged or separated. | 📋 plan `docs/plans/official-sites.md` (2026-12-30), rule 3 |
 | 10.147 | Shelters (homeless people, asylum seekers, children, women, social residences) as a group of their own, filtered by type. | 📋 plan `docs/plans/official-sites.md` (2026-12-30) |
 | 10.148 | Know what a storage tank holds: said when the data says it, never guessed. | 📋 plan `docs/plans/official-sites.md` (2026-12-30) |
 | 10.149 | Accurate building heights (France), used by the 3D view as well as by the line of sight and radio range. | 📋 plan `docs/plans/signal-propagation.md` (2026-12-31), step 1 |
 | 10.150 | Radio range counts reflections off tall buildings (heard by way of the cathedral without a direct line); landmarks counted by their parts, not as one block (line of sight too). | 📋 plan `docs/plans/signal-propagation.md` (2026-12-31), steps 1 and 5 |
 | 10.151 | The data folders organised so that nothing needed to rebuild the data can be deleted by mistake. | 📋 plan `docs/plans/data-folders.md` (2026-12-31) |
+| 10.152 | Pictures from the local wiki, for the items without one here. | 📋 plan `docs/plans/offline-wiki.md` (2026-12-31) |
 
 ## 11. Quality
 

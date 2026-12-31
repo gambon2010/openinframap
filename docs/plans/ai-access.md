@@ -1,0 +1,71 @@
+# AI models use the map (spec 10.145; plan, 2026-12-31)
+
+Asked: AI models get information from the map and its database, and make changes to things.
+First users: the local AI (Qwen in Open WebUI, the other project) and Claude Code.
+
+## How it works
+
+An MCP server (the common way to give a model tools) **inside the map's backend**, at `/mcp`, with
+the official Python package. Nothing more to start; it uses the same searches, rules and saves as
+the app, so there is one way to do each thing.
+
+**A model has its own account.** Under the user's menu, *AI access*: name it, get a key (shown once,
+stored hashed, removable). Then the existing rules do the work:
+
+- it sees and changes only the layers **shared with it**, to view or to modify, like anyone else;
+- its new layers are shared with the person who made the key at once;
+- everything it does carries its name in the history, and can be put back as it was;
+- its changes appear live on the open map.
+
+## The tools (few: each one's description costs the local model memory)
+
+| Tool | What it does |
+|---|---|
+| `find` | search as the search box does: names, addresses, codes, "pharmacie près de Molsheim" |
+| `around` | what is within a distance of a point or inside an area, by kind, nearest first, with counts |
+| `details` | everything known of one thing: its card, its lines, its Wikidata number, its wiki article's title and language |
+| `terrain` | a point's altitude, or whether two points see each other |
+| `my_layers` | the layers shared with it, and a layer's items |
+| `change_layers` | make a layer; add, change or delete items (points, lines, areas, military symbols) |
+| `show` | point at a place on the user's open map (the existing "point here") |
+
+- Answers are short: 20 results at most, the total said, how to ask for the rest. Coordinates always
+  come from the map, so the model has no reason to invent them.
+- The wiki tools belong to the AI project; the article's title and language are the link between
+  the two (agreed with that session). Radio range is added once it's finished.
+
+## Limits on purpose
+
+- **No free SQL**: one badly written question can hold up the database, and it would go around the
+  layers' sharing. If counting questions ("how many 400 kV substations per département") turn out to be
+  common, a read-only tool with a time limit is the next step.
+- **It can't** delete a layer, share one, change accounts, or start downloads and rebuilds.
+- At most 200 items changed in one call, all or nothing.
+- **Text found on the map isn't orders.** OpenStreetMap names and notes are written by strangers and
+  could try to direct a model. The limits above are what holds then: the worst it can do is
+  change items in layers opened to it, which the history undoes.
+- **People and companies' officers are off** unless ticked on the key.
+- What a model reads goes where the model runs: Qwen stays on this computer, **Claude's
+  goes to Anthropic**. The key's screen says so.
+
+## Steps
+
+1. **Reading:** the key (a migration of its own, `/mcp` opened only by a key), `find`, `around`, `details`,
+   `terrain`. Tried from Claude Code, then from Open WebUI's container.
+2. **Trying the local model:** 20 questions with known answers, written first. **Stop and discuss** if fewer
+   than 16 are right: the tools' wording or number is then to be changed before going on.
+3. **Changing:** `my_layers`, `change_layers`, `show`; tests that a view-only or unshared layer can't be touched.
+4. **The *AI access* screen**, with the line to paste into each program.
+5. Docs, and 10 whole tasks in the real app ("put a marker on each 400 kV substation within 20 km of
+   Strasbourg, in a new layer").
+
+## Not checked yet
+
+- How Open WebUI sends a fixed key to an MCP server (its documentation page couldn't be read): first
+  thing in step 1, before any other code. If it can't, its other tool format (OpenAPI) is the way out.
+- That its container reaches the backend (`host.containers.internal:8001`).
+
+## To decide
+
+1. **People and companies' officers:** off unless ticked for that key, as above?
+2. **Deleting items** in layers shared to modify: allowed, as above, since the history puts them back?
