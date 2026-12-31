@@ -1,0 +1,82 @@
+"""Fork: France's building heights, from IGN's BD TOPO, one département at a time: its
+archive downloaded (300 MB on average), its buildings' outlines and heights kept
+(<FOLDER>/fr-67.heights, 25 MB on average), the rest deleted (2 GB unpacked). The
+next background map made takes them (basemap.py; tools/basemap: BuildingHeights.java).
+Fetched by hand: 30 GB of downloads, for a map that works without."""
+
+from __future__ import annotations
+
+import re
+import shutil
+import sys
+from pathlib import Path
+
+from data_folders import DOWNLOADS_DIR
+
+from . import docker
+from .departements import area_name, unit_code, unit_name
+from .ign_downloads import download_archive, editions, first_served, unpack
+
+FOLDER = DOWNLOADS_DIR / "building-heights"
+SUFFIX = ".heights"
+DATASET = "BDTOPO"
+# Every theme, in a GeoPackage, Lambert 93 (IGN has no smaller one with the buildings).
+EDITION = re.compile(
+    r"^BDTOPO_(\d+)-(\d+)_TOUSTHEMES_GPKG_LAMB93_D(\w{3})_(\d{4}-\d{2}-\d{2})$"
+)
+WANTED = "*.gpkg"
+# The backend's step that keeps the buildings (its Python has the geometry libraries).
+MODULE = "src.fork.background_build.building_heights"
+
+
+def files() -> list[Path]:
+    """The départements' files there are."""
+    return sorted(FOLDER.glob(f"*{SUFFIX}"))
+
+
+def command_building_heights(args) -> None:
+    """The heights of these départements, those not there yet (building-heights)."""
+    codes = [unit_code(typed) for typed in args.dept]
+    missing = [code for code in codes if not file_of(code).exists()]
+    say(f"{len(codes) - len(missing)} of {len(codes)} départements already there.")
+    for n, code in enumerate(missing, 1):
+        say(f"[{n}/{len(missing)}] {unit_name(code)} ({code})")
+        fetch_departement(code, args.gdal_image)
+
+
+def file_of(code: str) -> Path:
+    return FOLDER / f"{area_name(code)}{SUFFIX}"
+
+
+def fetch_departement(code: str, gdal_image: str) -> None:
+    """One département's file. Its work folder is kept if it stops: the download goes
+    on from there."""
+    resource = first_served(editions(DATASET, EDITION, code))
+    if resource is None:
+        raise RuntimeError(f"IGN serves no buildings of département {code}.")
+    work = FOLDER / f".{area_name(code)}"
+    unpacked = work / "unpacked"
+    unpacked.mkdir(parents=True, exist_ok=True)
+    archive = download_archive(resource, work)
+    unpack(archive, unpacked, WANTED, gdal_image)
+    [gpkg] = unpacked.rglob(WANTED)
+    keep_buildings(gpkg, file_of(code))
+    shutil.rmtree(work)
+
+
+def keep_buildings(gpkg: Path, out: Path) -> None:
+    """The buildings' heights out of a GeoPackage under FOLDER, into a file there."""
+    paths = [f"/work/{path.relative_to(FOLDER)}" for path in (gpkg, out)]
+    python = "/app/.venv/bin/python"
+    # As root: the backend image's Python is root's.
+    docker.run_service(
+        "backend",
+        [python, "-m", MODULE, *paths],
+        FOLDER,
+        at="/work",
+        as_root=True,
+    )
+
+
+def say(message: str) -> None:
+    print(message, file=sys.stderr)

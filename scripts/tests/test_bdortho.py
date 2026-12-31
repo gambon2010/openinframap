@@ -10,7 +10,7 @@ import fake_pmtiles
 import pytest
 
 import netsafe
-from offline_maps import bdortho, cli
+from offline_maps import bdortho, cli, ign_downloads
 from offline_maps.bdortho import archive, service, tiles, units
 from offline_maps.departements import DEPARTEMENTS
 
@@ -139,7 +139,7 @@ def test_the_archive_parts_in_order(monkeypatch):
             ]
         ),
     )
-    parts, md5 = service.archive_files("BDORTHO_2-0_RVB")
+    parts, md5 = ign_downloads.archive_files("BDORTHO_2-0_RVB")
     assert parts == [(f"{base}.7z.001", 10), (f"{base}.7z.002", 20)]
     assert md5 == f"{base}.md5"
 
@@ -230,12 +230,14 @@ def test_a_damaged_part_is_downloaded_again(tmp_path, range_server, monkeypatch)
     RangeServer.drops = 0
     good = hashlib.md5(RangeServer.BODY).hexdigest()
     monkeypatch.setattr(
-        archive, "archive_files", lambda r: ([(range_server + "/a.7z.001", 1)], "md5")
+        ign_downloads,
+        "archive_files",
+        lambda r: ([(range_server + "/a.7z.001", 1)], "md5"),
     )
-    monkeypatch.setattr(archive, "expected_md5", lambda url: {"a.7z.001": good})
+    monkeypatch.setattr(ign_downloads, "expected_md5", lambda url: {"a.7z.001": good})
     # A part left from before, damaged (wrong bytes, complete size).
     (tmp_path / "a.7z.001").write_bytes(b"x" * len(RangeServer.BODY))
-    first = archive.download_archive("BDORTHO_X", tmp_path)
+    first = ign_downloads.download_archive("BDORTHO_X", tmp_path)
     assert first.name == "a.7z.001" and first.read_bytes() == RangeServer.BODY
 
 

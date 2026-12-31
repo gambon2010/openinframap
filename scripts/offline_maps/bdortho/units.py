@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from ..departements import DEPARTEMENTS
+from ..departements import DEPARTEMENTS, area_name
 from ..sources import AERIAL_FIRST_ZOOM, EARTH_CIRCUMFERENCE_M, SOURCES
 from .service import EDITION
 
@@ -17,11 +17,6 @@ ARCHIVE_BYTES_PER_KM2 = SOURCES["fr_ign"].read_per_km2
 WEBP_TILE_BYTES = SOURCES["fr_ign"].tile_bytes
 # A département's work folder (kept between runs: a stopped download goes on).
 WORK_PREFIX = ".bdortho-"
-
-
-def area_name(code: str) -> str:
-    """A département's file name: fr-67 (<area>.sat-detailed-fr_ign.pmtiles)."""
-    return f"fr-{code.lower()}"
 
 
 def unit_file(folder: Path, code: str) -> Path:
@@ -57,15 +52,6 @@ def unit_estimate(codes: list[str], maxzoom: int) -> dict:
         "bytes": sum(tiles_of(c, maxzoom) for c in codes) * WEBP_TILE_BYTES,
         "download": sum(DEPARTEMENTS[c][1] for c in codes) * ARCHIVE_BYTES_PER_KM2,
     }
-
-
-def unit_name(code: str) -> str:
-    return DEPARTEMENTS[code][0]
-
-
-def unit_code(typed: str) -> str:
-    """A département's code as typed ("2a", "1"): "2A", "01"."""
-    return typed.upper() if typed[-1:].isalpha() else typed.zfill(2)
 
 
 def unit_of(file_area: str) -> str | None:

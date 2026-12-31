@@ -22,6 +22,8 @@ from .tiles import PIXELS, TileLayer, children, ground_stretch, layer_tiles, til
 
 LAYER = "buildings_large"
 SOURCE_LAYER = "buildings"  # the background map's
+# A building's height there, and "ign" when it's IGN's (tools/basemap: BuildingHeights).
+HEIGHT = ("height", "height_source")
 FULL_ZOOM = 15
 BLOCK_ZOOM = 12
 # The smallest building shown at each zoom: about 4 pixels across there (Planetiler's
@@ -41,7 +43,7 @@ def block_buildings(tiles: dict[tuple[int, int], dict[str, Any]], bx: int, by: i
     with their area on the ground: those big enough to show at some zoom. `tiles`:
     the block's zoom 15 tiles, decoded in metres, by (x, y)."""
     pieces: dict[int, list[BaseGeometry]] = {}
-    heights: dict[int, float] = {}
+    heights: dict[int, dict[str, Any]] = {}
     for x, y in children(BLOCK_ZOOM, bx, by, FULL_ZOOM):
         for f in tiles.get((x, y), {}).get(SOURCE_LAYER, {}).get("features", []):
             props = f.get("properties", {})
@@ -51,8 +53,8 @@ def block_buildings(tiles: dict[tuple[int, int], dict[str, Any]], bx: int, by: i
             if geom.is_empty:
                 continue
             pieces.setdefault(int(f["id"]), []).append(geom if geom.is_valid else geom.buffer(0))
-            if isinstance(props.get("height"), (int, float)):
-                heights[int(f["id"])] = float(props["height"])
+            if "height" in props:
+                heights[int(f["id"])] = {name: props[name] for name in HEIGHT if name in props}
     stretch = ground_stretch(BLOCK_ZOOM, by) ** 2
     smallest = min(MIN_AREA_M2.values())
     found = []
@@ -60,7 +62,9 @@ def block_buildings(tiles: dict[tuple[int, int], dict[str, Any]], bx: int, by: i
         geom = parts[0] if len(parts) == 1 else unary_union(parts)
         area = geom.area * stretch
         if area >= smallest and geom.geom_type in ("Polygon", "MultiPolygon"):
-            found.append({"id": building_id, "geom": geom, "area": area, "height": heights.get(building_id)})
+            found.append(
+                {"id": building_id, "geom": geom, "area": area, "height": heights.get(building_id, {})}
+            )
     return found
 
 
@@ -82,7 +86,4 @@ def block_tiles(buildings: list[dict[str, Any]], bx: int, by: int) -> list[tuple
 
 def properties(building: dict[str, Any]) -> dict[str, Any]:
     """What the map reads of a building: its kind, area and height when known."""
-    props: dict[str, Any] = {"kind": "building", "area_m2": round(building["area"])}
-    if building["height"] is not None:
-        props["height"] = building["height"]
-    return props
+    return {"kind": "building", "area_m2": round(building["area"])} | building["height"]

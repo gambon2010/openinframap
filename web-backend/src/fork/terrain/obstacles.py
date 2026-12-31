@@ -1,10 +1,13 @@
 """Fork: what stands on the ground along a line of sight (sight.py): the terrain's
 elevations are the bare ground (IGN's model in France), so buildings and trees are
 added from the background map's own tiles (zoom 15: every building, forest and wood
-areas). A building stands as high as OpenStreetMap says, else as high as the line of
-sight's card says (8 m at first); trees as high as it says (15 m at first): the
+areas). A building stands as high as the map says (OpenStreetMap, or IGN in France),
+else as high as the line of sight's card says (5 m at first); trees as high as it says (15 m at first): the
 background map has no tree heights. Each tile is decoded once (a spatial index over
-its shapes) and kept a while: a line crosses many points of the same tile."""
+its shapes) and kept a while: a line crosses many points of the same tile.
+
+A building drawn with its parts (a nave, a spire) stands as they do, not as one block of
+its tallest: as in the 3D view (web/src/fork/modules/buildings/parts.ts)."""
 
 from __future__ import annotations
 
@@ -13,6 +16,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 import mapbox_vector_tile  # type: ignore[import-untyped]
+import numpy as np
 import shapely
 
 from ..background import ARCHIVES, unzipped
@@ -21,6 +25,9 @@ ZOOM = 15  # the background map's tiles holding every building
 EXTENT = 4096  # a vector tile's coordinates across
 FOREST_KINDS = ("forest", "wood")
 CACHED_TILES = 256
+# A part with more than this open under it (an arch, the Eiffel Tower's first floor)
+# doesn't stop what passes below; with less (an arcade), it stands as if on the ground.
+PASSAGE_M = 10.0
 
 
 @dataclass(frozen=True)
@@ -42,15 +49,28 @@ class Heights:
 
 @dataclass(frozen=True)
 class Standing:
-    """A building or a wood in a tile: its kind, and its height if the map gives one."""
+    """A building, a part of one or a wood in a tile: its kind, its height if the map
+    gives one, and the height it starts at (a part on top of another)."""
 
     kind: str
     height: float | None
+    base: float = 0.0
 
     def obstacle(self, heights: Heights) -> Obstacle:
         if self.height is not None:
             return Obstacle(self.height, self.kind)
         return Obstacle(heights.trees if self.kind == "trees" else heights.buildings, self.kind)
+
+
+def tallest(standing: list[Standing], heights: Heights) -> Obstacle:
+    """The tallest of what stands at one place, reached from the ground up: a part over
+    an open passage isn't."""
+    top = NOTHING
+    for each in sorted(standing, key=lambda s: s.base):
+        obstacle = each.obstacle(heights)
+        if each.base <= top.height + PASSAGE_M and obstacle.height > top.height:
+            top = obstacle
+    return top
 
 
 def obstacles_at(points: list[tuple[float, float]], heights: Heights = Heights()) -> list[Obstacle]:
@@ -93,13 +113,11 @@ class TileShapes:
     def at(self, positions: list[tuple[float, float]], heights: Heights = Heights()) -> list[Obstacle]:
         """The tallest obstacle at each position."""
         points = shapely.points(positions)
-        found = [NOTHING] * len(positions)
+        there: list[list[Standing]] = [[] for _ in positions]
         point_index, shape_index = self.tree.query(points, predicate="within")
         for p, s in zip(point_index, shape_index):
-            obstacle = self.standing[s].obstacle(heights)
-            if obstacle.height > found[p].height:
-                found[p] = obstacle
-        return found
+            there[p].append(self.standing[s])
+        return [tallest(standing, heights) if standing else NOTHING for standing in there]
 
 
 @lru_cache(maxsize=CACHED_TILES)
@@ -116,9 +134,10 @@ def shapes_of(layers: dict) -> TileShapes:
     """A decoded tile's buildings and forests, as obstacles."""
     shapes: list[shapely.Geometry] = []
     standing: list[Standing] = []
-    for feature in layers.get("buildings", {}).get("features", []):
-        shapes.append(shapely.geometry.shape(feature["geometry"]))
-        standing.append(Standing("building", building_height(feature["properties"])))
+    for shape, properties in standing_buildings(layers.get("buildings", {}).get("features", [])):
+        shapes.append(shape)
+        base = metres(properties, "min_height") or 0.0
+        standing.append(Standing("building", metres(properties, "height"), base))
     for feature in layers.get("landuse", {}).get("features", []):
         if feature["properties"].get("kind") in FOREST_KINDS:
             shapes.append(shapely.geometry.shape(feature["geometry"]))
@@ -126,7 +145,29 @@ def shapes_of(layers: dict) -> TileShapes:
     return TileShapes(shapes, standing, shapely.STRtree(shapes))
 
 
-def building_height(properties: dict) -> float | None:
-    """A building's height as OpenStreetMap gives it (through Protomaps), if it does."""
-    height = properties.get("height")
-    return float(height) if isinstance(height, int | float) and height > 0 else None
+def standing_buildings(features: list[dict]) -> list[tuple[shapely.Geometry, dict]]:
+    """The buildings without parts, and the others' parts (their shape, their
+    properties)."""
+    whole: list[tuple[shapely.Geometry, dict]] = []
+    parts: list[tuple[shapely.Geometry, dict]] = []
+    for feature in features:
+        properties = feature["properties"]
+        entry = (shapely.geometry.shape(feature["geometry"]), properties)
+        if properties.get("kind") == "building":
+            whole.append(entry)
+        # Tagged building:part=no, it's an outline, not a part (the Eiffel Tower's).
+        elif properties.get("kind") == "building_part" and properties.get("kind_detail") != "no":
+            parts.append(entry)
+    if not parts or not whole:
+        return whole + parts
+    # A point inside each part: its corners often lie on the building's own edge.
+    inside = shapely.point_on_surface(np.array([shape for shape, _ in parts], dtype=object))
+    outlines = shapely.STRtree([shape for shape, _ in whole])
+    with_parts = set(outlines.query(inside, predicate="within")[1].tolist())
+    return [entry for i, entry in enumerate(whole) if i not in with_parts] + parts
+
+
+def metres(properties: dict, name: str) -> float | None:
+    """A height the map gives, if it does."""
+    value = properties.get(name)
+    return float(value) if isinstance(value, int | float) and value > 0 else None

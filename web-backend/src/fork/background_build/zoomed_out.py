@@ -305,7 +305,12 @@ def write(path: Path, background_map: Path, source: Archive, tiles: list[tuple[i
                 "vector_layers": [
                     {
                         "id": buildings.LAYER,
-                        "fields": {"kind": "String", "height": "Number", "area_m2": "Number"},
+                        "fields": {
+                            "kind": "String",
+                            "height": "Number",
+                            "height_source": "String",
+                            "area_m2": "Number",
+                        },
                     },
                     {"id": roads.LAYER, "fields": {k: "String" for k in roads.KEPT}},
                     {

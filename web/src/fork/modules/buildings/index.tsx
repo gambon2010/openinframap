@@ -65,10 +65,11 @@ const buildingTitle = () => t('buildings.building', 'Building')
 function BuildingCard({ feature }: { feature: MapGeoJSONFeature }) {
   const named = useLoaded(buildingNames, feature)
   const area = useMemo(() => groundArea(feature), [feature])
-  const { height, min_height } = feature.properties
+  const { height, height_source, min_height } = feature.properties
+  const from = height_source === 'ign' ? ' (IGN)' : ''
   const rows: DetailsRow[] = [
     [t('buildings.number', 'Number'), named?.number],
-    [t('buildings.height', 'Height'), typeof height === 'number' && `${Math.round(height)} m`],
+    [t('buildings.height', 'Height'), typeof height === 'number' && `${Math.round(height)} m${from}`],
     [
       t('buildings.starts-at', 'Starts at'),
       typeof min_height === 'number' && min_height > 0 && `${Math.round(min_height)} m`

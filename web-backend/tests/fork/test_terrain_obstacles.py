@@ -12,8 +12,11 @@ def test_buildings_and_trees_stand_where_they_are_the_tallest_counts():
     layers = {
         "buildings": {
             "features": [
-                {"geometry": square(100, 100, 50), "properties": {"height": 31}},
-                {"geometry": square(1000, 1000, 50), "properties": {}},  # no height: standard
+                {"geometry": square(100, 100, 50), "properties": {"kind": "building", "height": 31}},
+                {
+                    "geometry": square(1000, 1000, 50),
+                    "properties": {"kind": "building"},
+                },  # no height: standard
             ]
         },
         "landuse": {
@@ -34,6 +37,31 @@ def test_buildings_and_trees_stand_where_they_are_the_tallest_counts():
     # Taller trees asked for: the house's standard height stays as asked.
     taller = shapes.at([(1020, 1020)], obstacles.Heights(trees=5.0, buildings=12.0))
     assert taller[0] == obstacles.Obstacle(12.0, "building")
+
+
+def part(shape: dict, **properties) -> dict:
+    return {"geometry": shape, "properties": {"kind": "building_part", "kind_detail": "yes"} | properties}
+
+
+def test_a_landmark_stands_as_its_parts_do():
+    cathedral = {"geometry": square(0, 0, 1000), "properties": {"kind": "building", "height": 142}}
+    house = {"geometry": square(2000, 0, 100), "properties": {"kind": "building", "height": 9}}
+    nave = part(square(0, 0, 1000), height=40)
+    spire = part(square(100, 100, 50), height=142, min_height=40)
+    shapes = obstacles.shapes_of({"buildings": {"features": [cathedral, house, nave, spire]}})
+    found = shapes.at([(500, 500), (120, 120), (2050, 50)])
+    assert [obstacle.height for obstacle in found] == [40, 142, 9]
+
+
+def test_a_part_over_an_open_passage_stops_nothing():
+    # The Eiffel Tower: its outline tagged "no part", a floor 57 m up, a leg.
+    outline = part(square(0, 0, 1000), kind_detail="no", height=330)
+    floor = part(square(0, 0, 1000), height=60, min_height=57)
+    leg = part(square(0, 0, 200), height=57)
+    arcade = part(square(2000, 0, 100), height=20, min_height=4)
+    shapes = obstacles.shapes_of({"buildings": {"features": [outline, floor, leg, arcade]}})
+    found = shapes.at([(500, 500), (100, 100), (2050, 50)])
+    assert [obstacle.height for obstacle in found] == [0, 60, 20]
 
 
 def test_a_point_s_place_in_its_zoom_15_tile():

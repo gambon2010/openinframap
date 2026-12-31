@@ -77,7 +77,7 @@ def test_a_building_cut_at_tile_edges_is_joined_then_measured(paris):
     whole = (4096 - 3600 + 500) * 600
     assert found[1]["area"] == pytest.approx(ground_m2(whole), rel=0.01)
     assert found[1]["geom"].geom_type == "Polygon"  # one shape, no seam
-    assert found[1]["height"] == 30
+    assert found[1]["height"] == {"height": 30}
 
 
 def test_each_zoom_has_the_buildings_big_enough_to_see_there(paris):

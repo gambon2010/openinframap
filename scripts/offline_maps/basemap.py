@@ -24,7 +24,7 @@ from data_folders import DATA_DIR, DOWNLOADS_DIR
 from database import DEFAULT_URL
 from stamps import is_current, stamp_of, write_stamp
 
-from . import docker, ui
+from . import building_heights, docker, ui
 from .osm_extract import osm_extract
 from .pmtiles import read_metadata
 
@@ -61,6 +61,9 @@ AREAS_OVER = """
      WHERE geometry && ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(%s), 4326), 3857)
        AND ST_Intersects(geometry, ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(%s), 4326), 3857))
 """
+# The folder of IGN's building heights, as BuildingHeights.java reads it (its
+# FOLDER_PROPERTY).
+BUILDING_HEIGHTS_PROPERTY = "oim.building.heights"
 # Planetiler's memory: its node locations go to a file (mmap, on Docker's disk), the
 # rest in Java's heap; France ran in this, with the computer's other programs.
 JAVA_MEMORY = "8g"
@@ -132,9 +135,10 @@ def make_basemap(
 
 
 def map_stamp(extract: Path, outline: Path, areas: Path | None) -> str:
-    """What a map is made from: the extract and the profile's other inputs, the
-    outline, the numbering areas, the code (this file, the image's)."""
-    data = [extract, *(BASEMAP_DIR / name for name, _, _ in INPUTS)]
+    """What a map is made from: the extract, IGN's building heights and the profile's
+    other inputs, the outline, the numbering areas, the code (this file, the image's)."""
+    inputs = [BASEMAP_DIR / name for name, _, _ in INPUTS]
+    data = [extract, *building_heights.files(), *inputs]
     code = [outline, *MAP_CODE, *([areas] if areas else [])]
     return stamp_of(data, code)
 
@@ -243,15 +247,22 @@ def planetiler_args(
     extract: str, outline: str, out: str, areas: str | None
 ) -> list[str]:
     """Planetiler's command line (paths as the container sees them); with `areas`, the
-    buildings' numbers (tools/basemap/src: BuildingNumbers)."""
+    buildings' numbers (tools/basemap/src: BuildingNumbers); with IGN's building
+    heights if they were fetched (BuildingHeights)."""
     given = [
         f"--{arg}={MOUNT}/downloads/basemap/{name}" for name, _, arg in INPUTS if arg
     ]
     numbers = [f"-D{NUMBERING_AREAS_PROPERTY}={areas}"] if areas else []
+    heights = (
+        [f"-D{BUILDING_HEIGHTS_PROPERTY}={inside(building_heights.FOLDER)}"]
+        if building_heights.files()
+        else []
+    )
     return [
         "java",
         f"-Xmx{JAVA_MEMORY}",
         *numbers,
+        *heights,
         "-jar",
         "/tiles/protomaps-basemap.jar",
         f"--osm_path={extract}",

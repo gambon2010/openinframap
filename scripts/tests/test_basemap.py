@@ -3,7 +3,15 @@ Protomaps' profile from its OpenStreetMap extract."""
 
 import json
 
-from offline_maps import basemap
+import pytest
+
+from offline_maps import basemap, building_heights
+
+
+@pytest.fixture(autouse=True)
+def no_building_heights(tmp_path, monkeypatch):
+    """Whatever was fetched on this computer."""
+    monkeypatch.setattr(building_heights, "FOLDER", tmp_path / "building-heights")
 
 
 def test_planetiler_reads_each_input_from_the_downloads():

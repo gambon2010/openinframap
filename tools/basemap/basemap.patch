@@ -10,3 +10,14 @@
      if (clip != null) {
        registerHandler(clip);
      }
+--- a/tiles/src/main/java/com/protomaps/basemap/layers/Buildings.java
++++ b/tiles/src/main/java/com/protomaps/basemap/layers/Buildings.java
+@@ -111,6 +111,8 @@ public class Buildings implements ForwardingProfile.LayerPostProcessor {
+         .setAttr(HEIGHT_KEY, height.height())
+         .setAttr("sort_rank", 400)
+         .setZoomRange(minZoom, 15);
++      // Fork (openinframap): IGN's height where OpenStreetMap has none (tools/basemap/src).
++      org.openinframap.basemap.BuildingHeights.addTo(feature, sf);
+ 
+       if (kind.equals("building_part")) {
+         // We don't need to set WithMinzoom because that's implicate with the ZoomRange

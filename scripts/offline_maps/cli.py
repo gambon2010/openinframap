@@ -17,6 +17,8 @@ import netsafe
 
 from . import docker
 from .bdortho import TILER_IMAGE, command_bdortho
+from .building_heights import command_building_heights
+from .departements import DEPARTEMENTS
 from .download import MBTiles, cell_exists, download_tiles
 from .estimate import world_cells, world_overview_tiles, worldcover_cells
 from .extract import PMTILES_IMAGE, command_basemap, command_zoomed_out
@@ -336,6 +338,18 @@ def add_map_layers(sub: Commands) -> None:
     p.add_argument("--maps-dir", required=True)
 
     p = sub.add_parser(
+        "building-heights",
+        help="France's building heights (IGN), for the next background map made",
+    )
+    p.add_argument(
+        "--dept",
+        nargs="+",
+        default=list(DEPARTEMENTS),
+        help="département codes (67 2A...; default: all)",
+    )
+    p.add_argument("--gdal-image", default=GDAL_IMAGE, help="for 7-Zip, if not here")
+
+    p = sub.add_parser(
         "zoomed-out",
         help="an area's buildings and roads zoomed out (what its background map leaves out)",
     )
@@ -374,6 +388,7 @@ def run_command(args) -> None:
         "regional": command_regional,
         "detailed": command_detailed,
         "bdortho": command_bdortho,
+        "building-heights": command_building_heights,
         "basemap": command_basemap,
         "zoomed-out": command_zoomed_out,
         "terrain": command_terrain,

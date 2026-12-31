@@ -10,8 +10,7 @@ file per département (<area>.sat-detailed-fr_ign.pmtiles). The archive and the
 images are deleted as soon as they've been used, so the disk holds one
 département's at a time. A département already there to that zoom is skipped.
 
-service.py: IGN's listing; archive.py: the download and extraction; tiles.py: the web
-tiles; units.py: the départements, for the offline maps menu; here: the command."""
+service.py: which edition; archive.py: its images; tiles.py: the web tiles; units.py: the départements, for the offline maps menu; here: the command."""
 
 from __future__ import annotations
 
@@ -23,18 +22,18 @@ from pathlib import Path
 import netsafe
 
 from .. import inventory
+from ..departements import unit_code, unit_name
 from ..gdal import to_pmtiles
+from ..ign_downloads import download_archive
 from ..pmtiles import read_header
-from .archive import download_archive, extract, extracted_images
+from .archive import extract, extracted_images
 from .service import edition_date, latest_edition
 from .tiles import TILER_IMAGE, make_tiles
 from .units import (
     jobs,
     noted,
-    unit_code,
     unit_estimate,
     unit_file,
-    unit_name,
     unit_of,
     units_in,
     work_of,

@@ -149,3 +149,17 @@ DEPARTEMENTS: dict[str, tuple[str, int, tuple[float, float, float, float], str]]
     "94": ("Val-de-Marne", 246, (2.309, 48.688, 2.607, 48.861), "ile-de-france"),
     "95": ("Val-d'Oise", 1244, (1.609, 48.909, 2.591, 49.232), "ile-de-france"),
 }
+
+
+def area_name(code: str) -> str:
+    """A département's file name: fr-67 (<area>.sat-detailed-fr_ign.pmtiles)."""
+    return f"fr-{code.lower()}"
+
+
+def unit_name(code: str) -> str:
+    return DEPARTEMENTS[code][0]
+
+
+def unit_code(typed: str) -> str:
+    """A département's code as typed ("2a", "1"): "2A", "01"."""
+    return typed.upper() if typed[-1:].isalpha() else typed.zfill(2)
