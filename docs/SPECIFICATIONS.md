@@ -139,7 +139,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 7.6 | Gas distribution network (unknown pressure treated as low-pressure distribution); biomethane injection points; ICPE classified installations (Géorisques). | ✅ |
 | 7.7 | ICPE duplicates of OSM power plants: don't drop factories that just have solar panels. | ✅ |
 | 7.8 | Not wanted: HTA/BT poles (clutter). | ✖ |
-| 7.10 | FINESS health establishments, fuel stations (after the OSM equivalents). No duplicate of what the map shows already; where both sources have a site, their details merged. | 🚧 plan `docs/plans/official-sites.md` (2026-12-30): step 1 (one place, one sign) written 2026-12-31 |
+| 7.10 | FINESS health establishments, fuel stations (after the OSM equivalents). No duplicate of what the map shows already; where both sources have a site, their details merged. | ✅ 2026-12-31 (`docs/plans/archive/official-sites.md`): 13,581 places added, 7,322 doubtful ones found by the search only |
 
 ## 8. Critical sites (from OpenStreetMap)
 
@@ -365,10 +365,10 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.142 | Corrections to sites: all made first, then one rebuild, of the sites only. | ✅ (2026-12-29) `rebuild-sql.sh --sites` |
 | 10.143 | The drive plugged into any PC, one setup run, everything starts: local copies of all it needs, Docker included, for Linux and Windows; all the data on it. | ✅ (2026-12-29) with 10.67 |
 | 10.144 | Your own notes on any site of the map. | ✅ (2026-12-30) an item of My layers tied to what it's about, as a status (`model/notes.ts`, `ui/note-row.tsx`): written in a feature's details, a sheet of paper on the map, *Data layers → My layers → Notes* |
-| 10.145 | An access for AI models (an MCP server or the like): they get information from the map and its database, and make changes to things. | 📋 plan `docs/plans/ai-access.md` (2026-12-31) |
-| 10.146 | A rule for which layer shows what: some sites are in OpenInfraMap's layers, others in Critical sites; each thing in one place, merged or separated. | 📋 plan `docs/plans/official-sites.md` (2026-12-30), rule 3 |
-| 10.147 | Shelters (homeless people, asylum seekers, children, women, social residences) as a group of their own, filtered by type. | 📋 plan `docs/plans/official-sites.md` (2026-12-30) |
-| 10.148 | Know what a storage tank holds: said when the data says it, never guessed. | 📋 plan `docs/plans/official-sites.md` (2026-12-30) |
+| 10.145 | An access for AI models (an MCP server or the like): they get information from the map and its database, and make changes to things. | ✅ 2026-12-31 (`docs/plans/archive/ai-access.md`); not tried from Open WebUI with a key yet |
+| 10.146 | A rule for which layer shows what: some sites are in OpenInfraMap's layers, others in Critical sites; each thing in one place, merged or separated. | ✅ 2026-12-31 (`docs/STYLE.md`, *One thing, one place*) |
+| 10.147 | Shelters (homeless people, asylum seekers, children, women, social residences) as a group of their own, filtered by type. | ✅ 2026-12-31 |
+| 10.148 | Know what a storage tank holds: said when the data says it, never guessed. | ✅ 2026-12-31 |
 | 10.149 | Accurate building heights (France), used by the 3D view as well as by the line of sight and radio range. | 📋 plan `docs/plans/signal-propagation.md` (2026-12-31), step 1 |
 | 10.150 | Radio range counts reflections off tall buildings (heard by way of the cathedral without a direct line); landmarks counted by their parts, not as one block (line of sight too). | ✅ (2026-12-31) |
 | 10.151 | The data folders organised so that nothing needed to rebuild the data can be deleted by mistake. | 📋 plan `docs/plans/data-folders.md` (2026-12-31) |

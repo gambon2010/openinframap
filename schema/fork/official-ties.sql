@@ -1,6 +1,6 @@
 -- Fork: which OpenStreetMap object each entry of an official list (extra.official_place:
 -- health places, shelters, fuel stations) is about, the surest clue first
--- (docs/plans/official-sites.md, rule 1, with how right each clue is). After the extra
+-- (docs/plans/archive/official-sites.md, rule 1, with how right each clue is). After the extra
 -- data's tables; official-sites.sql puts the result on the map.
 
 CREATE EXTENSION IF NOT EXISTS unaccent;

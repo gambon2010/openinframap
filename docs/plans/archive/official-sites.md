@@ -1,5 +1,7 @@
 # Health sites, fuel stations, and one place for each thing (plan, 2026-12-30)
 
+Status: **done** (2026-12-31).
+
 Asked (spec 7.10, 10.146): add the official French lists of health sites and fuel stations,
 **with no duplicate of what the map already shows**; where both know a site, merge their
 details. And settle which layer shows what, as some sites are in OpenInfraMap's layers and

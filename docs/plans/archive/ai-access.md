@@ -1,5 +1,7 @@
 # AI models use the map (spec 10.145; plan, 2026-12-31)
 
+Status: **done** (2026-12-31).
+
 Asked: AI models get information from the map and its database, and make changes to things.
 First users: the local AI (Qwen in Open WebUI, the other project) and Claude Code.
 
@@ -65,8 +67,11 @@ shows the program's name. Then the existing rules do the work:
 3. **Changing** (done 2026-12-31): `my_layers`, `change_layers`, `show`; tests that a view-only or unshared layer can't be
    touched, and that nothing is deleted without the tick.
 4. **The *AI access* screen** (done 2026-12-31), with the line to paste into each program.
-5. Docs, and 10 whole tasks in the real app ("put a marker on each 400 kV substation within 20 km of
-   Strasbourg, in a new layer").
+5. **Ten whole tasks** (done 2026-12-31), "put a marker on each 400 kV substation within 20 km of Strasbourg, in a new
+   layer" and nine like it, with Qwen: all ten right in the end, but markers came with no name and made-up military
+   symbols. The tool's fault: the model server has the fields written in the tool's order, the required ones first, so
+   a name put before the point was lost. A new item's name, shape and points are required now: tried again, four
+   of four right at the first change, 19 to 40 seconds each.
 
 ## Not checked yet
 
@@ -74,5 +79,8 @@ shows the program's name. Then the existing rules do the work:
   its code by the AI project's session, not tried with a real server. (Its container does reach the backend.)
 
 ## Decided (2026-12-31)
+
+A layer a program makes belongs to whoever added the program, who can share or delete it whatever becomes of the
+program.
 
 People and companies' officers aren't hidden; deleting is a permission of its own.

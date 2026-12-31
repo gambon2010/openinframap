@@ -1,4 +1,4 @@
-"""Fork: the kinds of thing the AI programs' tools know (docs/plans/ai-access.md), by the
+"""Fork: the kinds of thing the AI programs' tools know (docs/plans/archive/ai-access.md), by the
 name said to the model: where each is kept. Critical sites and points of interest have
 kinds of their own ("hospital", "pharmacie"), named as in the search box
 (../search/nearby.py)."""

@@ -1,4 +1,4 @@
-"""Fork: the MCP server and its tools (docs/plans/ai-access.md). Each tool's docstring is what
+"""Fork: the MCP server and its tools (docs/plans/archive/ai-access.md). Each tool's docstring is what
 the model reads: short, as it takes up its memory."""
 
 import json

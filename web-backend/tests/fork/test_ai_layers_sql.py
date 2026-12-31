@@ -7,9 +7,10 @@ import uuid
 
 import asyncpg  # type: ignore[import-untyped]
 import pytest
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from src.fork.ai.layers import ItemChange, LayerChanges, NewItem, change_layers, my_layers
+from src.fork.ai.layers import ItemChange, LayerChanges, NewItem, change_layers, my_layers, new_item
 from src.fork.ai.refusal import Refused
 from src.fork.auth.programs import Program
 from src.fork.userdata import installation
@@ -23,6 +24,8 @@ SERVER = "postgresql://postgres:postgres@127.0.0.1:5432"
 ANN = User("1", "Ann")
 SHARED, VIEWED, PRIVATE = (str(uuid.uuid4()) for _ in range(3))
 ITEM = str(uuid.uuid4())
+POST = NewItem(shape="point", points=[(48.6, 7.7)], name="Post")
+HALF_A_LINE = NewItem(shape="line", points=[(48.6, 7.7)], name="Line")
 
 
 def program(**rights: bool) -> Program:
@@ -100,9 +103,9 @@ def test_items_are_added_and_changed_as_the_app_makes_them(run):
         asked = LayerChanges(
             layer="Units",
             add=[
-                NewItem(name="Poste", point=(48.65, 7.75), color="#ff0000"),
-                NewItem(point=(48.66, 7.76), symbol="SFGPUCI----D---"),
-                NewItem(area=corners, note="Zone"),
+                NewItem(shape="point", points=[(48.65, 7.75)], name="Poste", color="#ff0000"),
+                NewItem(shape="point", points=[(48.66, 7.76)], name="1st", symbol="SFGPUCI----D---"),
+                NewItem(shape="area", points=corners, name="Zone"),
             ],
             change=[ItemChange(id=ITEM, note="Moved", point=(48.6, 7.8))],
         )
@@ -112,7 +115,7 @@ def test_items_are_added_and_changed_as_the_app_makes_them(run):
         marker, symbol, area = (items[added] for added in done["added"])
         assert marker["properties"] == {"kind": "marker", "name": "Poste", "color": "#ff0000"}
         assert marker["geometry"]["coordinates"] == [7.75, 48.65]
-        assert symbol["properties"] == {"kind": "symbol", "sidc": "SFGPUCI----D---"}
+        assert symbol["properties"] == {"kind": "symbol", "sidc": "SFGPUCI----D---", "name": "1st"}
         ring = area["geometry"]["coordinates"][0]
         assert len(ring) == 4 and ring[0] == ring[-1] == [7.7, 48.5]
         # What isn't said stays as it was.
@@ -122,11 +125,12 @@ def test_items_are_added_and_changed_as_the_app_makes_them(run):
     run(test)
 
 
-def test_a_new_layer_is_its_makers_too(run):
+def test_a_new_layer_is_its_makers_and_the_program_may_change_it(run):
     async def test(db) -> None:
-        asked = LayerChanges(new_layer="Substations", add=[NewItem(point=(48.6, 7.7))])
+        asked = LayerChanges(new_layer="Substations", add=[POST])
         made = (await change_layers(db, program(), asked))["layer"]
-        assert (await visible_layers(db, ANN))[made] == "modify"
+        assert (await visible_layers(db, ANN))[made] == "owner"
+        assert (await visible_layers(db, program().user))[made] == "modify"
 
     run(test)
 
@@ -134,13 +138,13 @@ def test_a_new_layer_is_its_makers_too(run):
 @pytest.mark.parametrize(
     "asked, why",
     [
-        (LayerChanges(layer="Plans", add=[NewItem(point=(48, 7))]), "can't be changed"),
-        (LayerChanges(layer="Private", add=[NewItem(point=(48, 7))]), "No layer"),
+        (LayerChanges(layer="Plans", add=[POST]), "can't be changed"),
+        (LayerChanges(layer="Private", add=[POST]), "No layer"),
         (LayerChanges(layer="Units", delete=[ITEM]), "hasn't allowed this program to delete"),
         (LayerChanges(layer="Units", new_layer="Other"), "not both"),
         (LayerChanges(layer="Units"), "Nothing to change"),
-        (LayerChanges(layer="Units", add=[NewItem(point=(48, 7))] * 201), "at most 200"),
-        (LayerChanges(layer="Units", add=[NewItem(point=(48, 7)), NewItem()]), "one of point"),
+        (LayerChanges(layer="Units", add=[POST] * 201), "at most 200"),
+        (LayerChanges(layer="Units", add=[POST, HALF_A_LINE]), "can't make one line"),
         (LayerChanges(layer="Units", change=[ItemChange(id="other", name="X")]), "No item"),
     ],
 )
@@ -174,3 +178,15 @@ def test_it_deletes_only_with_the_right_and_never_whats_locked(run):
         assert await features_json(db, [SHARED]) == []
 
     run(test)
+
+
+@pytest.mark.parametrize("made_up", ["GEGFN----XXXXX", "hospital", "SFGP"])
+def test_a_made_up_symbol_is_refused(made_up):
+    with pytest.raises(ValidationError):
+        NewItem(shape="point", points=[(48.66, 7.76)], name="1st", symbol=made_up)
+
+
+@pytest.mark.parametrize("shape, count", [("point", 2), ("line", 1), ("area", 2)])
+def test_a_shape_with_the_wrong_number_of_points_is_refused(shape, count):
+    with pytest.raises(Refused, match="Nothing was changed"):
+        new_item(NewItem(shape=shape, points=[(48.66, 7.76)] * count, name="Zone"))

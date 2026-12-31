@@ -860,6 +860,8 @@ source.
 of electricity, gas, biomethane and ICPE (each with its size and download time), or
 pass `--extra` (all) or `--extra-only gas,icpe`. Later:
 `uv run --project scripts scripts/extra_data.py import --choose gas,icpe`.
+The health places, shelters and fuel stations (`import fr-finess fr-fuel`, a new list a month) are put on the map
+by `scripts/rebuild-sql.sh --sites` after the import.
 Rebuilding a region keeps its extra data: it's saved to `data/downloads/extra/` before the
 database is wiped and put back afterwards, without downloading it again. The raw
 downloads are kept too (`data/downloads/extra/agence-ore/`), so importing again, or for

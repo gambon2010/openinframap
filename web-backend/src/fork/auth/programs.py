@@ -1,5 +1,5 @@
 """
-Fork: the programs an AI model reaches the map by (docs/plans/ai-access.md): each has an
+Fork: the programs an AI model reaches the map by (docs/plans/archive/ai-access.md): each has an
 account of its own, that nobody logs in with, and a key that opens /mcp (../ai/) and
 nothing else. Whoever adds one says what it may do; the layers it sees are those shared
 with it, as for anyone (../userdata/access.py).
@@ -42,7 +42,7 @@ NOTE_USE_EVERY = "1 minute"
 @dataclass(frozen=True)
 class Program:
     user: User
-    # Whose it is: what it makes is shared with them.
+    # Whose it is: the layers it makes are theirs.
     made_by: int
     may_read: bool
     may_change: bool

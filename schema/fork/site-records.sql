@@ -11,7 +11,7 @@ CREATE OR REPLACE FUNCTION oim_record_reach() RETURNS float LANGUAGE sql IMMUTAB
 -- activities have to say for it to be such a place: a company at an airport isn't the
 -- airport, a workshop beside a hospital isn't the hospital. NULL: anything. inside_only: a
 -- neighbour is most often another company (a scrapyard beside a landfill, a sorting centre
--- beside a wastewater plant). Tried on France, 2026-12-31: docs/plans/official-sites.md.
+-- beside a wastewater plant). Tried on France, 2026-12-31: docs/plans/archive/official-sites.md.
 CREATE OR REPLACE VIEW icpe_place_rule (place_kind, trade, activity, inside_only) AS VALUES
     ('landfill', '^(08|38|42|43|84)', 'd[ée]chets (non )?(dangereux|inertes)', true),
     ('silo', NULL, '\msilos?\M', false),

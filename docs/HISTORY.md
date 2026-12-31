@@ -3260,3 +3260,25 @@ critical sites, power lines, telecoms and pipelines in, was missing from the dat
 two exports: the depots had been made again by hand (`DROP TABLE depot CASCADE` deletes what reads it)
 without the search after them, and the search says nothing when its table isn't there. `export-db.sh` now
 checks that every table and view the SQL files make exists (`missing_tables`).
+
+
+## The official lists on the map (2026-12-31)
+
+France's lists of health places and shelters (FINESS) and of fuel stations, matched with what
+OpenStreetMap has: 43,967 of their 64,922 entries are places of the map, 13,581 are new signs, 7,322 are in
+doubt and only found by the search. The rules, the results by kind and how right they are:
+`docs/plans/archive/official-sites.md`.
+
+- **Why doubtful ones aren't drawn:** two signs for one hospital mislead more than none, and the list's
+  positions are often its postal address.
+- **One thing, one place:** storage tanks moved to Oil & Natural Gas, dams to Water; a classified
+  installation is an entry in its place's card, with a dot only where nothing else shows it.
+- **Shelters** have a colour and a tick box per type; one can be of several.
+- **Found when looking at the real app:** the cards showed nothing of the lists, the server failing on each
+  (one parameter used as a number and as text). The query's tests now run it on the real database.
+
+## The map for AI models (2026-12-31)
+
+An MCP server in the backend, a key per program, tried with a local model (Qwen) on 20 questions and ten
+tasks: `docs/plans/archive/ai-access.md`. *Why its tools' fields are required:* a model server that has them
+written in the schema's order loses the optional ones placed before what the model starts with.

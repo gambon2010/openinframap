@@ -1,4 +1,4 @@
--- Fork: what was settled by hand of the official lists' entries (docs/plans/official-sites.md,
+-- Fork: what was settled by hand of the official lists' entries (docs/plans/archive/official-sites.md,
 -- step 6), by official number: kept across updates of the lists. Read by official-ties.sql.
 --
 --   verdict  place  it's an OpenStreetMap object (osm_id: n, w or r and its number)

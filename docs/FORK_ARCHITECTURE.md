@@ -445,7 +445,7 @@ every route but logging in needs a session):
   routes (`loom_input.py`, `transit_lines.py`), its tiles packed into
   `<area>.transit.pmtiles` with tunnels marked (`loom_tiles.py`) and each line's stops
   (`line_stops.py`); `tiles.py` their tile geometry);
-- `ai/`, the map for AI models (`docs/plans/ai-access.md`): an MCP server at `/mcp`, run with the app.
+- `ai/`, the map for AI models (`docs/plans/archive/ai-access.md`): an MCP server at `/mcp`, run with the app.
   `server.py` (its tools, as a model is told of them; an answer has 15 seconds), `kinds.py` (what can be looked
   for, by the words people use), `areas.py` (around a point, a commune, a département), `things.py` (what's
   there), `layers.py` (the user's layers, through the same rules, saves and history as the browser's),

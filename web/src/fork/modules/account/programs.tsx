@@ -1,4 +1,4 @@
-// Fork: the AI access window (the account's menu; docs/plans/ai-access.md): the programs an
+// Fork: the AI access window (the account's menu; docs/plans/archive/ai-access.md): the programs an
 // AI model reaches the map by, what each may do, and its key, shown once. Backend:
 // /auth/programs (web-backend/src/fork/auth/programs.py).
 import { type FormEvent, useCallback, useEffect, useState } from 'react'

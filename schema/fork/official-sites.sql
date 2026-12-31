@@ -1,4 +1,4 @@
--- Fork: the official lists' entries on the map (docs/plans/official-sites.md): each one tied
+-- Fork: the official lists' entries on the map (docs/plans/archive/official-sites.md): each one tied
 -- to a site (official-ties.sql), or a new site of its own when that's sure, or in doubt:
 -- found by the search only. The sites' table (site_feature: sites.sql) is changed here, and
 -- put back as it was first: run again after an update of a list.

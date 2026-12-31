@@ -1,5 +1,5 @@
 """
-Fork: the map for AI models (docs/plans/ai-access.md): an MCP server at /mcp, the common way
+Fork: the map for AI models (docs/plans/archive/ai-access.md): an MCP server at /mcp, the common way
 to give a model tools, inside the backend. A program (Open WebUI, Claude Code) reaches it with
 its key (../auth/programs.py), which says who it is and what it may do.
 

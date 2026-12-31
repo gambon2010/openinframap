@@ -3,7 +3,7 @@ and changed through the rules and the history everyone's changes go through
 (../userdata/access.py, changes.py)."""
 
 import uuid
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 from sqlalchemy import text
@@ -17,7 +17,13 @@ from ..userdata.news import features_json, layers_json, visible_layers
 from .refusal import Refused
 
 MOST_CHANGED = 200
+MOST_POINTS = 10_000
+# How many points each shape takes, at least and at most.
+POINTS_OF = {"point": (1, 1), "line": (2, MOST_POINTS), "area": (3, MOST_POINTS)}
 NOTE_IN_HISTORY = "By an AI program"
+
+# A MIL-STD-2525C code: its scheme, whose it is, where it moves, present or planned, then what it is.
+SYMBOL_CODE = r"^[SGWIOE][PUAFNSHGWMDLJKO*-][A-Z*-][APCDXF*-][A-Z0-9*-]{6,11}$"
 
 Point = tuple[Annotated[float, Field(ge=-90, le=90)], Annotated[float, Field(ge=-180, le=180)]]
 
@@ -31,13 +37,20 @@ class Looks(BaseModel):
 
 
 class NewItem(Looks):
-    """One of: point (a marker, or a military symbol), line, area. Points are [lat, lon]."""
+    """A marker (or a military symbol) at a point, a line, or an area."""
 
-    point: Point | None = None
-    line: Annotated[list[Point] | None, Field(min_length=2)] = None
-    area: Annotated[list[Point] | None, Field(min_length=3)] = None
+    # Required, not "one of point, line or area": some model servers have a model write the
+    # fields in the order of the schema, the required ones first, and what it skips is lost.
+    shape: Literal["point", "line", "area"]
+    points: Annotated[list[Point], Field(min_length=1, description="[lat, lon] each: an area by its corners")]
+    name: Annotated[str, Field(description="written on the map")]
     symbol: Annotated[
-        str | None, Field(pattern=r"^[A-Z*-]{10,15}$", description="MIL-STD-2525C code, for a point")
+        str | None,
+        Field(
+            pattern=SYMBOL_CODE,
+            description="MIL-STD-2525C code. Only when the user asks for a military symbol: without it,"
+            " a point is a plain marker",
+        ),
     ] = None
 
 
@@ -130,7 +143,7 @@ async def change_layers(database: AsyncConnection, program: Program, asked: Laye
     changes += [change("feature_delete", layer_id, the_item(items, item)["id"]) for item in asked.delete]
     await apply_all(database, program.user, changes, NOTE_IN_HISTORY)
     if asked.new_layer:
-        await share_with_maker(database, layer_id, program.made_by)
+        await give_to_maker(database, layer_id, program.made_by)
     await database.commit()
     bell.ring()
     return {
@@ -145,7 +158,10 @@ def check_asked(program: Program, asked: LayerChanges) -> None:
     if bool(asked.layer) == bool(asked.new_layer):
         raise Refused("Give layer (one there is) or new_layer (a name), not both.")
     if asked.delete and not program.may_delete:
-        raise Refused("The map's user hasn't allowed this program to delete items. Nothing was changed.")
+        raise Refused(
+            "The map's user hasn't allowed this program to delete items. Nothing was changed."
+            " To correct an item, use change with its id."
+        )
     count = len(asked.add) + len(asked.change) + len(asked.delete)
     if count > MOST_CHANGED:
         raise Refused(f"{count} items: at most {MOST_CHANGED} at a time. Nothing was changed.")
@@ -174,22 +190,29 @@ def said_of(looks: Looks) -> dict:
 
 
 def new_item(item: NewItem) -> dict:
-    if sum(shape is not None for shape in (item.point, item.line, item.area)) != 1:
-        raise Refused("Each new item needs one of point, line or area. Nothing was changed.")
-    if item.symbol and not item.point:
+    check_shape(item)
+    points = [lon_lat(point) for point in item.points]
+    kind: dict[str, str] = {"kind": "marker" if item.shape == "point" else "drawing"}
+    if item.symbol:
+        kind = {"kind": "symbol", "sidc": item.symbol}
+    return {"geometry": geometry_of(item.shape, points), "properties": {**kind, **said_of(item)}}
+
+
+def check_shape(item: NewItem) -> None:
+    fewest, most = POINTS_OF[item.shape]
+    if not fewest <= len(item.points) <= most:
+        raise Refused(f"{len(item.points)} points can't make one {item.shape}. Nothing was changed.")
+    if item.symbol and item.shape != "point":
         raise Refused("A military symbol goes on a point. Nothing was changed.")
-    if item.point:
-        geometry: dict[str, Any] = {"type": "Point", "coordinates": lon_lat(item.point)}
-        kind = {"kind": "symbol", "sidc": item.symbol} if item.symbol else {"kind": "marker"}
-    elif item.line:
-        geometry = {"type": "LineString", "coordinates": [lon_lat(point) for point in item.line]}
-        kind = {"kind": "drawing"}
-    else:
-        corners = [lon_lat(point) for point in item.area or []]
-        closed = corners if corners[0] == corners[-1] else [*corners, corners[0]]
-        geometry = {"type": "Polygon", "coordinates": [closed]}
-        kind = {"kind": "drawing"}
-    return {"geometry": geometry, "properties": {**kind, **said_of(item)}}
+
+
+def geometry_of(shape: str, points: list[list[float]]) -> dict[str, Any]:
+    if shape == "point":
+        return {"type": "Point", "coordinates": points[0]}
+    if shape == "line":
+        return {"type": "LineString", "coordinates": points}
+    closed = points if points[0] == points[-1] else [*points, points[0]]
+    return {"type": "Polygon", "coordinates": [closed]}
 
 
 def changed(item: dict, wanted: ItemChange) -> dict:
@@ -205,9 +228,11 @@ def lon_lat(point: Point) -> list[float]:
     return [point[1], point[0]]
 
 
-async def share_with_maker(database: AsyncConnection, layer_id: str, made_by: int) -> None:
-    """A layer a program makes is its own: whoever added the program can change it too."""
-    await database.execute(
-        text("INSERT INTO userdata.layer_access (layer_id, user_id, level) VALUES (:layer, :user, 'modify')"),
-        {"layer": uuid.UUID(layer_id), "user": made_by},
-    )
+async def give_to_maker(database: AsyncConnection, layer_id: str, made_by: int) -> None:
+    """A layer a program makes belongs to whoever added the program, who can then share or
+    delete it, the program removed or not; the program may change it."""
+    names = {"layer": uuid.UUID(layer_id), "maker": made_by}
+    keep_access = """INSERT INTO userdata.layer_access (layer_id, user_id, level)
+                     SELECT id, owner_id, 'modify' FROM userdata.layer WHERE id = :layer"""
+    await database.execute(text(keep_access), names)
+    await database.execute(text("UPDATE userdata.layer SET owner_id = :maker WHERE id = :layer"), names)
