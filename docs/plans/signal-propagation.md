@@ -175,6 +175,26 @@ weaker than a clear view would give (a thousandth), yet with about 20 dB to spar
 - How much a real wall scatters isn't known building by building: one value for them all. So a
   reflection says "may be heard", never "will".
 
+**Done (2026-12-31), the click's explanation apart** (which building a reflection comes from: with the
+card, step 6). `radio/walls.py`, `radio/reflections.py`; asked with `reflections=1`.
+
+Checked against Sionna RT (8 radios, 250 places each, 446 MHz):
+
+| | Result |
+|---|---|
+| One metal wall | the same to 0.1 dB |
+| The cathedral alone, straight lines only | where both have a signal, the middle difference is 0.1 dB, half within -3 to +5 |
+| Every tall building of central Strasbourg | of the 1,065 places Sionna hears by reflection, 964 (91 %) are found here; the middle difference is 1.5 dB, half within -3 to +7 |
+
+**Here 435 more places are heard.** Sionna gets no signal at all in 241 of them: it was run without the bending
+over roofs, which our formula counts on the way to a wall and from it. That is likely most of the
+difference, not proved. So the reflections are an estimate on the generous side: drawn hatched, never mixed
+with what's heard directly.
+
+The check found two faults, both corrected: a tall building's walls were taken as one point at their
+average height (the cathedral never showed over the roofs), and the cathedral's openwork spire was cut at
+76 m (in the line of sight too: a part over a gap smaller than what stands below it now counts).
+
 ### 6. On the map
 
 - The tool, the card, the presets, the picture under the roads' names, the legend, printing,

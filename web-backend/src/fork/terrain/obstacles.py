@@ -68,11 +68,13 @@ class Standing:
 
 def tallest(standing: list[Standing], heights: Heights) -> Obstacle:
     """The tallest of what stands at one place, reached from the ground up: a part over
-    an open passage isn't."""
+    an open passage isn't; one over a gap smaller than what stands below it is (an openwork
+    spire on its tower)."""
     top = NOTHING
     for each in sorted(standing, key=lambda s: s.base):
         obstacle = each.obstacle(heights)
-        if each.base <= top.height + PASSAGE_M and obstacle.height > top.height:
+        gap = each.base - top.height
+        if gap <= max(PASSAGE_M, top.height) and obstacle.height > top.height:
             top = obstacle
     return top
 

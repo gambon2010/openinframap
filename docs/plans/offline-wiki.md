@@ -66,10 +66,11 @@ reads it, and the AI can too.
 5. **The external drive:** the wiki offered as an option, with its size; without it, links go online.
 6. Docs, the whole check on ten items in the real app with the network cut in the browser.
 
+## Decided (2026-12-31)
+
+No German Wikipedia for now, maybe later: those links go online, as today.
+
 ## To decide
 
-1. **German Wikipedia?** It would add local pages for up to 2,550 more items, more than any other
-   language. Its size is still to be looked up. French is already proposed by the AI project (55 GB with
-   pictures) and serves both. 208 GB are free on the disk.
-2. **GEM's file in `/mnt/HDD1/Kiwix`**, beside the others, so the AI finds it too? Recommended; the
-   other project was told the folder is only read, so it needs a yes.
+**The power plant wiki's pages** (GEM, Global Energy Monitor: a free encyclopedia of the world's
+power plants, mines and pipelines): fetched into a file in `/mnt/HDD1/Kiwix`?

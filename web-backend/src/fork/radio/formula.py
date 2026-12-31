@@ -15,6 +15,8 @@ LIBRARY = Path(__file__).parent / "native" / "libradio-losses.so"
 LOWEST_MHZ, HIGHEST_MHZ = 30.0, 6000.0
 # The formula starts at 250 m; nearer, the signal is strong whatever stands around.
 NEAREST_KM = 0.25
+# The loss over 1 km at 1 GHz with nothing in the way (dB).
+FREE_SPACE_DB = 92.45
 # The air over France: ITU's own maps of the two values can't be passed on with the
 # software: these are middling ones for the region. 10 more or less on either moves the loss
 # by 1.5 dB at most, and by 0.1 dB within 15 km (tried 2026-12-31).
@@ -84,11 +86,11 @@ def library() -> ctypes.CDLL:
     return loaded
 
 
-def losses_along(radio: Radio, direction: Direction) -> Numbers:
+def losses_along(radio: Radio, direction: Direction, from_km: float = NEAREST_KM) -> Numbers:
     """The loss (dB) from the radio to each point, between antennas without gain; NaN nearer
-    than the formula goes."""
+    than `from_km`, which can't be nearer than the formula goes."""
     losses = np.full(len(direction.distances), np.nan)
-    first = int(np.searchsorted(direction.distances, NEAREST_KM))
+    first = int(np.searchsorted(direction.distances, max(from_km, NEAREST_KM)))
     library().losses_along(
         ctypes.byref(radio.native()),
         len(losses),
@@ -97,6 +99,11 @@ def losses_along(radio: Radio, direction: Direction) -> Numbers:
         losses,
     )
     return losses
+
+
+def clear_loss(frequency_mhz: float, kilometres: Numbers | float) -> Numbers | float:
+    """The loss (dB) with nothing in the way."""
+    return FREE_SPACE_DB + 20 * np.log10(frequency_mhz / 1000) + 20 * np.log10(kilometres)
 
 
 def columns(direction: Direction) -> tuple[Numbers, ...]:

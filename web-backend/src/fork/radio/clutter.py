@@ -4,7 +4,7 @@ line of sight's own reader (terrain/obstacles.py). Each pixel holds its middle's
 decimetres, or that the map gives none: the height to take there is chosen later, so
 changing it reads nothing again.
 
-A square is kept as a file once made (data/map/radio/<version of the background map>/): the
+A square is kept as a file once made (data/map/radio/<version of the background map>-<EDITION>/): the
 first radio in an area waits for them, the next ones don't. From a
 read-only drive they're only kept in memory."""
 
@@ -31,6 +31,8 @@ from ..terrain.elevations import FINEST_ZOOM, TILE_PIXELS
 # A terrain tile holds this many background tiles across, each this many pixels wide.
 PARTS = 2 ** (obstacles.ZOOM - FINEST_ZOOM)
 PART_PIXELS = TILE_PIXELS // PARTS
+# To raise when the squares are made differently: those kept from before are made again.
+EDITION = 2
 # Pixels whose height the map doesn't give.
 TREES, BUILDING = 65535, 65534
 DECIMETRES = 10
@@ -163,4 +165,4 @@ def in_metres(codes: np.ndarray, assumed: obstacles.Heights) -> np.ndarray:
 
 
 def version() -> str:
-    return ARCHIVES.version()
+    return f"{ARCHIVES.version()}-{EDITION}"

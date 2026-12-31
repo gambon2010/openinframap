@@ -10,8 +10,8 @@ the official Python package. Nothing more to start; it uses the same searches, r
 the app, so there is one way to do each thing.
 
 **Each program connected has its own account and key** ("Open WebUI", "Claude Code"). Under the user's
-menu, *AI access*: name it, tick what it may do (read only, or change layers too), get a key (shown once,
-stored hashed, removable). The key says which program is calling, not which model in it: the history
+menu, *AI access*: name it, tick what it may do (**read**, **change layers**, **delete items**: three
+separate ticks, only the first on to begin with), get a key (shown once, stored hashed, removable). The key says which program is calling, not which model in it: the history
 shows the program's name. Then the existing rules do the work:
 
 - it sees and changes only the layers **shared with it**, to view or to modify, like anyone else;
@@ -28,7 +28,7 @@ shows the program's name. Then the existing rules do the work:
 | `details` | everything known of one thing: its card, its lines, its Wikidata number, its wiki article's title and language |
 | `terrain` | a point's altitude, or whether two points see each other |
 | `my_layers` | the layers shared with it, and a layer's items |
-| `change_layers` | make a layer; add, change or delete items (points, lines, areas, military symbols) |
+| `change_layers` | make a layer; add or change items (points, lines, areas, military symbols); delete some, if its key may |
 | `show` | point at a place on the user's open map (the existing "point here") |
 
 - Answers are short: 20 results at most, the total said, how to ask for the rest. Coordinates always
@@ -46,7 +46,9 @@ shows the program's name. Then the existing rules do the work:
 - **Text found on the map isn't orders.** OpenStreetMap names and notes are written by strangers and
   could try to direct a model. The limits above are what holds then: the worst it can do is
   change items in layers opened to it, which the history undoes.
-- **People and companies' officers are off** unless ticked on the key.
+- **Deleting needs two yeses:** the key's own tick, and the layer shared with it to modify. Checked by the
+  backend, not left to the model.
+- **Nothing is hidden:** people and companies' officers are found like the rest (decided 2026-12-31).
 - What a model reads goes where the model runs: Qwen stays on this computer, **Claude's
   goes to Anthropic**. The key's screen says so.
 
@@ -56,7 +58,8 @@ shows the program's name. Then the existing rules do the work:
    `terrain`. Tried from Claude Code, then from Open WebUI's container.
 2. **Trying the local model:** 20 questions with known answers, written first. **Stop and discuss** if fewer
    than 16 are right: the tools' wording or number is then to be changed before going on.
-3. **Changing:** `my_layers`, `change_layers`, `show`; tests that a view-only or unshared layer can't be touched.
+3. **Changing:** `my_layers`, `change_layers`, `show`; tests that a view-only or unshared layer can't be
+   touched, and that nothing is deleted without the tick.
 4. **The *AI access* screen**, with the line to paste into each program.
 5. Docs, and 10 whole tasks in the real app ("put a marker on each 400 kV substation within 20 km of
    Strasbourg, in a new layer").
@@ -67,7 +70,6 @@ shows the program's name. Then the existing rules do the work:
   its code by the AI project's session, not tried with a real server. First thing in step 1.
 - That its container reaches the backend (`host.containers.internal:8001`).
 
-## To decide
+## Decided (2026-12-31)
 
-1. **People and companies' officers:** off unless ticked for that key, as above?
-2. **Deleting items** in layers shared to modify: allowed, as above, since the history puts them back?
+People and companies' officers aren't hidden; deleting is a permission of its own.

@@ -6,20 +6,21 @@ from __future__ import annotations
 import math
 import os
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
 from .clutter import Progress, part_of
 from .directions import COUNT, FARTHEST_KM, Directions, Surroundings, read_directions
-from .formula import Radio, losses_along
+from .formula import Radio, clear_loss, losses_along
+from .ground import Grid
+from .reflections import Reflection, Sender, reflections_of
 
 # Tried one after the other, the next only if the radio is still heard near the end of
 # this one: a walkie-talkie doesn't wait for 100 km of trees and houses.
 STAGES_KM = (10.0, 30.0, FARTHEST_KM)
 # "Near the end": the last fifth of a stage.
 LAST_PART = 0.8
-FREE_SPACE_DB = 92.45  # the loss over 1 km at 1 GHz, nothing in the way
 THREADS = max(1, (os.cpu_count() or 2) - 2)
 
 
@@ -39,9 +40,8 @@ class Station:
     @property
     def farthest_km(self) -> float:
         """Where it would no longer be heard with nothing at all in the way."""
-        spare = self.sent_dbm - self.weakest_dbm - FREE_SPACE_DB
-        clear = 10 ** ((spare - 20 * math.log10(self.radio.frequency_mhz / 1000)) / 20)
-        return min(clear, FARTHEST_KM)
+        spare = self.sent_dbm - self.weakest_dbm - float(clear_loss(self.radio.frequency_mhz, 1.0))
+        return min(10 ** (spare / 20), FARTHEST_KM)
 
 
 @dataclass(frozen=True)
@@ -52,6 +52,7 @@ class Reach:
     station: Station
     distances: np.ndarray  # km
     margins: np.ndarray
+    reflections: list[Reflection] = field(default_factory=list)
 
     @property
     def cut_short(self) -> bool:
@@ -61,23 +62,32 @@ class Reach:
         return bool((self.margins[ends, end[ends] - 1] >= 0).any())
 
 
-def reach_of(station: Station, surroundings: Surroundings, progress: Progress) -> Reach:
+def reach_of(station: Station, surroundings: Surroundings, reflected: bool, progress: Progress) -> Reach:
+    """`reflected`: with what tall buildings send on."""
     limit = station.farthest_km
     stages = [stage for stage in STAGES_KM if stage < limit] + [limit]
+    direct = part_of(progress, 0, 2) if reflected else progress
     for number, stage in enumerate(stages):
-        found = reach_within(station, stage, surroundings, part_of(progress, number, len(stages)))
+        found, grid = reach_within(station, stage, surroundings, part_of(direct, number, len(stages)))
         if not heard_near_the_end(found):
             break
-    return found
+    if not reflected:
+        return found
+    sender = Sender(station.radio, station.sent_dbm, station.weakest_dbm)
+    with ThreadPoolExecutor(THREADS) as threads:
+        sent_on = reflections_of(sender, grid, surroundings.bare_ground, threads, part_of(progress, 1, 2))
+    return replace(found, reflections=sent_on)
 
 
-def reach_within(station: Station, reach_km: float, surroundings: Surroundings, progress: Progress) -> Reach:
+def reach_within(
+    station: Station, reach_km: float, surroundings: Surroundings, progress: Progress
+) -> tuple[Reach, Grid]:
     at = (station.radio.longitude, station.radio.latitude)
-    directions = read_directions(at, reach_km, surroundings, progress)
+    directions, grid = read_directions(at, reach_km, surroundings, progress)
     with ThreadPoolExecutor(THREADS) as threads:
         rows = threads.map(lambda index: margins_along(station, directions, index), range(COUNT))
         margins = np.array(list(rows), dtype=np.float32)
-    return Reach(station, directions.distances, margins)
+    return Reach(station, directions.distances, margins), grid
 
 
 def margins_along(station: Station, directions: Directions, index: int) -> np.ndarray:

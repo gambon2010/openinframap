@@ -10,11 +10,12 @@ import numpy as np
 from PIL import Image
 
 from ..terrain.sight import EARTH_RADIUS
-from .directions import COUNT
+from .directions import way_between
 from .reach import Reach
 
 PIXELS = 1400  # across
 NOT_HEARD = 0
+SILENT_DB = -200.0  # a margin as good as none
 
 
 @dataclass(frozen=True)
@@ -35,12 +36,18 @@ STEPS = (
 )
 
 
+# Heard only by way of a tall building: hatched, in the weakest step's colour.
+REFLECTED = "reflected"
+REFLECTED_PLACE = len(STEPS) + 1
+HATCH_PIXELS = 8
+
+
 @dataclass(frozen=True)
 class Picture:
     png: bytes
     # Its corners on the map: west, south, east, north.
     bounds: tuple[float, float, float, float]
-    km2: dict[str, float]  # the ground covered, per step
+    km2: dict[str, float]  # the ground covered, per step, and by reflection only
 
 
 def picture_of(reach: Reach) -> Picture:
@@ -48,16 +55,54 @@ def picture_of(reach: Reach) -> Picture:
     radio = reach.station.radio
     bounds = bounds_around(radio.longitude, radio.latitude, heard_km(reach))
     longitudes, latitudes = pixel_places(bounds)
-    distances, bearings = from_radio(radio.longitude, radio.latitude, longitudes, latitudes)
-    steps = steps_of(margins_at(reach, distances, bearings))
+    distances, bearings = way_between(
+        radio.longitude, radio.latitude, longitudes[None, :], latitudes[:, None]
+    )
+    direct = margins_at(reach.distances, reach.margins, distances, bearings)
+    whole = with_reflections(direct, reach, longitudes, latitudes)
+    steps = steps_of(whole)
+    steps[(steps != NOT_HEARD) & ~(direct >= 0)] = REFLECTED_PLACE
     return Picture(png_of(steps), bounds, areas(steps, bounds, latitudes))
+
+
+def with_reflections(
+    direct: np.ndarray, reach: Reach, longitudes: np.ndarray, latitudes: np.ndarray
+) -> np.ndarray:
+    """The margins with what the tall buildings send on: the powers add up."""
+    if not reach.reflections:
+        return direct
+    power = as_power(direct)
+    for reflection in reach.reflections:
+        west, south, east, north = bounds_around(
+            reflection.longitude, reflection.latitude, reflection.distances[-1]
+        )
+        columns = slice(*np.searchsorted(longitudes, (west, east)))
+        rows = slice(*np.searchsorted(-latitudes, (-north, -south)))
+        distances, bearings = way_between(
+            reflection.longitude, reflection.latitude, longitudes[None, columns], latitudes[rows, None]
+        )
+        margins = margins_at(reflection.distances, reflection.margins, distances, bearings)
+        power[rows, columns] += as_power(margins)
+    with np.errstate(divide="ignore"):
+        return 10 * np.log10(power)
+
+
+def as_power(margins: np.ndarray) -> np.ndarray:
+    """Out of decibels; nothing where nothing is known."""
+    return np.where(np.isnan(margins), 0.0, 10 ** (margins / 10))
 
 
 def heard_km(reach: Reach) -> float:
     """As far as it's heard anywhere, and a little more."""
+    radio = reach.station.radio
     heard = np.flatnonzero((reach.margins >= 0).any(axis=0))
-    farthest = reach.distances[heard[-1]] if len(heard) else reach.distances[1]
-    return float(farthest) * 1.02
+    farthest = float(reach.distances[heard[-1]]) if len(heard) else float(reach.distances[1])
+    for reflection in reach.reflections:
+        there, _ = way_between(radio.longitude, radio.latitude, reflection.longitude, reflection.latitude)
+        beyond = np.flatnonzero((reflection.margins >= 0).any(axis=0))
+        if len(beyond):
+            farthest = max(farthest, float(there) + float(reflection.distances[beyond[-1]]))
+    return farthest * 1.02
 
 
 def bounds_around(longitude: float, latitude: float, km: float) -> tuple[float, float, float, float]:
@@ -76,32 +121,22 @@ def pixel_places(bounds: tuple[float, float, float, float]) -> tuple[np.ndarray,
     return west + (east - west) * middles, np.degrees(np.arctan(np.sinh(high + (low - high) * middles)))
 
 
-def from_radio(
-    longitude: float, latitude: float, longitudes: np.ndarray, latitudes: np.ndarray
-) -> tuple[np.ndarray, np.ndarray]:
-    """Every pixel's distance (km) and bearing (degrees clockwise from the north)."""
-    away = np.radians(longitudes - longitude)[None, :]
-    there = np.radians(latitudes)[:, None]
-    here = np.radians(latitude)
-    east = np.sin(away) * np.cos(there)
-    north = np.cos(here) * np.sin(there) - np.sin(here) * np.cos(there) * np.cos(away)
-    ahead = np.sin(here) * np.sin(there) + np.cos(here) * np.cos(there) * np.cos(away)
-    distances = np.arctan2(np.hypot(east, north), ahead) * EARTH_RADIUS / 1000
-    return distances, np.degrees(np.arctan2(east, north)) % 360
-
-
-def margins_at(reach: Reach, distances: np.ndarray, bearings: np.ndarray) -> np.ndarray:
-    """The margins there: between the two directions on either side, at the nearest
-    distance computed. NaN past the last."""
-    nearest = np.searchsorted(midpoints(reach.distances), distances)
-    column = np.minimum(nearest, len(reach.distances) - 1)
-    turn = bearings * COUNT / 360
+def margins_at(
+    computed: np.ndarray, margins: np.ndarray, distances: np.ndarray, bearings: np.ndarray
+) -> np.ndarray:
+    """The margins there, from those of each direction (rows) at each computed distance
+    (columns): between the two directions on either side, at the nearest distance. NaN past
+    the last."""
+    count = len(margins)
+    column = np.minimum(np.searchsorted(midpoints(computed), distances), len(computed) - 1)
+    turn = bearings * count / 360
     before = np.floor(turn).astype(int)
     share = turn - before
-    left = reach.margins[before % COUNT, column]
-    right = reach.margins[(before + 1) % COUNT, column]
-    margins = left * (1 - share) + right * share
-    return np.where(distances <= reach.distances[-1], margins, np.nan)
+    # A direction where nothing is sent on (-inf) counts for nothing, but only for itself.
+    left = np.maximum(margins[before % count, column], SILENT_DB)
+    right = np.maximum(margins[(before + 1) % count, column], SILENT_DB)
+    found = left * (1 - share) + right * share
+    return np.where(distances <= computed[-1], found, np.nan)
 
 
 def midpoints(distances: np.ndarray) -> np.ndarray:
@@ -114,7 +149,10 @@ def steps_of(margins: np.ndarray) -> np.ndarray:
 
 
 def png_of(steps: np.ndarray) -> bytes:
-    image = Image.fromarray(steps, mode="P")
+    rows, columns = np.indices(steps.shape)
+    hatched = (rows + columns) % HATCH_PIXELS < HATCH_PIXELS / 2
+    drawn = np.where(steps == REFLECTED_PLACE, np.where(hatched, 1, NOT_HEARD), steps)
+    image = Image.fromarray(drawn.astype(np.uint8))
     colours = [(0, 0, 0), *(step.colour for step in STEPS)]
     image.putpalette([value for colour in colours for value in colour])
     out = io.BytesIO()
@@ -129,7 +167,8 @@ def areas(
     west, _, east, _ = bounds
     at_equator = np.radians(east - west) * EARTH_RADIUS / 1000 / PIXELS
     per_row = (at_equator * np.cos(np.radians(latitudes))) ** 2
+    names = [step.name for step in STEPS] + [REFLECTED]
     return {
-        step.name: round(float(((steps == place).sum(axis=1) * per_row).sum()), 1)
-        for place, step in enumerate(STEPS, 1)
+        name: round(float(((steps == place).sum(axis=1) * per_row).sum()), 1)
+        for place, name in enumerate(names, 1)
     }

@@ -19,7 +19,7 @@ from .clutter import Progress
 from .computations import Answer, Computations
 from .directions import Surroundings
 from .formula import HIGHEST_MHZ, LOWEST_MHZ, Radio
-from .picture import STEPS, picture_of
+from .picture import REFLECTED, STEPS, picture_of
 from .reach import Station, reach_of
 
 # What each figure may be; outside, the question is refused.
@@ -66,22 +66,25 @@ def asked_heights(params: Mapping[str, str]) -> obstacles.Heights | None:
     )
 
 
-def key_of(station: Station, heights: obstacles.Heights | None) -> str:
-    question = repr((station, heights, files.TERRAIN_FILES.version(), clutter.version()))
+def key_of(station: Station, heights: obstacles.Heights | None, reflected: bool) -> str:
+    question = repr((station, heights, reflected, files.TERRAIN_FILES.version(), clutter.version()))
     return hashlib.sha256(question.encode()).hexdigest()[:32]
 
 
 async def reach(request: Request) -> Response:
     """{"progress": 0 to 1} while it's computed, then {"picture": its address, "bounds":
     [west, south, east, north], "steps": [{"name", "from_db", "colour", "km2"}...], the
-    weakest first, "cut_short": heard where the terrain files end, maybe further}."""
+    weakest first, "reflected_km2" (hatched: heard only by way of a tall building),
+    "cut_short": heard where the terrain files end, maybe further}."""
     station, heights = asked_station(request.query_params), asked_heights(request.query_params)
     here = (station.radio.longitude, station.radio.latitude)
     if await run_in_threadpool(elevations.elevation, *here) is None:
         raise HTTPException(404, "No terrain there")
     outline = await bare_ground_outline(get_db(request))
-    key = await run_in_threadpool(key_of, station, heights)
-    asked = computations.ask(key, partial(answer, station, Surroundings(heights, outline)))
+    # Without buildings, no walls to send anything on.
+    reflected = heights is not None and request.query_params.get("reflections") == "1"
+    key = await run_in_threadpool(key_of, station, heights, reflected)
+    asked = computations.ask(key, partial(answer, station, Surroundings(heights, outline), reflected))
     if asked.failed:
         computations.forget(key)
         raise HTTPException(500, "The reach couldn't be computed")
@@ -90,8 +93,8 @@ async def reach(request: Request) -> Response:
     return JSONResponse(described(key, asked.result))
 
 
-def answer(station: Station, surroundings: Surroundings, progress: Progress) -> Answer:
-    found = reach_of(station, surroundings, progress)
+def answer(station: Station, surroundings: Surroundings, reflected: bool, progress: Progress) -> Answer:
+    found = reach_of(station, surroundings, reflected, progress)
     return Answer(picture_of(found), found.cut_short)
 
 
@@ -108,6 +111,7 @@ def described(key: str, found: Answer) -> dict:
             }
             for step in STEPS
         ],
+        "reflected_km2": found.picture.km2[REFLECTED],
         "cut_short": found.cut_short,
     }
 

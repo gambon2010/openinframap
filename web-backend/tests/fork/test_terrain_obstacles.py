@@ -73,3 +73,12 @@ def test_a_point_s_place_in_its_zoom_15_tile():
     x, y, px, py = obstacles.tile_position(half, -half)
     assert (x, y) == (16384, 16384)
     assert abs(px - obstacles.EXTENT / 2) < 1 and abs(py - obstacles.EXTENT / 2) < 1
+
+
+def test_an_openwork_spire_counts_over_the_gap_above_its_tower():
+    tower = obstacles.Standing("building", 72.0)
+    spire = obstacles.Standing("building", 142.0, base=112.0)
+    kiosk = obstacles.Standing("building", 5.0)
+    floor = obstacles.Standing("building", 60.0, base=57.0)
+    assert obstacles.tallest([spire, tower], obstacles.Heights()).height == 142
+    assert obstacles.tallest([floor, kiosk], obstacles.Heights()).height == 5

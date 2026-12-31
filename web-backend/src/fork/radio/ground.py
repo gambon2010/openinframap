@@ -34,6 +34,7 @@ class Grid:
     box: Box
     ground: np.ndarray  # metres above the sea; NaN: no terrain there
     standing: np.ndarray  # metres above the ground
+    built: np.ndarray  # whether what stands is a building
 
     def pixels(self, longitudes: np.ndarray, latitudes: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Where these places are in the grid (columns and rows, with their fractions)."""
@@ -71,6 +72,14 @@ def world_pixels(longitudes: np.ndarray, latitudes: np.ndarray, zoom: int) -> tu
     return columns, rows
 
 
+def places_of_pixels(box: Box, columns: np.ndarray, rows: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The longitudes and latitudes of a grid's pixels' middles."""
+    across = TILE_PIXELS * 2**box.zoom
+    longitudes = (columns + 0.5 + box.left * TILE_PIXELS) / across * 360 - 180
+    turned = np.pi * (1 - 2 * (rows + 0.5 + box.top * TILE_PIXELS) / across)
+    return longitudes, np.degrees(np.arctan(np.sinh(turned)))
+
+
 def box_around(longitudes: np.ndarray, latitudes: np.ndarray, zoom: int) -> Box:
     """The tiles holding all these places."""
     columns, rows = world_pixels(longitudes, latitudes, zoom)
@@ -92,6 +101,7 @@ def read_grid(box: Box, assumed: obstacles.Heights | None, progress: Progress = 
     )
     ground = np.full(shape, np.nan, dtype=np.float32)
     standing = np.zeros(shape, dtype=np.float32)
+    built = np.zeros(shape, dtype=bool)
     version = files.TERRAIN_FILES.version()
     if assumed is not None:
         clutter.prepare(squares_of(box), progress)
@@ -103,8 +113,10 @@ def read_grid(box: Box, assumed: obstacles.Heights | None, progress: Progress = 
         there = slice(top, top + TILE_PIXELS), slice(left, left + TILE_PIXELS)
         ground[there] = heights
         if assumed is not None:
-            standing[there] = clutter.in_metres(standing_codes(box.zoom, x, y), assumed)
-    return Grid(box, ground, standing)
+            codes = standing_codes(box.zoom, x, y)
+            standing[there] = clutter.in_metres(codes, assumed)
+            built[there] = (codes > 0) & (codes != clutter.TREES)
+    return Grid(box, ground, standing, built)
 
 
 def squares_of(box: Box) -> list[tuple[int, int]]:

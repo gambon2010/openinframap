@@ -45,11 +45,11 @@ def flat(longitudes, latitudes):
 
 
 def found(station=WALKIE_TALKIE, surroundings=GROUND_ONLY):
-    return reach.reach_of(station, surroundings, lambda share: None)
+    return reach.reach_of(station, surroundings, False, lambda share: None)
 
 
 def test_directions_go_round_from_the_north():
-    longitudes, latitudes = directions.places_around(HERE, np.array([0.0, 10.0]))
+    longitudes, latitudes = directions.places_around(HERE, np.array([0.0, 10.0]), directions.COUNT)
     assert (longitudes[:, 0] == pytest.approx(7.5)) and (latitudes[:, 0] == pytest.approx(48.5))
     quarter = directions.COUNT // 4
     assert latitudes[0, 1] == pytest.approx(48.5 + 10 / 111.195, abs=1e-4)
@@ -61,7 +61,8 @@ def test_directions_go_round_from_the_north():
 @pytest.mark.parametrize("kilometres", [5, 30, 42, 100])
 def test_the_distances_go_on_from_one_ring_to_the_next(monkeypatch, kilometres):
     on(monkeypatch, flat)
-    distances = directions.read_directions(HERE, kilometres, GROUND_ONLY, lambda share: None).distances
+    around, _ = directions.read_directions(HERE, kilometres, GROUND_ONLY, lambda share: None)
+    distances = around.distances
     assert distances[0] == 0 and distances[-1] == pytest.approx(kilometres)
     assert (np.diff(distances) > 0.02).all() and (np.diff(distances) < 0.051).all()
 
@@ -69,7 +70,7 @@ def test_the_distances_go_on_from_one_ring_to_the_next(monkeypatch, kilometres):
 def test_trees_only_where_the_terrain_is_bare_and_not_at_the_antenna(monkeypatch):
     on(monkeypatch, flat, trees=15)
     west = directions.Surroundings(obstacles.Heights(), shapely.box(0, 40, HERE[0], 55))
-    around = directions.read_directions(HERE, 5, west, lambda share: None)
+    around, _ = directions.read_directions(HERE, 5, west, lambda share: None)
     quarter = directions.COUNT // 4
     assert (around.standing[quarter, 5:] == 0).all()  # eastwards
     assert (around.standing[3 * quarter, 5:] == 15).all()
@@ -92,7 +93,7 @@ def test_a_ridge_casts_a_shadow(monkeypatch):
         return np.where(abs(longitudes - 7.52) < 0.002, 150.0, 0.0)
 
     on(monkeypatch, ridge_to_the_east)
-    near = reach.reach_within(WALKIE_TALKIE, 5, GROUND_ONLY, lambda share: None)
+    near, _ = reach.reach_within(WALKIE_TALKIE, 5, GROUND_ONLY, lambda share: None)
     margins, quarter = near.margins, directions.COUNT // 4
     at = int(np.searchsorted(near.distances, 3))
     assert margins[quarter, at] < margins[3 * quarter, at] - 5
