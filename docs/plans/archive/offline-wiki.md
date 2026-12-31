@@ -1,4 +1,4 @@
-# Wiki pages opened from this computer (specs 10.1, 10.152; plan, 2026-12-31)
+# Wiki pages opened from this computer (specs 10.1, 10.152; plan, 2026-12-31, done the same day)
 
 Asked: a wiki link on the map (a power plant's, for instance) opens the page in the local
 wiki instead of online; look into taking the pictures from there too. Shared with the local AI
@@ -46,7 +46,7 @@ list is instant, Docker needs no access to the folder, and it goes on the extern
    Wikipedia link, as before.)
 2. **An article that isn't in the files:** the link goes online, as today, and is marked as such.
 3. **The server isn't running, or the map is used from another computer** (the server only answers
-   on this one): the link goes online too. The browser asks the server once, at the start.
+   on this one): the link goes online too. The browser asks the server for its list of files at the start, and again when a page's file isn't in it.
 4. A newer or another language's file put in the folder is noticed at the next `start.sh`.
 
 What the two projects share is the folder and the server. The map writes nothing in the folder
@@ -62,13 +62,14 @@ goes in the same folder, and in the server's list of files, so the AI has it too
 2. **The links:** Wikipedia's and GEM's on the cards. A green dot tells a local page from an online
    one. **Done 2026-12-31.** (A `wikipedia` tag alone isn't in the map's tiles: those have no link.)
 3. **Pictures** for the items without one. **Done 2026-12-31.**
-4. **GEM's pages:** the script (done 2026-12-31), the file, the link.
+4. **GEM's pages:** the script, the file (743 pages, their 8 pictures, 2.9 MB), the link. **Done 2026-12-31.**
 5. **The external drive:** the wiki offered as an option, with its size, and a Kiwix server to show it;
    without it, links go online. **Done 2026-12-31**, tested in the scripts' sandbox and the server on the
    real file; not copied to a real drive.
 6. Docs, the whole check on ten items in the real app with the network cut in the browser. **Done
    2026-12-31 for Wikipedia** (nine power plants open there, and online without the server; the tenth
-   click was on a solar panel, which has no article); GEM's to do with its file.
+   click was on a solar panel, which has no article), and for GEM on two plants, with a test server
+   given its file: the user's own shows it once restarted.
 
 ## Decided (2026-12-31)
 

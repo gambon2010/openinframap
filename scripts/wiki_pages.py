@@ -2,7 +2,7 @@
 """
 Fork: which of the map's things have a page in the wiki files kept on this computer
 (Wikipedia's, GEM's: Kiwix's ZIM files), so their links open there
-(docs/plans/offline-wiki.md).
+(docs/plans/archive/offline-wiki.md).
 
     uv run --project scripts --group wiki scripts/wiki_pages.py FOLDER
     uv run --project scripts --group wiki scripts/wiki_pages.py --if-changed

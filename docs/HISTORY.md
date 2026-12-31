@@ -3248,7 +3248,12 @@ here (2,139 of the 13,733 features linked to Wikidata), and 354 features without
 article's first photo. *Why a list made beforehand:* the first plan had the backend read the 110 GB file
 on each click; a list needs no access to that folder from Docker, answers at once, and works from the
 external drive. *Why the browser asks the server itself:* it only answers on this computer, so
-only the browser knows whether its links would open.
+only the browser knows whether its links would open. It asks for the server's list of files, not only
+whether it's there: a file added to the folder isn't served until the server is restarted, and links to it
+would open on an error.
+
+Global Energy Monitor's wiki has no such file: `gem_wiki.py` made one of the 743 pages the map links to, with
+their pictures (8: most of its articles have only tables).
 
 **An incomplete database is no longer exported** (2026-12-31). `search_feature`, what the search box finds
 critical sites, power lines, telecoms and pipelines in, was missing from the database for some hours, and from

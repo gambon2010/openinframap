@@ -4,12 +4,14 @@ import { checkWiki, gemLink, photoLink, reachableFrom, wikipediaLink } from './w
 const DETAILS = {
   local_pages: { en: 'wikipedia_en_all_maxi_2024-01/A/Three_Gorges_Dam', gem: 'gem-wiki_en_2026-12/Three' }
 }
-const server = (up: boolean) =>
+const WIKIPEDIA = 'wikipedia_en_all_maxi_2024-01'
+const GEM_WIKI = 'gem-wiki_en_2026-12'
+const server = (up: boolean, files = [WIKIPEDIA, GEM_WIKI]) =>
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => {
       if (!up) throw new TypeError('refused')
-      return {}
+      return new Response(files.map((file) => `<link href="/content/${file}" />`).join('\n'))
     })
   )
 
@@ -22,6 +24,13 @@ test('on the server when it answers, in English without the language chosen', as
     'http://127.0.0.1:8094/viewer#wikipedia_en_all_maxi_2024-01/A/Three_Gorges_Dam'
   )
   expect(gemLink(DETAILS).href).toMatch(/viewer#gem-wiki_en_2026-12\/Three$/)
+})
+
+test('online while the server lacks the file', async () => {
+  server(true, [WIKIPEDIA])
+  await checkWiki('http://127.0.0.1:8094')
+  expect(wikipediaLink(DETAILS, 'en').href).toBeDefined()
+  expect(gemLink(DETAILS)).toEqual({})
 })
 
 test('online: no page here, or no server', async () => {

@@ -1,6 +1,6 @@
 // Fork: wiki pages kept on this computer, opened on its Kiwix server instead of online
-// (docs/plans/offline-wiki.md). The backend says which pages there are, with a feature's
-// Wikidata details (`local_pages`: wikidata_offline.py); here, whether the server answers.
+// (docs/plans/archive/offline-wiki.md). The backend says which pages there are, with a feature's
+// Wikidata details (`local_pages`: wikidata_offline.py); here, whether the server has them.
 import { getWikiUrl } from '../config.ts'
 import { t } from '../core/i18n.ts'
 
@@ -8,6 +8,9 @@ import { t } from '../core/i18n.ts'
 const WAIT_MS = 3000
 const THIS_COMPUTER = /^(localhost|127\.0\.0\.1|\[::1\])$/
 const GEM = 'gem'
+/** The server's list of all its files, each with its address: /content/<file name>. */
+const FILES = 'catalog/v2/entries?count=-1'
+const FILE_ADDRESS = /href="\/content\/([^"/]+)"/g
 
 /** What the backend says of a feature's pages, by wiki: a language's code, or "gem". */
 export interface WikiDetails {
@@ -24,12 +27,14 @@ interface LocalLink {
   className?: string
 }
 
-let answering = false
+/** The files the server has, none while it doesn't answer. */
+let served = new Set<string>()
 
 /** Asks the server whether it's there. */
 export async function checkWiki(address = getWikiUrl()): Promise<boolean> {
-  answering = Boolean(address) && reachableFrom(address, location.hostname) && (await answers(address))
-  return answering
+  const reachable = Boolean(address) && reachableFrom(address, location.hostname)
+  served = new Set(reachable ? await filesOf(address) : [])
+  return served.size > 0
 }
 
 /** An address on "this computer" is another one's when the map is opened from there. */
@@ -37,15 +42,18 @@ export function reachableFrom(address: string, page: string): boolean {
   return !THIS_COMPUTER.test(new URL(address).hostname) || THIS_COMPUTER.test(page)
 }
 
-async function answers(address: string): Promise<boolean> {
+async function filesOf(address: string): Promise<string[]> {
   try {
-    // Its answer can't be read (another address): that there's one is enough.
-    await fetch(address, { mode: 'no-cors', signal: AbortSignal.timeout(WAIT_MS) })
-    return true
+    const list = await fetch(`${withoutSlash(address)}/${FILES}`, { signal: AbortSignal.timeout(WAIT_MS) })
+    return [...(await list.text()).matchAll(FILE_ADDRESS)].map(([, file]) => file)
   } catch {
     // Not running: the links go online.
-    return false
+    return []
   }
+}
+
+function withoutSlash(address: string): string {
+  return address.replace(/\/+$/, '')
 }
 
 /** The link to a feature's article: in the language chosen, else English, else any. */
@@ -70,11 +78,14 @@ export function photoLink(details: WikiDetails, language: string): LocalLink {
 }
 
 function localLink(page: string | undefined, wiki: string): LocalLink {
-  // Started meanwhile: the next card's links are right.
-  if (page && !answering) void checkWiki()
-  if (!page || !answering) return {}
+  if (!page) return {}
+  if (!served.has(page.split('/')[0])) {
+    // Started, or given the file, meanwhile: the next card's links are right.
+    void checkWiki()
+    return {}
+  }
   return {
-    href: `${getWikiUrl().replace(/\/+$/, '')}/viewer#${page}`,
+    href: `${withoutSlash(getWikiUrl())}/viewer#${page}`,
     title: t('wiki.local', '{{wiki}} (the copy on this computer)', { wiki }),
     className: 'oim-local-page'
   }

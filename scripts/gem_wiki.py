@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Fork: the pages of Global Energy Monitor's wiki (gem.wiki: power plants, mines, pipelines)
-that the map links to, as one file for Kiwix (docs/plans/offline-wiki.md). Kiwix has no
+that the map links to, as one file for Kiwix (docs/plans/archive/offline-wiki.md). Kiwix has no
 file of that wiki.
 
     uv run --project scripts --group wiki scripts/gem_wiki.py download
@@ -45,7 +45,7 @@ PICTURES_DIR = FOLDER / "pictures"
 # Between two requests (seconds), one at a time.
 PAUSE = 4.0
 # Where the wiki's own pictures are; those of other sites are left out.
-PICTURES = "/w/images/"
+PICTURES = "https://wikiworks-gem-images.s3.amazonaws.com/"
 # Parts of an article that do nothing without the site.
 USELESS = "script, link, style, iframe, input, button, noscript, form, .maps-map, .mw-editsection"
 KEPT_ATTRIBUTES = {
@@ -155,11 +155,7 @@ def article_images(page: str) -> list[str]:
 
 def pictures_of(page: str) -> list[str]:
     """Those that are the wiki's own."""
-    return [
-        address
-        for address in article_images(page)
-        if address.startswith(urllib.parse.urljoin(SITE, PICTURES))
-    ]
+    return [address for address in article_images(page) if address.startswith(PICTURES)]
 
 
 def pack(folder: Path) -> Path:
