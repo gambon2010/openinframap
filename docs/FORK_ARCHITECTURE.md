@@ -363,7 +363,8 @@ survives database rebuilds). The fork's routes are put ahead of upstream's (the
 fork's search replaces upstream's at the same URL), behind a login check (`auth/`:
 every route but logging in needs a session):
 
-- `auth/`: accounts, sessions, the login page, `LoginMiddleware`;
+- `auth/`: accounts, sessions, the login page, `LoginMiddleware`; `programs.py`, the AI programs' keys
+  (each an account that can't log in; its key opens `/mcp` and nothing else);
 - `about.py` and `templates/` (the about page, replacing upstream's: built on its
   `_base.html` layout);
 - `search/` (the search box: `connection.py`: the connection's settings and the 15 s limit;
@@ -444,6 +445,11 @@ every route but logging in needs a session):
   routes (`loom_input.py`, `transit_lines.py`), its tiles packed into
   `<area>.transit.pmtiles` with tunnels marked (`loom_tiles.py`) and each line's stops
   (`line_stops.py`); `tiles.py` their tile geometry);
+- `ai/`, the map for AI models (`docs/plans/ai-access.md`): an MCP server at `/mcp`, run with the app.
+  `server.py` (its tools, as a model is told of them; an answer has 15 seconds), `kinds.py` (what can be looked
+  for, by the words people use), `areas.py` (around a point, a commune, a département), `things.py` (what's
+  there), `layers.py` (the user's layers, through the same rules, saves and history as the browser's),
+  `refusal.py` (what can't be done, said so that the model can ask again rightly);
 - `terrain/` (the terrain's elevation tiles, `/terrain/{z}/{x}/{y}.webp`: each from the
   first `data/map/offline-maps/<area>.terrain.pmtiles` that has it, `files.py`;
   `elevations.py`, the one reader of heights: Terrarium tiles decoded, a tile's

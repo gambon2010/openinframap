@@ -1640,5 +1640,31 @@
   "wikipedia": "Wikipedia",
   "wiki": {
     "local": "{{wiki}} (the copy on this computer)"
+  },
+  "programs": {
+    "open": "AI access…",
+    "read": "Read",
+    "change": "Change layers",
+    "delete": "Delete items",
+    "title": "AI access",
+    "program": "Program",
+    "last-used": "Last used",
+    "about": "An AI program on this computer (Open WebUI, Claude Code) can look things up on the map. It sees only the layers of yours that you share with it; what it changes is in the history, under its name.",
+    "where": "What a model reads goes where it runs: a local one's stays here, Claude's goes to Anthropic.",
+    "new-key": "New key",
+    "new-key-ask": "{{name}}'s key now stops working.",
+    "remove": "Remove",
+    "remove-ask": "{{name}} loses access to the map. What it made in your layers stays.",
+    "never": "never",
+    "key": "{{name}}'s key",
+    "key-once": "Copy it now: it isn't shown again.",
+    "key-label": "Key",
+    "open-webui": "Open WebUI: tools server (MCP, streamable HTTP)",
+    "claude-code": "Claude Code: in a terminal",
+    "copied": "Copied",
+    "copy": "Copy",
+    "add": "Add a program",
+    "name": "Its name, as the history will show it",
+    "get-key": "Get a key"
   }
 }

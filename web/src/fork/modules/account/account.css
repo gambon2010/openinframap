@@ -43,3 +43,32 @@
 .oim-accounts-error:empty {
   display: none;
 }
+
+/* The AI access window (programs.tsx): a new key, and what to paste. */
+.oim-program-key {
+  margin-top: 0.8em;
+  padding: 0.6em 0.8em;
+  border: 1px solid var(--oim-grey);
+  border-radius: 4px;
+}
+
+.oim-program-key h4 {
+  margin: 0;
+}
+
+.oim-copy-line {
+  display: block;
+  margin-top: 0.5em;
+}
+
+.oim-copy-line span {
+  display: flex;
+  gap: 0.4em;
+}
+
+.oim-copy-line input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.3em;
+  font-family: monospace;
+}

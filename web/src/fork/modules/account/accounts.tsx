@@ -4,6 +4,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { t } from '../../core/i18n.ts'
 import { askForPassword } from '../../ui/ask.tsx'
+import { call } from './api.ts'
 import type { Me } from './index.tsx'
 
 interface Account {
@@ -11,16 +12,6 @@ interface Account {
   name: string
   is_admin: boolean
   disabled: boolean
-}
-
-async function call(url: string, method: string, body?: unknown): Promise<unknown> {
-  const response = await fetch(url, {
-    method,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined
-  })
-  if (!response.ok) throw new Error((await response.text()) || response.statusText)
-  return response.json()
 }
 
 /** Why a right can't be changed here (the box is disabled), or '' if it can. */

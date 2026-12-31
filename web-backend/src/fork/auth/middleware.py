@@ -16,6 +16,8 @@ from asgiref.typing import ASGI3Application, ASGIReceiveCallable, ASGISendCallab
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ..userdata.schema import ensure_schema
+from ..userdata.users import User
+from .programs import PROGRAMS_PATH, Program, program_of
 from .sessions import COOKIE, user_of
 
 # Open without a session: the login page and what it calls; and the linked computers'
@@ -42,6 +44,25 @@ def cookie(scope: Mapping[str, Any], name: str) -> str | None:
     return None
 
 
+def bearer_key(scope: Mapping[str, Any]) -> str | None:
+    """The key a program sends ("Authorization: Bearer ...")."""
+    for name, value in scope.get("headers", []):
+        if name == b"authorization":
+            kind, _, key = value.decode("latin-1").partition(" ")
+            return key.strip() if kind.lower() == "bearer" else None
+    return None
+
+
+async def who_asks(database: AsyncConnection, scope: Mapping[str, Any]) -> tuple[User | None, Program | None]:
+    """The user of a session; for the programs' path, the program of a key (a session
+    doesn't open it, nor a key anything else)."""
+    await ensure_schema(database)
+    if scope["path"] != PROGRAMS_PATH:
+        return await user_of(database, cookie(scope, COOKIE)), None
+    program = await program_of(database, bearer_key(scope))
+    return (program.user if program else None), program
+
+
 class LoginMiddleware:
     def __init__(self, app: ASGI3Application) -> None:
         self.app = app
@@ -51,16 +72,16 @@ class LoginMiddleware:
             await self.app(scope, receive, send)
             return
         database: AsyncConnection | None = scope.get("db_connection")  # type: ignore[assignment]
-        user = None
+        user: User | None = None
+        program: Program | None = None
         if database is not None:
-            await ensure_schema(database)
-            user = await user_of(database, cookie(scope, COOKIE))
+            user, program = await who_asks(database, scope)
         elif (engine := scope.get("state", {}).get("db_engine")) is not None:
             # A stream without a connection of its own (main.py): one just for this.
             async with engine.connect() as connection:
-                await ensure_schema(connection)
-                user = await user_of(connection, cookie(scope, COOKIE))
+                user, program = await who_asks(connection, scope)
         scope["user"] = user  # type: ignore[typeddict-unknown-key]
+        scope["program"] = program  # type: ignore[typeddict-unknown-key]
         path = scope["path"]
         if user is None and not any(path == p or path.startswith(p + "/") for p in OPEN):
             body = json.dumps({"error": "Log in first"}).encode()

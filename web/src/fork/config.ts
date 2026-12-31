@@ -44,6 +44,11 @@ export const DEFAULT_WIKI_URL = 'http://127.0.0.1:8094'
 export const CONFIGURED_WIKI_URL: string = import.meta.env.VITE_WIKI_URL ?? DEFAULT_WIKI_URL
 export const WIKI_SESSION_KEY = 'oim-wiki-url'
 
+// Where an AI program reaches the map (modules/account/programs.tsx): the backend's own port,
+// on this computer only; and by the name a container (Open WebUI's) knows this computer by.
+export const AI_ACCESS_URL = 'http://127.0.0.1:8001/mcp'
+export const AI_ACCESS_URL_IN_CONTAINERS = 'http://host.containers.internal:8001/mcp'
+
 // Per-tab overrides from the Map sources panel. Session storage lasts until the
 // tab is closed. It can be unavailable (privacy settings), so every access is
 // guarded. A null value means "no override".

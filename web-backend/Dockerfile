@@ -9,6 +9,9 @@ FROM ghcr.io/astral-sh/uv:debian-slim
 RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
+# Fork: the packages before the code, so that a change of the code doesn't download them again
+COPY pyproject.toml uv.lock /app/
+RUN uv sync --no-dev --no-install-project
 COPY . /app
 COPY --from=radio /native/libradio-losses.so /app/src/fork/radio/native/
 RUN uv sync --no-dev

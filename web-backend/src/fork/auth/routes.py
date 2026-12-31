@@ -9,7 +9,7 @@ Fork: logging in, and the accounts (docs/plans/archive/sync.md, "Login for the w
     POST /auth/logout
     POST /auth/setup             {name, password}: the first account (an admin), only
                                  when there's none
-    GET  /auth/users             admins: every account
+    GET  /auth/users             admins: every account (the programs': programs.py)
     POST /auth/users             admins: {name, password, is_admin?}
     PATCH /auth/users/{id}       admins: {password?, is_admin?, disabled?}
 """
@@ -29,6 +29,7 @@ from ..userdata.layers import read_json
 from ..userdata.schema import ensure_schema
 from ..userdata.users import current_user
 from . import sessions
+from .programs import program_routes
 from .passwords import MIN_LENGTH, check_password, hash_password
 
 LOGIN_PAGE = (Path(__file__).parent / "login.html").read_text()
@@ -164,7 +165,9 @@ async def users(request: Request) -> Response:
     rows = await db.execute(
         text(
             """SELECT id, name, is_admin, disabled, created_at
-                 FROM userdata.app_user ORDER BY lower(name)"""
+                 FROM userdata.app_user AS u
+                WHERE NOT EXISTS (SELECT 1 FROM userdata.ai_program WHERE user_id = u.id)
+                ORDER BY lower(name)"""
         )
     )
     return JSONResponse(
@@ -232,4 +235,5 @@ routes = [
     Route("/auth/setup", endpoint=setup, methods=["POST"]),
     Route("/auth/users", endpoint=users, methods=["GET", "POST"]),
     Route("/auth/users/{user_id}", endpoint=update_user, methods=["PATCH"]),
+    *program_routes,
 ]

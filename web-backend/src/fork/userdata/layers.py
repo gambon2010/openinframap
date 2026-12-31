@@ -4,6 +4,7 @@ import uuid
 from typing import Any
 
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncConnection
 from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse, Response
 
@@ -13,7 +14,7 @@ from .bell import bell
 from .changes import apply_change, new_save, one_at_a_time, stale
 from .news import features_json, last_change, layers_json, news_since, since_of, visible_layers
 from .schema import ensure_schema
-from .users import current_user
+from .users import User, current_user
 
 
 async def read_json(request: Request) -> dict:
@@ -70,16 +71,32 @@ async def save(request: Request) -> Response:
     if conflicts:
         await db.rollback()
         return JSONResponse({"error": "Changed by someone else meanwhile", "conflicts": conflicts}, 409)
-    save_id = await new_save(db, user, body.get("note"))
+    try:
+        await apply_all(db, user, changes, body.get("note"))
+    except ChangeRefused as refused:
+        await db.rollback()
+        return JSONResponse({"error": refused.detail, "change": refused.place}, refused.status_code)
+    await db.commit()
+    bell.ring()
+    return JSONResponse(await news_since(db, user, since_of(body.get("since"))))
+
+
+class ChangeRefused(HTTPException):
+    """One of several changes couldn't be made: its place among them."""
+
+    def __init__(self, refused: HTTPException, place: int) -> None:
+        super().__init__(refused.status_code, refused.detail)
+        self.place = place
+
+
+async def apply_all(db: AsyncConnection, user: User, changes: list[dict], note: str | None) -> None:
+    """Changes made together, in order, logged as one save (not committed)."""
+    save_id = await new_save(db, user, note)
     for place, change in enumerate(changes):
         try:
             await apply_change(db, save_id, change, user)
         except HTTPException as refused:
-            await db.rollback()
-            return JSONResponse({"error": refused.detail, "change": place}, refused.status_code)
-    await db.commit()
-    bell.ring()
-    return JSONResponse(await news_since(db, user, since_of(body.get("since"))))
+            raise ChangeRefused(refused, place) from refused
 
 
 async def history(request: Request) -> Response:

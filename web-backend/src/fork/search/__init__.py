@@ -17,15 +17,13 @@ and everything else with a name (schema/fork/search.sql), ranked together.
   crossings, by their numbers;
 - nearby.py: a kind near a place ("pharmacie près de Molsheim"), searched apart;
 - results.py: the shape of a result every search but places and stations gives;
-- ranking.py: the order of everything found together.
+- ranking.py: the order of everything found together;
+- everything.py: all of them asked at once (the AI programs' tools ask it too).
 
 People aren't in the search box: the directory finds them (../directory/).
 """
 
-import asyncio
 import time
-
-from sqlalchemy.ext.asyncio import AsyncConnection
 
 from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse, Response
@@ -36,26 +34,13 @@ from ...util import cache_for
 
 # The languages are upstream's (src/views/search.py).
 from ...views.search import SEARCH_LANGUAGES
-from .connection import says_when_too_long, set_up_connection
-from .features import search_features
+from .buildings import FRANCE_CENTRE
+from .connection import says_when_too_long
+from .everything import Asked, find
 from .matching import Bounds, plain, query_params
-from .places import search_places
+from .nearby import DEFAULT_KM, MAX_KM
 from .ranking import result_tier, sort_key
-from .stations import search_plants, search_substations
-from .towers import TOWER_QUERY, search_towers
-from .buildings import FRANCE_CENTRE, search_buildings
-from .pois import search_pois
-from .streets import search_streets
-from .communes import search_communes
-from .nearby import DEFAULT_KM, MAX_KM, search_nearby
-from .radio import search_radio_sites
-from .addresses import search_addresses
-from .companies import search_companies
-from .sheets import search_sheets
-from .airports import search_airports
-from .markers import search_markers
-from .ids import search_ids
-from .units import search_units
+from .towers import TOWER_QUERY
 
 __all__ = ["TOWER_QUERY", "plain", "query_params", "result_tier", "routes", "sort_key"]
 
@@ -63,73 +48,34 @@ __all__ = ["TOWER_QUERY", "plain", "query_params", "result_tier", "routes", "sor
 @cache_for(86400)
 @says_when_too_long
 async def search(request: Request) -> Response:
-    """Everything the query names, best first: a kind near a place when it reads as
-    one ("pharmacie près de Molsheim", nearby.py), else every kind of result ranked
-    together, kept to the map's bounds when asked ("in view")."""
+    """What the query names, best first, as the browser asks for it."""
     database = get_db(request)
-    query, language, limit = read_request(request)
+    asked = read_request(request)
     start = time.monotonic_ns()
-    await set_up_connection(database)
-    results = await search_nearby(database, query, language, distance_km(request), limit)
-    if results is None:
-        results = await everything_found(database, query, language, request, limit)
+    results = await find(database, asked)
     end = time.monotonic_ns()
     return JSONResponse({"time": (end - start) / 1e9, "results": results})
 
 
-def read_request(request: Request) -> tuple[str, str, int]:
-    """The query, its language and how many results at most."""
+def read_request(request: Request) -> Asked:
+    """What's asked for, kept to the map's bounds when asked ("in view")."""
     query = request.query_params.get("q")
     if not query:
         raise HTTPException(400, "No query provided")
     language = request.query_params.get("lang", "en")
-    if language not in SEARCH_LANGUAGES:
-        language = "en"
     try:
         limit = max(1, min(int(request.query_params.get("limit", "10")), 100))
     except ValueError:
         raise HTTPException(400, "Invalid limit")
-    return query, language, limit
-
-
-async def everything_found(
-    database: AsyncConnection, query: str, language: str, request: Request, limit: int
-) -> list[dict]:
-    """Every kind of result, ranked together, the map's bounds kept to when asked: the
-    searches ranked by importance look only there; those nearest the map's centre
-    first have the ones in view first; each result's point is checked at the end."""
-    near = map_centre(request)
-    bounds = map_bounds(request)
-    async with asyncio.TaskGroup() as tg:
-        found = [
-            tg.create_task(search_substations(database, query, language, limit, bounds)),
-            tg.create_task(search_plants(database, query, language, limit, bounds)),
-            tg.create_task(search_places(database, query, language, limit, bounds)),
-            tg.create_task(search_features(database, query, language, limit, bounds)),
-            tg.create_task(search_towers(database, query, limit, bounds)),
-            tg.create_task(search_buildings(database, query, limit, near)),
-            tg.create_task(search_pois(database, query, language, near, limit)),
-            tg.create_task(search_streets(database, query, near, limit)),
-            tg.create_task(search_communes(database, query, limit)),
-            tg.create_task(search_radio_sites(database, query, limit)),
-            tg.create_task(search_addresses(database, query, near, limit)),
-            tg.create_task(search_sheets(database, query, limit)),
-            tg.create_task(search_airports(database, query, limit)),
-            tg.create_task(search_markers(database, query, near, limit)),
-            tg.create_task(search_ids(database, query, limit)),
-            tg.create_task(search_units(database, query, limit)),
-            tg.create_task(search_companies(database, query, near, limit, closed=closed_wanted(request))),
-        ]
-    results = [row for task in found for row in task.result()]
-    if bounds:
-        results = [row for row in results if inside(row, bounds)]
-    # Best match first (exact, then name prefix, then word, then name + town); for
-    # equally good matches big places, then infrastructure, then small places; then
-    # the biggest.
-    results.sort(key=lambda row: (row["match_rank"], result_tier(row), -sort_key(row)))
-    for row in results:
-        del row["match_rank"]
-    return results[:limit]
+    return Asked(
+        query,
+        language if language in SEARCH_LANGUAGES else "en",
+        limit,
+        near=map_centre(request),
+        bounds=map_bounds(request),
+        near_km=distance_km(request),
+        closed_companies=closed_wanted(request),
+    )
 
 
 def distance_km(request: Request) -> float:
@@ -152,13 +98,6 @@ def map_bounds(request: Request) -> Bounds | None:
     except (KeyError, ValueError):
         return None
     return west, south, east, north
-
-
-def inside(row: dict, bounds: Bounds) -> bool:
-    """Whether a result's point is within the bounds."""
-    west, south, east, north = bounds
-    lon, lat = row["geometry"]["coordinates"][:2]
-    return west <= lon <= east and south <= lat <= north
 
 
 def map_centre(request: Request) -> tuple[float, float]:

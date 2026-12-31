@@ -9,6 +9,7 @@ from starlette.routing import BaseRoute, Mount
 
 from . import (
     about,
+    ai,
     auth,
     background,
     building_numbers,
@@ -77,6 +78,8 @@ routes: list[BaseRoute] = [
     *imagery.routes,
     # Satellite images of chosen places, by date, downloaded when asked.
     *satellite_dates.routes,
+    # The map for AI models (Open WebUI, Claude Code), by a key.
+    *ai.routes,
 ]
 
 # main.py adds these after its database middleware (they need the connection).

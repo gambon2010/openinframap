@@ -1115,6 +1115,24 @@ Graphics are drawn in their identity's colours (hostile red...): they have no co
 of their own to set.
 
 
+## AI models on the map
+
+A program that runs an AI model (Open WebUI, Claude Code) can look things up on the map and work in your
+layers. The person among the buttons → **AI access…**: name the program, **Get a key**, and paste what the window
+shows into the program. The key is shown once; **New key** replaces it, **Remove** ends the access.
+
+- **What it may do** is ticked for each: read (on at first), change layers, delete items.
+- **It sees only the layers you share with it** (*Share…* in a layer's menu, where it's listed with the other
+  accounts), to view or to modify. A layer it makes is yours too.
+- **What it changes** carries its name in the history and can be put back. It can't delete a layer, share one, or
+  touch accounts and downloads.
+- **What a model reads goes where it runs:** a local one's stays here, Claude's goes to Anthropic.
+- It only answers on this computer (`http://127.0.0.1:8001/mcp`; from a container,
+  `http://host.containers.internal:8001/mcp`).
+
+Its tools: `find` (as the search box), `around` (what's near a point, or in a commune or département), `details`,
+`terrain` (altitude, line of sight), `my_layers`, `change_layers`, `show` (points at a place on your open map).
+
 ## Updating the data
 
 Re-run `bash scripts/build-region.sh` and pick the region. It reuses your download

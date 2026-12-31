@@ -4,7 +4,8 @@ import asyncio
 
 import pytest
 
-from src.fork.search import inside, nearby
+from src.fork.search import nearby
+from src.fork.search.everything import inside
 from src.fork.search.features import search_features
 from src.fork.search.matching import within
 from src.fork.search.places import search_places

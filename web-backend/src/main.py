@@ -23,6 +23,7 @@ from .sitemap import sitemap
 from .views import routes
 from .fork import routes as fork_routes, middleware as fork_middleware, streaming_paths
 from .fork.userdata.exchange.network import exchanging
+from .fork.ai import running as ai_running
 
 
 @contextlib.asynccontextmanager
@@ -35,6 +36,7 @@ async def lifespan(app: Starlette) -> AsyncGenerator[State]:
             headers={"User-Agent": "Open Infrastructure Map backend (https://openinframap.org)"}
         ) as client,
         exchanging(db_engine),  # fork: layers between computers
+        ai_running(),  # fork: the map for AI models
     ):
         yield {"http_client": client, "db_engine": db_engine}
 

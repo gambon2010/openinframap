@@ -54,13 +54,13 @@ shows the program's name. Then the existing rules do the work:
 
 ## Steps
 
-1. **Reading:** the key (a migration of its own, `/mcp` opened only by a key), `find`, `around`, `details`,
+1. **Reading** (done 2026-12-31): the key (a migration of its own, `/mcp` opened only by a key), `find`, `around`, `details`,
    `terrain`. Tried from Claude Code, then from Open WebUI's container.
 2. **Trying the local model:** 20 questions with known answers, written first. **Stop and discuss** if fewer
    than 16 are right: the tools' wording or number is then to be changed before going on.
-3. **Changing:** `my_layers`, `change_layers`, `show`; tests that a view-only or unshared layer can't be
+3. **Changing** (done 2026-12-31): `my_layers`, `change_layers`, `show`; tests that a view-only or unshared layer can't be
    touched, and that nothing is deleted without the tick.
-4. **The *AI access* screen**, with the line to paste into each program.
+4. **The *AI access* screen** (done 2026-12-31), with the line to paste into each program.
 5. Docs, and 10 whole tasks in the real app ("put a marker on each 400 kV substation within 20 km of
    Strasbourg, in a new layer").
 

@@ -31,6 +31,7 @@ dependencies = [
     "pynacl>=1.6.2",
     "rasterio>=1.5.2",
     "numpy>=2.5.4",
+    "mcp>=2.4.1",
 ]
 
 [tool.ruff]

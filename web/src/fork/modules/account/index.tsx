@@ -1,6 +1,6 @@
 // Fork: the logged-in account (docs/plans/archive/sync.md, "Login for the whole app"; the
 // backend's web-backend/src/fork/auth/). A button among the map's (top right) says
-// who is logged in, with "Log out"; admins manage the accounts in Settings
+// who is logged in, with "AI access" (programs.tsx) and "Log out"; admins manage the accounts in Settings
 // (accounts.tsx). When the session
 // has ended (an answer 401 from this site), back to the login page.
 import { MapButton, addMapButton } from '../../ui/map-button.tsx'
@@ -10,6 +10,7 @@ import { t } from '../../core/i18n.ts'
 import { ForkModule } from '../../types.ts'
 import { addSettingsSection } from '../../ui/settings.tsx'
 import { Accounts } from './accounts.tsx'
+import { openPrograms } from './programs.tsx'
 import './account.css'
 
 /** Its section's place in Settings. */
@@ -51,6 +52,7 @@ function AccountButton({ me }: { me: Me }) {
   const openMenu = (button: HTMLButtonElement) =>
     openContextMenuFor(button, [
       { heading: title },
+      { label: t('programs.open', 'AI access…'), run: openPrograms },
       { label: t('account.logout', 'Log out'), run: () => void logout() }
     ])
   return (
