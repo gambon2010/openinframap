@@ -81,7 +81,6 @@ BOOKKEEPING = (
     "check_date",
     "survey:date",
     "created_by",
-    "ref:FR:SIRET",
     "ref:FR:SIREN",
     "ref:FR:NAF",
 )

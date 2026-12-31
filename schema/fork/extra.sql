@@ -305,6 +305,29 @@ CREATE TABLE IF NOT EXISTS extra.food_site (
 );
 CREATE INDEX IF NOT EXISTS extra_food_site_siret ON extra.food_site (siret);
 
+-- The official lists of places the map shows (health and social places, fuel stations:
+-- scripts/extradata/finess.py, fuel_stations.py), a row an entry: site-records.sql ties
+-- each to a place of the map.
+CREATE TABLE IF NOT EXISTS extra.official_place (
+    source text NOT NULL REFERENCES extra.source ON DELETE CASCADE,
+    number text NOT NULL,           -- the list's: FINESS, the fuel prices'
+    kind text NOT NULL,             -- the map's (site-kinds.sql)
+    name text,
+    siren bigint,                   -- who runs it: the company, its establishment
+    siret bigint,
+    phone text,
+    address text,
+    postcode text,
+    town text,
+    opened date,
+    exact boolean NOT NULL,         -- placed at its address, not only its street or town
+    details jsonb NOT NULL,         -- its category in words, who it's for, its fuels...
+    geometry geometry(Point, 3857) NOT NULL,
+    PRIMARY KEY (source, number)
+);
+CREATE INDEX IF NOT EXISTS extra_official_place_geometry ON extra.official_place USING gist (geometry);
+CREATE INDEX IF NOT EXISTS extra_official_place_number ON extra.official_place (number);
+
 -- France's addresses (the Base Adresse Nationale: scripts/extradata/ban.py), for the
 -- search box ("12 rue de la Gare Molsheim": web-backend search/addresses.py). Each
 -- street once (1.75 million in France), its addresses a number, suffix and position

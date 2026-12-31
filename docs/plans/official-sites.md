@@ -236,6 +236,15 @@ And 100 of each kind drawn at random, looked at one by one, the count written he
 - **An entry's dot** hides only while the layer that draws its place is on, and from the zoom
   it's drawn at.
 
+## Steps 2 to 5, under way (2026-12-31)
+
+- **Imported:** `extra_data.py import fr-finess fr-fuel` (55,076 places, 9,846 stations) into
+  `extra.official_place`; the loader keeps the SIRET and the new health kinds.
+- **Matching:** `schema/fork/official-ties.sql`, tried on France, not in the build yet. Left: tell new
+  places from doubtful ones, put them on the map (kinds, signs, shelters' types, cards).
+- A number far from its entry's address, with an unnumbered match at that address, is mostly a
+  place that moved: the match at the address wins.
+
 ## Decided (2026-12-30)
 
 - The five new health kinds, unticked at first.

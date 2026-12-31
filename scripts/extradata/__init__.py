@@ -11,7 +11,9 @@ from .base import Source
 from .communes import FrenchCommunes
 from .depots import FrenchDepots
 from .elected import ElectedOfficials
+from .finess import Finess
 from .france import FrenchSource
+from .fuel_stations import FuelStations
 from .georisques_icpe import GeorisquesICPE
 from .ign_sheets import IgnMapSheets
 from .inpi_rne import InpiOfficers
@@ -32,6 +34,8 @@ SOURCES: dict[str, Source] = {
         ElectedOfficials(),
         IgnMapSheets(),
         FrenchDepots(),
+        Finess(),
+        FuelStations(),
     ]
 }
 

@@ -20,6 +20,9 @@ SITES: dict[str, list[str] | None] = {
         "hospital",
         "clinic",
         "pharmacy",
+        "nursing_home",
+        # Of all sorts: site-kinds.sql keeps nursing homes and shelters.
+        "social_facility",
         "fire_station",
         "police",
         # government and public services
@@ -33,7 +36,16 @@ SITES: dict[str, list[str] | None] = {
         # fuel
         "fuel",
     ],
-    "healthcare": ["hospital", "clinic", "centre", "pharmacy"],
+    "healthcare": [
+        "hospital",
+        "clinic",
+        "centre",
+        "pharmacy",
+        "laboratory",
+        "dialysis",
+        "blood_donation",
+    ],
+    "social_facility": ["nursing_home", "group_home", "shelter"],
     "emergency": ["ambulance_station", "siren"],
     "office": ["government", "diplomatic"],
     # fuel
