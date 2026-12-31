@@ -33,6 +33,7 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import psycopg2
 
@@ -47,6 +48,9 @@ FRENCH_LETTERS = "https://github.com/tesseract-ocr/tessdata_fast/raw/main/fra.tr
 
 # What Géorisques answers for a document it lists but has lost.
 LOST = (*netsafe.MISSING, 500)
+# What a web page starts with: Géorisques sends its maintenance page in place of the
+# documents, as if all was well.
+WEB_PAGE = re.compile(rb"\s*<(?:!doctype html|html)", re.IGNORECASE)
 # Between two requests to Géorisques (seconds), one at a time: at about 100 a minute it
 # stopped answering this computer after a quarter of an hour.
 PAUSE = 10.0
@@ -89,10 +93,14 @@ def main() -> None:
     print(f"{len(left)} sites to read", flush=True)
     with ThreadPoolExecutor(READERS) as pool:
         jobs = [pool.submit(read_site, w, whole) for w in left]
-        for done, job in enumerate(as_completed(jobs), 1):
-            job.result()
-            if done % 50 == 0 or done == len(jobs):
-                print(f"{time.strftime('%H:%M')} {done}/{len(jobs)}", flush=True)
+        try:
+            for done, job in enumerate(as_completed(jobs), 1):
+                job.result()
+                if done % 50 == 0 or done == len(jobs):
+                    print(f"{time.strftime('%H:%M')} {done}/{len(jobs)}", flush=True)
+        except netsafe.ConnectionLost:
+            pool.shutdown(wait=False, cancel_futures=True)
+            raise
 
 
 def fetch_french_letters() -> None:
@@ -168,10 +176,13 @@ asking = threading.Lock()
 
 
 def read_document(document: Document) -> Document:
-    """The document with its text."""
+    """The document with its text. Stops the run at a web page: kept, it would pass for a
+    document that says nothing."""
     with asking:
         content = netsafe.fetch(document.url, missing=LOST)
         time.sleep(PAUSE)
+    if content and WEB_PAGE.match(content):
+        raise netsafe.ServerStopped(urlsplit(document.url).netloc)
     with tempfile.TemporaryDirectory() as folder:
         pdf = Path(folder) / "document.pdf"
         pdf.write_bytes(content or b"")
