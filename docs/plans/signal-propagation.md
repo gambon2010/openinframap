@@ -41,7 +41,7 @@ files, and made on several cores at once (this computer has 32 threads).
 
 **Building heights are the weak point:** of 12,048 buildings in the 100 tiles tried, 44 have a
 height in OpenStreetMap. The rest count as 5 m, right for a house, wrong for a block of flats.
-IGN's BD TOPO gives heights: step 5.
+IGN's BD TOPO gives heights: step 1.
 
 ## Which formula
 
@@ -52,7 +52,7 @@ way. The older Longley-Rice (NTIA's ITM) knows only the ground, and starts at 1 
 It isn't written again here. The Canadian Communications Research Centre's **crc-covlib**
 (C++, called from Python, MIT, updated in August 2026) has P.1812 and Longley-Rice,
 takes heights of the ground and of what stands on it, and can run in several threads. It isn't
-on PyPI: it's compiled when the backend's Docker image is built, at a fixed version. Step 1
+on PyPI: it's compiled when the backend's Docker image is built, at a fixed version. Step 2
 checks it does what it says before anything is built on it; if not, the Python version by the
 author of the ITU's own reference (`Py1812`) is there to compare with, or to use.
 
@@ -61,7 +61,35 @@ reflections in streets, indoors.
 
 ## The steps
 
-### 1. The formula, tried (nothing on the map)
+### 1. Real building heights (France), for everything (spec 10.149)
+
+Asked (2026-12-31): the heights used in the 3D view too, not only for radio.
+
+**Kept in one place, the background map itself** (`data/map/offline-maps/france.pmtiles`), in the
+`height` each building already has there when OpenStreetMap gives one. The 3D view, the line of
+sight, the zoomed out buildings and a building's card all read that field already; radio will
+too. No table, no second file, and it goes on the external drive with the map.
+
+- **Download:** IGN's BD TOPO, all of France: 16 GB compressed, into `data/downloads/`. Only
+  the buildings' outlines and heights are taken out of it, into a small working file; the 16 GB
+  can go once that's made (asked first).
+- **How good it is**, asked of IGN's server (2026-12-31): 95 to 99 % of buildings have a height,
+  in Strasbourg, Paris, Obernai, a Vosges valley and rural Creuse. In central Strasbourg most
+  are given to 2.5 m, some to 1 m.
+- **Matching, when the map is made** (`tools/basemap`, where buildings get their numbers): each
+  OpenStreetMap building takes the height of the IGN building it overlaps most; none if they
+  barely overlap. A height in OpenStreetMap comes first. IGN's has its own mark, so a building's
+  card says "IGN" beside it.
+- One building over several of IGN's (a block drawn as one): the height covering the most of it.
+- Without a height from either: 5 m as now, and the card doesn't claim one.
+- **Tried on Bas-Rhin first**, looked at in 3D (Strasbourg, Obernai) and the share matched
+  counted, then the map of France is made again (about 25 minutes) and the export.
+- Not in it: roof shapes and spires (Strasbourg's cathedral is 54 m in IGN's data, its body, not
+  its spire). Where OpenStreetMap draws a building's parts, the 3D view keeps using them.
+- IGN's laser survey (LiDAR HD, every 50 cm, about 10 cm exact) has the trees too, but comes as one
+  file per km²: later, for a chosen area, if wanted.
+
+### 2. The formula, tried (nothing on the map)
 
 - crc-covlib in the backend's image, built in a separate stage so the compiler doesn't stay.
 - Compared with the test paths published with `Py1812`: within 0.1 dB, or the difference is
@@ -69,10 +97,10 @@ reflections in streets, indoors.
 - Our heights handed to it from memory (its own files aren't used), and timed on 720
   directions over 30 km. Target: under 10 s once trees and buildings are ready.
 - The ITU's two climate maps can't be passed on with the software: over France the two values are
-  set by hand, if step 1 confirms the library accepts that.
+  set by hand, if this step confirms the library accepts that.
 - **If it fails on accuracy or speed, stop and say so** before going on.
 
-### 2. The grid of heights (backend, `web-backend/src/fork/radio/`)
+### 3. The grid of heights (backend, `web-backend/src/fork/radio/`)
 
 - `ground.py`: the elevations around a point as one grid, from the terrain's reader.
 - `clutter.py`: trees and buildings on the same grid, from the reader the line of sight uses
@@ -82,7 +110,7 @@ reflections in streets, indoors.
   (`terrain/bare_ground.py`).
 - Trees and buildings around the antenna itself are left out within 30 m, as for the line of sight.
 
-### 3. The reach, and its picture
+### 4. The reach, and its picture
 
 - `reach.py`: 720 directions from the radio, out to where the power alone would no longer be
   enough, or the horizon, 100 km at most. Past 30 km, coarser terrain (25 m).
@@ -92,7 +120,7 @@ reflections in streets, indoors.
 - Tests: over flat ground the published value; a ridge casts a shadow; a taller antenna never
   hears less; more power never reaches less.
 
-### 4. On the map
+### 5. On the map
 
 - The tool, the card, the presets, the picture under the roads' names, the legend, printing,
   the search and My layers' list; `docs/STYLE.md` first.
@@ -100,18 +128,6 @@ reflections in streets, indoors.
   something else there).
 - Hidden with its layer; the item holds the settings, not the picture: another computer
   computes its own, so a shared layer stays small.
-
-### 5. Real building heights (France)
-
-- IGN's BD TOPO, which gives buildings' heights: 327 MB for Bas-Rhin, 16 GB for all of
-  France in one go (compressed, every theme). Only the buildings are kept, as heights on the
-  grid; the download can go afterwards. Asked of IGN's server
-  (2026-12-31): 95 to 99 % of buildings have a height, in Strasbourg, Paris, Obernai, a
-  Vosges valley and rural Creuse. In central Strasbourg most are given to 2.5 m, some to 1 m.
-- IGN's laser survey (LiDAR HD, heights every 50 cm, about 10 cm exact) has the trees too, but
-  comes as one file per km². For a chosen area it could come later; IGN announces a 5 m version.
-- Also used by the line of sight and the 3D view, where 5 m is just as wrong.
-- Trees stay at one height (15 m, changeable).
 
 ### 6. Two points, and several radios
 
@@ -128,5 +144,4 @@ reflections in streets, indoors.
 ## To decide
 
 1. **Which radios:** the presets above (decided 2026-12-31).
-2. **Real building heights (step 5):** all of France (16 GB to download), or only some départements?
-   Recommended: Bas-Rhin first (327 MB), then all of France if the difference shows.
+2. **Real building heights:** all of France, 16 GB to download from IGN?
