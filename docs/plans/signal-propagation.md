@@ -1,6 +1,8 @@
-# Radio range (spec 10.58; plan, 2026-12-31)
+# Radio range and building heights (specs 10.58, 10.149, 10.150; final plan, 2026-12-31)
 
-Asked (2026-11-20): how far a radio reaches, given the terrain and the buildings.
+Asked: how far a radio reaches, given the terrain and the buildings (2026-11-20); accurate
+building heights, in the 3D view too; landmarks counted by their parts; reflections, so that a
+radio heard only by way of the cathedral shows as heard (2026-12-31).
 
 ## What it does
 
@@ -14,11 +16,13 @@ shared, dated and undone; moving it computes it again.
   or relay*, *LoRa*, or *Other*, which opens the figures: frequency, power, antenna gain, the
   weakest signal heard;
 - the antenna's height above the ground, and the height of the radio at the other end;
-- trees and buildings: counted or not, as tall as said (the line of sight's fields).
+- trees and buildings: counted or not, as tall as said (the line of sight's fields);
+- reflections off tall buildings: counted or not.
 
 **Its colours:** strong, usable, at the limit; nothing where it isn't heard. Three steps, not a
 smooth rainbow: the model is several decibels out, and finer colours would claim more than it knows. The
-card says the area covered and that it's an estimate.
+card says the area covered and that it's an estimate. **Heard only by reflection** is hatched, so
+it's never taken for a sure link; a click there names the building it comes from.
 
 **Between two points**, the line of sight's panel gets a radio choice: the signal at the other
 end, its margin, and on the chart the zone that has to stay clear around the line (Fresnel).
@@ -57,7 +61,9 @@ checks it does what it says before anything is built on it; if not, the Python v
 author of the ITU's own reference (`Py1812`) is there to compare with, or to use.
 
 Not covered: below 30 MHz (CB, and short waves bouncing off the sky: another subject), jamming,
-reflections in streets, indoors.
+signals bouncing several times along a street, indoors.
+
+**Reflections aren't in P.1812**, nor in Longley-Rice: step 5 adds them.
 
 ## The steps
 
@@ -70,9 +76,12 @@ Asked (2026-12-31): the heights used in the 3D view too, not only for radio.
 sight, the zoomed out buildings and a building's card all read that field already; radio will
 too. No table, no second file, and it goes on the external drive with the map.
 
-- **Download:** IGN's BD TOPO, all of France: 16 GB compressed, into `data/downloads/`. Only
-  the buildings' outlines and heights are taken out of it, into a small working file; the 16 GB
-  can go once that's made (asked first).
+- **Download:** IGN's BD TOPO, **one département at a time** (`scripts/offline_maps/`, beside
+  the aerial photos, which work the same way): downloaded, its buildings' outlines and heights
+  taken out into a small working file, the rest deleted, then the next. About 300 MB each, so
+  about 29 GB in all (from the first six; France in one file is 25 GB, but 144 GB unpacked: too
+  much for this disk). A few GB of room is enough. Stopped, it goes on where it was. One request
+  at a time, spaced out: IGN's server stops answering when asked quickly (seen 2026-12-31).
 - **How good it is**, asked of IGN's server (2026-12-31): 95 to 99 % of buildings have a height,
   in Strasbourg, Paris, Obernai, a Vosges valley and rural Creuse. In central Strasbourg most
   are given to 2.5 m, some to 1 m.
@@ -82,10 +91,16 @@ too. No table, no second file, and it goes on the external drive with the map.
   card says "IGN" beside it.
 - One building over several of IGN's (a block drawn as one): the height covering the most of it.
 - Without a height from either: 5 m as now, and the card doesn't claim one.
+- **Landmarks by their parts, everywhere.** The 3D view does it already; the line of sight
+  doesn't: it counts Strasbourg's cathedral as a block 142 m tall over its whole ground, and the
+  Eiffel Tower as one of 330 m (checked 2026-12-31). Where a building has parts, they replace its
+  outline: the nave 40 m, the spire alone 142 m. A part hanging over nothing (the Eiffel
+  Tower's first floor) doesn't block what passes under it. One rule in the backend
+  (`terrain/obstacles.py`), so the line of sight and the radio agree.
 - **Tried on Bas-Rhin first**, looked at in 3D (Strasbourg, Obernai) and the share matched
   counted, then the map of France is made again (about 25 minutes) and the export.
-- Not in it: roof shapes and spires (Strasbourg's cathedral is 54 m in IGN's data, its body, not
-  its spire). Where OpenStreetMap draws a building's parts, the 3D view keeps using them.
+- Not in it: roof shapes and spires, unless OpenStreetMap draws the building's parts (IGN gives
+  the cathedral 54 m).
 - IGN's laser survey (LiDAR HD, every 50 cm, about 10 cm exact) has the trees too, but comes as one
   file per km²: later, for a chosen area, if wanted.
 
@@ -120,7 +135,29 @@ too. No table, no second file, and it goes on the external drive with the map.
 - Tests: over flat ground the published value; a ridge casts a shadow; a taller antenna never
   hears less; more power never reaches less.
 
-### 5. On the map
+### 5. Reflections off tall buildings (spec 10.150)
+
+**It does happen as described.** Worked out for a walkie-talkie (446 MHz, 0.5 W) 2 km from a
+rough wall 100 m by 45 m, and a listener 500 m from the wall: the reflection arrives about 30 dB
+weaker than a clear view would give (a thousandth), yet with about 20 dB to spare.
+
+- **How:** each tall building the radio lights up is taken as a second, much weaker transmitter,
+  standing on its walls. Its strength comes from the signal reaching it, the walls' area and
+  angle, and how much a wall scatters (the published "effective roughness" model). Its own reach
+  is then computed by step 4, terrain and buildings included. The powers add up.
+- **Which buildings:** the 200 that could send back most (large, tall, near, seen from the
+  radio), landmarks by their parts.
+- One bounce only. Streets where a signal bounces many times aren't modelled, nor are cliffs and
+  hillsides at first.
+- **Checked against an independent tool:** Sionna RT (NVIDIA's ray tracer, free) follows every
+  ray, and also runs on the processor (this computer's graphics cards are AMD). On central
+  Strasbourg, the same radio in both: the places reached only by the cathedral should agree. It's
+  a tool for the check, not part of the app: it's meant for a district, not for 30 km.
+- **If they don't agree, stop and say so:** reflections then stay out rather than mislead.
+- How much a real wall scatters isn't known building by building: one value for them all. So a
+  reflection says "may be heard", never "will".
+
+### 6. On the map
 
 - The tool, the card, the presets, the picture under the roads' names, the legend, printing,
   the search and My layers' list; `docs/STYLE.md` first.
@@ -129,19 +166,25 @@ too. No table, no second file, and it goes on the external drive with the map.
 - Hidden with its layer; the item holds the settings, not the picture: another computer
   computes its own, so a shared layer stays small.
 
-### 6. Two points, and several radios
+### 7. Two points, and several radios
 
 - The line of sight's panel: the signal, the margin, the clear zone.
 - What all the chosen radios reach.
 
 ## Known limits, said in the card
 
+- Reflections: one bounce, typical walls.
 - An estimate: real signals vary by 5 to 10 dB from any such model, more in town.
 - A forest counts as a solid block at its height; in winter, or at low frequencies, a signal
   passes better.
 - A radio inside a building or a vehicle hears less than shown.
 
-## To decide
+## Decided (2026-12-31)
 
-1. **Which radios:** the presets above (decided 2026-12-31).
-2. **Real building heights:** all of France, 16 GB to download from IGN?
+- The radios: the presets above.
+- Building heights for all of France, kept in the background map, first.
+- Landmarks by their parts; reflections included.
+- All the steps, one after the other.
+
+Stops, to talk before going on: Bas-Rhin's matching poor (step 1), the library not accurate or
+too slow (step 2), reflections not confirmed (step 5).
