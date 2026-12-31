@@ -57,7 +57,7 @@ def test_the_item_shown_gets_its_downloaded_picture(tmp_path, monkeypatch):
         return (await thumbnail("Plant.jpg", client)) or {}
 
     shown = wo.remembering_item(details)
-    assert run(shown("Q5", None)) == {"imageinfo": [{"thumburl": "/local-images/Q5.png"}]}
+    assert run(shown("Q5", None))["imageinfo"] == [{"thumburl": "/local-images/Q5.png"}]
     assert run(shown("Q6", None))["imageinfo"][0]["thumburl"] == "https://commons/Plant.jpg"
     assert run(thumbnail("offline.jpg", None)) is None
 
@@ -104,3 +104,24 @@ def test_starlette_fails_every_request_while_its_folder_is_missing(tmp_path):
     client = TestClient(Starlette(routes=[Mount("/i", app=missing)]))
     with pytest.raises(RuntimeError):
         client.get("/i/Q1.jpg")
+
+
+def test_the_pages_and_the_photo_of_the_wiki_files_kept_here(tmp_path, monkeypatch):
+    monkeypatch.setattr(wo, "WIKI_DIR", tmp_path)
+
+    async def details(wikidata_id, client):
+        return {"thumbnail": "/local-images/Q1.jpg"} if wikidata_id == "Q1" else {}
+
+    shown = wo.remembering_item(details)
+    assert run(shown("Q1", None))["local_pages"] == {}  # no list made
+    pages = {"Q1": {"en": "wikipedia_en/A/Plant"}, "Q2": {"gem": "gem-wiki_en/Plant"}}
+    (tmp_path / "pages.json").write_text(json.dumps({"pages": pages}))
+    (tmp_path / "photos").mkdir()
+    for item in ("Q1", "Q2"):
+        (tmp_path / "photos" / f"{item}.jpeg").write_bytes(b"x")
+    assert run(shown("Q1", None)) == {"thumbnail": "/local-images/Q1.jpg", "local_pages": pages["Q1"]}
+    assert run(shown("Q2", None)) == {
+        "thumbnail": "/wiki-photos/Q2.jpeg",
+        "article_photo": True,
+        "local_pages": pages["Q2"],
+    }

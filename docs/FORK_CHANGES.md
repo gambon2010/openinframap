@@ -59,7 +59,7 @@ hooks upstream files call:
 | `openinframap.ts` | `...forkMapOptions()` in the map's options (tiles enlarged past their last zoom, not cut: MapLibre 6's cut lost point layers); `...forkSwitcherGroups()` before the Validation group; `forkInit(...)` before clicks are routed (with the info popup kept in a variable, and the circuit inspector) |
 | `key/key.ts` | `await forkKey(map, pane)` once its sections are built; `data-icon` on sprites |
 | `key/svg.ts` | swatches carry `data-colour`, `data-dash` or `data-layer` |
-| `popup/infopopup.ts` | `forkPopup.hiddenKeys()`, `.renderKey()`, `.title()`; `forkPopup.open()` first in `popup()` (details in the side panel) |
+| `popup/infopopup.ts` | `forkPopup.hiddenKeys()`, `.renderKey()`, `.title()`; `forkPopup.open()` first in `popup()` (details in the side panel); `forkPhotoLink()` on the picture |
 | `search/search.ts` | `forkSearchSelected(result)`, `forkSearchProviders(language)` (Photon, grid references), `forkSearchFocused(this)` on the box's focus (recent searches; the search module keeps the box to search again), `dropDuplicates`, and `foundByProviders` / `searchFailedText` (a search that failed says so instead of "no results") (all from `fork/index.ts`); results carry the backend's result (`backend`) |
 | `search/openinframap.ts` | `forkSearchDescription(result)`; `backend: result`; `...forkSearchParams()` in the query (the map's centre) |
 | `index.ts` | `addForkTranslations()` |
@@ -169,7 +169,7 @@ errors in upstream's own files as before.
 | `web/src/search/search.ts` | Photon instead of OpenCage (`opencage.ts` is kept, unused); `Promise.allSettled` |
 | `web/src/api.ts` | Backend URL configurable; no error when it's unreachable |
 | `web/src/style/style_base.ts`, `style_oim_power.ts`, `style_oim_petroleum.ts` | Background layers hidden; the night lights' two layers removed (`black_marble*`); a few constants exported for the fork's styles |
-| `web/src/elements/external-links.ts` | Popup crash fix |
+| `web/src/elements/external-links.ts` | Popup crash fix; `forkWikipediaLink()`, `forkGemLink()`: pages kept here |
 | `web/vite.config.ts` | The dev server passes the gate's paths on (`/tegola/` to Tegola, the backend's routes and login to the backend, Host kept); PWA exclusions; larger precache limit (symbol and graphics libraries); tests exclude `src/fork/`; its `/// <reference types="vitest/config" />` removed (ESLint's triple-slash rule; the `vitest/config` import brings the same types) |
 | `web/package.json`, `package-lock.json` | `@syncpoint/signs` (My layers' symbols), `@armyc2.c5isr.renderer/mil-sym-ts-web` (tactical graphics), `@turf/boolean-point-in-polygon` (buildings with parts, 3D), `react`, `react-dom` and `clsx` (the fork's interface), `downshift` (the directory's pickers); dev: `happy-dom`, `@testing-library/*`, `@types/react*`, `eslint-plugin-react-hooks`; scripts `test:fork`, `lint:fork` (ESLint with `any` refused, Prettier: the fork's files) |
 | `web/tsconfig.json` | `"jsx": "react-jsx"` (the fork's interface is in React) |

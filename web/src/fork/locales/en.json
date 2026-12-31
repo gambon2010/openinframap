@@ -163,7 +163,14 @@
     "photon-help-2": "To use one by default, set",
     "origin-local": "Default: the background maps downloaded on this computer.",
     "help-local": "Remove the line to go back to the background maps downloaded here.",
-    "checking": "Checking…"
+    "checking": "Checking…",
+    "wiki": "Wiki pages (Kiwix server)",
+    "wiki-origin": "Default: the Kiwix server on this computer.",
+    "wiki-origin-env": "Default, from VITE_WIKI_URL in web/.env.",
+    "wiki-ok": "It answers: wiki links open there.",
+    "wiki-off": "Wiki links open online.",
+    "wiki-error": "It doesn't answer from here: wiki links open online meanwhile.",
+    "wiki-help": "Links to a page kept in the wiki files on this computer open on this server; the others go online. After adding or changing files, run"
   },
   "extra": {
     "substation": "Distribution substation",
@@ -1629,5 +1636,9 @@
   "time-bar": {
     "pause": "Pause",
     "play": "Play"
+  },
+  "wikipedia": "Wikipedia",
+  "wiki": {
+    "local": "{{wiki}} (the copy on this computer)"
   }
 }

@@ -151,6 +151,8 @@ The reference is My layers (`modules/userlayers/ui`); the shared pieces are in
   lines; the pointer's place a white dot ringed in black, on the chart
   and on the map (unlike the selection's yellow). On the map the line's mark where
   it's hidden: a white disc ringed in the error red, labelled with what hides it.
+- **A link to a page kept on this computer** (a wiki's): its icon has a small green dot, and its
+  tooltip says so. Without the dot it goes online.
 - **A radio's reach** (`userlayers/radio/`): three purples from pale (at the limit) to dark
   (strong), apart from the statuses' and the line of sight's green, yellow and red;
   see-through, over the background map and its light roads, under the data and the names.

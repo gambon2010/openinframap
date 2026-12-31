@@ -3,6 +3,14 @@
 # the Wikidata image cache.
 # Sourced by common.sh.
 
+# update_wiki_pages — which features have a page in the wiki files kept here, looked up
+# again if those files or the features changed (nothing if it was never set up).
+update_wiki_pages() {
+    [[ -f "$WIKI_DIR/pages.json" ]] || return 0
+    uv run --quiet --project "$REPO_ROOT/scripts" --group wiki \
+        "$REPO_ROOT/scripts/wiki_pages.py" --if-changed || warn "The links to the wiki stay as they were."
+}
+
 # Offer to fill the Wikidata cache used by the info popups.
 offer_image_cache() {
     local counts missing_json missing_images minutes choice
@@ -177,6 +185,8 @@ VITE_BACKEND_BASE_URL=http://localhost:$BACKEND_PORT
 # VITE_BASEMAP_URL=http://localhost:8080/region/{z}/{x}/{y}.mvt
 # Optional Photon server for street-address search (not set up by the scripts):
 # VITE_PHOTON_URL=http://localhost:2322
+# The Kiwix server showing the wiki files kept here (this one unless set; empty: online):
+# VITE_WIKI_URL=http://127.0.0.1:8094
 ENV
 }
 

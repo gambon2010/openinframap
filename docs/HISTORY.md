@@ -3240,3 +3240,12 @@ for on the web. About 590 sites changed.
 - **Found on the way:** an openwork spire cut the cathedral short, in the line of sight too: a part
   over a gap no taller than what stands below it counts now. A line of sight's heights
   were lost on export: kept now.
+
+## Wiki pages from this computer (2026-12-31)
+
+Wikipedia links on the cards open on the local Kiwix server when the page is in the wiki files kept
+here (2,139 of the 13,733 features linked to Wikidata), and 354 features without a picture got their
+article's first photo. *Why a list made beforehand:* the first plan had the backend read the 110 GB file
+on each click; a list needs no access to that folder from Docker, answers at once, and works from the
+external drive. *Why the browser asks the server itself:* it only answers on this computer, so
+only the browser knows whether its links would open.

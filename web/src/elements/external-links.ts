@@ -1,5 +1,6 @@
 import i18next, { t } from 'i18next'
 import { el, mount } from 'redom'
+import { forkGemLink, forkWikipediaLink } from '../fork/index.ts'
 
 function osmLink(id: number, is_node: boolean) {
   let url
@@ -53,7 +54,8 @@ export default class ExternalLinks {
           el('a', el('div.ext_link.wikipedia_link'), {
             href: url,
             target: '_blank',
-            title: t('wikipedia', 'Wikipedia')
+            title: t('wikipedia', 'Wikipedia'),
+            ...forkWikipediaLink(data, i18next.language)
           })
         )
         break
@@ -78,7 +80,8 @@ export default class ExternalLinks {
         el('a', el('div.ext_link.gem_link'), {
           href: `https://www.gem.wiki/${data['gem_id']}`,
           target: '_blank',
-          title: 'Global Energy Monitor'
+          title: 'Global Energy Monitor',
+          ...forkGemLink(data)
         })
       )
     }

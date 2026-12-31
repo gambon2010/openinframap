@@ -38,7 +38,8 @@ if ! start_app; then
     echo ""
     print_manual_start
 fi
-# The map is up: bring an out-of-date ready-made export up to date meanwhile.
+# The map is up: bring what's out of date up to date meanwhile.
+update_wiki_pages
 reexport_if_outdated
 echo ""
 info "Stop the database and tile server with: docker compose stop"

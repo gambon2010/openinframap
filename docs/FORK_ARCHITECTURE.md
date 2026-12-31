@@ -458,7 +458,8 @@ every route but logging in needs a session):
   is: index, intermediate, supplementary on level ground, depression and its
   downhill side; docs/plans/archive/terrain.md);
 - `wikidata_offline.py` (popups from the offline Wikidata cache, by wrapping
-  upstream's functions: upstream's files stay untouched) and `paths.py` (where the
+  upstream's functions: upstream's files stay untouched; with the features' pages in the wiki files
+  kept here, as `scripts/wiki_pages.py` found them: `services/wiki.ts` opens them on the Kiwix server) and `paths.py` (where the
   data is: `data/map/` mounted read-only in the container, the offline maps and the
   Wikidata cache; the same folders as `scripts/data_folders.py`);
 - `userdata/`, My layers:
@@ -756,7 +757,8 @@ filter and the schema fingerprint builds and exports carry.
   `run.sh`. Tests: `test_drive.py`, `test_windows.py` (needs PowerShell).
 - **`launch.sh`, `start.sh`:** start everything, the frontend in a new terminal
   window (`open_in_terminal`). **`fetch_images.py`:** the offline Wikidata cache
-  (entity JSON, Commons thumbnails) in `data/`.
+  (entity JSON, Commons thumbnails) in `data/`. **`wiki_pages.py`:** which features have a page in
+  the wiki files kept here, and a photo for those without one. **`gem_wiki.py`:** GEM's wiki as such a file.
 
 ## The gate: `gate/`
 

@@ -9,6 +9,9 @@ their functions, where they're defined (data.py) and where they're imported
 - get_wikidata: the cached entity JSON first; no network: None.
 - get_commons_thumbnail: the picture downloaded for the item being shown
   (/local-images/<id>.<ext>) first; no network: None.
+- wikidata_json: also says which of the item's pages are in the wiki files kept on this
+  computer (`local_pages`: scripts/wiki_pages.py), and gives the article's first photo when
+  the item has no picture (`article_photo`).
 - ImagesFolder: serves the pictures (/local-images), not found until their folder
   exists (data/map/ is read-only here: the scripts make it).
 """
@@ -18,7 +21,7 @@ from __future__ import annotations
 import contextvars
 import json
 import logging
-from functools import wraps
+from functools import lru_cache, wraps
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +31,7 @@ from starlette.responses import PlainTextResponse
 from starlette.staticfiles import StaticFiles
 from starlette.types import Receive, Scope, Send
 
-from .paths import IMAGES_DIR, WIKIDATA_JSON_DIR
+from .paths import IMAGES_DIR, WIKI_DIR, WIKIDATA_JSON_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -62,10 +65,37 @@ def cached_entity(wikidata_id: str, folder: Path | None = None) -> dict | None:
         return None
 
 
-def local_image(wikidata_id: str, folder: Path | None = None) -> str | None:
-    """The address of the picture fetch_images.py downloaded for an item, if any."""
+def local_image(wikidata_id: str, folder: Path | None = None, address: str = "/local-images") -> str | None:
+    """The address of the picture kept for an item, if any: fetch_images.py's, or another
+    folder's, served at `address`."""
     matches = sorted((folder or IMAGES_DIR).glob(f"{wikidata_id}.*"))
-    return f"/local-images/{matches[0].name}" if matches else None
+    return f"{address}/{matches[0].name}" if matches else None
+
+
+def with_local_wiki(wikidata_id: str, found: dict) -> dict:
+    """An item's details with its pages in the wiki files kept here, and a photo from its
+    article when it has no picture."""
+    added: dict[str, Any] = {"local_pages": wiki_pages().get(wikidata_id, {})}
+    photo = None if found.get("thumbnail") else local_image(wikidata_id, WIKI_DIR / "photos", "/wiki-photos")
+    if photo:
+        added |= {"thumbnail": photo, "article_photo": True}
+    return found | added
+
+
+def wiki_pages(file: Path | None = None) -> dict[str, dict[str, str]]:
+    """Each item's pages by wiki ("en", "gem"), as Kiwix's server names them; read again when
+    the list is made again."""
+    file = file or WIKI_DIR / "pages.json"
+    try:
+        return _read_pages(file, file.stat().st_mtime_ns)
+    except FileNotFoundError:
+        # No wiki files here: the links go online.
+        return {}
+
+
+@lru_cache(maxsize=1)
+def _read_pages(file: Path, _made: int) -> dict[str, dict[str, str]]:
+    return json.loads(file.read_text())["pages"]
 
 
 def offline_get_wikidata(original):
@@ -100,15 +130,17 @@ def offline_get_commons_thumbnail(original):
 
 
 def remembering_item(original):
-    """views/wikidata.wikidata_json, telling the thumbnail which item it's for."""
+    """views/wikidata.wikidata_json, telling the thumbnail which item it's for, and adding
+    what the wiki files kept here have of it."""
 
     @wraps(original)
     async def wikidata_json(wikidata_id: str, http_client: httpx.AsyncClient):
         token = _current_item.set(wikidata_id)
         try:
-            return await original(wikidata_id, http_client)
+            found = await original(wikidata_id, http_client)
         finally:
             _current_item.reset(token)
+        return None if found is None else with_local_wiki(wikidata_id, found)
 
     return wikidata_json
 

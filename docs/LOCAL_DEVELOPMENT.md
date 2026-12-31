@@ -599,6 +599,8 @@ VITE_BACKEND_BASE_URL=http://localhost:8001
 # VITE_BASEMAP_URL=http://localhost:8080/region/{z}/{x}/{y}.mvt
 # Optional Photon server for street-address search (not set up by the scripts).
 # VITE_PHOTON_URL=http://localhost:2322
+# The Kiwix server showing the wiki files kept here. Empty: wiki links open online.
+# VITE_WIKI_URL=http://127.0.0.1:8094
 ```
 
 ### Changing the background map without editing `.env`
@@ -716,6 +718,23 @@ It follows [Wikimedia's API etiquette](https://www.mediawiki.org/wiki/API:Etique
 (one request per second, batched, descriptive User-Agent), so a continent can take
 hours. Re-running skips what's cached; stop and resume any time. The cache is keyed
 by Wikidata ID, so it's shared across regions.
+
+## Wiki pages kept on this computer
+
+With Wikipedia's file for [Kiwix](https://kiwix.org) in a folder (`wikipedia_<language>_all_...zim`)
+and a Kiwix server showing it, a card's Wikipedia link opens there, with a green dot on its icon. A
+page the file doesn't have opens online, and so do all of them when the server isn't running or the
+map is opened from another computer.
+
+```bash
+uv run --project scripts --group wiki scripts/wiki_pages.py /path/to/the/files   # once: which pages are there
+uv run --project scripts --group wiki scripts/gem_wiki.py download               # Global Energy Monitor's wiki,
+uv run --project scripts --group wiki scripts/gem_wiki.py pack /path/to/the/files  # made into such a file
+```
+
+`start.sh` looks again when the files change. Features without a picture get their article's first
+photo (`data/map/wiki/photos/`). The server's address: Settings → Map sources, or `VITE_WIKI_URL` in
+`web/.env`; each file has to be in the list the server is started with.
 
 ---
 

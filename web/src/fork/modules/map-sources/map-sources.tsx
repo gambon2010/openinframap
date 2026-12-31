@@ -1,6 +1,6 @@
 /*
  * "Map sources" (in the Settings window): shows which servers the map uses (background map,
- * optional Photon geocoder: sources.tsx) and lets you switch them for the current tab.
+ * optional Photon geocoder, the wiki's: sources.tsx) and lets you switch them for the current tab.
  *
  * Overrides are kept in sessionStorage, so they last until the tab is closed.
  */
@@ -10,7 +10,14 @@ import type { Map } from 'maplibre-gl'
 import { getSessionUrl, setSessionUrl } from '../../config.ts'
 import { t } from '../../core/i18n.ts'
 import { useChanges } from '../../ui/react/use-changes.ts'
-import { type MapSource, type SourceStatus, basemapSource, basemapTrouble, photonSource } from './sources.tsx'
+import {
+  type MapSource,
+  type SourceStatus,
+  basemapSource,
+  basemapTrouble,
+  photonSource,
+  wikiSource
+} from './sources.tsx'
 import './map-sources.css'
 
 /** The map sources, as a section of the Settings window (fork/ui/settings.tsx). */
@@ -21,6 +28,7 @@ export function MapSources({ map }: { map: Map }) {
       <h3>{t('sources.name', 'Map sources')}</h3>
       <SourceRow source={basemapSource(map)} trouble={basemapTrouble.status} autoFocus />
       <SourceRow source={photonSource()} trouble={null} />
+      <SourceRow source={wikiSource()} trouble={null} />
       <p className="oim-map-sources-note">
         {t('sources.session-note', 'Changes here only last until you close this tab.')}
       </p>

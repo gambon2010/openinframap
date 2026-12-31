@@ -1,7 +1,8 @@
-// Fork: the map sources (background map tiles, Photon) as a section of the
+// Fork: the map sources (background map tiles, Photon, the wiki) as a section of the
 // Settings window, near its end (map-sources.tsx); place names when zoomed in
 // (labels.ts); the background map's colours (palette.ts).
 import type { ForkModule } from '../../types.ts'
+import { checkWiki } from '../../services/wiki.ts'
 import { addSettingsSection } from '../../ui/settings.tsx'
 import { placeLabelZooms } from './labels.ts'
 import { MapSources } from './map-sources.tsx'
@@ -16,6 +17,7 @@ const mapSources: ForkModule = {
     placeLabelZooms(map)
     backgroundPalette(map)
     watchBasemap(map)
+    void checkWiki()
     addSettingsSection({ content: <MapSources map={map} />, order: SETTINGS_ORDER })
   }
 }

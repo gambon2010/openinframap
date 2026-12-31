@@ -32,7 +32,7 @@ from .auth import LoginMiddleware
 from .background import buildings as background_buildings
 from .background import transit as background_transit
 from .background import whole as background_whole
-from .paths import IMAGES_DIR
+from .paths import IMAGES_DIR, WIKI_DIR
 from .userdata.events import STREAMING as events_streaming
 
 # Popups from the offline Wikidata cache (upstream's functions wrapped).
@@ -43,6 +43,8 @@ routes: list[BaseRoute] = [
     *auth.routes,
     # Offline Wikidata images (scripts/fetch_images.py).
     Mount("/local-images", app=wikidata_offline.ImagesFolder(IMAGES_DIR), name="local-images"),
+    # Photos from the articles of things without one (scripts/wiki_pages.py).
+    Mount("/wiki-photos", app=wikidata_offline.ImagesFolder(WIKI_DIR / "photos"), name="wiki-photos"),
     # Replaces upstream's about page: this map, its data, credits, help.
     *about.routes,
     *search.routes,

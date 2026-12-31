@@ -38,6 +38,12 @@ export const BASEMAP_SESSION_KEY = 'oim-basemap-url'
 export const CONFIGURED_PHOTON_URL: string = import.meta.env.VITE_PHOTON_URL || ''
 export const PHOTON_SESSION_KEY = 'oim-photon-url'
 
+// The Kiwix server the wiki files kept on this computer are shown by (services/wiki.ts):
+// links to their pages open there. Empty = online.
+export const DEFAULT_WIKI_URL = 'http://127.0.0.1:8094'
+export const CONFIGURED_WIKI_URL: string = import.meta.env.VITE_WIKI_URL ?? DEFAULT_WIKI_URL
+export const WIKI_SESSION_KEY = 'oim-wiki-url'
+
 // Per-tab overrides from the Map sources panel. Session storage lasts until the
 // tab is closed. It can be unavailable (privacy settings), so every access is
 // guarded. A null value means "no override".
@@ -66,6 +72,11 @@ export const BASEMAP_URL: string = throughGate(getSessionUrl(BASEMAP_SESSION_KEY
 /** The Photon URL in use right now ('' = none); read on every search so changes apply live. */
 export function getPhotonUrl(): string {
   return getSessionUrl(PHOTON_SESSION_KEY) ?? CONFIGURED_PHOTON_URL
+}
+
+/** The Kiwix server in use right now ('' = none). */
+export function getWikiUrl(): string {
+  return getSessionUrl(WIKI_SESSION_KEY) ?? CONFIGURED_WIKI_URL
 }
 
 export const BACKEND_BASE_URL: string = throughGate(LOCAL_BACKEND)

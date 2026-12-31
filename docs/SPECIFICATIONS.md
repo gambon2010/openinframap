@@ -211,7 +211,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 
 | # | Item | Status |
 |---|---|---|
-| 10.1 | Wikipedia and GEM wiki links in popups open offline, from the wiki files shared with the local AI project. | 📋 plan `docs/plans/offline-wiki.md` (2026-12-31) |
+| 10.1 | Wikipedia and GEM wiki links in popups open offline, from the wiki files shared with the local AI project, on the Kiwix server. | 🚧 Wikipedia done 2026-12-31 (2,139 features); GEM's file and the external drive to do: `docs/plans/offline-wiki.md` |
 | 10.2 | Military grid coordinates (MGRS) under the cursor and in search; range rings; distance/area measuring. | ✅ `fork/modules/measure/` (2026-11-01) |
 | 10.3 | Terrain: hillshading and line of sight (Copernicus 30 m elevation, offline). | ✅ see 10.57 |
 | 10.4 | Grid what-if: what loses its connection if a substation is hit. | ✖ dropped (2026-12-23, no longer needed) |
@@ -372,7 +372,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.149 | Accurate building heights (France), used by the 3D view as well as by the line of sight and radio range. | 📋 plan `docs/plans/signal-propagation.md` (2026-12-31), step 1 |
 | 10.150 | Radio range counts reflections off tall buildings (heard by way of the cathedral without a direct line); landmarks counted by their parts, not as one block (line of sight too). | ✅ (2026-12-31) |
 | 10.151 | The data folders organised so that nothing needed to rebuild the data can be deleted by mistake. | 📋 plan `docs/plans/data-folders.md` (2026-12-31) |
-| 10.152 | Pictures from the local wiki, for the items without one here. | 📋 plan `docs/plans/offline-wiki.md` (2026-12-31) |
+| 10.152 | Pictures from the local wiki, for the items without one here. | ✅ 2026-12-31 (354 features) |
 | 10.153 | A pass over the whole app once the plans under way are done: bugs, architecture and what could be better; a plan written and carried out for anything big. | 📋 asked 2026-12-31; after the radio, buildings, depots, official sites, data folders, wiki and AI access plans |
 
 ## 11. Quality

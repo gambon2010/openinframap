@@ -17,6 +17,8 @@ WIKIDATA_JSON_DIR = MAP_DIR / "wikidata_json"
 SATELLITE_DATES_DIR = MAP_DIR / "satellite-dates"
 # The heights of trees and buildings around the radios placed, made by the backend.
 RADIO_DIR = MAP_DIR / "radio"
+# Which things have a page in the wiki files kept here (scripts/wiki_pages.py).
+WIKI_DIR = MAP_DIR / "wiki"
 
 # This installation's own, and what can be downloaded again.
 LOCAL_DIR = DATA_DIR / "local"

@@ -12,7 +12,7 @@ import { OpenInfraMapAPI } from '../api.ts'
 import { CircuitInspector } from '../circuit/circuitinspector.ts'
 import ExternalLinks from '../elements/external-links.ts'
 import { BACKEND_BASE_URL } from '../fork/config.ts'
-import { forkPopup } from '../fork/index.ts'
+import { forkPhotoLink, forkPopup } from '../fork/index.ts'
 
 const hidden_keys = [
   'osm_id',
@@ -362,7 +362,8 @@ class InfoPopup {
               }),
               {
                 href: `https://commons.wikimedia.org/wiki/File:${data['image']}`,
-                target: '_blank'
+                target: '_blank',
+                ...forkPhotoLink(data, i18next.language)
               }
             )
           )

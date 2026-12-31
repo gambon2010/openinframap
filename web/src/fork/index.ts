@@ -15,6 +15,7 @@ import { buildKey } from './ui/key/key-data.tsx'
 import { leftColumn } from './ui/left-column.tsx'
 import { elementOf } from './ui/react/mount.tsx'
 import { mapMode } from './services/map-mode.ts'
+import { type WikiDetails, gemLink, photoLink, wikipediaLink } from './services/wiki.ts'
 import { installTooltip } from './ui/tooltip.tsx'
 import extra from './modules/extra/index.tsx'
 import depots from './modules/depots/index.tsx'
@@ -204,3 +205,11 @@ export function forkSearchProviders(language: string): ISearchProvider[] {
 /** search/search.ts: merging results found twice. */
 export { dropDuplicates } from './modules/search/index.tsx'
 export { foundByProviders, searchFailedText } from './modules/search/unfinished.ts'
+
+/** A feature's Wikipedia, GEM and picture links: to the pages kept on this computer, when
+ * there are some (elements/external-links.ts, popup/infopopup.ts). */
+export const forkWikipediaLink = (details: WikiDetails, language: string) =>
+  wikipediaLink(details, language.split('-')[0])
+export const forkGemLink = gemLink
+export const forkPhotoLink = (details: WikiDetails, language: string) =>
+  photoLink(details, language.split('-')[0])

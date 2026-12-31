@@ -34,19 +34,20 @@ The 105 missing are articles written or renamed since January 2024. Opening a pa
 
 **Links open on the Kiwix server** (asked 2026-12-31), `http://127.0.0.1:8094`, which the AI
 project runs: the article as Kiwix shows it, with its search and its pictures. Its address is a
-setting (Settings → Data sources); empty, links go online as before.
+setting (Settings → Map sources); empty, links go online as before.
 
-**The map's backend only answers two questions**, reading the same files with `libzim` (Kiwix's own
-library): is this article there, and what is its first photo. Asked before the link is shown, so
-a link is never dead.
+**Which pages there are is looked up once**, by `scripts/wiki_pages.py` with `libzim` (Kiwix's own
+library), and kept in `data/map/wiki/`: the backend gives it with a feature's details, before the
+link is shown, so a link is never dead. (First planned: the backend reading the 110 GB file itself. The
+list is instant, Docker needs no access to the folder, and it goes on the external drive.)
 
 1. A card's Wikipedia link leads to the article on the server: the interface's language, English,
-   then any other there is a file for.
+   then any other there is a file for. (Features with an article in neither of the first two have no
+   Wikipedia link, as before.)
 2. **An article that isn't in the files:** the link goes online, as today, and is marked as such.
 3. **The server isn't running, or the map is used from another computer** (the server only answers
    on this one): the link goes online too. The browser asks the server once, at the start.
-4. A newer or another language's file put in the folder is found by itself at the next start. Its
-   page addresses (older files have an `A/` prefix) are read from the file.
+4. A newer or another language's file put in the folder is noticed at the next `start.sh`.
 
 What the two projects share is the folder and the server. The map writes nothing in the folder
 but GEM's file.
@@ -57,15 +58,16 @@ goes in the same folder, and in the server's list of files, so the AI has it too
 
 ## Steps
 
-1. **The reader** (`web-backend/src/fork/wiki/`): the files found, whether an article is there, its
-   first photo, redirects. Tests on a tiny file made by the test.
-2. **The links:** the cards' Wikipedia link (one line in upstream's `external-links.ts`), and items that
-   only have a `wikipedia` tag. A mark tells a local page from an online one.
-3. **Pictures** for the items without one.
+1. **The list** (`scripts/wiki_pages.py`): the files found, each item's pages. **Done 2026-12-31.**
+2. **The links:** Wikipedia's and GEM's on the cards. A green dot tells a local page from an online
+   one. **Done 2026-12-31.** (A `wikipedia` tag alone isn't in the map's tiles: those have no link.)
+3. **Pictures** for the items without one. **Done 2026-12-31.**
 4. **GEM's pages:** the script (done 2026-12-31), the file, the link.
 5. **The external drive:** the wiki offered as an option, with its size, and a Kiwix server to show it;
    without it, links go online.
-6. Docs, the whole check on ten items in the real app with the network cut in the browser.
+6. Docs, the whole check on ten items in the real app with the network cut in the browser. **Done
+   2026-12-31 for Wikipedia** (nine power plants open there, and online without the server; the tenth
+   click was on a solar panel, which has no article); GEM's to do with its file.
 
 ## Decided (2026-12-31)
 

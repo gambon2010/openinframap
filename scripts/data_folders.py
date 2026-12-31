@@ -17,6 +17,7 @@ IMAGES_DIR = MAP_DIR / "images"
 WIKIDATA_JSON_DIR = MAP_DIR / "wikidata_json"
 SATELLITE_DATES_DIR = MAP_DIR / "satellite-dates"
 RADIO_DIR = MAP_DIR / "radio"
+WIKI_DIR = MAP_DIR / "wiki"
 
 LOCAL_DIR = DATA_DIR / "local"
 # Lists of sites to check by hand and their aerial photos (site_photos.py).

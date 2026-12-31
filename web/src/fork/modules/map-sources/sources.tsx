@@ -1,17 +1,21 @@
 // Fork: the servers the map uses that can be switched for the current tab: where each
 // is kept, what's a good address, what to do with a new one, and how to change it for
-// good. Defaults come from web/.env (VITE_BASEMAP_URL, VITE_PHOTON_URL).
+// good. Defaults come from web/.env (VITE_BASEMAP_URL, VITE_PHOTON_URL, VITE_WIKI_URL).
 import type { ReactNode } from 'react'
 import type { Map, MapSourceDataEvent, VectorTileSource } from 'maplibre-gl'
 import {
   BASEMAP_SESSION_KEY,
   CONFIGURED_BASEMAP_URL,
   CONFIGURED_PHOTON_URL,
+  CONFIGURED_WIKI_URL,
   DEFAULT_BASEMAP_URL,
-  PHOTON_SESSION_KEY
+  DEFAULT_WIKI_URL,
+  PHOTON_SESSION_KEY,
+  WIKI_SESSION_KEY
 } from '../../config.ts'
 import { Changes } from '../../core/changes.ts'
 import { t } from '../../core/i18n.ts'
+import { checkWiki } from '../../services/wiki.ts'
 
 const BASEMAP_SOURCE = 'basemap'
 const BASEMAP_EXAMPLE = 'http://localhost:8001/background/{z}/{x}/{y}.mvt'
@@ -144,6 +148,30 @@ async function checkPhoton(url: string): Promise<SourceStatus> {
   }
 }
 
+export function wikiSource(): MapSource {
+  return {
+    label: t('sources.wiki', 'Wiki pages (Kiwix server)'),
+    placeholder: DEFAULT_WIKI_URL,
+    sessionKey: WIKI_SESSION_KEY,
+    configured: CONFIGURED_WIKI_URL,
+    origin:
+      CONFIGURED_WIKI_URL === DEFAULT_WIKI_URL
+        ? t('sources.wiki-origin', 'Default: the Kiwix server on this computer.')
+        : t('sources.wiki-origin-env', 'Default, from VITE_WIKI_URL in web/.env.'),
+    problem: (url) => (url ? badStart(url) : null),
+    use: tryWiki,
+    help: <WikiHelp />
+  }
+}
+
+async function tryWiki(url: string): Promise<SourceStatus> {
+  const answers = await checkWiki(url)
+  if (answers) return { text: t('sources.wiki-ok', 'It answers: wiki links open there.'), kind: 'ok' }
+  if (!url) return { text: t('sources.wiki-off', 'Wiki links open online.'), kind: 'ok' }
+  const text = t('sources.wiki-error', "It doesn't answer from here: wiki links open online meanwhile.")
+  return { text, kind: 'error' }
+}
+
 /** "…set VITE_X in web/.env: VITE_X=example" */
 function SetInEnv({ intro, name, example }: { intro: string; name: string; example: string }) {
   return (
@@ -204,6 +232,26 @@ function PhotonHelp() {
         intro={t('sources.photon-help-2', 'To use one by default, set')}
         name="VITE_PHOTON_URL"
         example={PHOTON_EXAMPLE}
+      />
+      <ThenRestart />
+    </>
+  )
+}
+
+function WikiHelp() {
+  return (
+    <>
+      <p>
+        {t(
+          'sources.wiki-help',
+          'Links to a page kept in the wiki files on this computer open on this server; the others go online. After adding or changing files, run'
+        )}{' '}
+        <code>uv run --project scripts --group wiki scripts/wiki_pages.py FOLDER</code>.
+      </p>
+      <SetInEnv
+        intro={t('sources.help-1', 'To change the default for this copy of the project, set')}
+        name="VITE_WIKI_URL"
+        example={DEFAULT_WIKI_URL}
       />
       <ThenRestart />
     </>

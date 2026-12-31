@@ -1,1 +1,17 @@
 /* Fork: styles for upstream's controls (fork/ui). */
+
+/* A wiki page kept on this computer (services/wiki.ts): opens there, not online. */
+.oim-local-page {
+  position: relative;
+}
+.oim-local-page .ext_link::after {
+  content: '';
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: var(--oim-success);
+}

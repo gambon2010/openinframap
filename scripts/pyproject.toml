@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-# GEM's wiki packed for Kiwix (gem_wiki.py): only for whoever makes that file.
+# Wiki files (Kiwix's) read and made: wiki_pages.py, gem_wiki.py.
 wiki = ["beautifulsoup4>=4.12", "libzim>=4.1.0"]
 dev = [{ include-group = "wiki" }, "pytest", "mypy", "types-psycopg2>=2.9.21.20261030", "pyyaml", "types-pyyaml"]
 
