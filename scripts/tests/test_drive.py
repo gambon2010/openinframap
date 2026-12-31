@@ -184,3 +184,50 @@ def test_a_drive_that_isnt_there(project):
     result = project.run("prepare-drive.sh", "/nowhere", "--yes")
     assert result.returncode != 0
     assert "plugged in" in result.stderr
+
+
+# --- The wiki files -----------------------------------------------------------------
+
+
+@pytest.fixture
+def wiki(project) -> Path:
+    """The wiki files' folder: one the links open in, and one of no use here."""
+    folder = project.root / "kiwix"
+    folder.mkdir()
+    (folder / "wikipedia_en_all_maxi_2024-01.zim").write_text("articles")
+    (folder / "gutenberg_en_all_2023-08.zim").write_text("books")
+    pages = project.root / "data" / "map" / "wiki" / "pages.json"
+    pages.parent.mkdir()
+    made_from = {"files": ["wikipedia_en_all_maxi_2024-01.zim"], "items": 1}
+    pages.write_text(json.dumps({"folder": str(folder), "made_from": made_from}))
+    return folder
+
+
+def test_the_wiki_goes_on_the_drive_when_said(project, wiki):
+    on_drive = project.root / "drive" / "openinframap" / "data" / "wiki"
+    result = project.run(
+        "prepare-drive.sh", str(project.root / "drive"), answers="y\nn\ny\ny\n"
+    )
+    assert result.returncode == 0, result.stderr + result.stdout
+    assert not on_drive.exists()
+    result = prepare(project)
+    assert result.returncode == 0, result.stderr + result.stdout
+    assert files_in(on_drive) == {"wikipedia_en_all_maxi_2024-01.zim"}
+    # A newer file replaces it.
+    (wiki / "wikipedia_en_all_maxi_2024-01.zim").rename(
+        wiki / "wikipedia_en_all_maxi_2026-01.zim"
+    )
+    pages = project.root / "data" / "map" / "wiki" / "pages.json"
+    pages.write_text(pages.read_text().replace("2024-01", "2026-01"))
+    assert prepare(project).returncode == 0
+    assert files_in(on_drive) == {"wikipedia_en_all_maxi_2026-01.zim"}
+
+
+def test_the_drives_wiki_is_started_only_if_its_there(drive):
+    drive.run(RUN, "--yes")
+    assert not drive.docker_calls("up", "wiki")
+    (drive.root / "data" / "wiki").mkdir()
+    (drive.root / "data" / "wiki" / "wikipedia_en_all_maxi_2024-01.zim").touch()
+    result = drive.run(RUN, "--yes", FAKE_DB_EXISTS="1")
+    assert result.returncode == 0, result.stderr
+    assert drive.docker_calls("up", "wiki")

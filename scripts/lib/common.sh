@@ -37,6 +37,12 @@ SATELLITE_DATES_DIR="$MAP_DIR/satellite-dates"
 RADIO_DIR="$MAP_DIR/radio"
 # Which things have a page in the wiki files kept here (scripts/wiki_pages.py).
 WIKI_DIR="$MAP_DIR/wiki"
+# Those files on an external drive, and the Kiwix server showing them there.
+DRIVE_WIKI_DIR="$DATA_DIR/wiki"
+WIKI_PORT=8094
+WIKI_VERSION=4.0.0
+export WIKI_IMAGE="ghcr.io/kiwix/kiwix-serve:$WIKI_VERSION"
+WIKI_IMAGE_TAR="$INSTALLERS_DIR/docker/kiwix-serve-$WIKI_VERSION.tar.gz"
 # The gate's https certificate (gate/10-certificate.sh).
 GATE_CERT_DIR="$LOCAL_DIR/gate"
 # Which installation this is, for the changes made to My layers here (the backend's

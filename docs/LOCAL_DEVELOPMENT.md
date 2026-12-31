@@ -496,7 +496,8 @@ bash scripts/import-db.sh data/map/exports/russia.oimdb
 ```
 
 The import checks the file isn't damaged and warns if the export was made with a
-different version of the import mapping or views.
+different version of the import mapping or views. An incomplete database (a table the SQL files
+make is missing) isn't exported: run `rebuild-sql.sh`.
 
 ## The app on an external drive
 
@@ -508,6 +509,10 @@ It puts the whole app in the drive's `openinframap/` folder: the code (as commit
 `data/map/` (maps, the database's export, the Docker images; the last two made again
 first when out of date) and `data/installers/`. Run it again after a rebuild, new maps
 or new code: only what changed is sent. France, with all its imagery: about 140 GB.
+
+When wiki pages are kept on this computer ("Wiki pages kept on this computer", below), it asks whether
+those files go too (Wikipedia: 110 GB more). The drive then has its own Kiwix server, and wiki links open
+there without the internet; without the files they go online. An update keeps the choice by default.
 
 Format the drive as **exFAT**: Linux and Windows both read it. ext4 works, on Linux
 only; FAT32 can't hold files over 4 GB (refused).

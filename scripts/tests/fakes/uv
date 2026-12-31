@@ -11,7 +11,7 @@ import sys
 args = sys.argv[1:]
 with open(os.environ["FAKE_LOG"], "a") as log:
     log.write(json.dumps(["uv", *args]) + "\n")
-OFFLINE = ("offline-maps.py", "osm_filter.py")
+OFFLINE = ("offline-maps.py", "osm_filter.py", "wiki_pages.py")
 if args[:1] == ["run"] and "python" in args:
     rest = args[args.index("python") + 1 :]
     if any(arg.endswith(OFFLINE) for arg in rest):

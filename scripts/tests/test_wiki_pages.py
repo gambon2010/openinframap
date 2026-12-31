@@ -104,6 +104,15 @@ def test_made_again_only_when_something_changed(folder, monkeypatch):
     assert made[0][0] == folder
 
 
+def test_the_files_the_list_was_made_from(folder, monkeypatch, capsys):
+    run(monkeypatch, folder)
+    (folder / "wikipedia_fr_all_maxi_2025-01.zim").touch()  # not in the list yet
+    capsys.readouterr()
+    run(monkeypatch, "--files")
+    file = folder / "wikipedia_en_all_maxi_2024-01.zim"
+    assert capsys.readouterr().out.split() == [str(file)]
+
+
 def test_never_set_up_or_unplugged_nothing_is_touched(folder, monkeypatch):
     assert run(monkeypatch, "--if-changed") is None
     run(monkeypatch, folder)

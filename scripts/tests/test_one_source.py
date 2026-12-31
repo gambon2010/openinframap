@@ -83,6 +83,14 @@ def test_the_data_folders_agree_everywhere():
     assert "- ./data/map:/data/map:ro,z" in COMPOSE
 
 
+def test_the_wikis_port_agrees_everywhere():
+    drive = (ROOT / "docker-compose.drive.yml").read_text()
+    frontend = (ROOT / "web" / "src" / "fork" / "config.ts").read_text()
+    port = shell("WIKI_PORT")
+    assert f'"127.0.0.1:{port}:' in drive
+    assert f"DEFAULT_WIKI_URL = 'http://127.0.0.1:{port}'" in frontend
+
+
 def test_ports_agree_everywhere():
     gate = (ROOT / "gate" / "nginx.conf").read_text()
     frontend = (ROOT / "web" / "src" / "fork" / "config.ts").read_text()

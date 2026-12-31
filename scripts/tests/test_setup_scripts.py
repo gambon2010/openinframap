@@ -332,6 +332,20 @@ def test_export_of_an_unfinished_build(sandbox):
     assert "never finished" in result.stderr + result.stdout
 
 
+def test_export_of_an_incomplete_database(sandbox):
+    db = {"'region_id'": "luxembourg", "to_regclass(name)": "search_feature"}
+    result = sandbox.run(
+        "export-db.sh",
+        "--yes",
+        "--no-docker-images",
+        FAKE_DB_EXISTS="1",
+        FAKE_DB_ANSWERS=answers(**db),
+    )
+    assert result.returncode != 0
+    assert "incomplete (missing: search_feature)" in result.stderr
+    assert not sandbox.docker_calls("pg_dump")
+
+
 def test_export(sandbox):
     db = answers(
         **{

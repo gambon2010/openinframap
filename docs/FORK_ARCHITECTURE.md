@@ -749,7 +749,8 @@ filter and the schema fingerprint builds and exports carry.
   and `data/installers/` with `rsync` (symbolic links as files, no owners: exFAT).
   **`run.sh`** (project's root; bash and Docker only) runs it there: Docker, the images,
   the database when `restored_export` isn't the drive's, the services. It adds
-  `docker-compose.drive.yml` (images never built or pulled, only the gate's port, no
+  `docker-compose.drive.yml` (images never built or pulled, only the gate's port, a Kiwix
+  server when the wiki files are there, no
   SELinux labels) under its own Compose project (`openinframap-drive`), with
   `BUILD_IMAGES=0` and `OIM_LOCAL_DIR` on the computer: the drive is only read.
   **`run-on-windows.bat`** → `windows/run.ps1` (WSL and an Ubuntu of its own put there,

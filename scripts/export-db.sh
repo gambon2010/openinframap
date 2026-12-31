@@ -42,6 +42,8 @@ db_volume_exists || die "There's no map database to export. Build one first: bas
 start_db
 REGION_ID=$(build_info region_id)
 [[ -n "$REGION_ID" ]] || die "The map database was never finished, so there's nothing to export."
+MISSING=$(missing_tables)
+[[ -z "$MISSING" ]] || die "The map database is incomplete (missing: $MISSING). Run bash scripts/rebuild-sql.sh first."
 REGION_NAME=$(build_info region_name)
 OSM_TIMESTAMP=$(build_info osm_timestamp)
 DB_SIZE=$(db_query "SELECT pg_database_size('$DB_NAME')")

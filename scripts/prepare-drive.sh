@@ -8,7 +8,8 @@ set -euo pipefail
 #
 # Copies into <drive>/openinframap/: the code (as committed), data/map/ (the maps, the
 # database's export, the Docker images, made again first if out of date) and
-# data/installers/ (Docker, WSL). On another computer, Linux: bash run.sh; Windows:
+# data/installers/ (Docker, WSL); and, if you say so, the wiki files the links open in
+# (Wikipedia's is over 100 GB). On another computer, Linux: bash run.sh; Windows:
 # run-on-windows.bat (START-HERE.txt on the drive says so). No internet needed there.
 #
 # Run it again to update the drive: only what changed is sent. Format the drive as
@@ -36,7 +37,7 @@ main() {
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --yes|-y)  ASSUME_YES=1 ;;
-            -h|--help) sed -n '5,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+            -h|--help) sed -n '5,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
             -*)        die "Unknown option: $1 (see --help)" ;;
             *)         drive="$1" ;;
         esac
@@ -51,6 +52,7 @@ main() {
     check_installers
     check_code
     update_export
+    choose_wiki "$drive/$APP_FOLDER"
 
     CODE=$(mktemp -d)
     trap 'rm -rf "$CODE"' EXIT
@@ -117,20 +119,50 @@ needs_export() {
     [[ ! -f "$EXPORTS_DIR/$region.oimdb" ]] || export_outdated
 }
 
+# choose_wiki APP — whether the wiki files (scripts/wiki_pages.py) go too: by default as
+# they are on the drive now. WIKI_COPY: which files of WIKI_FOLDER, none if not.
+WIKI_FOLDER=""
+WIKI_COPY=()
+choose_wiki() {
+    local files=() file size on_drive=n
+    [[ -f "$WIKI_DIR/pages.json" ]] || return 0
+    mapfile -t files < <(wiki_pages --files)
+    [[ "${#files[@]}" -gt 0 ]] || return 0
+    [[ -d "$1/data/wiki" ]] && on_drive=y
+    size=$(du -cb "${files[@]}" | tail -1 | cut -f1)
+    ask_yes_no "The wiki files too, for links to work without the internet ($(human_size "$size"))?" "$on_drive" \
+        || return 0
+    WIKI_FOLDER="$(dirname "${files[0]}")/"
+    for file in "${files[@]}"; do WIKI_COPY+=("--include=/$(basename "$file")"); done
+    WIKI_COPY+=("--exclude=*" --delete-excluded)
+    save_wiki_image
+}
+
+# The Kiwix server showing them on the other computer.
+save_wiki_image() {
+    [[ ! -f "$WIKI_IMAGE_TAR" ]] || return 0
+    docker image inspect "$WIKI_IMAGE" >/dev/null 2>&1 || docker pull --quiet "$WIKI_IMAGE"
+    rm -f "$(dirname "$WIKI_IMAGE_TAR")"/kiwix-serve-*.tar.gz
+    mkdir -p "$(dirname "$WIKI_IMAGE_TAR")"
+    docker save "$WIKI_IMAGE" | gzip > "$WIKI_IMAGE_TAR.part"
+    mv "$WIKI_IMAGE_TAR.part" "$WIKI_IMAGE_TAR"
+}
+
 # check_room APP — what's left to send against what the drive has free.
 check_room() {
     local app="$1" need=0 part
     for part in "$CODE/" "$MAP_DIR/" "$INSTALLERS_DIR/"; do
         need=$((need + $(bytes_to_send "$part" "$app")))
     done
+    [[ -z "$WIKI_FOLDER" ]] || need=$((need + $(bytes_to_send "$WIKI_FOLDER" "$app" "${WIKI_COPY[@]}")))
     room_for "$need" "$(dirname "$app")" "the drive" || die "Aborted — nothing was copied."
 }
 
-# bytes_to_send FROM APP — by rsync's own count, copying nothing.
+# bytes_to_send FROM APP [RSYNC_OPTION ...] — by rsync's own count, copying nothing.
 bytes_to_send() {
     local to
     to=$(destination "$1" "$2")
-    LC_ALL=C "${COPY[@]}" --dry-run --stats "$1" "$to" 2>/dev/null \
+    LC_ALL=C "${COPY[@]}" "${@:3}" --dry-run --stats "$1" "$to" 2>/dev/null \
         | sed -n 's/^Total transferred file size: \([0-9,]*\) bytes$/\1/p' | tr -d ,
 }
 
@@ -138,6 +170,7 @@ bytes_to_send() {
 destination() {
     case "$1" in
         "$MAP_DIR/")        echo "$2/data/map/" ;;
+        "$WIKI_FOLDER")     echo "$2/data/wiki/" ;;
         "$INSTALLERS_DIR/") echo "$2/data/installers/" ;;
         *)                  echo "$2/" ;;
     esac
@@ -154,6 +187,10 @@ copy_app() {
     ok "The maps, the database, the app"
     "${COPY[@]}" "${quiet[@]}" "$INSTALLERS_DIR/" "$app/data/installers/"
     ok "Docker's and Windows' installers"
+    [[ -n "$WIKI_FOLDER" ]] || return 0
+    mkdir -p "$app/data/wiki"
+    "${COPY[@]}" "${quiet[@]}" "${WIKI_COPY[@]}" "$WIKI_FOLDER" "$app/data/wiki/"
+    ok "The wiki files"
 }
 
 main "$@"

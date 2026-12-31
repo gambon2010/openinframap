@@ -7,8 +7,7 @@
 # again if those files or the features changed (nothing if it was never set up).
 update_wiki_pages() {
     [[ -f "$WIKI_DIR/pages.json" ]] || return 0
-    uv run --quiet --project "$REPO_ROOT/scripts" --group wiki \
-        "$REPO_ROOT/scripts/wiki_pages.py" --if-changed || warn "The links to the wiki stay as they were."
+    wiki_pages --if-changed || warn "The links to the wiki stay as they were."
 }
 
 # Offer to fill the Wikidata cache used by the info popups.

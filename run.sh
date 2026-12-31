@@ -69,6 +69,7 @@ start_app_from_drive() {
 
     section "Starting..."
     start_services
+    start_wiki
     ok "The map: $APP_URL"
     info "The browser warns once about its certificate (\"Advanced\" → \"Proceed\"): it's this computer's own."
     info "Before unplugging the drive: bash run.sh stop"

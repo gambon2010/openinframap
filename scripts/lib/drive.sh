@@ -155,6 +155,19 @@ start_services() {
     docker image prune -f --filter "label=com.docker.compose.project=$OIM_IMAGES" >/dev/null 2>&1 || true
 }
 
+# The wiki files, if the drive has them: the cards' links open on their Kiwix server.
+start_wiki() {
+    compgen -G "$DRIVE_WIKI_DIR/*.zim" >/dev/null || return 0
+    if [[ -z "$(docker compose ps --quiet --status running wiki </dev/null)" ]] && port_is_open "$WIKI_PORT"; then
+        warn "The wiki isn't started: something already uses port $WIKI_PORT on this computer."
+        return
+    fi
+    docker image inspect "$WIKI_IMAGE" >/dev/null 2>&1 \
+        || gunzip -c "$WIKI_IMAGE_TAR" | docker load >/dev/null
+    up_services --force-recreate wiki
+    ok "The wiki: wiki links open from the drive."
+}
+
 # Asked from inside the network, through the gate: no curl needed on the computer.
 wait_for_app() {
     local waited=0

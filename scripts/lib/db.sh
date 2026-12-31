@@ -129,6 +129,20 @@ run_schema() {
     done
 }
 
+# missing_tables — the tables and views the fork's schema files make that the database
+# hasn't got, on one line. Making a table again deletes the ones that read it (CASCADE):
+# a step left out after it leaves a hole nothing else would show.
+missing_tables() {
+    local files=() name made
+    for name in "${SCHEMA_FILES[@]}"; do
+        # The country boundaries' are only there when they were asked for.
+        [[ "$name" == eez || ! -f "$REPO_ROOT/schema/fork/$name.sql" ]] || files+=("$(schema_file "$name")")
+    done
+    made=$(sed -nE 's/^CREATE (OR REPLACE )?(TABLE|VIEW|MATERIALIZED VIEW) (IF NOT EXISTS )?([a-z_.]+).*/\4/p' "${files[@]}" \
+        | sort -u | paste -sd,)
+    db_query "SELECT string_agg(name, ', ') FROM unnest('{$made}'::text[]) AS name WHERE to_regclass(name) IS NULL"
+}
+
 # The code the fork's imported data is made by (relative to the repository): the
 # objects' and the interiors' loaders.
 LOADER_CODE=(scripts/osm_objects.py scripts/osm_groups.py scripts/osm_object_kinds.py scripts/osm_named_ways.py scripts/osm_markers.py scripts/osm_large_buildings.py scripts/indoor.py

@@ -211,7 +211,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 
 | # | Item | Status |
 |---|---|---|
-| 10.1 | Wikipedia and GEM wiki links in popups open offline, from the wiki files shared with the local AI project, on the Kiwix server. | 🚧 Wikipedia done 2026-12-31 (2,139 features); GEM's file and the external drive to do: `docs/plans/offline-wiki.md` |
+| 10.1 | Wikipedia and GEM wiki links in popups open offline, from the wiki files shared with the local AI project, on the Kiwix server. | 🚧 Wikipedia done 2026-12-31 (2,139 features); the external drive too; GEM's file to do: `docs/plans/offline-wiki.md` |
 | 10.2 | Military grid coordinates (MGRS) under the cursor and in search; range rings; distance/area measuring. | ✅ `fork/modules/measure/` (2026-11-01) |
 | 10.3 | Terrain: hillshading and line of sight (Copernicus 30 m elevation, offline). | ✅ see 10.57 |
 | 10.4 | Grid what-if: what loses its connection if a substation is hit. | ✖ dropped (2026-12-23, no longer needed) |

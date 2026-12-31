@@ -42,3 +42,16 @@ services:
     volumes: !override
       - ${OIM_LOCAL_DIR}/gate:/etc/nginx/certs
     restart: on-failure:5
+
+  # The wiki files, when they're on the drive (lib/drive.sh, start_wiki). Links to pages it
+  # hasn't got are blocked: they'd lead online.
+  wiki:
+    image: ${WIKI_IMAGE}
+    pull_policy: never
+    command: ["--blockexternal", "/data/*.zim"]
+    ports:
+      - "127.0.0.1:8094:8080"
+    security_opt: ["label=disable"]
+    volumes:
+      - ./data/wiki:/data:ro
+    restart: on-failure:5

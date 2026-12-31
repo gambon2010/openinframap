@@ -6,11 +6,13 @@ Fork: which of the map's things have a page in the wiki files kept on this compu
 
     uv run --project scripts --group wiki scripts/wiki_pages.py FOLDER
     uv run --project scripts --group wiki scripts/wiki_pages.py --if-changed
+    uv run --project scripts --group wiki scripts/wiki_pages.py --files
 
 FOLDER is only read. Written in data/map/wiki/: `pages.json`, each Wikidata item's pages by
 wiki, as Kiwix's server names them, and photos/, the first photo of the article of items
 without a picture here. `--if-changed`: the folder of last time, if its files or the items
-known here aren't the same.
+known here aren't the same. `--files`: only says which wiki files the list was made from
+(prepare-drive.sh).
 """
 
 from __future__ import annotations
@@ -28,6 +30,9 @@ from pathlib import Path
 from bs4 import BeautifulSoup
 from libzim.reader import Archive  # type: ignore[import-untyped]
 from PIL import Image, UnidentifiedImageError
+
+# Run with python -I, Python doesn't look next to the script.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from data_folders import IMAGES_DIR, WIKI_DIR, WIKIDATA_JSON_DIR
 from gem_wiki import GEM_PAGE
@@ -79,8 +84,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", nargs="?", type=Path)
     parser.add_argument("--if-changed", action="store_true")
+    parser.add_argument("--files", action="store_true")
     args = parser.parse_args()
     before = kept()
+    if args.files:
+        say_files(before)
+        return
     folder = args.folder or (Path(before["folder"]) if before else None)
     if folder is None:
         # Never set up: nothing to keep up to date.
@@ -98,6 +107,14 @@ def main() -> None:
 
 def kept() -> dict | None:
     return json.loads(PAGES_FILE.read_text()) if PAGES_FILE.exists() else None
+
+
+def say_files(before: dict | None) -> None:
+    """The files still there of those the list was made from."""
+    if before:
+        folder = Path(before["folder"])
+        files = [folder / name for name in before["made_from"]["files"]]
+        print("\n".join(str(file) for file in files if file.exists()))
 
 
 def sources(folder: Path) -> dict:

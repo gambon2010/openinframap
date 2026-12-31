@@ -3249,3 +3249,9 @@ article's first photo. *Why a list made beforehand:* the first plan had the back
 on each click; a list needs no access to that folder from Docker, answers at once, and works from the
 external drive. *Why the browser asks the server itself:* it only answers on this computer, so
 only the browser knows whether its links would open.
+
+**An incomplete database is no longer exported** (2026-12-31). `search_feature`, what the search box finds
+critical sites, power lines, telecoms and pipelines in, was missing from the database for some hours, and from
+two exports: the depots had been made again by hand (`DROP TABLE depot CASCADE` deletes what reads it)
+without the search after them, and the search says nothing when its table isn't there. `export-db.sh` now
+checks that every table and view the SQL files make exists (`missing_tables`).

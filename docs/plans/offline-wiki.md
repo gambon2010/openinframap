@@ -64,7 +64,8 @@ goes in the same folder, and in the server's list of files, so the AI has it too
 3. **Pictures** for the items without one. **Done 2026-12-31.**
 4. **GEM's pages:** the script (done 2026-12-31), the file, the link.
 5. **The external drive:** the wiki offered as an option, with its size, and a Kiwix server to show it;
-   without it, links go online.
+   without it, links go online. **Done 2026-12-31**, tested in the scripts' sandbox and the server on the
+   real file; not copied to a real drive.
 6. Docs, the whole check on ten items in the real app with the network cut in the browser. **Done
    2026-12-31 for Wikipedia** (nine power plants open there, and online without the server; the tenth
    click was on a solar panel, which has no article); GEM's to do with its file.
