@@ -7,7 +7,8 @@
     "show-all-title": "Show everything hidden from the key",
     "toggle": "Show on the map",
     "gas": "Gas",
-    "petroleum": "Petroleum"
+    "petroleum": "Petroleum",
+    "water": "Water"
   },
   "layers": {
     "extra-icpe": "Classified installations (ICPE)",
@@ -205,7 +206,9 @@
       "inspections": "Inspections",
       "last": "last",
       "commune": "Commune",
-      "details": "Details"
+      "details": "Details",
+      "entry": "Classified installation",
+      "nearby": "Classified site {{metres}} m away (the tank may be its)"
     },
     "updated-on": "updated {{date}}",
     "radio": {
@@ -240,7 +243,8 @@
       "military": "Military",
       "food": "Food supply",
       "water-waste": "Dams, landfills, weather stations",
-      "police": "Police, gendarmerie, customs"
+      "police": "Police, gendarmerie, customs",
+      "waste-weather": "Waste and weather"
     },
     "kind": {
       "hospital": "Hospital",
@@ -300,7 +304,8 @@
       "police-municipal": "Municipal police",
       "military-airfield": "Military airfield, air base (grey: former)",
       "military-airfield-disused": "Former military airfield",
-      "military-naval-base": "Naval base, arsenal"
+      "military-naval-base": "Naval base, arsenal",
+      "tank-unknown": "Tank, contents not given"
     },
     "part": {
       "of": "Part of",
@@ -341,6 +346,28 @@
       "disused-works": "From the disused works in it or touching it",
       "size": "From its size",
       "unknown": "OpenStreetMap only says it is military"
+    },
+    "tank": {
+      "content": "Contents",
+      "fuel": "Fuel (which one isn’t said)",
+      "oil": "Oil (which one isn’t said)",
+      "gas": "Gas (which one isn’t said)",
+      "natural-gas": "Natural gas",
+      "lng": "Liquefied natural gas (LNG)",
+      "lpg": "Liquefied petroleum gas (LPG)",
+      "propane": "Propane",
+      "butane": "Butane",
+      "petroleum": "Petroleum",
+      "diesel": "Diesel",
+      "kerosene": "Kerosene",
+      "hydrogen": "Hydrogen",
+      "biogas": "Biogas"
+    },
+    "vessels": {
+      "label": "Inside",
+      "silos": "Silos: {{count}}",
+      "not-given": "contents not given",
+      "tanks": "Storage tanks: {{count}} ({{held}})"
     }
   },
   "line": {

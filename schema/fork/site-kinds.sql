@@ -135,6 +135,23 @@ LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
         ELSE 'name' END
 $$;
 
+-- What a mapper wrote a tank holds: its first word that says something, in lower case
+-- ("LPG", "propane;butane", a link pasted after "oil"); NULL when it isn't said.
+CREATE OR REPLACE FUNCTION oim_tank_content(content text) RETURNS text
+LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
+    SELECT nullif(nullif(nullif(nullif(
+               lower(split_part(regexp_replace(trim(content), 'https?:.*$', ''), ';', 1)),
+               ''), 'unknown'), 'tank'), 'citerne')
+$$;
+
+-- Whether that is fuel, oil or a gas that burns.
+CREATE OR REPLACE FUNCTION oim_holds_fuel(content text) RETURNS boolean
+LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
+    SELECT content IN ('fuel', 'oil', 'crude_oil', 'diesel', 'petrol', 'petroleum', 'gasoline', 'kerosene', 'jet_fuel',
+                       'bitumen', 'hydrocarbons', 'gas', 'natural_gas', 'lng', 'lpg', 'propane', 'propane_gas',
+                       'butane', 'biogas', 'hydrogen')
+$$;
+
 CREATE OR REPLACE FUNCTION site_kind(key text, type text, tags hstore) RETURNS text
 LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
     SELECT CASE
@@ -168,12 +185,11 @@ LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
         WHEN type = 'place_of_worship' THEN CASE
             WHEN tags->'religion' IN ('christian', 'muslim', 'jewish', 'buddhist', 'hindu', 'sikh') THEN tags->'religion'
             ELSE 'worship' END
-        -- fuel (a storage tank only if it holds fuel or gas; depots are Oil & Natural
-        -- Gas's: upstream's petroleum sites)
         WHEN type = 'fuel' THEN 'fuel'
+        -- a tank said to hold fuel or gas, or one that doesn't say; not water, slurry, wine
         WHEN type = 'storage_tank' THEN CASE
-            WHEN tags->'content' IN ('fuel', 'oil', 'diesel', 'petrol', 'gasoline', 'kerosene', 'gas',
-                                     'natural_gas', 'lpg', 'lng', 'biogas', 'hydrocarbons') THEN 'storage_tank' END
+            WHEN oim_tank_content(tags->'content') IS NULL THEN 'tank_unknown'
+            WHEN oim_holds_fuel(oim_tank_content(tags->'content')) THEN 'storage_tank' END
         -- transport
         -- an aerodrome that is the army's alone (a civilian one with a military part
         -- stays an airport; the part is a military site of its own)
@@ -228,13 +244,16 @@ LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
         WHEN kind IN ('townhall', 'tax', 'prefecture', 'social', 'employment', 'national', 'government',
                       'courthouse', 'prison', 'embassy', 'university') THEN 'government'
         WHEN kind IN ('christian', 'muslim', 'jewish', 'buddhist', 'hindu', 'sikh', 'worship') THEN 'religion'
-        WHEN kind IN ('fuel', 'storage_tank') THEN 'fuel'
+        WHEN kind = 'fuel' THEN 'fuel'
+        -- Drawn by the infrastructure layers (docs/STYLE.md, "One thing, one place").
+        WHEN kind IN ('storage_tank', 'tank_unknown') THEN 'oil_gas'
+        WHEN kind = 'dam' THEN 'water'
         WHEN kind IN ('airport', 'airport_disused', 'port', 'rail_yard') THEN 'transport'
         WHEN kind IN ('military_area', 'military_base', 'military_airfield', 'military_naval_base', 'military_office', 'military_depot', 'military_range',
                       'military_fort', 'military_radio', 'military_school', 'military_research', 'military_disused',
                       'military_airfield_disused', 'shooting_stand', 'military_camp') THEN 'military'
         WHEN kind IN ('silo', 'slaughterhouse', 'distribution', 'wholesale', 'supermarket', 'convenience') THEN 'food'
-        WHEN kind IN ('dam', 'landfill', 'weather') THEN 'water_waste'
+        WHEN kind IN ('landfill', 'weather') THEN 'water_waste'
     END
 $$;
 
@@ -265,6 +284,7 @@ LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
         WHEN kind = 'supermarket' THEN CASE WHEN area > 5000 THEN 1 ELSE 2 END
         -- Convenience stores: many small ones, from zoom 14.
         WHEN kind = 'convenience' THEN 2
+        WHEN kind = 'tank_unknown' THEN 2
         WHEN kind IN ('pharmacy', 'worship', 'silo', 'military_disused', 'fuel')
           AND NOT tags ? 'wikidata' THEN 2
         ELSE 1

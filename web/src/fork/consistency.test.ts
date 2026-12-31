@@ -21,7 +21,7 @@ import { EXTRA_LINES_SOURCE } from './modules/extra/extra.constants.ts'
 const MODULES = [extra, landmarks, sites, depots, satellite, roads, grid, buildings, indoor]
 const BACKEND_SOURCES = ['basemap', 'transit', EXTRA_LINES_SOURCE]
 // Upstream's layer switcher entries that fork layers join (openinframap.ts).
-const UPSTREAM_PREFIXES = ['power_', 'petroleum_', 'boundaries_']
+const UPSTREAM_PREFIXES = ['power_', 'petroleum_', 'boundaries_', 'water_']
 
 /** Layer names defined in a Tegola layers file (the "  - name:" entries). */
 function tegolaLayers(file: string): string[] {

@@ -5,9 +5,8 @@
 
 -- What Tegola serves (sites_point, sites_area): materialized, as the data only
 -- changes with a rebuild. A kind set by hand (site-overrides.sql) comes before what
--- the tags and name say. A storage tank already drawn by the Oil & Natural Gas layer
--- (upstream's osm_petroleum_site: the same object, or inside its oil or gas site)
--- is left to it: drawn once.
+-- the tags and name say. A tank or silo inside a plant another layer draws is left to
+-- it (site-plants.sql): drawn once.
 --
 -- A gendarmerie's compound is often mapped as a military area (or barracks) with its station
 -- inside: one item, the area as a gendarmerie (its name, else the station's; the
@@ -106,7 +105,11 @@ WITH s AS (
            -- For its details: why its kind was set by hand, what it may be
            -- (site-overrides-likely.sql).
            o.tags || CASE WHEN fixed.why IS NULL THEN '' ELSE hstore('site_why', fixed.why) END
-                  || CASE WHEN likely.site_note IS NULL THEN '' ELSE hstore('site_note', likely.site_note) END AS tags,
+                  || CASE WHEN likely.site_note IS NULL THEN '' ELSE hstore('site_note', likely.site_note) END
+                  -- A dam that is a power plant: drawn as one while the Power layer is on.
+                  || CASE WHEN o.type = 'dam' AND EXISTS (
+                          SELECT 1 FROM site_plant p WHERE p.layer = 'power_plant' AND p.osm_id = o.osm_id)
+                          THEN hstore('power_plant', 'yes') ELSE '' END AS tags,
            -- An override's 'none': not a site (site-overrides.sql).
            CASE WHEN fixed.kind = 'none' THEN NULL ELSE coalesce(fixed.kind, site_kind(o.key, o.type, o.tags)) END AS kind,
            fixed.kind IS NOT NULL AS fixed,
@@ -117,10 +120,7 @@ WITH s AS (
 ), kept AS (
     SELECT * FROM s
      WHERE kind IS NOT NULL
-       AND NOT (kind = 'storage_tank' AND EXISTS (
-           SELECT 1 FROM osm_petroleum_site p
-            WHERE p.osm_id = s.osm_id
-               OR (p.geometry && s.geometry AND ST_Intersects(p.geometry, ST_PointOnSurface(s.geometry)))))
+       AND NOT EXISTS (SELECT 1 FROM site_plant_piece p WHERE p.site_id = s.site_id)
 ), military_named AS (
     -- The military sites, camps as what their size says.
     SELECT site_id, area, coalesce(name, '') <> '' AS named, fixed, tags ? 'military' AS tagged,

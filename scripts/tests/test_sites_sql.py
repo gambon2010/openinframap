@@ -20,6 +20,9 @@ SERVER = {"host": "127.0.0.1", "port": 5432, "user": "postgres", "password": "po
 # What sites.sql reads besides osm_object: upstream's tables (imposm's), empty here.
 UPSTREAM_TABLES = """
     CREATE TABLE osm_petroleum_site (osm_id bigint, geometry geometry(Geometry, 3857));
+    CREATE TABLE power_plant (osm_id bigint, geometry geometry(Geometry, 3857));
+    CREATE TABLE osm_wastewater_plant (osm_id bigint, geometry geometry(Geometry, 3857));
+    CREATE TABLE osm_water_treatment_plant (osm_id bigint, geometry geometry(Geometry, 3857));
     CREATE TABLE osm_mast (type text, tags hstore, geometry geometry(Geometry, 3857));
     CREATE TABLE osm_telecom_antenna (tags hstore, geometry geometry(Geometry, 3857));
     CREATE TABLE osm_power_line (geometry geometry(Geometry, 3857));
@@ -33,6 +36,7 @@ SITE_FILES = [
     "site-overrides-likely",
     "site-overrides",
     "site-kinds",
+    "site-plants",
     "sites",
     "site-parts",
 ]
@@ -186,7 +190,17 @@ SITES = [
         {"military": "barracks", "name": "Caserne CRS16"},
         square(51000, 30000, 50),
     ),
+    # Tanks: of fuel, not said, of slurry; one of oil and a silo in the power plant below.
+    ("w130", {"man_made": "storage_tank", "content": "LPG"}, square(60000, 0, 20)),
+    ("w131", {"man_made": "storage_tank"}, square(60100, 0, 20)),
+    ("w132", {"man_made": "storage_tank", "content": "slurry"}, square(60200, 0, 20)),
+    ("w133", {"man_made": "storage_tank", "content": "oil"}, square(61000, 0, 20)),
+    ("w134", {"man_made": "silo"}, square(61100, 0, 20)),
+    ("w135", {"waterway": "dam", "name": "Barrage du Test"}, square(62000, 0, 20)),
+    # A dam that is a power plant.
+    ("w136", {"waterway": "dam", "name": "Barrage-usine"}, square(63000, 0, 20)),
 ]
+POWER_PLANT, PLANT_SHAPE = 900, square(60900, -100, 500)
 # A TDF transmitter's mast in the first plot.
 MAST = (
     "INSERT INTO osm_mast VALUES ('mast', 'tower:type=>communication, operator=>TDF',"
@@ -216,6 +230,14 @@ def database():
             run_file(cur, "osm-objects")
             insert_sites(cur)
             cur.execute(MAST, (LON + 50 * METRE * 1.5, LAT + 40050 * METRE))
+            cur.execute(
+                """INSERT INTO power_plant VALUES
+                   (%s, ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(%s), 4326), 3857))""",
+                (POWER_PLANT, json.dumps(PLANT_SHAPE)),
+            )
+            cur.execute(
+                "INSERT INTO power_plant SELECT 136, geometry FROM osm_object WHERE osm_id = 'w136'"
+            )
             for name in SITE_FILES:
                 run_file(cur, name)
         yield connection
@@ -381,3 +403,56 @@ def test_a_kind_set_by_hand_holds_whatever_is_inside(database):
 def test_the_garde_republicaine_and_the_riot_police_are_police(database):
     assert kind_of(database, 128) == "gendarmerie"
     assert kind_of(database, 129) == "police_national"
+
+
+def test_a_tank_says_what_it_holds_or_that_it_isnt_known(database):
+    assert [kind_of(database, tank) for tank in (130, 131, 132)] == [
+        "storage_tank",
+        "tank_unknown",
+        None,
+    ]
+
+
+@pytest.mark.parametrize(
+    ("written", "read"),
+    [
+        ("LNG", "lng"),
+        ("propane;butane", "propane"),
+        ("oilhttps://example.org/x", "oil"),
+        ("unknown", None),
+        ("", None),
+    ],
+)
+def test_what_mappers_write_of_a_tank(database, written, read):
+    with database.cursor() as cur:
+        cur.execute("SELECT oim_tank_content(%s)", (written,))
+        assert cur.fetchone() == (read,)
+
+
+def test_what_stands_in_a_plant_is_the_plants(database):
+    assert kind_of(database, 133) is None and kind_of(database, 134) is None
+    with database.cursor() as cur:
+        cur.execute(
+            """SELECT layer, plant_id, what, content FROM site_plant_piece ORDER BY what"""
+        )
+        assert cur.fetchall() == [
+            ("power_plant", POWER_PLANT, "silo", None),
+            ("power_plant", POWER_PLANT, "storage_tank", "oil"),
+        ]
+
+
+def test_a_dam_and_a_tank_belong_to_the_infrastructure_layers(database):
+    with database.cursor() as cur:
+        cur.execute(
+            "SELECT category FROM site_feature WHERE osm_id IN (130, 135) ORDER BY osm_id"
+        )
+        assert cur.fetchall() == [("oil_gas",), ("water",)]
+
+
+def test_a_dam_that_is_a_power_plant_says_so(database):
+    with database.cursor() as cur:
+        cur.execute(
+            """SELECT tags ? 'power_plant' FROM site_feature
+                WHERE osm_id IN (135, 136) ORDER BY osm_id"""
+        )
+        assert cur.fetchall() == [(False,), (True,)]

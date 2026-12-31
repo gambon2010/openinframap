@@ -171,7 +171,8 @@ asked for, easy to add as a type later.
 
 - **Notes, statuses and copies** already put on a site stay on it when it moves to another
   layer or is merged with its double: they're found by the object and its place. Tested.
-- **What was ticked** in Data layers for tanks and dams follows them to their new layer.
+- **Rows unticked** in the key for tanks and dams stay so: a row is remembered by its icon,
+  which doesn't change. The Data layers entries aren't carried over (no compatibility layer).
 - **The search:** a pharmacy, its company and its point of interest are one result, tied by the
   company number, and a site's card opens its company. Today they're found separately.
 - **The counts** in the grouped discs, the printed legend and the search words ("barrage",
@@ -180,8 +181,8 @@ asked for, easy to add as a type later.
 - **Updates:** importing again takes the new month; what was checked by hand is kept by
   official number, and what changed since is listed again.
 - **The drive and the export** take the new files along (about 120 MB).
-- **Depots first:** they use the same tables and are being finished; this starts after, so
-  that there's one rebuild and not two crossing.
+- **The depots' plan** uses the same tables and waits for its documents (Géorisques answers
+  slowly): this one goes first, and both share one rebuild.
 
 ## How it fits the code
 
@@ -202,7 +203,7 @@ Tests first, each checked in the real app. The database is rebuilt once per step
 
 1. **One place per thing, with what's here** (rule 3): tanks and what they hold, dams, parts,
    the ICPE dots.
-   Nothing to download. First, as the rest relies on it.
+   Nothing to download. First, as the rest relies on it. **Written 2026-12-31** (below).
 2. **Fuel stations:** the matching on the easy case, about 100 new at most.
 3. **Health, what the map shows already:** pharmacies, hospitals, clinics.
 4. **Health, the new kinds.**
@@ -219,6 +220,21 @@ What must hold, tested on the whole database after every build:
   wrong, or that clue isn't used for that kind.
 
 And 100 of each kind drawn at random, looked at one by one, the count written here.
+
+## Step 1, as tried on France (2026-12-31)
+
+- **Tanks:** 774 said to hold fuel or gas are shown, 17,940 that don't say are in the row off
+  at first; 10,580 said to hold something else (water, slurry, wine...) aren't shown. 5,377
+  tanks and 203 silos stand inside a plant, or are mapped as one: lines in its card.
+- **The register's entries tied to a place:** 3,845 to a depot by their number, 532 to other
+  places. Fewer than the 1,999 counted by distance alone: most of those were neighbours. So a
+  place takes an entry only when the entry's trade and activities say it can be one
+  (`icpe_place_rule`), and landfills, plants and refineries only from inside their outline (a
+  scrapyard beside a landfill, a sorting centre beside a wastewater plant). About 60 pairs
+  read one by one after these rules: all right. An airport, port, town hall or university is
+  never the entry: a company there is.
+- **An entry's dot** hides only while the layer that draws its place is on, and from the zoom
+  it's drawn at.
 
 ## Decided (2026-12-30)
 

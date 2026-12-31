@@ -15,6 +15,7 @@ import {
 } from '../../../style/style_oim_power.ts'
 import { pipeline_colour } from '../../../style/style_oim_petroleum.ts'
 import { text_paint, font } from '../../../style/common.ts'
+import { entryIsShown } from '../../services/shown-entries.ts'
 import { EXTRA_LINES_SOURCE } from './extra.constants.ts'
 
 // ICPE (classified installations, Géorisques) by category; the key uses these.
@@ -50,6 +51,22 @@ const icpe_seveso: ExpressionSpecification = [
   ['literal', ['seveso_high', 'seveso_low']]
 ]
 
+/** A classified installation nothing else shows: not one of a place (its `home`'s layers'
+ * prefix, schema/fork/site-records.sql) that is drawn at this zoom. */
+const icpe_on_its_own: ExpressionSpecification = [
+  'all',
+  ['==', ['get', 'kind'], 'icpe'],
+  [
+    '!',
+    [
+      'all',
+      ['has', 'home'],
+      ['>=', ['zoom'], ['to-number', ['get', 'home_zoom']]],
+      entryIsShown(['to-string', ['get', 'home']])
+    ]
+  ]
+]
+
 export default function layers(): LayerSpecificationWithZIndex[] {
   return [
     // ICPE sites: Seveso ones larger, outlined dark, and above the others.
@@ -59,7 +76,7 @@ export default function layers(): LayerSpecificationWithZIndex[] {
       minzoom: 5,
       source: 'extra',
       'source-layer': 'extra_facility',
-      filter: ['==', ['get', 'kind'], 'icpe'],
+      filter: icpe_on_its_own,
       type: 'circle',
       layout: { 'circle-sort-key': ['case', icpe_seveso, 1, 0] },
       paint: {
@@ -82,7 +99,7 @@ export default function layers(): LayerSpecificationWithZIndex[] {
       minzoom: 13,
       source: 'extra',
       'source-layer': 'extra_facility',
-      filter: ['==', ['get', 'kind'], 'icpe'],
+      filter: icpe_on_its_own,
       type: 'symbol',
       paint: text_paint,
       layout: {

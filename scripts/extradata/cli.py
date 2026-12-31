@@ -24,6 +24,7 @@ from .base import (
 from .checked import all_checked, checked_stamp, note_checked
 from .communes import FrenchCommunes
 from .depots import FrenchDepots
+from .georisques_icpe import GeorisquesICPE
 from .sirene import SireneCompanies
 
 
@@ -137,8 +138,9 @@ def run_schema_files(conn, cur, what: str, files: list[str]) -> None:
 
 # The tables made from a source's data, by its id: what each is, its table and the files of
 # schema/fork/ that make it. The streets, waters and peaks the search finds are placed
-# in their commune; a tall tower may be the ANFR's; a depot has its company's activity.
-DEPOTS = ("Depots", "depot", ["depots.sql", "smaller-depots.sql"])
+# in their commune; a tall tower may be the ANFR's; a depot has its company's activity; a
+# register's entry is about a depot or another place.
+DEPOTS = ("Depots", "depot", ["depots.sql", "smaller-depots.sql", "site-records.sql"])
 MADE_FROM = {
     FrenchCommunes.id: (
         "Streets' communes",
@@ -148,6 +150,7 @@ MADE_FROM = {
     AnfrRadioSites.id: ("Landmarks", "landmark", ["landmarks.sql"]),
     FrenchDepots.id: DEPOTS,
     SireneCompanies.id: DEPOTS,
+    GeorisquesICPE.id: ("Registers' entries", "site_record", ["site-records.sql"]),
 }
 
 

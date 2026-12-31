@@ -96,7 +96,8 @@ function biomethaneRows(p: Properties): DetailsRow[] {
   ]
 }
 
-function icpeRows(p: Properties): DetailsRow[] {
+/** What the register says of an installation. */
+export function icpeRows(p: Properties): DetailsRow[] {
   return [
     [t('info.type'), icpe_category_label(p.category)],
     [t('extra.icpe.seveso', 'Seveso'), p.seveso !== 'Non Seveso' && p.seveso],

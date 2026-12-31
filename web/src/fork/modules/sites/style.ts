@@ -10,6 +10,7 @@ import { text_paint, font } from '../../../style/common.ts'
 import { COUNTS } from '../../ui/key/counted-groups.ts'
 import { SAME_FEATURES_AS } from '../../ui/key/feature-hider.ts'
 import { NOT_A_SITE_OF_ITS_OWN } from './parts.constants.ts'
+import { entryIsShown } from '../../services/shown-entries.ts'
 
 // Must match scripts/make_site_icons.py.
 /** A site's area: light, lighter close in (its icon says what it is); over imagery
@@ -24,7 +25,14 @@ const AREA_OUTLINE_WIDTH = 1.5
 const AREA_OUTLINE_OPACITY = 0.8
 
 /** A category's area layer (its fill: index.ts follows the background with it). */
-export const area_layer_id = (category: string) => `sites_${category}_area`
+export const area_layer_id = (category: string) => `${category_layer(category)}_area`
+
+/** The categories that are infrastructure (docs/STYLE.md, "One thing, one place"): their
+ * layers' names start as upstream's do, so its Data layers entries switch them. */
+export const LAYER_IDS: { [category: string]: string } = { oil_gas: 'petroleum_tanks', water: 'water_dams' }
+
+/** A category's icons' layer; its other layers' names start with it. */
+export const category_layer = (category: string) => LAYER_IDS[category] ?? `sites_${category}`
 
 export const site_colours: { [category: string]: string } = {
   health: '#D32F2F',
@@ -35,7 +43,9 @@ export const site_colours: { [category: string]: string } = {
   transport: '#455A64',
   military: '#2E7D32',
   food: '#795548',
-  water_waste: '#00838F'
+  water_waste: '#00838F',
+  oil_gas: '#E65100',
+  water: '#00838F'
 }
 
 // category -> kinds (schema/fork/site-kinds.sql), in the order the key lists them. A kind
@@ -58,7 +68,7 @@ export const site_kinds: { [category: string]: string[] } = {
     'university'
   ],
   religion: ['christian', 'muslim', 'jewish', 'buddhist', 'worship'],
-  fuel: ['fuel', 'storage_tank'],
+  fuel: ['fuel'],
   transport: ['airport', 'airport_disused', 'military_airfield', 'port', 'rail_yard'],
   military: [
     'military_airfield',
@@ -76,7 +86,9 @@ export const site_kinds: { [category: string]: string[] } = {
     'military_disused'
   ],
   food: ['supermarket', 'convenience', 'wholesale', 'distribution', 'silo', 'slaughterhouse'],
-  water_waste: ['dam', 'landfill', 'weather']
+  water_waste: ['landfill', 'weather'],
+  oil_gas: ['storage_tank', 'tank_unknown'],
+  water: ['dam']
 }
 
 export function site_category_label(category: string): string {
@@ -90,7 +102,9 @@ export function site_category_label(category: string): string {
       transport: t('sites.category.transport', 'Transport hubs'),
       military: t('sites.category.military', 'Military'),
       food: t('sites.category.food', 'Food supply'),
-      water_waste: t('sites.category.water-waste', 'Dams, landfills, weather stations')
+      water_waste: t('sites.category.waste-weather', 'Waste and weather'),
+      oil_gas: t('key.petroleum', 'Petroleum'),
+      water: t('key.water', 'Water')
     }[category] || category
   )
 }
@@ -129,6 +143,7 @@ export function site_kind_label(kind: string): string {
       sikh: t('sites.kind.sikh', 'Sikh gurdwara'),
       fuel: t('sites.kind.fuel', 'Fuel station'),
       storage_tank: t('sites.kind.storage-tank', 'Storage tank (fuel, gas)'),
+      tank_unknown: t('sites.kind.tank-unknown', 'Tank, contents not given'),
       airport: t('sites.kind.airport', 'Airport, airfield (civil; grey: closed)'),
       airport_disused: t('sites.kind.airport-disused', 'Closed airfield (civil)'),
       port: t('sites.kind.port', 'Port, harbour'),
@@ -198,11 +213,20 @@ const shared_kinds = all_kinds.filter(
   (kind) => Object.values(site_kinds).filter((kinds) => kinds.includes(kind)).length > 1
 )
 
+/** A dam that is a power plant too (the tiles say so), while Power draws it. */
+const DRAWN_AS_A_PLANT: ExpressionSpecification = ['all', ['has', 'power_plant'], entryIsShown('power_')]
+
+/** The sites of a category's own, but the dams the Power layer draws. */
+function own_sites(category: string): ExpressionSpecification {
+  const own: ExpressionSpecification = ['==', ['get', 'category'], category]
+  return category === 'water' ? ['all', own, ['!', DRAWN_AS_A_PLANT]] : own
+}
+
 /** A category's sites: its own, and the shared kinds it lists (drawn by each
  * category listing them, so either layer shows them). */
 function of_category(category: string): ExpressionSpecification {
   const shared = site_kinds[category].filter((kind) => shared_kinds.includes(kind))
-  const own: ExpressionSpecification = ['==', ['get', 'category'], category]
+  const own = own_sites(category)
   if (!shared.length) return own
   return ['any', own, ['in', ['get', 'kind'], ['literal', shared]]]
 }
@@ -225,9 +249,9 @@ const KIND_GROUPS: { [kind: string]: string } = {
   military_airfield_disused: 'military_disused'
 }
 
-/** Kinds whose key row is unticked at first: disused fortifications (many, and
- * rarely what one looks for). */
-export const HIDDEN_AT_FIRST = ['military_disused']
+/** Kinds whose key row is unticked at first: disused fortifications and tanks that
+ * don't say what they hold (many, and rarely what one looks for). */
+export const HIDDEN_AT_FIRST = ['military_disused', 'tank_unknown']
 
 /** A category's areas' colour: its own, but for kinds with their own. */
 /** The military's green, grey for disused kinds (a base's parts: parts.ts). */
@@ -302,7 +326,7 @@ export default function layers(): LayerSpecificationWithZIndex[] {
       // The same sites as the icons: their key rows hide the areas too.
       metadata: { [SAME_FEATURES_AS]: 'sites_point' },
       // A base's building and zone parts: parts.ts.
-      filter: ['all', ['==', ['get', 'category'], category], ['!', NOT_A_SITE_OF_ITS_OWN]],
+      filter: ['all', own_sites(category), ['!', NOT_A_SITE_OF_ITS_OWN]],
       type: 'fill',
       paint: {
         'fill-color': area_colour(category, colour),
@@ -331,7 +355,7 @@ export default function layers(): LayerSpecificationWithZIndex[] {
     // the _group layer. Important sites are larger and labelled; the rest are
     // labelled from zoom 15.
     {
-      id: `sites_${category}`,
+      id: category_layer(category),
       zorder: 590,
       source: 'sites',
       'source-layer': 'sites_point',
@@ -373,7 +397,7 @@ export default function layers(): LayerSpecificationWithZIndex[] {
     // by site_points). Clicking one zooms in (openinframap.ts). Its kinds' icons: the
     // key hiding a kind counts only the others (ui/key/counted-groups.ts).
     {
-      id: `sites_${category}_group`,
+      id: `${category_layer(category)}_group`,
       zorder: 591,
       metadata: { [COUNTS]: Object.fromEntries(site_kinds[category].map((kind) => [kind, kind_icon(kind)])) },
       source: 'sites',

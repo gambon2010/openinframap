@@ -214,10 +214,15 @@ metro (`modules/roads`), the same at every zoom over the map and imagery.
 - **Labels:** dark text with a thin white halo (about 1.5 px), never a wide
   blurred one (it shows as a white box); over imagery white text on a dark halo.
   A label for something picked goes on top of every other label.
-- **One thing, one place:** a feature two data layers would draw is drawn by one
-  (an oil depot: Oil & Natural Gas, not Critical sites); things of one kind look alike
-  whichever layer draws them (oil and gas facilities in the fuel depots' colour and
-  icon).
+- **One thing, one place:** a real place has one sign. What makes, moves or stores what
+  runs in a network is infrastructure (fuel and gas tanks: Oil & Natural Gas; dams:
+  Water); places people go to or depend on are Critical sites. A feature two layers know
+  is drawn by its home, and by the other only while the home is switched off (a dam that
+  is a power plant: Power's). What stands inside a plant (tanks, silos) is a line in its
+  card. A register's entry is about a place, in that place's card; it has a dot only when
+  no layer that is on shows the place. Things of one kind look alike whichever layer draws
+  them (oil and gas facilities in the fuel depots' colour and icon). What isn't known is
+  said, not guessed: a tank that doesn't say what it holds is hollow, off at first.
 - **Hill shading** (`modules/terrain`, Data layers → Terrain → Hill shading, on at
   first): MapLibre's `hillshade` from the terrain's elevations, light from the
   north-west (several directions blended, so slopes away from it don't go flat),

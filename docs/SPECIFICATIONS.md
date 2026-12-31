@@ -139,7 +139,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 7.6 | Gas distribution network (unknown pressure treated as low-pressure distribution); biomethane injection points; ICPE classified installations (Géorisques). | ✅ |
 | 7.7 | ICPE duplicates of OSM power plants: don't drop factories that just have solar panels. | ✅ |
 | 7.8 | Not wanted: HTA/BT poles (clutter). | ✖ |
-| 7.10 | FINESS health establishments, fuel stations (after the OSM equivalents). No duplicate of what the map shows already; where both sources have a site, their details merged. | 📋 plan `docs/plans/official-sites.md` (2026-12-30) |
+| 7.10 | FINESS health establishments, fuel stations (after the OSM equivalents). No duplicate of what the map shows already; where both sources have a site, their details merged. | 🚧 plan `docs/plans/official-sites.md` (2026-12-30): step 1 (one place, one sign) written 2026-12-31 |
 
 ## 8. Critical sites (from OpenStreetMap)
 

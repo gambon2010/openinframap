@@ -9,6 +9,8 @@ import { EXTRA_LINES_SOURCE, RADIO_PREFIX, RADIO_SWITCHER_ID } from './extra.con
 import { KeySprite } from '../../ui/key/key-data.tsx'
 import { extraCard, extraTitle } from './card.tsx'
 import layers, { icpe_colours, icpe_category_label } from './style.ts'
+import { addDetailsExtra } from '../../ui/details.tsx'
+import { RegisterEntries } from './register.tsx'
 import { followCategories } from './follow.ts'
 import { companyDescription } from './company.ts'
 import { radioLayers, radio_colours, radio_service_label } from './radio.ts'
@@ -53,7 +55,10 @@ const extra: ForkModule = {
     ])
   ],
 
-  init: ({ map }) => followCategories(map),
+  init: ({ map }) => {
+    followCategories(map)
+    addDetailsExtra('section', RegisterEntries)
+  },
 
   key: async () => [
     // Shown with the gas network.

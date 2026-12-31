@@ -82,8 +82,14 @@ layers:
         sql: details ->> 'commune'
       - name: aiot
         sql: details ->> 'aiot'
+      # The place it's about, if the map shows it (site-records.sql): the prefix of the
+      # layers that draw it, and from which zoom.
+      - name: home
+        sql: (SELECT r.home FROM site_record r WHERE r.source = f.source AND r.record = f.details ->> 'aiot')
+      - name: home_zoom
+        sql: (SELECT r.home_zoom FROM site_record r WHERE r.source = f.source AND r.record = f.details ->> 'aiot')
     id_field: id
-    from: extra.facility
+    from: extra.facility AS f
     # 40,000 ICPE sites: Seveso ones from zoom 5, the rest from zoom 9.
     where: >
       geometry && !BBOX! AND (kind <> 'icpe' OR !ZOOM! >= 9
@@ -220,6 +226,11 @@ layers:
         sql: tags -> 'site_why'
       - name: site_basis
         sql: tags -> 'site_basis'
+      # What a tank holds, as mapped (site-kinds.sql); a dam that is a power plant too.
+      - name: content
+        sql: CASE WHEN kind = 'storage_tank' THEN oim_tank_content(tags -> 'content') END
+      - name: power_plant
+        sql: tags -> 'power_plant'
       # A base made by joining sites (site-parts.sql): what it's known by.
       - name: first_part
         sql: tags -> 'first_part'
@@ -263,6 +274,11 @@ layers:
         sql: tags -> 'site_why'
       - name: site_basis
         sql: tags -> 'site_basis'
+      # What a tank holds, as mapped (site-kinds.sql); a dam that is a power plant too.
+      - name: content
+        sql: CASE WHEN kind = 'storage_tank' THEN oim_tank_content(tags -> 'content') END
+      - name: power_plant
+        sql: tags -> 'power_plant'
       # A base made by joining sites (site-parts.sql): what it's known by.
       - name: first_part
         sql: tags -> 'first_part'

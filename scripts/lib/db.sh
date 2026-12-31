@@ -61,7 +61,7 @@ project_images() {
 }
 
 # Those that make the critical sites (military ones among them), in the order they run.
-SITE_SCHEMA_FILES=(site-rules site-overrides-named site-overrides-unnamed site-overrides-closed site-overrides-not-military site-overrides-likely site-overrides site-kinds sites site-parts site-points)
+SITE_SCHEMA_FILES=(site-rules site-overrides-named site-overrides-unnamed site-overrides-closed site-overrides-not-military site-overrides-likely site-overrides site-kinds site-plants sites site-parts site-points)
 
 # Those that make the depots, in the order they run.
 DEPOT_SCHEMA_FILES=(depot-uses depot-findings depots smaller-depots)
@@ -71,7 +71,7 @@ DEPOT_SCHEMA_FILES=(depot-uses depot-findings depots smaller-depots)
 # functions.sql when the database is created, eez.sql with the country boundaries,
 # the rest in build-region.sh. A test (scripts/tests) checks every schema file is
 # either here or in SCHEMA_NOT_BUILT, and that build-region.sh runs these in order.
-SCHEMA_FILES=(functions views distances stats osm-objects places "${SITE_SCHEMA_FILES[@]}" grid tower-numbers indoor extra "${DEPOT_SCHEMA_FILES[@]}" search poi search-places search-markers military-units landmarks eez local-stats)
+SCHEMA_FILES=(functions views distances stats osm-objects places "${SITE_SCHEMA_FILES[@]}" grid tower-numbers indoor extra "${DEPOT_SCHEMA_FILES[@]}" site-records search poi search-places search-markers military-units landmarks eez local-stats)
 
 # Not part of a build: database creation (dev-init, prod-init) and production jobs.
 SCHEMA_NOT_BUILT=(dev-init prod-init refresh_matviews)
@@ -90,7 +90,9 @@ declare -A SCHEMA_LABELS=(
     [site-overrides-likely]="Reading the sites only likely to be what they seem"
     [site-overrides]="Putting the sites set by hand together"
     [site-kinds]="Reading what critical sites are"
+    [site-plants]="Finding the tanks and silos inside plants"
     [sites]="Sorting critical sites"
+    [site-records]="Tying the registers to places"
     [site-parts]="Finding the military bases' parts"
     [site-points]="Grouping critical sites"
     [grid]="Building the power grid network"

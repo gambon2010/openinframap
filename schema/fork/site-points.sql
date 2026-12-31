@@ -40,6 +40,8 @@ LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
                CROSS JOIN LATERAL (SELECT ST_Centroid(f.geometry) AS pt) c
                CROSS JOIN (SELECT 40075016.68557849 / power(2, zoom) / 12 AS cell) g
          WHERE f.geometry && bbox
+           -- Too many to be of use from far.
+           AND (f.kind <> 'tank_unknown' OR zoom >= 14)
            AND NOT (coalesce(f.part, '') IN ('building', 'zone') AND (zoom < 15 OR f.area > 0))
     ), counted AS (
         -- How many of its kind share its cell.
@@ -72,7 +74,7 @@ LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
            -- Groups of different kinds in one place would sit on top of each other:
            -- each group's is moved ~10 px (on a 512 px tile) its own way.
            CROSS JOIN LATERAL (SELECT ARRAY['health', 'government', 'religion', 'fuel', 'transport', 'military',
-                                            'food', 'water_waste', 'police', 'military_disused'] AS all_groups) g
+                                            'food', 'water_waste', 'police', 'military_disused', 'oil_gas', 'water'] AS all_groups) g
            CROSS JOIN LATERAL (SELECT 2 * pi() * (array_position(g.all_groups, groups.grp) - 1)
                                       / cardinality(g.all_groups) AS angle) a
            CROSS JOIN (SELECT 40075016.68557849 / power(2, zoom) / 512 AS px) s

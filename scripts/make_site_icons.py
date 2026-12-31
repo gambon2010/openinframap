@@ -31,6 +31,9 @@ COLOURS = {
     "military_disused": "#8D8D8D",
     "food": "#795548",
     "water_waste": "#00838F",
+    # Those the infrastructure layers draw (style.ts LAYER_IDS).
+    "oil_gas": "#E65100",
+    "water": "#00838F",
 }
 
 # kind -> (category, Maki icon, or None for a glyph drawn here)
@@ -63,7 +66,8 @@ KINDS = {
     "buddhist": ("religion", "religious-buddhist"),
     "worship": ("religion", "place-of-worship"),  # also Hindu and Sikh (no Maki icon)
     "fuel": ("fuel", "fuel"),
-    "storage_tank": ("fuel", None),  # a tank, drawn here
+    "storage_tank": ("oil_gas", None),  # a tank, drawn here
+    "tank_unknown": ("oil_gas", None),  # the same, hollow
     # Not a site kind: Oil & Natural Gas's facilities (modules/sites/petroleum.ts).
     "oil_facility": ("fuel", "industry"),
     "airport": ("transport", "airport"),
@@ -90,7 +94,7 @@ KINDS = {
     "wholesale": ("food", "grocery"),
     "supermarket": ("food", "commercial"),
     "convenience": ("food", "convenience"),
-    "dam": ("water_waste", "dam"),
+    "dam": ("water", "dam"),
     "landfill": ("water_waste", "waste-basket"),
     "weather": ("water_waste", "observation-tower"),
 }
@@ -162,6 +166,9 @@ OWN = {
     '<path d="M2.4 4.9h9.6" fill="none" stroke="#fff" stroke-width="0.5"/>',
     "storage_tank": '<path d="M2.5 3.5c0-1.1 2.2-2 5-2s5 0.9 5 2v8c0 1.1-2.2 2-5 2s-5-0.9-5-2z"/>'
     '<path d="M2.5 3.5c0 1.1 2.2 2 5 2s5-0.9 5-2M2.5 8c0 1.1 2.2 2 5 2s5-0.9 5-2" fill="none" stroke="#fff" stroke-width="1"/>',
+    # What it holds isn't said: hollow.
+    "tank_unknown": '<path d="M2.5 3.5c0-1.1 2.2-2 5-2s5 0.9 5 2v8c0 1.1-2.2 2-5 2s-5-0.9-5-2z'
+    'M2.5 3.5c0 1.1 2.2 2 5 2s5-0.9 5-2" fill="none" stroke="currentColor" stroke-width="1.1"/>',
 }
 
 
