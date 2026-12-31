@@ -59,15 +59,20 @@ def run(
     as_root: bool = False,
     check: bool = True,
     capture: bool = False,
+    downloads: bool = False,
 ) -> subprocess.CompletedProcess:
     """A program in an image (its own entrypoint, or `args` from the start when
-    as_root), the folder `mount` at `at` (the working directory)."""
+    as_root), the folder `mount` at `at` (the working directory). `downloads`: it goes
+    on this computer's own network. Docker's sends packets too big for a VPN: with one
+    on, downloads hang (seen 2026-12-31)."""
     entry, rest = program(args, as_root)
+    network = ["--network", "host"] if downloads else []
     return subprocess.run(
         [
             "docker",
             "run",
             "--rm",
+            *network,
             "-w",
             at,
             *options(mount, at, env, as_root),

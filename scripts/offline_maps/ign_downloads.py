@@ -202,7 +202,8 @@ def unpack(first_part: Path, into: Path, wanted: str, gdal_image: str) -> None:
     in_docker = unpack_command(f"/w/{first_part.name}", f"/w/{into.name}", wanted)
     script = f"apk add -q --no-cache 7zip && {shlex.join(in_docker)}"
     # As root: 7-Zip is installed into the image as it runs.
-    docker.run(gdal_image, ["sh", "-c", script], first_part.parent, as_root=True)
+    folder = first_part.parent
+    docker.run(gdal_image, ["sh", "-c", script], folder, as_root=True, downloads=True)
 
 
 def delete_archive(first_part: Path) -> None:
