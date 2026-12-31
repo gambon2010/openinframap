@@ -83,10 +83,14 @@ def reach_within(
     station: Station, reach_km: float, surroundings: Surroundings, progress: Progress
 ) -> tuple[Reach, Grid]:
     at = (station.radio.longitude, station.radio.latitude)
-    directions, grid = read_directions(at, reach_km, surroundings, progress)
+    directions, grid = read_directions(at, reach_km, surroundings, part_of(progress, 0, 2))
+    margins = np.empty((COUNT, len(directions.distances)), dtype=np.float32)
+    computing = part_of(progress, 1, 2)
     with ThreadPoolExecutor(THREADS) as threads:
         rows = threads.map(lambda index: margins_along(station, directions, index), range(COUNT))
-        margins = np.array(list(rows), dtype=np.float32)
+        for index, row in enumerate(rows):
+            margins[index] = row
+            computing((index + 1) / COUNT)
     return Reach(station, directions.distances, margins), grid
 
 

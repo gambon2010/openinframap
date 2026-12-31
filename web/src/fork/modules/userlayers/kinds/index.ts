@@ -8,6 +8,7 @@ import { image } from './image.tsx'
 import { marker } from './marker.tsx'
 import { measure } from './measure.tsx'
 import { note } from './note.tsx'
+import { radio } from './radio.tsx'
 import { status } from './status.tsx'
 import { symbol } from './symbol.tsx'
 import { ItemKind } from './types.ts'
@@ -20,6 +21,7 @@ export const KINDS: ItemKind[] = [
   drawing,
   building,
   measure,
+  radio,
   copy,
   status,
   note

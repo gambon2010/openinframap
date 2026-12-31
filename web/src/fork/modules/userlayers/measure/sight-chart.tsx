@@ -12,6 +12,7 @@ import { Fragment, type PointerEvent, useEffect, useMemo, useState } from 'react
 import { clamp } from '../../../core/math.ts'
 import { t } from '../../../core/i18n.ts'
 import { formatDistance } from '../../../core/earth.ts'
+import { clearZone } from '../radio/link.ts'
 import { lineHeightAt, noticeableRuns, sightRuns, type ProfilePoint, type SightResult } from './sight.ts'
 import { NOTICEABLE_PIXELS } from './sight.constants.ts'
 
@@ -26,6 +27,8 @@ const LABEL_HALF_WIDTH = 80
 const LABEL_MARGIN = 4
 /** About this many ticks along each axis. */
 const TICKS = 6
+/** The clear zone's outline is drawn with this many points each side. */
+const ZONE_POINTS = 60
 /** ← and → cross the line in this many steps. */
 const KEY_STEPS = 200
 
@@ -40,10 +43,12 @@ interface Known {
 
 interface SightChartProps {
   result: SightResult
+  /** A radio's frequency: the zone to keep clear for it is drawn. */
+  megahertz?: number
   onPoint: (point: ProfilePoint | null) => void
 }
 
-export function SightChart({ result, onPoint }: SightChartProps) {
+export function SightChart({ result, megahertz, onPoint }: SightChartProps) {
   const { known, scale, length } = useMemo(() => {
     const samples = knownSamples(result)
     const lineLength = result.profile[result.profile.length - 1]?.[0] || 1
@@ -55,11 +60,12 @@ export function SightChart({ result, onPoint }: SightChartProps) {
       <>
         <Axes scale={scale} length={length} />
         <Ground known={known} scale={scale} />
+        {megahertz && <ClearZone scale={scale} length={length} megahertz={megahertz} />}
         <RayLine result={result} scale={scale} />
         <BlockMark result={result} known={known} scale={scale} />
       </>
     ),
-    [result, known, scale, length]
+    [result, known, scale, length, megahertz]
   )
   const { shown, show } = useCursor(known, onPoint)
   const pointed = (event: PointerEvent<SVGSVGElement>) => {
@@ -241,6 +247,25 @@ function Ground({ known, scale }: ShapesProps) {
 
 function outline(samples: Known[], scale: Scale, height: 'ground' | 'top'): string {
   return samples.map((k) => `${scale.x(k.distance)},${scale.y(k[height])}`).join(' ')
+}
+
+interface ClearZoneProps {
+  scale: Scale
+  length: number
+  megahertz: number
+}
+
+/** Around the line, what a radio needs clear (radio/link.ts), cut to the chart. */
+function ClearZone({ scale, length, megahertz }: ClearZoneProps) {
+  const distances = Array.from({ length: ZONE_POINTS + 1 }, (_, i) => (i / ZONE_POINTS) * length)
+  const edge = (side: 1 | -1) =>
+    distances.map((distance) => {
+      const height = clamp(side * clearZone(distance, length, megahertz), scale.low, scale.high)
+      return `${scale.x(distance)},${scale.y(height)}`
+    })
+  return (
+    <polygon className="oim-ul-sight-clear-zone" points={[...edge(1), ...edge(-1).reverse()].join(' ')} />
+  )
 }
 
 /** Buildings and trees: the samples of each, one after the other. */

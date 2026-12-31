@@ -88,7 +88,7 @@ describe('the kinds', () => {
       KINDS.filter((k) => k.sized)
         .map((k) => k.id)
         .sort()
-    ).toEqual(['image', 'marker', 'symbol'])
+    ).toEqual(['image', 'marker', 'radio', 'symbol'])
     expect(
       KINDS.filter((k) => k.drawn !== 'standard')
         .map((k) => k.id)

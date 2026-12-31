@@ -4,6 +4,7 @@ formula is several decibels out: finer colours would claim more than it knows)."
 from __future__ import annotations
 
 import io
+import zlib
 from dataclasses import dataclass
 
 import numpy as np
@@ -13,7 +14,10 @@ from ..terrain.sight import EARTH_RADIUS
 from .directions import way_between
 from .reach import Reach
 
-PIXELS = 1400  # across
+# A pixel covers this much ground, unless the picture would be too large or tiny (pixels
+# across): streets show, and a reach of 100 km still takes seconds.
+PIXEL_KM = 0.03
+FEWEST_PIXELS, MOST_PIXELS = 1000, 3600
 NOT_HEARD = 0
 SILENT_DB = -200.0  # a margin as good as none
 
@@ -36,6 +40,12 @@ STEPS = (
 )
 
 
+def step_at(margin_db: float) -> str | None:
+    """The step a margin falls in; None: not heard."""
+    reached = [step.name for step in STEPS if margin_db >= step.from_db]
+    return reached[-1] if reached else None
+
+
 # Heard only by way of a tall building: hatched, in the weakest step's colour.
 REFLECTED = "reflected"
 REFLECTED_PLACE = len(STEPS) + 1
@@ -45,34 +55,62 @@ HATCH_PIXELS = 8
 @dataclass(frozen=True)
 class Picture:
     png: bytes
+    pixels: int  # across, and down
     # Its corners on the map: west, south, east, north.
     bounds: tuple[float, float, float, float]
     km2: dict[str, float]  # the ground covered, per step, and by reflection only
+    # Per pixel heard only by reflection: which of `walls` sends the most there, its place in
+    # the list plus one (0 elsewhere). Packed: 2 MB a picture otherwise.
+    packed_sources: bytes
+    walls: list[tuple[float, float]]  # longitude, latitude
+
+    def wall_heard_at(self, longitude: float, latitude: float) -> tuple[float, float] | None:
+        """Where what's heard there comes from, if only by reflection."""
+        longitudes, latitudes = pixel_places(self.bounds, self.pixels)
+        column = int(np.abs(longitudes - longitude).argmin())
+        row = int(np.abs(latitudes - latitude).argmin())
+        west, south, east, north = self.bounds
+        if not (west <= longitude <= east and south <= latitude <= north):
+            return None
+        sources = np.frombuffer(zlib.decompress(self.packed_sources), dtype=np.uint8)
+        source = int(sources[row * self.pixels + column])
+        return self.walls[source - 1] if source else None
 
 
 def picture_of(reach: Reach) -> Picture:
     """In web Mercator, as the map draws it: no wider than what's heard."""
     radio = reach.station.radio
-    bounds = bounds_around(radio.longitude, radio.latitude, heard_km(reach))
-    longitudes, latitudes = pixel_places(bounds)
+    heard = heard_km(reach)
+    pixels = int(np.clip(2 * heard / PIXEL_KM, FEWEST_PIXELS, MOST_PIXELS))
+    bounds = bounds_around(radio.longitude, radio.latitude, heard)
+    longitudes, latitudes = pixel_places(bounds, pixels)
     distances, bearings = way_between(
         radio.longitude, radio.latitude, longitudes[None, :], latitudes[:, None]
     )
     direct = margins_at(reach.distances, reach.margins, distances, bearings)
-    whole = with_reflections(direct, reach, longitudes, latitudes)
+    whole, sources = with_reflections(direct, reach, longitudes, latitudes)
     steps = steps_of(whole)
-    steps[(steps != NOT_HEARD) & ~(direct >= 0)] = REFLECTED_PLACE
-    return Picture(png_of(steps), bounds, areas(steps, bounds, latitudes))
+    by_reflection = (steps != NOT_HEARD) & ~(direct >= 0)
+    steps[by_reflection] = REFLECTED_PLACE
+    sources[~by_reflection] = 0
+    return Picture(
+        png_of(steps),
+        pixels,
+        bounds,
+        areas(steps, bounds, latitudes),
+        zlib.compress(sources.tobytes(), level=1),
+        [(each.longitude, each.latitude) for each in reach.reflections],
+    )
 
 
 def with_reflections(
     direct: np.ndarray, reach: Reach, longitudes: np.ndarray, latitudes: np.ndarray
-) -> np.ndarray:
-    """The margins with what the tall buildings send on: the powers add up."""
-    if not reach.reflections:
-        return direct
-    power = as_power(direct)
-    for reflection in reach.reflections:
+) -> tuple[np.ndarray, np.ndarray]:
+    """The margins with what the tall buildings send on (the powers add up), and which of
+    them sends the most to each pixel (its place in the list plus one)."""
+    power, strongest = as_power(direct), np.zeros(direct.shape)
+    sources = np.zeros(direct.shape, dtype=np.uint8)
+    for number, reflection in enumerate(reach.reflections, 1):
         west, south, east, north = bounds_around(
             reflection.longitude, reflection.latitude, reflection.distances[-1]
         )
@@ -82,9 +120,13 @@ def with_reflections(
             reflection.longitude, reflection.latitude, longitudes[None, columns], latitudes[rows, None]
         )
         margins = margins_at(reflection.distances, reflection.margins, distances, bearings)
-        power[rows, columns] += as_power(margins)
+        sent = as_power(margins)
+        power[rows, columns] += sent
+        stronger = sent > strongest[rows, columns]
+        strongest[rows, columns] = np.where(stronger, sent, strongest[rows, columns])
+        sources[rows, columns] = np.where(stronger, number, sources[rows, columns])
     with np.errstate(divide="ignore"):
-        return 10 * np.log10(power)
+        return 10 * np.log10(power), sources
 
 
 def as_power(margins: np.ndarray) -> np.ndarray:
@@ -112,11 +154,11 @@ def bounds_around(longitude: float, latitude: float, km: float) -> tuple[float, 
     return (longitude - across, latitude - up, longitude + across, latitude + up)
 
 
-def pixel_places(bounds: tuple[float, float, float, float]) -> tuple[np.ndarray, np.ndarray]:
+def pixel_places(bounds: tuple[float, float, float, float], pixels: int) -> tuple[np.ndarray, np.ndarray]:
     """Each column's longitude, each row's latitude (evenly spaced on the map, not in
     degrees)."""
     west, south, east, north = bounds
-    middles = (np.arange(PIXELS) + 0.5) / PIXELS
+    middles = (np.arange(pixels) + 0.5) / pixels
     low, high = (np.arcsinh(np.tan(np.radians(latitude))) for latitude in (south, north))
     return west + (east - west) * middles, np.degrees(np.arctan(np.sinh(high + (low - high) * middles)))
 
@@ -165,7 +207,7 @@ def areas(
 ) -> dict[str, float]:
     """Each step's ground (km²): a Mercator pixel is smaller away from the equator."""
     west, _, east, _ = bounds
-    at_equator = np.radians(east - west) * EARTH_RADIUS / 1000 / PIXELS
+    at_equator = np.radians(east - west) * EARTH_RADIUS / 1000 / len(latitudes)
     per_row = (at_equator * np.cos(np.radians(latitudes))) ** 2
     names = [step.name for step in STEPS] + [REFLECTED]
     return {

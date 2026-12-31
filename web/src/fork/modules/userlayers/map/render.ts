@@ -29,6 +29,7 @@ import { graphicFeatures, type GraphicsView } from './render-graphics.ts'
 import { Drafts } from './drafts.ts'
 import { type OthersItem, signed } from './others.ts'
 import { NOTE_MARK_LAYERS, drawNotes } from './note-layers.ts'
+import { ReachPictures } from '../radio/reach-pictures.ts'
 import { STATUS_MARK_LAYERS, drawStatuses } from './status-layers.ts'
 import { overlayLayers } from './overlay-layers.ts'
 import { graphicsLibrary } from '../graphics/graphics.ts'
@@ -57,6 +58,8 @@ export class Renderer {
   conflicted = new Set<string>()
   /** The measurements' features (lines of sight's answers kept there). */
   private measures = new MeasureDrawer(() => this.renderMeasures())
+  /** Where the radios are heard. */
+  readonly reaches: ReachPictures
   /** What the tools draw before anything is put down. */
   readonly drafts: Drafts
   /** Where the items' images are on screen. */
@@ -82,6 +85,7 @@ export class Renderer {
     this.map = map
     this.primaryLayers = primaryLayers
     this.frames = new IconFrames(map)
+    this.reaches = new ReachPictures(map)
     this.drafts = new Drafts(map, () => this.ensureOverlays())
     // Arrow heads, teeth and labels are sized for a scale: redraw on zoom.
     map.on('zoomend', () => {
@@ -152,6 +156,7 @@ export class Renderer {
     const order = this.orderOf?.() ?? []
     void drawStatuses(this.map, layers, hidden, order)
     void drawNotes(this.map, layers, hidden, order)
+    this.reaches.draw(layers, hidden)
     this.ensureOverlays()
     // The selection drawn again as its item is now: its layer may have been hidden or
     // shown, and a resize handle needs the image, which may only be loaded now.

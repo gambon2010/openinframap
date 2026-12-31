@@ -85,6 +85,9 @@ export const ELEVATION_URL = `${BACKEND_BASE_URL}/terrain/elevation`
 // The line of sight between two points (?from=lon,lat&to=lon,lat&observer=&target=).
 export const SIGHT_URL = `${BACKEND_BASE_URL}/terrain/sight`
 
+/** How far radios are heard, and the signal between two points. */
+export const RADIO_URL = `${BACKEND_BASE_URL}/radio`
+
 /** Agence ORE's lines and pipes (web-backend extra_lines.py: their tile file). */
 export const EXTRA_LINES_TILES = `${BACKEND_BASE_URL}/extra/lines/{z}/{x}/{y}.mvt`
 

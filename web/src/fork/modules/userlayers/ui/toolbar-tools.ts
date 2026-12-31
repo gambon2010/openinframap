@@ -6,6 +6,7 @@ import { isAxis, pointCount } from '../graphics/graphics.ts'
 import type { Tool } from '../map/tools.types.ts'
 import type { FeatureProps } from '../model/model.ts'
 import { measurePrefs } from '../../../services/measure-prefs.ts'
+import { radioSettingsOf } from '../radio/settings.ts'
 import { DEFAULT_SIGHT } from '../measure/sight.ts'
 
 /** The map toolbar's tools: [id, label, key]; their icons: tool-icons.tsx. */
@@ -23,7 +24,8 @@ export const TOOLS: [string, string, string][] = [
   ['measure-distance', 'Measure a distance', 'D'],
   ['measure-area', 'Measure an area', 'E'],
   ['measure-rings', 'Range rings', 'O'],
-  ['measure-sight', 'Line of sight', 'I']
+  ['measure-sight', 'Line of sight', 'I'],
+  ['radio', 'Radio range', 'W']
 ]
 
 /** The toolbar's buttons: a tool, or a group of tools sharing one button (its ▾
@@ -43,8 +45,8 @@ export const TOOL_GROUPS: ToolGroup[] = [
   { id: 'status', label: 'Set statuses', tools: ['status'] },
   {
     id: 'measure',
-    label: 'Measure: distance, area, range rings, line of sight',
-    tools: ['measure-distance', 'measure-area', 'measure-rings', 'measure-sight']
+    label: 'Measure: distance, area, range rings, line of sight, radio range',
+    tools: ['measure-distance', 'measure-area', 'measure-rings', 'measure-sight', 'radio']
   }
 ]
 
@@ -79,6 +81,13 @@ export const TOOL_STARTS: { [id: string]: () => ToolStart } = {
     hint: t(
       'userlayers.rings-hint',
       'Click the centre of the rings (their distances: on its card); Shift + click: several. Right-click: stop.'
+    )
+  }),
+  radio: () => ({
+    tool: { mode: 'place', properties: { kind: 'radio', radio: radioSettingsOf(undefined) } },
+    hint: t(
+      'userlayers.radio.hint',
+      'Click where the radio is: the ground it reaches is coloured (its kind and its antenna: on its card). Shift + click: several. Right-click: stop.'
     )
   }),
   marker: () => ({

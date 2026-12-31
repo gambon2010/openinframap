@@ -18,6 +18,7 @@ import { type Unmount, slotIn } from '../../../ui/react/mount.tsx'
 import { useChanges } from '../../../ui/react/use-changes.ts'
 import type { UserFeature } from '../model/model.ts'
 import { measurementOf } from './features.ts'
+import { SightRadio } from '../radio/sight-radio.tsx'
 import { SightChart } from './sight-chart.tsx'
 import { DebugSection, Legend, Settings, describe, sightNote } from './sight-panel-content.tsx'
 import {
@@ -152,7 +153,8 @@ function Answer({ map, line, onSettings }: AnswerProps) {
         {!asking && known && sightVerdict(known, line.settings)}
       </strong>
       <Settings settings={line.settings} onChange={onSettings} />
-      <Legend />
+      <SightRadio from={line.from} to={line.to} settings={line.settings} onSettings={onSettings} />
+      <Legend radio={Boolean(line.settings.radio)} />
       {known && last && <Profile key={last.question} map={map} line={line} result={known} asking={asking} />}
       {!asking && !known && (
         <div className="oim-ul-sight-chart-box">
@@ -184,7 +186,7 @@ function Profile({ map, line, result, asking }: ProfileProps) {
   return (
     <>
       <div className={clsx('oim-ul-sight-chart-box', asking && 'asking')}>
-        <SightChart result={result} onPoint={show} />
+        <SightChart result={result} megahertz={line.settings.radio?.frequency} onPoint={show} />
       </div>
       <div className="oim-ul-sight-readout">
         {!asking && pointed === undefined && hint}

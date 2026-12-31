@@ -5,6 +5,7 @@ import { kindOf } from '../../kinds/index.ts'
 import type { UserFeature, UserLayer } from '../../model/model.ts'
 import type { Period } from '../../model/period.ts'
 import { identity, status, withIdentity, withStatus } from '../../model/sidc.ts'
+import { CommonReachRow } from '../../radio/common-row.tsx'
 import { ActionButton } from '../buttons.tsx'
 import { statusOptions } from './choices.tsx'
 import { FormRow, type Option, PromptSelect, Select } from '../../../../ui/form.tsx'
@@ -41,6 +42,7 @@ export function BulkCard({ items, layers, actions }: BulkCardProps) {
           })}
         </p>
       )}
+      <CommonReachRow items={items.map(({ feature }) => feature)} />
       {codes.length > 0 && <CodeRows codes={codes} updateEach={actions.updateEach} />}
       {open.length > 0 && (
         <div className="oim-form">

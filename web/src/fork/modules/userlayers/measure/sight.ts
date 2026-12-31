@@ -9,6 +9,8 @@
 import { SIGHT_URL } from '../../../config.ts'
 import { DEFAULT_BUILDING_HEIGHT_M } from '../../../core/buildings.ts'
 import type { LngLat } from '../../../core/earth.ts'
+import type { FeatureProps } from '../model/model.ts'
+import type { RadioFigures } from '../radio/settings.ts'
 
 /** What a line of sight's answer depends on beside its two points: the eyes and the
  * target above the ground (GDAL's defaults 2 and 0: a person standing, a person to
@@ -19,9 +21,11 @@ export interface SightSettings {
   target: number
   trees: number
   buildings: number
+  /** A radio at the observer's end: the line is then as radio waves go, not light. */
+  radio?: RadioFigures
 }
 
-export const DEFAULT_SIGHT: SightSettings = {
+export const DEFAULT_SIGHT: Omit<SightSettings, 'radio'> = {
   observer: 2,
   target: 0,
   trees: 15,
@@ -29,12 +33,20 @@ export const DEFAULT_SIGHT: SightSettings = {
 }
 
 /** A line of sight item's settings, its own or the defaults. */
-export function sightSettingsOf(properties: Record<string, unknown>): SightSettings {
-  const of = (field: keyof SightSettings) => {
+export function sightSettingsOf(
+  properties: Pick<FeatureProps, 'radio'> & Record<string, unknown>
+): SightSettings {
+  const of = (field: keyof typeof DEFAULT_SIGHT) => {
     const value = Number(properties[field] ?? DEFAULT_SIGHT[field])
     return Number.isFinite(value) && value >= 0 ? value : DEFAULT_SIGHT[field]
   }
-  return { observer: of('observer'), target: of('target'), trees: of('trees'), buildings: of('buildings') }
+  const heights = {
+    observer: of('observer'),
+    target: of('target'),
+    trees: of('trees'),
+    buildings: of('buildings')
+  }
+  return properties.radio ? { ...heights, radio: properties.radio as RadioFigures } : heights
 }
 
 /** A point along the line: metres from the observer, the ground's height (null: no
@@ -108,7 +120,8 @@ async function fetchSight(from: LngLat, to: LngLat, settings: SightSettings): Pr
     observer: String(settings.observer),
     target: String(settings.target),
     trees: String(settings.trees),
-    buildings: String(settings.buildings)
+    buildings: String(settings.buildings),
+    ...(settings.radio ? { radio: '1' } : {})
   })
   try {
     const response = await fetch(`${SIGHT_URL}?${query}`)
@@ -213,5 +226,6 @@ export function sightStretches(
 
 /** What a line of sight's answer depends on: its two points and its settings. */
 export function sightKey(from: LngLat, to: LngLat, settings: SightSettings): string {
-  return [...from, ...to, settings.observer, settings.target, settings.trees, settings.buildings].join(',')
+  const { observer, target, trees, buildings, radio } = settings
+  return [...from, ...to, observer, target, trees, buildings, radio ? 'radio' : 'light'].join(',')
 }

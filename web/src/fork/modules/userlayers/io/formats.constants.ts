@@ -14,6 +14,12 @@ export const OWN = [
   'copy',
   'measure',
   'radii',
+  // A line of sight's heights; a radio.
+  'observer',
+  'target',
+  'trees',
+  'buildings',
+  'radio',
   'locked',
   'status',
   'about',

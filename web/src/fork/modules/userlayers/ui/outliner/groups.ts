@@ -30,6 +30,7 @@ export function groupOf(feature: UserFeature): ItemGroup {
     case 'graphic':
       return `${side(p.sidc)}-graphics`
     case 'measure':
+    case 'radio':
       return 'measurements'
     case 'image':
       return 'pictures'

@@ -28,6 +28,16 @@ const PATHS: Record<string, string[]> = {
     'M12 12h.01'
   ],
   'measure-sight': ['M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
+  // A mast sending.
+  radio: [
+    'M12 9v12',
+    'M8 21h8',
+    'M12 7h.01',
+    'M8.8 10.2a4.5 4.5 0 0 1 0-6.4',
+    'M15.2 3.8a4.5 4.5 0 0 1 0 6.4',
+    'M5.8 13a8.5 8.5 0 0 1 0-12',
+    'M18.2 1a8.5 8.5 0 0 1 0 12'
+  ],
   undo: ['M9 14L4 9l5-5', 'M4 9h11a5 5 0 0 1 0 10h-3'],
   redo: ['M15 14l5-5-5-5', 'M20 9H9a5 5 0 0 0 0 10h3'],
   history: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 7v5l3 2'],
@@ -42,6 +52,9 @@ const PATHS: Record<string, string[]> = {
 
 /** An icon's size in the list and in a menu (pixels). */
 export const LIST_ICON = 16
+
+/** The mast alone, for the map (map/symbols.ts radioImage). */
+export const MAST_PATHS = PATHS.radio
 
 /** A tool's (or a toolbar button's) icon by its id. */
 export function ToolIcon({ id, size = 18 }: { id: string; size?: number }) {

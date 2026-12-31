@@ -1,7 +1,7 @@
-"""Fork: the reaches asked for, computed one at a time (each takes every processor) and
-kept a while, so the same question again is answered at once. The map asks again every half
-second until it's ready; when it stops asking (the radio was moved, the window closed), the
-computation stops too."""
+"""Fork: what the map asks for and waits for (reaches, links), computed one at a time (each
+takes every processor) and kept a while, so the same question again is answered at once. The
+map asks again every half second until it's ready; when it stops asking (the radio was moved,
+the window closed), the computation stops too."""
 
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 from .clutter import Progress
-from .picture import Picture
 
 log = logging.getLogger(__name__)
 
@@ -27,9 +26,9 @@ class NotWanted(Exception):
 
 
 @dataclass
-class Computation:
+class Computation[T]:
     progress: float = 0.0
-    result: Answer | None = None
+    result: T | None = None
     failed: bool = False
     asked_at: float = field(default_factory=time.monotonic)
 
@@ -39,19 +38,13 @@ class Computation:
         self.progress = share
 
 
-@dataclass(frozen=True)
-class Answer:
-    picture: Picture
-    cut_short: bool
-
-
-class Computations:
+class Computations[T]:
     def __init__(self) -> None:
-        self.known: OrderedDict[str, Computation] = OrderedDict()
+        self.known: OrderedDict[str, Computation[T]] = OrderedDict()
         self.lock = threading.Lock()
         self.worker = ThreadPoolExecutor(1, thread_name_prefix="radio")
 
-    def ask(self, key: str, compute: Callable[[Progress], Answer]) -> Computation:
+    def ask(self, key: str, compute: Callable[[Progress], T]) -> Computation[T]:
         """The computation of this question, started if it isn't."""
         with self.lock:
             asked = self.known.get(key)
@@ -63,7 +56,7 @@ class Computations:
             self.drop_oldest()
             return asked
 
-    def run(self, key: str, asked: Computation, compute: Callable[[Progress], Answer]) -> None:
+    def run(self, key: str, asked: Computation[T], compute: Callable[[Progress], T]) -> None:
         try:
             asked.advance(0.0)  # it may have waited behind another, forgotten meanwhile
             asked.result = compute(asked.advance)
@@ -83,7 +76,8 @@ class Computations:
         for key in [k for k, c in self.known.items() if c.result][: max(0, len(self.known) - KEPT)]:
             del self.known[key]
 
-    def picture(self, key: str) -> Picture | None:
+    def kept(self, key: str) -> T | None:
+        """An answer had, if it's still there."""
         with self.lock:
             asked = self.known.get(key)
-        return asked.result.picture if asked and asked.result else None
+        return asked.result if asked else None

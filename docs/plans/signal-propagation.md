@@ -204,10 +204,17 @@ average height (the cathedral never showed over the roofs), and the cathedral's 
 - Hidden with its layer; the item holds the settings, not the picture: another computer
   computes its own, so a shared layer stays small.
 
+**Done (2026-12-31).** The tool is among the measuring ones (W). The handheld preset became two,
+VHF and UHF: they don't reach alike. The picture has a pixel every 30 m (up to 3,600 across).
+
 ### 7. Two points, and several radios
 
 - The line of sight's panel: the signal, the margin, the clear zone.
 - What all the chosen radios reach.
+
+**Done (2026-12-31).** With a radio chosen, the profile bends as radio waves do (a third less than the
+Earth's curve, against a seventh for light). The common ground is drawn in the browser, from the
+radios' pictures; the others' are hidden meanwhile.
 
 ## Known limits, said in the card
 

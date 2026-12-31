@@ -73,6 +73,7 @@ const HAND_MADE = [
   'ui/react/mount.tsx', // the holders React draws into, given to MapLibre and upstream
   'modules/print/images.ts', // canvases, for the printed picture
   'modules/satellite-dates/picture.ts', // a canvas, for the map: a day's squares
+  'modules/userlayers/radio/common.ts', // a canvas, for the map: what several radios reach
   'modules/userlayers/ui/images.ts', // a canvas, to shrink a picture
   'modules/userlayers/map/symbols.ts', // a canvas, for the map's icons
   'modules/userlayers/io/files.ts' // a download link and a file input, never on the page

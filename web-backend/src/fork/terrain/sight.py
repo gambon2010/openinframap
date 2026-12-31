@@ -31,6 +31,8 @@ from . import elevations, obstacles
 EARTH_RADIUS = 6_371_008.8  # metres, the mean radius
 # Curvature less refraction, for visible light (GDAL's default).
 VISIBLE_LIGHT = 6 / 7
+# The air bends radio waves more: as if the Earth were a third larger.
+RADIO_WAVES = 3 / 4
 # At most this many samples along a line: one per terrain pixel to about 250 km at
 # 48° N; longer lines are sampled more sparsely (a narrow crest may fall between).
 MOST_SAMPLES = 40_000

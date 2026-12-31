@@ -151,6 +151,13 @@ The reference is My layers (`modules/userlayers/ui`); the shared pieces are in
   lines; the pointer's place a white dot ringed in black, on the chart
   and on the map (unlike the selection's yellow). On the map the line's mark where
   it's hidden: a white disc ringed in the error red, labelled with what hides it.
+- **A radio's reach** (`userlayers/radio/`): three purples from pale (at the limit) to dark
+  (strong), apart from the statuses' and the line of sight's green, yellow and red;
+  see-through, over the background map and its light roads, under the data and the names.
+  Three steps, never a smooth scale: the formula is several decibels out. What's heard only by
+  way of a tall building is hatched in the pale one; with the radio selected, pointing there
+  marks the building. Its card's key has the same colours with the ground each covers.
+  Several radios selected: a choice shows only the ground all of them reach.
 - **A kind listed under two categories** (military airfields: Transport and Military)
   has one tick box in both sections, ticked alike, and keeps its own category's icon
   and colour (green under Transport too); both categories' layers draw it, so hiding

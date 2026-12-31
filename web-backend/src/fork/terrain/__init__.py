@@ -65,8 +65,9 @@ def point_of(text: str) -> tuple[float, float]:
 
 
 async def sight_between(request: AppRequest) -> Response:
-    """?from=lon,lat&to=lon,lat[&observer=2&target=0&trees=15&buildings=5]: the line
-    of sight (sight.py; trees and buildings without a height taken as tall as given):
+    """?from=lon,lat&to=lon,lat[&observer=2&target=0&trees=15&buildings=5&radio=1]: the line
+    of sight (sight.py; trees and buildings without a height taken as tall as given;
+    `radio`: as radio waves go, not light):
     {"target_seen", "blocked_at" (metres), "blocked_by" ("ground", "building",
     "trees"), "margin" (metres the eye's line to the target clears everything by;
     < 0: what rises above it, by that much), "eye", "target_top" (metres: the eye,
@@ -86,9 +87,19 @@ async def sight_between(request: AppRequest) -> Response:
         )
     except (KeyError, ValueError):
         return Response(status_code=400)
+    coefficient = sight.RADIO_WAVES if "radio" in request.query_params else sight.VISIBLE_LIGHT
     bare = await bare_ground_test(get_db(request))
     found = await run_in_threadpool(
-        partial(sight.line_of_sight, start, end, observer, target, assumed=assumed, bare_ground=bare)
+        partial(
+            sight.line_of_sight,
+            start,
+            end,
+            observer,
+            target,
+            coefficient=coefficient,
+            assumed=assumed,
+            bare_ground=bare,
+        )
     )
     return JSONResponse(
         {
@@ -100,7 +111,7 @@ async def sight_between(request: AppRequest) -> Response:
             "target_top": rounded(found.target_top, 1),
             "obstacles_counted": found.obstacles_counted,
             "through_trees": found.through_trees,
-            "curvature": {"coefficient": sight.VISIBLE_LIGHT, "earth_radius": sight.EARTH_RADIUS},
+            "curvature": {"coefficient": coefficient, "earth_radius": sight.EARTH_RADIUS},
             "profile": [profile_row(s) for s in found.samples],
         }
     )

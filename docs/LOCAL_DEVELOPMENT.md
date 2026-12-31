@@ -956,6 +956,13 @@ on the My layers workspace; click it again to close it. It has two parts:
   so it stays as it is. Click an area's first point (or double-click, or Enter) to
   close it; its outline can't cross itself. Bearings from true, magnetic (compass) or grid
   north: in the list's settings.
+  A **radio** chosen in a line of sight's open profile adds the signal at the other end, and on the chart
+  the zone to keep clear.
+  **Radio range** (key W): click where the radio is, choose its kind on its card (or
+  "Other" and its figures); the ground it reaches is coloured in three strengths, hatched
+  where it's heard only by way of a tall building (point there: which one). A minute the
+  first time in an area, seconds after. Select several radios (Shift + click) to see only
+  the ground they all reach.
   **Import a file…** under the list puts a GeoJSON, KML or GPX file in a new layer;
   Until it's sent, what you import or draw is kept in this browser (big files too:
   if it ever can't be, the panel says so).

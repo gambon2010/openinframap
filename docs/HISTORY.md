@@ -3230,3 +3230,13 @@ for on the web. About 590 sites changed.
 - **Their server had moved**: the old address answered 404. Taken from where the official map
   gets them now, in the 2026 edition (10 cm). There's no "latest" address any more: a newer
   edition is a change of year in `sources/lu_geoportail.py`.
+
+## Radio range (2026-12-31)
+
+- **How far a radio reaches** (specs 10.58, 10.150), an item of My layers: terrain, trees, buildings,
+  and what tall buildings send on. The formula, what it was checked against and what it leaves
+  out: `docs/plans/signal-propagation.md`.
+- **Three colours, no smooth scale:** the formula is 5 to 10 dB off.
+- **Found on the way:** an openwork spire cut the cathedral short, in the line of sight too: a part
+  over a gap no taller than what stands below it counts now. A line of sight's heights
+  were lost on export: kept now.

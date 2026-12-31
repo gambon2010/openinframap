@@ -10,7 +10,7 @@ import pytest
 import shapely
 from PIL import Image
 
-from src.fork.radio import computations, directions, formula, ground, picture, reach
+from src.fork.radio import computations, directions, formula, ground, link, picture, reach, reflections
 from src.fork.terrain import obstacles
 
 HERE = (7.5, 48.5)
@@ -42,6 +42,10 @@ def on(monkeypatch, height, trees=0.0):
 
 def flat(longitudes, latitudes):
     return np.zeros(longitudes.shape)
+
+
+def no_terrain(longitudes, latitudes):
+    return np.full(longitudes.shape, np.nan)
 
 
 def found(station=WALKIE_TALKIE, surroundings=GROUND_ONLY):
@@ -127,7 +131,7 @@ def test_the_picture_and_the_ground_covered():
     west, south, east, north = disc.bounds
     assert west < HERE[0] < east and south < HERE[1] < north
     image = Image.open(io.BytesIO(disc.png)).convert("RGBA")
-    middle = picture.PIXELS // 2
+    middle = disc.pixels // 2
     assert image.getpixel((middle, middle)) == (*picture.STEPS[-1].colour, 255)
     assert image.getpixel((0, 0))[3] == 0
 
@@ -135,8 +139,9 @@ def test_the_picture_and_the_ground_covered():
 def test_a_direction_shows_on_its_side():
     whole = made_up_reach(lambda d: 30.0)
     whole.margins[directions.COUNT // 2 :] = -10  # nothing to the west
-    image = Image.open(io.BytesIO(picture.picture_of(whole).png)).convert("RGBA")
-    middle, quarter = picture.PIXELS // 2, picture.PIXELS // 4
+    drawn = picture.picture_of(whole)
+    image = Image.open(io.BytesIO(drawn.png)).convert("RGBA")
+    middle, quarter = drawn.pixels // 2, drawn.pixels // 4
     assert image.getpixel((middle + quarter, middle))[3] == 255
     assert image.getpixel((middle - quarter, middle))[3] == 0
 
@@ -194,6 +199,49 @@ def test_a_failure_is_said_and_the_next_one_still_runs():
 
 def test_places_are_the_grids_own():
     # Read at a pixel's middle, the picture's rows are the map's.
-    _, latitudes = picture.pixel_places((7.0, 48.0, 8.0, 49.0))
+    _, latitudes = picture.pixel_places((7.0, 48.0, 8.0, 49.0), 1000)
     _, rows = ground.world_pixels(np.zeros(len(latitudes)), latitudes, 10)
     assert np.diff(rows) == pytest.approx(np.diff(rows)[0], rel=1e-6)
+
+
+def linked(monkeypatch, height, to, trees=0.0):
+    monkeypatch.setattr(link, "read_grid", lambda *asked: MadeUp(height, trees))
+    return link.link_to(WALKIE_TALKIE, *to, GROUND_ONLY, lambda share: None)
+
+
+@compiled
+def test_a_link_agrees_with_the_reach_there(monkeypatch):
+    on(monkeypatch, flat)
+    whole = found()
+    to = directions.places_at(HERE, np.array([[3.0]]), np.array([[90.0]]))
+    between = linked(monkeypatch, flat, [float(each[0, 0]) for each in to])
+    column = np.argmin(abs(whole.distances - 3))
+    assert between.margin_db == pytest.approx(whole.margins[directions.COUNT // 4, column], abs=0.5)
+    assert between.clear_margin_db > between.margin_db
+
+
+@compiled
+def test_a_link_next_to_the_radio_is_clear_and_none_without_terrain(monkeypatch):
+    near = linked(monkeypatch, flat, (HERE[0] + 0.001, HERE[1]))
+    assert near.margin_db == near.clear_margin_db
+    assert linked(monkeypatch, no_terrain, (HERE[0] + 0.05, HERE[1])) is None
+
+
+def test_a_link_is_no_longer_than_a_reach(monkeypatch):
+    with pytest.raises(link.TooFar):
+        linked(monkeypatch, flat, (HERE[0] + 3, HERE[1]))
+
+
+def test_the_wall_heard_from_is_said_only_where_nothing_else_is_heard():
+    """A radio heard to 2 km, a tower 3 km east heard to 1 km all around it."""
+    tower = tuple(
+        float(each[0, 0]) for each in directions.places_at(HERE, np.array([[3.0]]), np.array([[90.0]]))
+    )
+    distances = np.arange(0, 1.01, 0.05)
+    sent = reflections.Reflection(*tower, 40.0, distances, np.full((180, len(distances)), 5.0))
+    heard = replace(made_up_reach(lambda d: 20 if d < 2 else -50), reflections=[sent])
+    drawn = picture.picture_of(heard)
+    assert drawn.wall_heard_at(*tower) == tower
+    assert drawn.wall_heard_at(*HERE) is None
+    assert drawn.wall_heard_at(0, 0) is None
+    assert drawn.km2["reflected"] == pytest.approx(np.pi, rel=0.1)

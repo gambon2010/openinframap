@@ -103,3 +103,9 @@
   margin-left: auto;
   color: var(--oim-text-color-light);
 }
+
+/* Several radios selected: only what they all reach. */
+.oim-ul-common-reach {
+  display: block;
+  margin: 8px 0;
+}

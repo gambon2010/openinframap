@@ -106,8 +106,13 @@ function RatingControl({ value, onChange, field }: PlainControlProps) {
   )
 }
 
+interface NumberControlProps extends PlainControlProps {
+  /** What it may be. */
+  detail: AllowedRange
+}
+
 /** A plain number (a quantity). */
-function NumberControl({ detail, value, onChange, field }: DetailControlProps) {
+export function NumberControl({ detail, value, onChange, field }: NumberControlProps) {
   const range = useRange(detail, PLAIN, value)
   return (
     <RangedInput

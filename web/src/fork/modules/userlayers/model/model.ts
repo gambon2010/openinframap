@@ -1,4 +1,5 @@
 // Fork: "My layers" data, as the backend stores it (web-backend/src/fork/userdata.py).
+import type { RadioSettings } from '../radio/settings.ts'
 import type { FeatureStatus, FeatureSubject } from './status.types.ts'
 
 /** What a feature in a user layer is. Copies of map features keep their original
@@ -13,6 +14,7 @@ export interface FeatureProps {
     | 'building'
     | 'copy'
     | 'measure'
+    | 'radio'
     | 'status'
     | 'note'
   name?: string
@@ -38,6 +40,8 @@ export interface FeatureProps {
   measure?: 'distance' | 'area' | 'rings' | 'sight'
   /** measure, rings: their radii in metres. */
   radii?: number[]
+  /** radio: its settings; measure, sight: the radio at the observer's end, if any. */
+  radio?: Partial<RadioSettings>
   /** When it's there (ISO 8601, any item): model/period.ts. */
   valid_from?: string
   valid_to?: string

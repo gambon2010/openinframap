@@ -39,8 +39,8 @@ async function entryOf(f: UserFeature): Promise<LegendEntry | null> {
     if (kind.military) return { label, svg: await symbolSvg(p.sidc, 40) }
   }
   // Lines, areas and markers: in their colour, by name (or what they are).
-  if (kind.id === 'drawing' || kind.id === 'marker') {
-    const shape = kind.id === 'marker' ? 'dot' : f.geometry.type.endsWith('Polygon') ? 'area' : 'line'
+  if (kind.id === 'drawing' || kind.id === 'marker' || kind.id === 'radio') {
+    const shape = f.geometry.type === 'Point' ? 'dot' : f.geometry.type.endsWith('Polygon') ? 'area' : 'line'
     return { label: p.name?.trim() || kind.what(f), colour, shape }
   }
   if (p.status)

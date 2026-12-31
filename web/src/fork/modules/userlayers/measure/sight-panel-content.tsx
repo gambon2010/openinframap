@@ -9,7 +9,13 @@ import { DetailsLine, type DetailsRow } from '../../../ui/details.tsx'
 import { useCommitted } from '../../../ui/react/committed.ts'
 import { ActionButton } from '../ui/buttons.tsx'
 import { checkSight, dropOf, ROUNDING } from './sight-debug.ts'
-import { lineHeightAt, type ProfilePoint, type SightResult, type SightSettings } from './sight.ts'
+import {
+  DEFAULT_SIGHT,
+  lineHeightAt,
+  type ProfilePoint,
+  type SightResult,
+  type SightSettings
+} from './sight.ts'
 
 /** The backend gives where the target is first hidden in whole metres. */
 const BLOCKED_AT_ROUNDING = 1
@@ -22,7 +28,7 @@ interface SettingsProps {
 
 /** The line's four heights as fields. */
 export function Settings({ settings, onChange }: SettingsProps) {
-  const fields: [name: keyof SightSettings, label: string][] = [
+  const fields: [name: keyof typeof DEFAULT_SIGHT, label: string][] = [
     ['observer', t('userlayers.sight-observer', 'Eyes above the ground (m)')],
     ['target', t('userlayers.sight-target', 'Target above the ground (m)')],
     ['trees', t('userlayers.sight-trees', 'Trees (m)')],
@@ -60,10 +66,15 @@ function HeightField({ name, metres, onChange }: HeightFieldProps) {
 
 /** How the chart's heights are made, and what stands on the ground in them. */
 export function sightNote(result: SightResult, settings: SightSettings): string {
-  const curvature = t(
-    'userlayers.sight-note-level',
-    "Heights above or below the line of sight, as seen from the eyes: the far ground bends away for the Earth's curvature, less the light's bending."
-  )
+  const curvature = settings.radio
+    ? t(
+        'userlayers.sight-note-radio',
+        "Heights above or below the line: the far ground bends away for the Earth's curvature, less the radio waves' bending."
+      )
+    : t(
+        'userlayers.sight-note-level',
+        "Heights above or below the line of sight, as seen from the eyes: the far ground bends away for the Earth's curvature, less the light's bending."
+      )
   const standing = result.obstacles_counted
     ? t(
         'userlayers.sight-note-counted',
@@ -77,7 +88,7 @@ export function sightNote(result: SightResult, settings: SightSettings): string 
   return `${curvature} ${standing}`
 }
 
-export function Legend() {
+export function Legend({ radio }: { radio: boolean }) {
   const keys: [name: string, label: string][] = [
     ['clear', t('userlayers.sight-key-clear', 'line clear')],
     ['through-trees', t('userlayers.sight-key-through-trees', 'through trees')],
@@ -86,6 +97,7 @@ export function Legend() {
     ['building', t('userlayers.sight-key-building', 'buildings')],
     ['trees', t('userlayers.sight-key-trees', 'trees')]
   ]
+  if (radio) keys.push(['clear-zone', t('userlayers.sight-key-clear-zone', 'to keep clear for the radio')])
   return (
     <div className="oim-ul-sight-legend">
       {keys.map(([name, label]) => (

@@ -7,6 +7,7 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { imageUrl } from '../state/api.ts'
 import { LabelLevel } from '../model/fields.types.ts'
+import { MAST_PATHS } from '../ui/tool-icons.tsx'
 import { readText, writeText } from '../../../core/storage.ts'
 
 type Signs = typeof import('@syncpoint/signs')
@@ -86,6 +87,18 @@ export function markerImage(color: string): ImageData {
   ctx.fillStyle = '#fff'
   ctx.fill()
   return ctx.getImageData(0, 0, c.width, c.height)
+}
+
+const RADIO_PX = 30
+
+/** A radio: a mast, white on a disc of its colour. */
+export function radioImage(colour: string): Promise<HTMLImageElement> {
+  const mast = MAST_PATHS.map((path) => `<path d="${path}"/>`).join('')
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="${RADIO_PX * ratio}" height="${RADIO_PX * ratio}">` +
+    `<circle cx="20" cy="20" r="18.5" fill="${colour}" stroke="#fff" stroke-width="2.5"/>` +
+    `<g transform="translate(8 8.5)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">${mast}</g></svg>`
+  return loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`)
 }
 
 /** How much of the symbols' labels the map shows (a map setting, per browser). */

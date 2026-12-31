@@ -308,6 +308,7 @@ graphics/ tactical graphics: graphics.ts (the C5ISR renderer: codes, points,
          versions of one graphic), svg.ts (drawn small, for the picker and
          the legend)
 io/      files: formats.ts (GeoJSON, KML, GPX), files.ts (choose, download)
+radio/   radios: where they're heard (see Radio range)
 measure/ measurements, pure: ticks.ts (marks along a distance), features.ts
          (labels, marks); the Earth's geometry and the norths are core's (earth.ts,
          north.ts), the preferences a service (measure-prefs.ts): the coordinates
@@ -871,7 +872,7 @@ database server, in a throwaway database of made-up sites (skipped without one, 
 CI): how Postgres reads it, which string tests can't see. Tests cover the fork's code where there's logic to get
 wrong, not upstream's.
 
-## Radio range (being built)
+## Radio range
 
 `web-backend/src/fork/radio/`: how far a radio is heard (`docs/plans/signal-propagation.md`).
 `formula.py` calls the native library made by `native/build.sh` (`losses.cpp` with crc-covlib's
@@ -881,7 +882,14 @@ and buildings on the same pixels, through the line of sight's reader (`terrain/o
 one small file per terrain tile in `data/map/radio/<version of the background map>/`, made by
 several processes. `directions.py` samples both along 720 directions, `reach.py` gives the
 margin of signal along each, `picture.py` draws it, `computations.py` runs one at a time and
-keeps the answers, `routes.py` answers the map.
+keeps the answers, `routes.py` answers the map. `walls.py` and `reflections.py` add what tall
+buildings send on; `link.py` is the signal at one point, for the line of sight.
+
+The map's side is `userlayers/radio/`: a radio is an item of My layers (`kinds/radio.tsx`) that
+keeps its settings only (`settings.ts`, whose limits a test compares with the backend's).
+`reaches.ts` asks for each reach once, as long as the map or a card follows it;
+`reach-pictures.ts` lays the pictures on the map, `common.ts` what several radios all reach;
+`radio-card.tsx` is the card and the key, `sight-radio.tsx` the line of sight's part.
 
 ## Building heights
 

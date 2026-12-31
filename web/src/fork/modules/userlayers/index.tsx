@@ -18,11 +18,13 @@ import { Tools } from './map/tools.ts'
 import { Workspace } from './ui/workspace.tsx'
 import { pastItemMenu } from './ui/put-back.ts'
 import { Interactions } from './map/interactions.ts'
-import { addLegend } from '../../services/legend.ts'
+import { type LegendArea, addLegend } from '../../services/legend.ts'
+import { reachLegend } from './radio/legend.ts'
+import { reflectionPointer } from './radio/reflection-pointer.ts'
 import { userLegend } from './map/legend.ts'
 import { mapMode } from '../../services/map-mode.ts'
 import { layerOrder, sortLayers } from './ui/outliner/order.ts'
-import { LngLatBounds, type MapGeoJSONFeature } from 'maplibre-gl'
+import { LngLatBounds, type Map, type MapGeoJSONFeature } from 'maplibre-gl'
 import { ItemSearch } from './search.ts'
 import { Layer, LayerGroup, type LayerSwitcher } from '@russss/maplibregl-layer-switcher'
 import { type LayerAsked, makeLayer } from '../../services/requests.ts'
@@ -79,6 +81,19 @@ const markerAt = ({ name, notes, lon, lat }: LayerAsked['points'][number]) => ({
   properties: { kind: 'marker' as const, name, notes }
 })
 
+/** The ground in a part of the map. */
+function groundIn(map: Map, area: LegendArea): LngLatBounds {
+  const corners = [
+    map.unproject([area.x, area.y]),
+    map.unproject([area.x + area.w, area.y]),
+    map.unproject([area.x, area.y + area.h]),
+    map.unproject([area.x + area.w, area.y + area.h])
+  ]
+  const bounds = new LngLatBounds(corners[0], corners[0])
+  for (const corner of corners) bounds.extend(corner)
+  return bounds
+}
+
 const userlayers: ForkModule = {
   // Copied buildings' floors (map/floors.ts), statuses and notes on
   // map features (map/status-layers.ts, note-layers.ts); the items themselves: the renderer.
@@ -128,6 +143,7 @@ const userlayers: ForkModule = {
       item: (id) => findFeature(store.layers, id)?.feature,
       changes: store
     })
+    reflectionPointer.connect(map)
     const renderer = new Renderer(map, primaryLayers)
     // The layers are drawn in the list's order (yours: state/personal.ts).
     renderer.orderOf = () => layerOrder([...store.shown.layers.values()], store.personal)
@@ -185,14 +201,7 @@ const userlayers: ForkModule = {
     // On a printed map: each layer shown, with what of it is in the printed area
     // (in the list's order).
     addLegend((map, area) => {
-      const corners = [
-        map.unproject([area.x, area.y]),
-        map.unproject([area.x + area.w, area.y]),
-        map.unproject([area.x, area.y + area.h]),
-        map.unproject([area.x + area.w, area.y + area.h])
-      ]
-      const bounds = new LngLatBounds(corners[0], corners[0])
-      for (const c of corners) bounds.extend(c)
+      const bounds = groundIn(map, area)
       const layers = sortLayers(
         [...store.shown.layers.values()].filter((layer) => !store.shown.hidden.has(layer.id)),
         layerOrder([...store.shown.layers.values()], store.personal)
@@ -203,6 +212,7 @@ const userlayers: ForkModule = {
         return store.view.isThere(item) && switchedOn
       })
     })
+    addLegend((map, area) => reachLegend(renderer.reaches.drawn(), groundIn(map, area)))
     void store.load()
     void store.personal.load()
     // Others' changes, as they come (docs/plans/archive/live-sync.md).

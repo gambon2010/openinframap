@@ -17,7 +17,7 @@ import shapely
 
 from ..terrain.sight import END_CLEAR
 from .clutter import Progress
-from .directions import Directions, places_at, sampled, way_between
+from .directions import Directions, one_direction, sampled, way_between
 from .formula import NEAREST_KM, Direction, Radio, clear_loss, losses_along
 from .ground import Grid
 from .walls import Walls, walls_in
@@ -111,7 +111,7 @@ def received_dbm(
     )
     kilometres = max(float(distance), NEAREST_WALL_KM)
     distances = np.linspace(0, kilometres, max(3, math.ceil(kilometres / WAY_STEP_KM) + 1))
-    way = one_way(grid, (radio.longitude, radio.latitude), distances, float(bearing), bare_ground)
+    way = one_direction(grid, (radio.longitude, radio.latitude), distances, float(bearing), bare_ground)
     way.standing[0, distances >= kilometres - OWN_BUILDING_KM] = 0
     way.standing[0, distances * 1000 <= END_CLEAR] = 0
     if way.known_until(0) < len(distances):
@@ -129,16 +129,6 @@ def in_sight(way: Direction, antenna_m: float, height: float) -> bool:
     """Whether a straight line goes from one end to the other over everything between."""
     line = np.linspace(way.ground[0] + antenna_m, way.ground[-1] + height, len(way.ground))
     return bool((way.tops[1:-1] <= line[1:-1]).all())
-
-
-def one_way(
-    grid: Grid, at: tuple[float, float], distances: np.ndarray, bearing: float, bare_ground: shapely.Geometry
-) -> Directions:
-    longitudes, latitudes = places_at(at, distances[None, :], np.array([[bearing]]))
-    standing = np.where(
-        shapely.contains_xy(bare_ground, longitudes, latitudes), grid.standing_at(longitudes, latitudes), 0.0
-    )
-    return Directions(distances, longitudes, latitudes, grid.ground_at(longitudes, latitudes), standing)
 
 
 def around(

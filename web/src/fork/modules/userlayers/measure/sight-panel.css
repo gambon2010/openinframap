@@ -111,6 +111,13 @@
   font-size: 13px;
   fill: var(--oim-text-color-light);
 }
+.oim-ul-sight-key-clear-zone {
+  background: rgb(126 87 194 / 40%);
+}
+.oim-ul-sight-clear-zone {
+  fill: rgb(126 87 194 / 25%);
+  stroke: #7e57c2;
+}
 .oim-ul-sight-ground {
   fill: var(--oim-light-grey);
 }

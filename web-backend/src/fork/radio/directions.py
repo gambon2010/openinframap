@@ -106,7 +106,23 @@ def sampled(
 ) -> Directions:
     """The grid read along `count` directions around a place. What stands is only counted
     where the terrain is bare ground."""
-    longitudes, latitudes = places_around(at, distances, count)
+    return read_at(grid, distances, *places_around(at, distances, count), bare_ground)
+
+
+def one_direction(
+    grid: Grid, at: tuple[float, float], distances: np.ndarray, bearing: float, bare_ground: shapely.Geometry
+) -> Directions:
+    """The same towards one bearing."""
+    return read_at(grid, distances, *places_at(at, distances[None, :], np.array([[bearing]])), bare_ground)
+
+
+def read_at(
+    grid: Grid,
+    distances: np.ndarray,
+    longitudes: np.ndarray,
+    latitudes: np.ndarray,
+    bare_ground: shapely.Geometry,
+) -> Directions:
     standing = grid.standing_at(longitudes, latitudes)
     if standing.any():
         standing = np.where(shapely.contains_xy(bare_ground, longitudes, latitudes), standing, 0.0)

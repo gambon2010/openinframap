@@ -278,7 +278,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.55 | What was left to clean in the sites: the air force units drawn twice on their air base, closed civil airfields drawn as airports, gendarmerie barracks drawn as army bases. | ✅ (2026-11-20) `part_of_airfield`, `airport_disused`, compounds named "Caserne ...", `part_of_gendarmerie`, `is_gendarmerie` |
 | 10.56 | The military sites nothing classifies ("Other military area", 307 on 2026-11-20) checked by hand; verdicts into `site-overrides.sql`. | ✅ (2026-12-28) all 230 settled (two rules, 201 by hand) |
 | 10.57 | Terrain: contour lines, hill shading, and the relief in the 3D view, offline. | ✅ (2026-11-20) download, hill shading, 3D relief, contour lines (supplementary, depressions, a tick box per part), heights and slope, line of sight: `docs/plans/archive/terrain.md` |
-| 10.58 | Signal propagation mode: how far a radio reaches given terrain and buildings. | 📋 plan `docs/plans/signal-propagation.md` (2026-12-31) |
+| 10.58 | Signal propagation mode: how far a radio reaches given terrain and buildings. | ✅ (2026-12-31) |
 | 10.59 | Reuse before writing: look up how open source projects do a known problem; use a package or plugin, else a larger project's method, before writing our own; list earlier parts that would benefit. | ✅ (2026-11-20) rule in `CLAUDE.md`; candidates: `docs/plans/archive/reuse-review.md` |
 | 10.60 | Large food and logistics depots missing from OpenStreetMap (Pro à Pro, Duppigheim): other sources. Above all, what each depot is used for (2026-12-30). | 📋 plan `docs/plans/depots.md` (2026-12-30): the ICPE register's 3,895 warehouses, their use from the inspection reports, SIRENE's activity and what they may store; SIRENE for the smaller ones |
 | 10.61 | The UI pieces not yet on the standard (STYLE.md) brought to it. | ✅ (2026-11-30; the grid route panel, the last one, removed 2026-12-23) `docs/plans/archive/ui-standard.md` |
@@ -370,9 +370,10 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.147 | Shelters (homeless people, asylum seekers, children, women, social residences) as a group of their own, filtered by type. | 📋 plan `docs/plans/official-sites.md` (2026-12-30) |
 | 10.148 | Know what a storage tank holds: said when the data says it, never guessed. | 📋 plan `docs/plans/official-sites.md` (2026-12-30) |
 | 10.149 | Accurate building heights (France), used by the 3D view as well as by the line of sight and radio range. | 📋 plan `docs/plans/signal-propagation.md` (2026-12-31), step 1 |
-| 10.150 | Radio range counts reflections off tall buildings (heard by way of the cathedral without a direct line); landmarks counted by their parts, not as one block (line of sight too). | 📋 plan `docs/plans/signal-propagation.md` (2026-12-31), steps 1 and 5 |
+| 10.150 | Radio range counts reflections off tall buildings (heard by way of the cathedral without a direct line); landmarks counted by their parts, not as one block (line of sight too). | ✅ (2026-12-31) |
 | 10.151 | The data folders organised so that nothing needed to rebuild the data can be deleted by mistake. | 📋 plan `docs/plans/data-folders.md` (2026-12-31) |
 | 10.152 | Pictures from the local wiki, for the items without one here. | 📋 plan `docs/plans/offline-wiki.md` (2026-12-31) |
+| 10.153 | A pass over the whole app once the plans under way are done: bugs, architecture and what could be better; a plan written and carried out for anything big. | 📋 asked 2026-12-31; after the radio, buildings, depots, official sites, data folders, wiki and AI access plans |
 
 ## 11. Quality
 

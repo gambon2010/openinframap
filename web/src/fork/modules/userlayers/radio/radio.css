@@ -1,0 +1,20 @@
+/* Fork: a radio's card (radio-card.tsx): the ground each strength covers, with the
+   picture's colours. */
+.oim-ul-reach {
+  margin-bottom: 8px;
+}
+.oim-ul-reach-row {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+.oim-ul-reach-row > i {
+  height: 14px;
+  border-radius: var(--oim-radius-small);
+  background: var(--reach-colour);
+}
+.oim-ul-reach-row > i.hatched {
+  background: repeating-linear-gradient(-45deg, var(--reach-colour) 0 3px, transparent 3px 6px);
+}
