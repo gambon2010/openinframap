@@ -371,6 +371,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.148 | Know what a storage tank holds: said when the data says it, never guessed. | 📋 plan `docs/plans/official-sites.md` (2026-12-30) |
 | 10.149 | Accurate building heights (France), used by the 3D view as well as by the line of sight and radio range. | 📋 plan `docs/plans/signal-propagation.md` (2026-12-31), step 1 |
 | 10.150 | Radio range counts reflections off tall buildings (heard by way of the cathedral without a direct line); landmarks counted by their parts, not as one block (line of sight too). | 📋 plan `docs/plans/signal-propagation.md` (2026-12-31), steps 1 and 5 |
+| 10.151 | The data folders organised so that nothing needed to rebuild the data can be deleted by mistake. | 📋 plan `docs/plans/data-folders.md` (2026-12-31) |
 
 ## 11. Quality
 

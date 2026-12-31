@@ -137,3 +137,28 @@ def test_a_map_made_from_the_same_kept(tmp_path, monkeypatch):
     )
     basemap.make_basemap(tmp_path, "x", outline)
     assert len(runs) == 2
+
+
+def test_building_heights_deleted_since_are_fetched_again(tmp_path, monkeypatch):
+    # A map made with two départements' heights, one of them since deleted.
+    (tmp_path / "x.json").write_text(json.dumps({"building_heights": ["01", "67"]}))
+    folder = tmp_path / "building-heights"
+    folder.mkdir()
+    (folder / "fr-67.heights").touch()
+    fetched = []
+    monkeypatch.setattr(
+        building_heights, "fetch_departement", lambda code, image: fetched.append(code)
+    )
+    building_heights.fetch_missing(basemap.heights_in(tmp_path / "x.pmtiles"))
+    assert fetched == ["01"]
+    # A map made without any (another country): nothing to fetch.
+    assert basemap.heights_in(tmp_path / "y.pmtiles") == []
+
+
+def test_a_map_says_whose_building_heights_it_has(tmp_path, monkeypatch):
+    folder = tmp_path / "building-heights"
+    folder.mkdir()
+    (folder / "fr-2a.heights").touch()
+    monkeypatch.setattr(basemap, "read_metadata", lambda out: {})
+    basemap.write_manifest(tmp_path / "x.pmtiles", "x")
+    assert basemap.heights_in(tmp_path / "x.pmtiles") == ["2A"]

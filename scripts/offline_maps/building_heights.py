@@ -14,8 +14,9 @@ from pathlib import Path
 from data_folders import DOWNLOADS_DIR
 
 from . import docker
-from .departements import area_name, unit_code, unit_name
+from .departements import DEPARTEMENTS, area_name, unit_code, unit_name
 from .ign_downloads import download_archive, editions, first_served, unpack
+from .sources import GDAL_IMAGE
 
 FOLDER = DOWNLOADS_DIR / "building-heights"
 SUFFIX = ".heights"
@@ -34,14 +35,24 @@ def files() -> list[Path]:
     return sorted(FOLDER.glob(f"*{SUFFIX}"))
 
 
+def there() -> list[str]:
+    """The codes of the départements whose file there is, in order."""
+    return [code for code in DEPARTEMENTS if file_of(code).exists()]
+
+
 def command_building_heights(args) -> None:
     """The heights of these départements, those not there yet (building-heights)."""
     codes = [unit_code(typed) for typed in args.dept]
+    say(f"{len(set(codes) & set(there()))} of {len(codes)} départements already there.")
+    fetch_missing(codes, args.gdal_image)
+
+
+def fetch_missing(codes: list[str], gdal_image: str = GDAL_IMAGE) -> None:
+    """The files of these départements that aren't there."""
     missing = [code for code in codes if not file_of(code).exists()]
-    say(f"{len(codes) - len(missing)} of {len(codes)} départements already there.")
     for n, code in enumerate(missing, 1):
-        say(f"[{n}/{len(missing)}] {unit_name(code)} ({code})")
-        fetch_departement(code, args.gdal_image)
+        say(f"Building heights [{n}/{len(missing)}]: {unit_name(code)} ({code})")
+        fetch_departement(code, gdal_image)
 
 
 def file_of(code: str) -> Path:

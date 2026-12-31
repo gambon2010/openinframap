@@ -64,6 +64,8 @@ AREAS_OVER = """
 # The folder of IGN's building heights, as BuildingHeights.java reads it (its
 # FOLDER_PROPERTY).
 BUILDING_HEIGHTS_PROPERTY = "oim.building.heights"
+# The départements whose building heights a map has, in its manifest.
+HEIGHTS_FIELD = "building_heights"
 # Planetiler's memory: its node locations go to a file (mmap, on Docker's disk), the
 # rest in Java's heap; France ran in this, with the computer's other programs.
 JAVA_MEMORY = "8g"
@@ -110,6 +112,9 @@ def make_basemap(
     fetch_inputs()
     extract = osm_extract(area)
     out = folder / f"{area}.pmtiles"
+    # Deleted since the map there was made: without them, its buildings would quietly
+    # go back to 5 m.
+    building_heights.fetch_missing(heights_in(out))
     stamp_file = BASEMAP_DIR / f"{area}.stamp"
     clip = clip_file(outline, BASEMAP_DIR / f"{area}.clip.geojson")
     areas = numbering_areas(
@@ -194,6 +199,14 @@ def numbering_areas(outline: Path, out: Path, db_url: str) -> Path | None:
     return out
 
 
+def heights_in(out: Path) -> list[str]:
+    """The départements whose building heights a map already made has (its manifest)."""
+    manifest = out.with_suffix(".json")
+    if not manifest.exists():
+        return []
+    return json.loads(manifest.read_text()).get(HEIGHTS_FIELD, [])
+
+
 def write_manifest(out: Path, area: str) -> None:
     """<area>.json beside it: made from OpenStreetMap, its edition the OpenStreetMap
     data's date (the menu, the inventory and the backend read "build")."""
@@ -205,6 +218,7 @@ def write_manifest(out: Path, area: str) -> None:
         "profile": f"protomaps {VERSION}",
         "detail": "full",
         "made_at": made,
+        HEIGHTS_FIELD: building_heights.there(),
     }
     out.with_suffix(".json").write_text(json.dumps(manifest, indent=2) + "\n")
 
