@@ -115,6 +115,12 @@ too. No table, no second file, and it goes on the external drive with the map.
   set by hand, if this step confirms the library accepts that.
 - **If it fails on accuracy or speed, stop and say so** before going on.
 
+**Done (2026-12-31).** 63 cases of the published paths: 0.000000003 dB apart at most. 720
+directions over 30 km, a point every 30 m: 0.6 s (target 10 s). Called point by point from Python it took 19 s,
+so a small C++ function computes a whole direction (`radio/native/losses.cpp`). It also goes
+past the library's outer layer, which ignores the air's refractivity it's given (0.16 dB, seen
+on a 96 km path).
+
 ### 3. The grid of heights (backend, `web-backend/src/fork/radio/`)
 
 - `ground.py`: the elevations around a point as one grid, from the terrain's reader.

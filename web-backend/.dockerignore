@@ -6,3 +6,5 @@
 .mypy_cache
 .ruff_cache
 .pytest_cache
+# Made inside the image (src/fork/radio/native/build.sh).
+*.so

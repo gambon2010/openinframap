@@ -1,9 +1,16 @@
+# Fork: the radio losses' native library, compiled apart so the compiler stays out (docs/FORK_CHANGES.md)
+FROM debian:trixie-slim AS radio
+RUN apt-get update && apt-get install -y --no-install-recommends g++ git ca-certificates
+COPY src/fork/radio/native /native
+RUN bash /native/build.sh
+
 FROM ghcr.io/astral-sh/uv:debian-slim
 # Fork: the expat library the osmium package needs (docs/FORK_CHANGES.md)
 RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 COPY . /app
+COPY --from=radio /native/libradio-losses.so /app/src/fork/radio/native/
 RUN uv sync --no-dev
 
 EXPOSE 80

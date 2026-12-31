@@ -15,3 +15,6 @@ data/wikidata_json/
 
 # Fork: the scripts' Python environment (uv: scripts/pyproject.toml)
 scripts/.venv/
+
+# Fork: the radio losses' library, compiled here for the tests (src/fork/radio/native/build.sh)
+web-backend/src/fork/radio/native/*.so
