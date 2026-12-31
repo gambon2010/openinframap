@@ -2,7 +2,7 @@
 
 Asked for: contour lines, shading on hills, and the relief seen in the 3D view, all
 offline. The next step after it, a signal propagation mode, has its own plan
-(`docs/plans/signal-propagation.md`).
+(`docs/plans/archive/signal-propagation.md`).
 
 ## The data: Mapterhorn's terrain tiles
 

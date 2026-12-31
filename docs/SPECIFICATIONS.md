@@ -369,7 +369,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.146 | A rule for which layer shows what: some sites are in OpenInfraMap's layers, others in Critical sites; each thing in one place, merged or separated. | ✅ 2026-12-31 (`docs/STYLE.md`, *One thing, one place*) |
 | 10.147 | Shelters (homeless people, asylum seekers, children, women, social residences) as a group of their own, filtered by type. | ✅ 2026-12-31 |
 | 10.148 | Know what a storage tank holds: said when the data says it, never guessed. | ✅ 2026-12-31 |
-| 10.149 | Accurate building heights (France), used by the 3D view as well as by the line of sight and radio range. | 📋 plan `docs/plans/signal-propagation.md` (2026-12-31), step 1 |
+| 10.149 | Accurate building heights (France), used by the 3D view as well as by the line of sight and radio range. | ✅ 2026-12-31: `docs/plans/archive/signal-propagation.md` |
 | 10.150 | Radio range counts reflections off tall buildings (heard by way of the cathedral without a direct line); landmarks counted by their parts, not as one block (line of sight too). | ✅ (2026-12-31) |
 | 10.151 | The data folders organised so that nothing needed to rebuild the data can be deleted by mistake. | 📋 plan `docs/plans/data-folders.md` (2026-12-31) |
 | 10.152 | Pictures from the local wiki, for the items without one here. | ✅ 2026-12-31 (354 features) |

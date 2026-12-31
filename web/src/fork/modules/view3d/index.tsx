@@ -6,7 +6,7 @@
 // terrain): 3D switches their entries in the layer switcher on. Off: flat and facing
 // north again, and locked flat (upstream turns turning off; tilting with two fingers
 // it left on); the entries 3D switched on off again.
-import type { Map } from 'maplibre-gl'
+import type { LightSpecification, Map } from 'maplibre-gl'
 import type { LayerSwitcher } from '@russss/maplibregl-layer-switcher'
 import { t } from '../../core/i18n.ts'
 import { readJson, writeJson } from '../../core/storage.ts'
@@ -31,7 +31,7 @@ const TILT = 55
  * 85); flat, none at all, so no gesture (two fingers on a phone included) can tilt
  * it. */
 const MAX_TILT = 75
-/** The sky over the relief: pale blue, haze towards the horizon. */
+/** The sky: pale blue, haze towards the horizon (upstream's is purple). */
 const SKY = {
   'sky-color': '#9cc3e6',
   'horizon-color': '#e8eef3',
@@ -39,6 +39,14 @@ const SKY = {
   'fog-color': '#e8eef3',
   'horizon-fog-blend': 0.6,
   'fog-ground-blend': 0.9
+}
+/** The light on the raised buildings: white, from the south-west and high up, so that
+ * their sides differ and they keep their own colour (upstream's sun is yellow, and sets). */
+const LIGHT: LightSpecification = {
+  anchor: 'map',
+  color: '#ffffff',
+  intensity: 0.35,
+  position: [1.5, 210, 40]
 }
 
 /** The layer switcher's entries 3D switched on (they were off): off again when it
@@ -72,13 +80,19 @@ function showShading(layerSwitcher: LayerSwitcher) {
   else switchBackOff(layerSwitcher, HILLSHADE_SWITCHER_ID)
 }
 
-/** The ground's relief and the sky, in 3D only (the relief costs the graphics card),
- * while the Terrain group's Relief in 3D is ticked. */
+/** The sky and the light, in 3D (flat, neither shows). */
+function showDaylight(map: Map) {
+  if (!view3d.on()) return
+  map.setSky(SKY)
+  map.setLight(LIGHT)
+}
+
+/** The ground's relief, in 3D only (it costs the graphics card), while the Terrain
+ * group's Relief in 3D is ticked. */
 function showRelief(map: Map, layerSwitcher: LayerSwitcher) {
   if (!map.getSource(RELIEF_SOURCE)) return
   if (view3d.on() && layerSwitcher._visible.includes(RELIEF_SWITCHER_ID)) {
     map.setTerrain({ source: RELIEF_SOURCE, exaggeration: RELIEF_EXAGGERATION })
-    map.setSky(SKY)
   } else {
     map.setTerrain(null)
   }
@@ -86,6 +100,7 @@ function showRelief(map: Map, layerSwitcher: LayerSwitcher) {
 
 function show(map: Map, layerSwitcher: LayerSwitcher, animate: boolean) {
   const on = view3d.on()
+  showDaylight(map)
   showRelief(map, layerSwitcher)
   showShading(layerSwitcher)
   if (on) {
@@ -129,8 +144,11 @@ const view3dModule: ForkModule = {
     addMapButton(map, <View3dButton />)
     view3d.onChange(() => show(map, layerSwitcher, true))
     background.onChange(() => showShading(layerSwitcher))
-    // A new style (another background map) drops the relief.
-    map.on('style.load', () => showRelief(map, layerSwitcher))
+    // A new style (another background map) drops them.
+    map.on('style.load', () => {
+      showDaylight(map)
+      showRelief(map, layerSwitcher)
+    })
     onEntriesChange(layerSwitcher, () => showRelief(map, layerSwitcher))
     // As kept, once the style is there (the layer switcher needs it).
     if (map.isStyleLoaded()) show(map, layerSwitcher, false)

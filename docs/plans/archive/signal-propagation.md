@@ -104,6 +104,8 @@ too. No table, no second file, and it goes on the external drive with the map.
 - IGN's laser survey (LiDAR HD, every 50 cm, about 10 cm exact) has the trees too, but comes as one
   file per km²: later, for a chosen area, if wanted.
 
+**Done (2026-12-31)** for all 89 départements.
+
 ### 2. The formula, tried (nothing on the map)
 
 - crc-covlib in the backend's image, built in a separate stage so the compiler doesn't stay.

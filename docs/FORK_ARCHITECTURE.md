@@ -892,7 +892,7 @@ wrong, not upstream's.
 
 ## Radio range
 
-`web-backend/src/fork/radio/`: how far a radio is heard (`docs/plans/signal-propagation.md`).
+`web-backend/src/fork/radio/`: how far a radio is heard (`docs/plans/archive/signal-propagation.md`).
 `formula.py` calls the native library made by `native/build.sh` (`losses.cpp` with crc-covlib's
 ITU-R P.1812, at a fixed version): compiled in a separate stage of the backend's Dockerfile, and
 by hand to run its tests here. `ground.py` is the terrain as one grid; `clutter.py` the trees

@@ -1,6 +1,6 @@
 """Fork: buildings' heights from IGN's BD TOPO, one département's GeoPackage made into a
 small file the background map's build looks heights up in (tools/basemap:
-HeightFile.java, which reads what `write` writes; docs/plans/signal-propagation.md).
+HeightFile.java, which reads what `write` writes; docs/plans/archive/signal-propagation.md).
 
 The file, little-endian, one array after the other: a header (HEADER_FIELDS, 32-bit),
 each cell's first entry (cells + 1), the entries (building numbers, by cell), each

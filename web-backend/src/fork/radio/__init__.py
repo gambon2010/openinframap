@@ -1,5 +1,5 @@
 """Fork: how far a radio is heard, by the terrain, the trees and the buildings
-(docs/plans/signal-propagation.md).
+(docs/plans/archive/signal-propagation.md).
 
     GET /radio/reach?lon=&lat=&frequency=&power=&gain=&weakest=&antenna=&listener=
         [&trees=&buildings=[&reflections=1]]  where it's heard, or how far the computing is

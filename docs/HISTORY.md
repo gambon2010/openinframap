@@ -2047,7 +2047,7 @@ default). Counts are France's OSM data in October 2026.
     `build/question-helpers.sh` out of `build/questions.sh`, `ui.ask` typed (no
     `type: ignore`); the backend's grid line endpoint as steps;
   - 84 exports used only in their own file made local; signal propagation's plan
-    apart (`docs/plans/signal-propagation.md`), terrain's archived.
+    apart (`docs/plans/archive/signal-propagation.md`), terrain's archived.
   Checked in the real app (headless): Data layers, print (a PDF made), a clicked
   line's highlight, My layers' toolbar, a marker's card, locked and unlocked.
 
@@ -3235,7 +3235,7 @@ for on the web. About 590 sites changed.
 
 - **How far a radio reaches** (specs 10.58, 10.150), an item of My layers: terrain, trees, buildings,
   and what tall buildings send on. The formula, what it was checked against and what it leaves
-  out: `docs/plans/signal-propagation.md`.
+  out: `docs/plans/archive/signal-propagation.md`.
 - **Three colours, no smooth scale:** the formula is 5 to 10 dB off.
 - **Found on the way:** an openwork spire cut the cathedral short, in the line of sight too: a part
   over a gap no taller than what stands below it counts now. A line of sight's heights
@@ -3302,3 +3302,10 @@ All of the fork's code read again for bugs: about thirty found and corrected, li
 - **A mapped file (`mmap`) freezes all of Python while the disk answers**, its other threads included: the
   map files are read with `pread` (`pmtiles_files.py`). Seen only by using the app during an export: with
   the files in memory, nothing shows.
+
+## Building heights for all of France (2026-12-31)
+
+IGN's heights for the 89 départements, in the background map: in the centres of Paris, Strasbourg and
+Millau, 94 to 97 % of the buildings have one, from OpenStreetMap or IGN. The map takes 25 minutes to make,
+as before, and is 170 MB larger. *With it, the 3D view's own light and sky:* upstream's yellow sun coloured
+the raised buildings, and its purple sky stayed when the relief was off.
