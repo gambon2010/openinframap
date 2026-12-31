@@ -1,6 +1,6 @@
 """src/fork/radio/formula: the losses along a direction, against Py1812, the Python version
 by the author of the ITU's own reference (github.com/eeveetza/Py1812: its losses for these
-made-up paths are in data/radio-reference-paths.json)."""
+made-up paths are in radio_reference_paths.json)."""
 
 import json
 import math
@@ -15,7 +15,7 @@ pytestmark = pytest.mark.skipif(
     not formula.LIBRARY.exists(), reason="not compiled here (src/fork/radio/native/build.sh)"
 )
 
-REFERENCE = json.loads((Path(__file__).parent / "data" / "radio-reference-paths.json").read_text())
+REFERENCE = json.loads(Path(__file__).with_name("radio_reference_paths.json").read_text())
 KM_PER_DEGREE = 6371 * math.pi / 180
 FREE_SPACE_1KM_1GHZ = 92.45  # dB
 

@@ -871,12 +871,32 @@ database server, in a throwaway database of made-up sites (skipped without one, 
 CI): how Postgres reads it, which string tests can't see. Tests cover the fork's code where there's logic to get
 wrong, not upstream's.
 
+## Radio range (being built)
+
+`web-backend/src/fork/radio/`: how far a radio is heard (`docs/plans/signal-propagation.md`).
+`formula.py` calls the native library made by `native/build.sh` (`losses.cpp` with crc-covlib's
+ITU-R P.1812, at a fixed version): compiled in a separate stage of the backend's Dockerfile, and
+by hand to run its tests here. `ground.py` is the terrain as one grid; `clutter.py` the trees
+and buildings on the same pixels, through the line of sight's reader (`terrain/obstacles.py`),
+one small file per terrain tile in `data/map/radio/<version of the background map>/`, made by
+several processes.
+
+## Building heights
+
+`scripts/offline-maps.py building-heights` downloads IGN's BD TOPO one département at a time and
+keeps its outlines and heights (`data/downloads/building-heights/fr-<code>.heights`, written by
+`web-backend/src/fork/background_build/building_heights.py`). `tools/basemap` reads them when the
+background map is made (`BuildingHeights.java`): a building without a height in OpenStreetMap
+takes that of the IGN building covering most of it, marked `height_source` = `ign`. Everything
+reads the map's own `height`. The map's manifest says whose heights it has: made again, those
+deleted since are downloaded first.
+
 ## Satellite images by date
 
 `web-backend/src/fork/satellite_dates/` (its calls are listed in `__init__.py`) and
 `web/src/fork/modules/satellite-dates/`: Sentinel-2 images of chosen places. `catalogue.py`
 finds the passes (Earth Search), `cut.py` reads only the area out of each image (rasterio),
 `clouds.py` measures how clear it is, `store.py` keeps the files in `data/map/satellite-dates/`
-(the only folder of `data/map/` the backend writes in), `places.py` the places
+(with `radio/`, the only folders of `data/map/` the backend writes in), `places.py` the places
 (`userdata.satellite_place`). The images are drawn above the light roads, under the bold ones:
 `modules/roads` says where that is (`services/background.ts`, `dataStart`).

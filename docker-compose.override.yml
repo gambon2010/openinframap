@@ -60,6 +60,8 @@ services:
       - ./data/map:/data/map:ro,z
       # The satellite images of chosen places, which it downloads (src/fork/satellite_dates/).
       - ./data/map/satellite-dates:/data/map/satellite-dates:z
+      # The heights around the radios placed, which it makes (src/fork/radio/clutter.py).
+      - ./data/map/radio:/data/map/radio:z
       # Which installation this is (src/fork/userdata/installation.py).
       - ./data/local/installation:/data/local/installation:z
     depends_on:

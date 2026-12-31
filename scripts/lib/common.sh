@@ -33,6 +33,8 @@ IMAGES_DIR="$MAP_DIR/images"
 WIKIDATA_JSON_DIR="$MAP_DIR/wikidata_json"
 # Satellite images of chosen places by date, which the backend downloads itself.
 SATELLITE_DATES_DIR="$MAP_DIR/satellite-dates"
+# The heights of trees and buildings around the radios placed, made by the backend.
+RADIO_DIR="$MAP_DIR/radio"
 # The gate's https certificate (gate/10-certificate.sh).
 GATE_CERT_DIR="$LOCAL_DIR/gate"
 # Which installation this is, for the changes made to My layers here (the backend's

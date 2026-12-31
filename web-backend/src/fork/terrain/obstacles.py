@@ -19,10 +19,12 @@ import mapbox_vector_tile  # type: ignore[import-untyped]
 import numpy as np
 import shapely
 
-from ..background import ARCHIVES, unzipped
+from ..background import ARCHIVES, mvt, unzipped
 
 ZOOM = 15  # the background map's tiles holding every building
 EXTENT = 4096  # a vector tile's coordinates across
+# The only layers read: a town's tile decodes ten times faster without its others.
+LAYERS = {"buildings", "landuse"}
 FOREST_KINDS = ("forest", "wood")
 CACHED_TILES = 256
 # A part with more than this open under it (an arch, the Eiffel Tower's first floor)
@@ -34,6 +36,7 @@ PASSAGE_M = 10.0
 class Obstacle:
     height: float  # metres above the ground
     kind: str  # "building", "trees", "" (nothing)
+    assumed: bool = False  # the height taken where the map gives none
 
 
 NOTHING = Obstacle(0.0, "")
@@ -59,7 +62,8 @@ class Standing:
     def obstacle(self, heights: Heights) -> Obstacle:
         if self.height is not None:
             return Obstacle(self.height, self.kind)
-        return Obstacle(heights.trees if self.kind == "trees" else heights.buildings, self.kind)
+        taken = heights.trees if self.kind == "trees" else heights.buildings
+        return Obstacle(taken, self.kind, assumed=True)
 
 
 def tallest(standing: list[Standing], heights: Heights) -> Obstacle:
@@ -122,12 +126,18 @@ class TileShapes:
 
 @lru_cache(maxsize=CACHED_TILES)
 def tile_shapes(x: int, y: int, version: str) -> TileShapes | None:
-    """A background tile's buildings and trees (None: no tile there). `version`: the
-    files' version, so a rebuilt map is read again."""
+    """A tile's shapes, kept a while. `version`: the files' version, so a rebuilt map is
+    read again."""
+    return read_tile(x, y)
+
+
+def read_tile(x: int, y: int) -> TileShapes | None:
+    """A background tile's buildings and trees (None: no tile there)."""
     found = ARCHIVES.tile(ZOOM, x, y)
     if found is None:
         return None
-    return shapes_of(mapbox_vector_tile.decode(unzipped(found[0]), default_options={"y_coord_down": True}))
+    kept = mvt.keep(unzipped(found[0]), LAYERS)
+    return shapes_of(mapbox_vector_tile.decode(kept, default_options={"y_coord_down": True}))
 
 
 def shapes_of(layers: dict) -> TileShapes:

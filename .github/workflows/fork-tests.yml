@@ -48,6 +48,8 @@ jobs:
       - run: uv run ruff check
       - run: uv run ruff format --check src/fork tests/fork
       - run: uv run mypy .
+      - name: The radio losses' library
+        run: bash src/fork/radio/native/build.sh
       - run: uv run pytest tests/fork
 
   scripts:

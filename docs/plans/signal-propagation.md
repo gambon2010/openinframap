@@ -131,6 +131,10 @@ on a 96 km path).
   (`terrain/bare_ground.py`).
 - Trees and buildings around the antenna itself are left out within 30 m, as for the line of sight.
 
+**Done (2026-12-31)**, but for the last two points, which go with the directions (step 4). 30 km
+around Strasbourg: 13 s the first time (several processes), 3 s after; 100 km: 72 s, then 10 s.
+At 100 km the grid takes 2.1 GB of memory: step 4 has to read it in rings, coarser further out.
+
 ### 4. The reach, and its picture
 
 - `reach.py`: 720 directions from the radio, out to where the power alone would no longer be
