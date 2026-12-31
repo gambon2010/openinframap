@@ -140,7 +140,7 @@ export class DayPicture {
   }
 
   private square(url: string): Promise<HTMLImageElement | null> {
-    const image = this.ready.get(url) ?? loaded(url)
+    const image = this.ready.get(url) ?? this.load(url)
     // Last again: those not asked for longest go first.
     this.ready.delete(url)
     this.ready.set(url, image)
@@ -148,6 +148,13 @@ export class DayPicture {
       if (this.ready.size <= MOST_READY) break
       this.ready.delete(oldest)
     }
+    return image
+  }
+
+  /** Not kept if it couldn't be had: asked for again the next time. */
+  private async load(url: string): Promise<HTMLImageElement | null> {
+    const image = await loaded(url)
+    if (!image) this.ready.delete(url)
     return image
   }
 }

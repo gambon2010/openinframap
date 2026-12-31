@@ -3282,3 +3282,20 @@ doubt and only found by the search. The rules, the results by kind and how right
 An MCP server in the backend, a key per program, tried with a local model (Qwen) on 20 questions and ten
 tasks: `docs/plans/archive/ai-access.md`. *Why its tools' fields are required:* a model server that has them
 written in the schema's order loses the optional ones placed before what the model starts with.
+
+## A pass over the whole app (2026-12-31)
+
+All of the fork's code read again for bugs: about thirty found and corrected, listed in
+`docs/plans/archive/app-pass.md`. The ones that recurred, and what keeps them from coming back:
+
+- **MapLibre's `isStyleLoaded` is false whenever tiles are loading**, not only before the style is there:
+  eleven modules used it, so what they add came late or never. `hasStyle` and `onEachStyle`
+  (`core/map-style.ts`) instead.
+- **A promise kept after it failed** (symbols, fonts, the account) stayed failed until the page was
+  reloaded: `loadOnce` (`core/load-once.ts`) forgets a failure.
+- **What the browser keeps is the account's**, not the browser's: unsent changes and recent searches were
+  shown to the next person to log in.
+- **"No answer" isn't "nothing"**: a database that didn't answer counted as empty before a wipe, and a
+  backend out of reach as "no result".
+- **A file is written beside its place, then renamed**: IGN's sheets and the railways' cut were left broken
+  and taken for finished.

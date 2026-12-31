@@ -74,6 +74,19 @@ describe('export and import again: as it was', () => {
     expect(a.geometry.type).toBe('Polygon')
   })
 
+  test.each(['geojson', 'kml'] as const)('%s: a radio, a copied building', (format) => {
+    const point = { type: 'Point' as const, coordinates: [7.3, 47.75] }
+    const radio = { kind: 'radio' as const, radio: { frequency: 155, antenna: 12, standing: false } }
+    const floors = { levels: [0, 1], pieces: { type: 'FeatureCollection' as const, features: [] } }
+    const building = { kind: 'building' as const, building_id: 42, height: 17.5, floors }
+    const kept = layer('Mine', [
+      { id: 'r', geometry: point, properties: radio },
+      { id: 'b', geometry: area.geometry, properties: building }
+    ])
+    const items = readFile(`x.${format}`, exportLayers([kept], format))
+    expect(items.map((item) => item.properties)).toEqual([radio, building])
+  })
+
   test('GPX: points and lines, names and notes (no areas, symbols or colours in GPX)', () => {
     const text = exportLayers(layers, 'gpx')
     expect(text).toContain('<wpt lat="47.75" lon="7.3"><name>2nd company</name>')

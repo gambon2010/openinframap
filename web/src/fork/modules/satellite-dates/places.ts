@@ -36,7 +36,8 @@ export class SavedPlaces extends Changes {
     try {
       this.take(await askPlaces())
     } catch {
-      // The backend is out of reach: what was known stays; asked again when needed.
+      // The backend is out of reach: what was known stays, and a download is followed on.
+      this.askAgainIfDownloading()
     }
   }
 
@@ -56,9 +57,13 @@ export class SavedPlaces extends Changes {
   private take({ places, writable }: Places) {
     this.all = places
     this.isWritable = writable
-    if (places.some((place) => place.download?.running))
-      this.timer = window.setTimeout(() => void this.refresh(), ASK_AGAIN_MS)
+    this.askAgainIfDownloading()
     this.notify()
+  }
+
+  private askAgainIfDownloading() {
+    if (this.all.some((place) => place.download?.running))
+      this.timer = window.setTimeout(() => void this.refresh(), ASK_AGAIN_MS)
   }
 }
 

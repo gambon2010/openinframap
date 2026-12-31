@@ -57,9 +57,22 @@ export async function copyAllIn(c: ToolsContext, box: ScreenBox) {
   c.notify()
 }
 
+type Copied = 'copied' | 'already'
+
+/** The copy under way: one at a time, as each looks at what's already in the layer (the
+ * second click of a double-click would copy it again). */
+let underWay: Promise<unknown> = Promise.resolve()
+
 /** A map feature (a line, a substation, a building...) into the active layer, once:
  * from a click with the copy tool, or in the box Shift + drag draws (drag-box.ts). */
-export async function copyFeature(c: ToolsContext, f: MapGeoJSONFeature): Promise<'copied' | 'already'> {
+export function copyFeature(c: ToolsContext, f: MapGeoJSONFeature): Promise<Copied> {
+  const copy = underWay.then(() => copyOnce(c, f))
+  // One that failed doesn't stop the next (its caller is told).
+  underWay = copy.catch(() => undefined)
+  return copy
+}
+
+async function copyOnce(c: ToolsContext, f: MapGeoJSONFeature): Promise<Copied> {
   if (isBuildingLayer(f.layer.id)) return copyBuilding(c, f)
   const id = tileNumber(f)
   const layerId = c.activeLayer()
@@ -92,7 +105,7 @@ export async function copyFeature(c: ToolsContext, f: MapGeoJSONFeature): Promis
 
 /** A building into the active layer (kinds/building.tsx: its shape fixed, the colour
  * for new items), named by its number, with its height kept. */
-async function copyBuilding(c: ToolsContext, f: MapGeoJSONFeature): Promise<'copied' | 'already'> {
+async function copyBuilding(c: ToolsContext, f: MapGeoJSONFeature): Promise<Copied> {
   const id = buildingId(f)
   const layerId = c.activeLayer()
   const layer = c.store.layers.get(layerId)!

@@ -80,7 +80,6 @@ function waterwayWhat(subtype: string | null | undefined): string {
   return t('search.kind.stream', 'Stream')
 }
 
-/** "Peak · 4102 m"; the kind alone when the altitude isn't mapped. */
 /** A natural feature by its sort (OpenStreetMap's natural value; a forest is a wood). */
 function natureWhat(sort: string | undefined): string {
   switch (sort) {
@@ -110,6 +109,7 @@ function onLine(what: string, line: string): string {
   return line ? `${what} · ${line}` : what
 }
 
+/** "Peak · 4102 m"; the kind alone when the altitude isn't mapped. */
 function withHeight(what: string, altitude: string): string {
   return altitude ? `${what} · ${formatHeight(Number(altitude))}` : what
 }

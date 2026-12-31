@@ -112,9 +112,12 @@ describe("a line of sight's profile follows its line", () => {
 })
 
 describe('in the panel', () => {
-  test('no terrain: says so', async () => {
-    await answer(null)
+  test('no terrain, or no answer: says which', async () => {
+    await answer({ ...SEEN, target_seen: null })
     expect(panel()?.textContent).toContain('No terrain here: no answer.')
+    store(sightLine([2, 1]))
+    await answer(null)
+    expect(panel()?.textContent).toContain("The server didn't answer.")
   })
 
   test('pointing at the chart: the place said, and marked on the map', async () => {

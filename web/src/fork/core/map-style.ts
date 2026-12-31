@@ -3,7 +3,8 @@ import type {
   ExpressionSpecification,
   FillLayerSpecification,
   FilterSpecification,
-  LineLayerSpecification
+  LineLayerSpecification,
+  Map
 } from 'maplibre-gl'
 
 /** A filter: features of these geometry types ('Point', 'LineString', 'Polygon'...). */
@@ -82,4 +83,17 @@ export function iconByKind(
 ): ExpressionSpecification {
   const cases = kinds.flatMap((kind) => [kind, iconOf(kind)])
   return ['match', ['get', property], ...cases, ''] as unknown as ExpressionSpecification
+}
+
+/** Whether the map has its style: sources and layers can be added. (MapLibre's own
+ * isStyleLoaded also says no whenever tiles are loading.) */
+export function hasStyle(map: Map): boolean {
+  return map.getStyle() !== undefined
+}
+
+/** Runs `apply` on the map's style: now if it's there, and on each new one, which drops
+ * what was added or changed. */
+export function onEachStyle(map: Map, apply: () => void) {
+  if (hasStyle(map)) apply()
+  map.on('style.load', apply)
 }

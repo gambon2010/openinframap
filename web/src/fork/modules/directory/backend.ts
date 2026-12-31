@@ -2,6 +2,7 @@
 // is its filters, given again each time.
 import { BACKEND_BASE_URL } from '../../config.ts'
 import { t } from '../../core/i18n.ts'
+import { loadOnce } from '../../core/load-once.ts'
 import type { BackendSearchResult } from '../../types.ts'
 import type { Filters } from './filters.ts'
 
@@ -51,13 +52,18 @@ export interface Area {
 }
 
 /** A search the backend refused, its message for the person. */
-export class Refused extends Error {}
+class Refused extends Error {}
 
 function refusal(status: number): string {
   if (status === 413) return t('directory.too-many', 'Too many are found to show them all: add a filter.')
   if (status === 504) return t('directory.too-long', 'This search takes too long: add a filter.')
   if (status === 404) return t('directory.no-data', 'The companies aren’t in the database (fr-sirene).')
   return t('directory.failed', 'The search failed ({{status}}).', { status })
+}
+
+/** Why a question wasn't answered, for the person. */
+export function problemText(error: unknown): string {
+  return error instanceof Refused ? error.message : t('directory.out-of-reach', 'The backend doesn’t answer.')
 }
 
 /** A path of the directory's, with the search and what's asked of it. */
@@ -81,14 +87,10 @@ export function askPage(filters: Filters, view: Record<string, string>): Promise
 
 /** What the filters let one pick, asked once; empty when the backend is out of reach
  * (asked again the next time). */
-let choices: Promise<Choices> | undefined
 export function filterChoices(): Promise<Choices> {
-  choices ??= answer<Choices>(`${BACKEND_BASE_URL}/directory/choices`).catch(() => {
-    choices = undefined
-    return { activities: [], legal_forms: [], roles: [], political_labels: [] }
-  })
-  return choices
+  return choices().catch(() => ({ activities: [], legal_forms: [], roles: [], political_labels: [] }))
 }
+const choices = loadOnce(() => answer<Choices>(`${BACKEND_BASE_URL}/directory/choices`))
 
 /** The places whose name or code starts so; none when the backend is out of reach. */
 export async function areasNamed(typed: string): Promise<Area[]> {

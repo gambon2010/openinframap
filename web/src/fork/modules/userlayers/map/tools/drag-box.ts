@@ -48,13 +48,12 @@ export function moveDragBox(c: ToolsContext, e: MapMouseEvent) {
 
 /** Released: the tool takes what's in the box. Not dragged: a Shift + click, the tool's
  * click takes it. */
-export async function endDragBox(c: ToolsContext, e: MapMouseEvent) {
+export async function endDragBox(c: ToolsContext) {
   const { corners } = c.dragBox
   if (!corners) return
   c.dragBox.draw(null)
   c.map.dragPan.enable()
-  const [x0, y0] = corners[0]
-  const { x, y } = e.point
+  const [[x0, y0], [x, y]] = corners
   if (Math.hypot(x - x0, y - y0) < CLICK_SLACK) return
   await TAKES[c.tool.mode]?.(c, [
     [Math.min(x0, x), Math.min(y0, y)],

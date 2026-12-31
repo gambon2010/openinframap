@@ -76,11 +76,6 @@ fi
 BACKEND_ENV="$REPO_ROOT/web-backend/.env"
 if [[ -f "$BACKEND_ENV" ]]; then
     section "web-backend/.env already exists — skipping."
-    # The backend now uses SQLAlchemy's async engine, which needs the asyncpg driver scheme.
-    if grep -q '^DATABASE_URL=postgresql://' "$BACKEND_ENV"; then
-        sed -i.bak 's#^DATABASE_URL=postgresql://#DATABASE_URL=postgresql+asyncpg://#' "$BACKEND_ENV"
-        info "Updated DATABASE_URL to use postgresql+asyncpg:// (backup: .env.bak)"
-    fi
 else
     section "Creating web-backend/.env..."
     cat > "$BACKEND_ENV" <<'EOF'

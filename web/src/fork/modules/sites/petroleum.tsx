@@ -8,6 +8,7 @@
 // once (schema/fork/sites.sql).
 import type { Map } from 'maplibre-gl'
 import { t } from '../../core/i18n.ts'
+import { onEachStyle } from '../../core/map-style.ts'
 import type { KeySection } from '../../types.ts'
 import { KeySprite } from '../../ui/key/key-data.tsx'
 import type { LayerSpecificationWithZIndex } from '../../../style/types.ts'
@@ -44,9 +45,7 @@ export function recolourFacilities(map: Map) {
     map.setPaintProperty(AREA_LAYER, 'fill-outline-color', site_colours.fuel)
     map.setPaintProperty(AREA_LAYER, 'fill-opacity', area_opacity)
   }
-  map.on('style.load', apply)
-  if (map.isStyleLoaded()) apply()
-  else map.once('load', apply)
+  onEachStyle(map, apply)
 }
 
 /** Upstream's key row of the facilities (a grey square) as their icon, hiding the

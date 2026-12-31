@@ -28,7 +28,7 @@ import {
   pointAlong,
   sightSettingsOf
 } from './sight.ts'
-import { sightVerdict } from './sight-verdict.ts'
+import { noVerdict, sightVerdict } from './sight-verdict.ts'
 import { useSight } from './use-sight.ts'
 import './sight-panel.css'
 
@@ -156,11 +156,7 @@ function Answer({ map, line, onSettings }: AnswerProps) {
       <SightRadio from={line.from} to={line.to} settings={line.settings} onSettings={onSettings} />
       <Legend radio={Boolean(line.settings.radio)} />
       {known && last && <Profile key={last.question} map={map} line={line} result={known} asking={asking} />}
-      {!asking && !known && (
-        <div className="oim-ul-sight-chart-box">
-          {t('userlayers.sight-unknown', 'No terrain here: no answer.')}
-        </div>
-      )}
+      {answer && !known && <div className="oim-ul-sight-chart-box">{noVerdict(answer.result)}</div>}
     </>
   )
 }

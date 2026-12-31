@@ -11,7 +11,7 @@ import { type Period, hasDates } from '../model/period.ts'
 import { statusWords } from '../model/status.ts'
 import { STATE_COLOURS } from '../model/status.constants.ts'
 import { parseHex } from '../../../core/colour.ts'
-import { KML_PERIOD, OWN, NAME_KEYS, NOTE_KEYS, STYLE_KEYS } from './formats.constants.ts'
+import { KML_PERIOD, OWN, NAME_KEYS, NOTE_KEYS, STYLE_KEYS, TEXTS } from './formats.constants.ts'
 
 export type Format = 'geojson' | 'kml' | 'gpx'
 
@@ -223,22 +223,7 @@ export function toItem(geometry: GeoJSON.Geometry, raw: Record<string, unknown>)
   // KML's ExtendedData (oim:...), as togeojson reads it, or GeoJSON's own keys.
   const read = (key: string): unknown => {
     const value = raw[`oim:${key}`] ?? raw[key]
-    if (
-      typeof value !== 'string' ||
-      ![
-        'modifiers',
-        'copy',
-        'axis',
-        'axisWidth',
-        'size',
-        'width',
-        'radii',
-        'locked',
-        'status',
-        'about'
-      ].includes(key)
-    )
-      return value
+    if (typeof value !== 'string' || TEXTS.has(key)) return value
     try {
       return JSON.parse(value)
     } catch {

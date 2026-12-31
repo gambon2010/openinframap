@@ -17,8 +17,7 @@ function fakeMap() {
     getLayer: (id: string) => layers.find((l) => l.id === id),
     setLayerZoomRange: (id: string, min: number, max: number) => (ranges[id] = [min, max]),
     setFilter: () => {},
-    on: () => {},
-    isStyleLoaded: () => true
+    on: () => {}
   }
   return { map: map as unknown as Map, ranges }
 }

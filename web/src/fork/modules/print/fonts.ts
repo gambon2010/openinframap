@@ -4,6 +4,7 @@
 // one font with everything the app writes (fonts.test.ts checks every string; Noto
 // Sans, the map's, has no ≥ or →). Fetched when printing, from this app (offline too).
 import type { jsPDF } from 'jspdf'
+import { loadOnce } from '../../core/load-once.ts'
 import regular from './fonts/DejaVuSans.ttf?url'
 import bold from './fonts/DejaVuSans-Bold.ttf?url'
 import italic from './fonts/DejaVuSans-Oblique.ttf?url'
@@ -24,23 +25,22 @@ export function base64(bytes: ArrayBuffer): string {
   return btoa(text)
 }
 
-let loaded: Promise<[string, string][]> | null = null
-
-/** Add DejaVu Sans (normal, bold, italic) to a PDF. */
-export async function addFonts(pdf: jsPDF) {
-  loaded ??= Promise.all(
+const fontFiles = loadOnce(() =>
+  Promise.all(
     FILES.map(async ([url]) => {
       const response = await fetch(url)
       if (!response.ok) throw new Error(`The PDF's font couldn't be loaded (${response.status})`)
-      return [url, base64(await response.arrayBuffer())] as [string, string]
+      return base64(await response.arrayBuffer())
     })
-  ).catch((e) => {
-    loaded = null
-    throw e
-  })
-  for (const [[, data], [, style]] of (await loaded).map((file, i) => [file, FILES[i]] as const)) {
+  )
+)
+
+/** Add DejaVu Sans (normal, bold, italic) to a PDF. */
+export async function addFonts(pdf: jsPDF) {
+  const files = await fontFiles()
+  FILES.forEach(([, style], i) => {
     const name = `${FONT}-${style}.ttf`
-    pdf.addFileToVFS(name, data)
+    pdf.addFileToVFS(name, files[i])
     pdf.addFont(name, FONT, style)
-  }
+  })
 }

@@ -124,7 +124,12 @@ function useCopyOnKey(map: Map, grid: string | null): boolean {
     if (e.key.toLowerCase() !== 'g' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
     if (isTyping(e.target) || !overMap(map)) return
     e.preventDefault()
-    if (grid) void navigator.clipboard?.writeText(grid).then(() => setCopied(true))
+    // Refused by the browser: not marked as copied.
+    if (grid)
+      void navigator.clipboard?.writeText(grid).then(
+        () => setCopied(true),
+        () => undefined
+      )
   })
   useEffect(() => {
     const key = (e: KeyboardEvent) => pressed(e)

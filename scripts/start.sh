@@ -6,9 +6,9 @@ set -euo pipefail
 #
 #   bash scripts/start.sh
 #
-# Starts the database and Tegola (Docker), opens the backend and frontend in
-# their own terminal windows, and opens https://localhost:8800 (the gate, which asks
-# for a login) once it's up.
+# Starts the database, Tegola, the backend and the gate (Docker), opens the frontend
+# in its own terminal window, and opens the map (http://localhost:5173, which asks for a
+# login) once it's up. From the network: https://localhost:8800, the gate.
 # Anything already running is left alone. Needs a database built by
 # scripts/launch.sh (first-time setup) or scripts/build-region.sh. If the
 # region's export in data/map/exports/ is out of date, it's exported again.

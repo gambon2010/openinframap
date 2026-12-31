@@ -144,7 +144,9 @@ WITH kept AS (
      WHERE 'poi' = ANY(o."is") AND o.name <> ''
        -- An anti-join (hashed once): a condition around it would scan site_feature
        -- for each site (hours for France).
-       AND NOT EXISTS (SELECT 1 FROM site_feature s WHERE s.osm_id = oim_imposm_id(o.osm_id))
+       -- (There too: a node and a way can have the same number.)
+       AND NOT EXISTS (SELECT 1 FROM site_feature s
+                        WHERE s.osm_id = oim_imposm_id(o.osm_id) AND s.geometry && o.point)
     UNION ALL
     -- A room by its name, else its number ("204"); not one that is also a point of
     -- interest (a shop mapped as a room: found as the shop).

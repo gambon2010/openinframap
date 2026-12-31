@@ -5,6 +5,7 @@
 // upstream's are moved here, on the map, once its style is loaded.
 import type { Map } from 'maplibre-gl'
 import { ForkModule } from '../../types.ts'
+import { onEachStyle } from '../../core/map-style.ts'
 import { alignedHandOvers, ZoomRangedLayer } from '../../core/tile-zooms.ts'
 
 function align(map: Map) {
@@ -21,9 +22,7 @@ function align(map: Map) {
 
 const handovers: ForkModule = {
   init: ({ map }) => {
-    map.on('style.load', () => align(map))
-    if (map.isStyleLoaded()) align(map)
-    else map.once('load', () => align(map))
+    onEachStyle(map, () => align(map))
   }
 }
 

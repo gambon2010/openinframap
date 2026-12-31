@@ -191,7 +191,9 @@ export class Interactions {
     if (!(e.ctrlKey || e.metaKey)) return
     const key = e.key.toLowerCase()
     const copiable = selected && !kindOf(selected.feature.properties).single
-    if (key === 'c' && copiable) {
+    // Words selected on a card: the browser copies those.
+    const isCopyingText = Boolean(window.getSelection()?.toString())
+    if (key === 'c' && copiable && !isCopyingText) {
       this.clipboard = structuredClone(selected.feature)
       e.preventDefault()
     } else if (key === 'd' && copiable) {

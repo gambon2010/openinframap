@@ -33,6 +33,19 @@ describe('a question before something that cannot be undone', () => {
     expect(await answer).toBe(false)
   })
 
+  test('its keys stay in it: the page behind hears none', async () => {
+    const heard: string[] = []
+    const listen = (event: KeyboardEvent) => heard.push(event.key)
+    document.addEventListener('keydown', listen)
+    ask()
+    await userEvent.keyboard('{Delete}')
+    act(() => (document.activeElement as HTMLElement).blur())
+    await userEvent.keyboard('{Delete}{Escape}')
+    document.removeEventListener('keydown', listen)
+    expect(heard).toEqual([])
+    expect(await answer).toBe(false)
+  })
+
   test('closed with Escape: no', async () => {
     ask()
     await userEvent.keyboard('{Escape}')

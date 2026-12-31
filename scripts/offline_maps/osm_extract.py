@@ -20,7 +20,7 @@ from .regions import GEOFABRIK_INDEX, OSM_DIR, Index
 
 def osm_extract(area: str) -> Path:
     """The area's OpenStreetMap extract, downloaded if it isn't there yet."""
-    path = OSM_DIR / f"{area}-latest.osm.pbf"
+    path = extract_file(area)
     if path.exists():
         return path
     url = Index(str(GEOFABRIK_INDEX)).pbf_url(area)
@@ -31,6 +31,10 @@ def osm_extract(area: str) -> Path:
     netsafe.fetch_file(url, path, progress=downloaded_counter())
     print(file=sys.stderr)
     return path
+
+
+def extract_file(area: str) -> Path:
+    return OSM_DIR / f"{area}-latest.osm.pbf"
 
 
 def downloaded_counter():
@@ -49,8 +53,19 @@ def downloaded_counter():
 
 def cut_out(area: str, out: Path, filters: list[str]) -> None:
     """What osmium's tags-filter `filters` keep of the area's extract, into `out`
-    (the ways' nodes with them)."""
-    run_osmium("tags-filter", osm_extract(area), *filters, "-o", out, "--overwrite")
+    (the ways' nodes with them), whole or not at all."""
+    partial = out.with_name(f".{out.name}")
+    run_osmium("tags-filter", osm_extract(area), *filters, "-o", partial, "--overwrite")
+    partial.replace(out)
+
+
+def is_cut_out(area: str, out: Path) -> bool:
+    """Whether `out` was cut out already, of the extract there now (not of one an update
+    has replaced since)."""
+    if not out.exists():
+        return False
+    extract = extract_file(area)
+    return not extract.exists() or out.stat().st_mtime >= extract.stat().st_mtime
 
 
 def run_osmium(*args: str | Path) -> None:
@@ -85,7 +100,7 @@ def built_region_extract(connection) -> Path:
     with connection.cursor() as cur:
         cur.execute("SELECT value FROM oim_build_info WHERE key = 'region_id'")
         row = cur.fetchone()
-    path = OSM_DIR / f"{row[0]}-latest.osm.pbf" if row else None
+    path = extract_file(row[0]) if row else None
     if not path or not path.exists():
         sys.exit(
             f"No extract of the built region in {OSM_DIR}: give one with --extract."

@@ -22,6 +22,7 @@ describe('the periods to look in', () => {
   it('go from day to day', () => {
     expect(spanOf('recent', TODAY)).toEqual(['2026-09-30', '2026-12-30'])
     expect(spanOf('since', TODAY, '2026-11-30')).toEqual(['2026-12-01', '2026-12-30'])
+    expect(spanOf('since', TODAY, '2026-12-30')).toEqual(['2026-12-30', '2026-12-30'])
     expect(spanOf('2019', TODAY)).toEqual(['2019-01-01', '2019-12-31'])
   })
 })

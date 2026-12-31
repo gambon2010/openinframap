@@ -131,8 +131,9 @@ def read_login() -> tuple[str, str]:
 
 
 def newest(folder: Path, pattern: re.Pattern[str]) -> Path | None:
-    """The newest complete file in the folder whose name matches, if any."""
-    name = newest_name([path.name for path in folder.iterdir()], pattern)
+    """The newest complete file in the folder whose name matches, if any (no folder
+    before the first download)."""
+    name = newest_name([path.name for path in folder.glob("*")], pattern)
     return folder / name if name else None
 
 

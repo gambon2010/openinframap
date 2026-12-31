@@ -8,6 +8,7 @@
 // Buildings are darker than the towns around them; airports light, so their
 // runways (drawn in the major roads' grey) stand out. Set at each style load.
 import type { ExpressionSpecification, Map } from 'maplibre-gl'
+import { onEachStyle } from '../../core/map-style.ts'
 
 /** Each kind of area: [hue, saturation %, lightness % from zoom 6]. */
 export const PALETTE = {
@@ -109,6 +110,5 @@ export function backgroundPalette(map: Map) {
       if (map.getLayer(id)) map.setPaintProperty(id, property, value)
   }
   // A new style has upstream's colours again.
-  map.on('style.load', apply)
-  if (map.isStyleLoaded()) apply()
+  onEachStyle(map, apply)
 }

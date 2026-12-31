@@ -177,7 +177,7 @@ WITH s AS (
            JOIN military i ON i.site_id = w.inner_id AND i.in_use
            JOIN military o ON o.site_id = w.outer_id AND NOT o.says_more AND o.kind <> 'shooting_stand' AND NOT o.fixed
      GROUP BY w.outer_id, i.lends_kind, i.kind
-     ORDER BY w.outer_id, i.lends_kind DESC, count(*) DESC
+     ORDER BY w.outer_id, i.lends_kind DESC, count(*) DESC, i.kind
 ), after_up AS (
     SELECT m.site_id, coalesce(u.kind, m.kind) AS kind, m.area,
            m.fixed OR (m.past AND m.kind = 'military_disused') AS settled

@@ -20,12 +20,19 @@ export const OWN = [
   'trees',
   'buildings',
   'radio',
+  // A copied building.
+  'building_id',
+  'height',
+  'floors',
   'locked',
   'status',
   'about',
   'valid_from',
   'valid_to'
 ]
+
+/** Those that are words; the others are written in KML as JSON. */
+export const TEXTS = new Set(['kind', 'sidc', 'color', 'image', 'measure', 'valid_from', 'valid_to'])
 
 // The property togeojson puts a KML's TimeSpan in.
 export const KML_PERIOD = 'timespan'

@@ -198,6 +198,14 @@ def test_build_region_asks_first_and_downloads_after(folder, capsys):
     assert not (folder["dir"] / jobs.QUEUE).exists()
 
 
+def test_a_download_leaves_those_waiting_in_the_queue(folder):
+    waiting = jobs.Job("IGN 20 cm, Haut-Rhin", ["bdortho", "--dept", "68"])
+    jobs.save_queue(folder["dir"], [waiting])
+    menu(folder, "", "--source", "fr_ign", "--units", "33", "--zoom", "17", "--yes")
+    assert [a[:3] for a in folder["ran"]] == [["bdortho", "--dept", "33"]]
+    assert jobs.read_queue(folder["dir"]) == [waiting]
+
+
 def background_map(folder, area, build):
     pmtiles(folder["dir"] / f"{area}.pmtiles", 0, 15)
     (folder["dir"] / f"{area}.json").write_text(

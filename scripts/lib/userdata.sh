@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# "My layers" (the userdata schema, made by the backend: web-
+# "My layers" and the accounts (the userdata schema, made by the backend: web-
 # backend/src/fork/userdata/) belong to this computer, not to a region: saved
 # before the database is wiped and put back afterwards, by build-region.sh and
 # import-db.sh.
@@ -7,17 +7,26 @@
 
 USERDATA_DUMP="$LOCAL_DIR/userdata/userdata.dump"
 
-# user_data_saves — how many times "My layers" were saved; 0: nothing to keep.
-user_data_saves() {
-    local saves
-    saves=$(db_query "SELECT CASE WHEN to_regclass('userdata.save') IS NULL THEN 0
-                          ELSE (SELECT count(*) FROM userdata.save) END" || echo 0)
-    echo "${saves:-0}"
+# The copy before that one, in case it was never put back (a build interrupted after the
+# wipe, then the app used on the empty database).
+USERDATA_DUMP_BEFORE="$LOCAL_DIR/userdata/userdata.before.dump"
+
+# user_data_count — the accounts and the times "My layers" were saved; 0: nothing to
+# keep. Fails when the database doesn't answer: unknown isn't nothing.
+user_data_count() {
+    local made
+    made=$(db_query "SELECT to_regclass('userdata.app_user') IS NOT NULL") || return
+    if [[ "$made" == t ]]; then
+        db_query "SELECT (SELECT count(*) FROM userdata.app_user) + (SELECT count(*) FROM userdata.save)"
+    else
+        echo 0
+    fi
 }
 
 save_user_data() {
     mkdir -p "$(dirname "$USERDATA_DUMP")"
     docker compose exec -T db pg_dump -U "$DB_USER" -Fc -n userdata "$DB_NAME" > "$USERDATA_DUMP.part" || return 1
+    [[ ! -f "$USERDATA_DUMP" ]] || mv "$USERDATA_DUMP" "$USERDATA_DUMP_BEFORE"
     mv "$USERDATA_DUMP.part" "$USERDATA_DUMP"
 }
 

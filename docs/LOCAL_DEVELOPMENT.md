@@ -563,7 +563,8 @@ It's free (CC-BY 4.0) but behind a short form, so it's the one manual download.
 3. Leave it in `~/Downloads`, or save it in `data/`.
 
 Type `skip` to build without it. Once the zip is there, every later build imports
-it automatically.
+it automatically: the first converts it (which needs the internet), the next ones reuse
+the result, kept beside it.
 
 ---
 

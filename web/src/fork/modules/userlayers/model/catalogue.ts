@@ -1,6 +1,7 @@
 // Fork: the catalogue of MIL-STD-2525C symbols and tactical graphics (made by
 // scripts/make_symbol_catalog.py), as the picker offers it (ui/palette.tsx): one entry
 // per type (a graphic's two versions share one: rowsOf), found by name or category.
+import { loadOnce } from '../../../core/load-once.ts'
 import { graphicsLibrary, pointCount, standardName } from '../graphics/graphics.ts'
 import { graphicKey } from '../graphics/labels.ts'
 import { variantsOf } from '../graphics/variants.ts'
@@ -115,15 +116,12 @@ export function entriesOf(codes: string[], mode: PaletteMode, recent: string[]):
   )
 }
 
-let drawable: Promise<Set<string>> | undefined
-
 /** The codes of the graphics the renderer can draw (a few catalogue entries are only
  * headings); worked out once. */
-export function drawableGraphics(): Promise<Set<string>> {
-  return (drawable ??= graphicsLibrary().then((library) => {
-    // Every graphic in the catalogue (not a search: that leaves out second versions).
-    const graphics = catalogue.groups.flatMap((g) => g.symbols as Entry[]).filter((entry) => entry[3])
-    const canBeDrawn = ([code]: Entry) => pointCount(library, concreteSidc(code, 'F', 'P'))
-    return new Set(graphics.filter(canBeDrawn).map(([code]) => code))
-  }))
-}
+export const drawableGraphics = loadOnce(async (): Promise<Set<string>> => {
+  const library = await graphicsLibrary()
+  // Every graphic in the catalogue (not a search: that leaves out second versions).
+  const graphics = catalogue.groups.flatMap((g) => g.symbols as Entry[]).filter((entry) => entry[3])
+  const canBeDrawn = ([code]: Entry) => pointCount(library, concreteSidc(code, 'F', 'P'))
+  return new Set(graphics.filter(canBeDrawn).map(([code]) => code))
+})

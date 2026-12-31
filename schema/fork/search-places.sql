@@ -158,7 +158,7 @@ SELECT (array_agg(name ORDER BY ST_Length(geometry) DESC))[1] AS name,
   FROM grouped
  GROUP BY partition, cluster
 UNION ALL
-SELECT name, kind, nullif(type, ''), commune, commune_name, substring(ele FROM '^-?[0-9]+'), point, NULL, NULL
+SELECT name, kind, nullif(type, ''), commune, commune_name, substring(ele FROM '^-?[0-9]{1,5}(?![0-9])'), point, NULL, NULL
   FROM piece WHERE kind IN ('peak', 'pass') OR (kind = 'nature' AND ST_Dimension(geometry) = 0)
 ) r;
 ANALYZE place_result;

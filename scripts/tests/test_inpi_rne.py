@@ -7,7 +7,7 @@ import json
 import re
 import zipfile
 
-from extradata.inpi_rne import OFFICERS_STOCK, newest_name
+from extradata.inpi_rne import OFFICERS_STOCK, newest, newest_name
 from extradata.inpi_rne_load import COLUMNS
 from extradata.inpi_rne_read import in_areas, officers_of, write_officers
 
@@ -151,6 +151,11 @@ def test_companies_are_kept_by_their_commune_s_departement():
     assert in_areas(record(commune="97411"), ["974"])
     assert not in_areas(record(commune="68066"), ["67"])
     assert not in_areas(record(commune=None), ["67"])
+
+
+def test_nothing_kept_before_the_first_download(tmp_path):
+    """The bug: a new computer, without the folder, couldn't list the extra data."""
+    assert newest(tmp_path / "fr-inpi-rne", OFFICERS_STOCK) is None
 
 
 def test_the_newest_stock_is_chosen():

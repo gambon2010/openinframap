@@ -1,9 +1,8 @@
 // Fork: the directory's search (index.tsx): its filters, what it found, and which part
 // of the panel shows. The panel, the map's layers and the chip follow it.
 import { Changes } from '../../core/changes.ts'
-import { t } from '../../core/i18n.ts'
 import type { DirectoryAsked } from '../../services/requests.ts'
-import { Refused, type Found, askFound } from './backend.ts'
+import { type Found, askFound, problemText } from './backend.ts'
 import { type FilterName, type Filters, codesOf, describe, nameKey, narrows, withFilter } from './filters.ts'
 
 export type Sort = 'near' | 'newest' | 'oldest' | 'largest'
@@ -113,8 +112,7 @@ export class Directory extends Changes {
       // Dropped for a newer one, which says how it goes.
       if (request.signal.aborted) return
       this.found = null
-      this.problem =
-        error instanceof Refused ? error.message : t('directory.out-of-reach', 'The backend doesn’t answer.')
+      this.problem = problemText(error)
     }
     this.searching = false
     this.notify()

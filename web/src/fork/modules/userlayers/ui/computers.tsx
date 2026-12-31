@@ -4,6 +4,7 @@
 // of them made. Which layers go to which: each layer's own sharing window (sharing.tsx).
 import { useCallback, useEffect, useState } from 'react'
 import { t, tn } from '../../../core/i18n.ts'
+import { CopyButton } from '../../../ui/copy-button.tsx'
 import { FormRow, TextField } from '../../../ui/form.tsx'
 import { showModal } from '../../../ui/modal.tsx'
 import { pickFile } from '../io/files.ts'
@@ -111,11 +112,6 @@ function openedWords({ from, changes, to_check, new_layers }: Opened): string {
 }
 
 function ThisComputer({ me, run }: { me: Computers['me']; run: Run }) {
-  const [copied, setCopied] = useState(false)
-  const copy = async () => {
-    await navigator.clipboard.writeText(me.text)
-    setCopied(true)
-  }
   return (
     <>
       <h3>{t('userlayers.this-computer', 'This computer')}</h3>
@@ -142,11 +138,12 @@ function ThisComputer({ me, run }: { me: Computers['me']; run: Run }) {
           />
         </FormRow>
       </div>
-      <button type="button" className="oim-button" onClick={() => void copy()}>
-        {copied
-          ? t('userlayers.computer-copied', 'Copied: paste it on the other computer')
-          : t('userlayers.computer-copy', 'Copy its link text')}
-      </button>
+      <CopyButton
+        text={me.text}
+        copied={t('userlayers.computer-copied', 'Copied: paste it on the other computer')}
+      >
+        {t('userlayers.computer-copy', 'Copy its link text')}
+      </CopyButton>
     </>
   )
 }

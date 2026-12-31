@@ -8,22 +8,22 @@ import type { Map as MapLibreMap } from 'maplibre-gl'
 import { imageUrl } from '../state/api.ts'
 import { LabelLevel } from '../model/fields.types.ts'
 import { MAST_PATHS } from '../ui/tool-icons.tsx'
+import { loadOnce } from '../../../core/load-once.ts'
 import { readText, writeText } from '../../../core/storage.ts'
 
-type Signs = typeof import('@syncpoint/signs')
-let signs: Promise<Signs> | undefined
+const signs = loadOnce(() => import('@syncpoint/signs'))
 
 export const ratio = Math.min(Math.round(window.devicePixelRatio || 1), 2)
 
 /** The symbol for a code, as an SVG string (for the palette and the popup). */
 export async function symbolSvg(sidc: string, size = 30): Promise<string> {
-  const { Symbol } = await (signs ??= import('@syncpoint/signs'))
+  const { Symbol } = await signs()
   return new Symbol(sidc, { size }).asSVG()
 }
 
 /** The same synchronously, once the library is loaded (ui/symbol-picture.tsx). */
 export async function symbolRenderer(): Promise<(sidc: string, size?: number) => string> {
-  const { Symbol } = await (signs ??= import('@syncpoint/signs'))
+  const { Symbol } = await signs()
   return (sidc, size = 30) => new Symbol(sidc, { size }).asSVG()
 }
 
@@ -52,7 +52,7 @@ function canvas(width: number, height: number) {
 
 /** A symbol with its anchor (e.g. the frame's centre, not counting labels) in the middle. */
 export async function symbolImage(sidc: string, modifiers: Record<string, string>): Promise<ImageData> {
-  const { Symbol } = await (signs ??= import('@syncpoint/signs'))
+  const { Symbol } = await signs()
   const symbol = new Symbol(sidc, { size: 30, modifiers })
   const { width, height } = symbol.getSize()
   const anchor = symbol.getAnchor()

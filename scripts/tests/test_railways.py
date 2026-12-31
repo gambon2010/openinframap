@@ -2,6 +2,8 @@
 lines and taxiways cut out of its OpenStreetMap extract (the build's, or
 downloaded) with osmium."""
 
+import os
+
 import pytest
 
 from offline_maps import osm_extract, railways, taxiways
@@ -10,9 +12,13 @@ from offline_maps import osm_extract, railways, taxiways
 @pytest.fixture
 def ran(monkeypatch):
     calls = []
-    monkeypatch.setattr(
-        osm_extract.docker, "run_service", lambda *a, **k: calls.append((a, k))
-    )
+
+    def osmium(service, args, mount, **options):
+        calls.append(((service, args, mount), options))
+        out = args[args.index("-o") + 1].removeprefix("/w/")
+        (mount / out).write_bytes(b"cut")
+
+    monkeypatch.setattr(osm_extract.docker, "run_service", osmium)
     return calls
 
 
@@ -29,7 +35,20 @@ def test_the_railways_cut_out_of_the_builds_extract(tmp_path, monkeypatch, ran):
     assert args[:3] == ["osmium", "tags-filter", "/w/osm/france-latest.osm.pbf"]
     assert args[3] == "w/railway=" + ",".join(railways.KINDS)
     assert args[4] == "r/route=" + ",".join(railways.ROUTES)
-    assert args[5:7] == ["-o", "/w/offline-maps/france.railways.osm.pbf"]
+    # In place once whole: a cut stopped half-way isn't taken for a finished one.
+    assert args[5:7] == ["-o", "/w/offline-maps/.france.railways.osm.pbf"]
+    assert [path.name for path in maps.iterdir()] == ["france.railways.osm.pbf"]
+
+
+def test_cut_out_again_after_an_openstreetmap_update(tmp_path, monkeypatch):
+    monkeypatch.setattr(osm_extract, "OSM_DIR", tmp_path)
+    extract, cut = tmp_path / "france-latest.osm.pbf", tmp_path / "cut.osm.pbf"
+    assert not osm_extract.is_cut_out("france", cut)
+    cut.write_bytes(b"cut")
+    assert osm_extract.is_cut_out("france", cut)
+    extract.write_bytes(b"newer")
+    os.utime(cut, (1000, 1000))
+    assert not osm_extract.is_cut_out("france", cut)
 
 
 def test_the_taxiways_and_runways_cut_out_alike(tmp_path, monkeypatch, ran):
@@ -40,7 +59,7 @@ def test_the_taxiways_and_runways_cut_out_alike(tmp_path, monkeypatch, ran):
     assert args[3:] == [
         "w/aeroway=taxiway,runway",
         "-o",
-        "/w/france.taxiways.osm.pbf",
+        "/w/.france.taxiways.osm.pbf",
         "--overwrite",
     ]
 

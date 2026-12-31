@@ -4,6 +4,7 @@ import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 
 import type { Map } from 'maplibre-gl'
 import { t } from '../../core/i18n.ts'
 import { writeText } from '../../core/storage.ts'
+import { whoAmI } from '../../services/account.ts'
 import { Panel } from '../../ui/panel.tsx'
 import { PrintFrame } from './frame.tsx'
 import type { Orientation, Paper } from './layout.ts'
@@ -131,9 +132,7 @@ function useMakePdf(map: Map, onMade: () => void) {
 function useAccountName(): string {
   const [name, setName] = useState('')
   useEffect(() => {
-    void fetch('/auth/me')
-      .then(async (answer) => (answer.ok ? ((await answer.json()) as { name: string }).name : ''))
-      .then(setName, () => undefined)
+    void whoAmI().then((me) => setName(me?.name ?? ''))
   }, [])
   return name
 }

@@ -27,6 +27,8 @@ function draftPoints(draft: GraphicDraft): [number, number][] {
 }
 
 export class Drafts {
+  private latestGhost = 0
+
   constructor(
     private map: MapLibreMap,
     /** Makes the overlays' sources if they aren't there yet (render.ts). */
@@ -37,7 +39,10 @@ export class Drafts {
    * null: nothing. */
   async ghost(icon: string | null, at: [number, number] | null, size = 1) {
     this.ensureOverlays()
+    const asked = ++this.latestGhost
     if (icon) await ensureImage(this.map, icon)
+    // The pointer moved on, or the tool stopped, while its image loaded.
+    if (asked !== this.latestGhost) return
     const features: GeoJSON.Feature[] =
       icon && at
         ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: at }, properties: { icon, size } }]

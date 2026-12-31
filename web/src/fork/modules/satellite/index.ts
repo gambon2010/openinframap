@@ -8,6 +8,7 @@
 //   satellite  imagery instead of it (place names, roads and infrastructure on top)
 import type { Map } from 'maplibre-gl'
 import { IMAGERY_LIST_URL, IMAGERY_URL } from '../../config.ts'
+import { onEachStyle } from '../../core/map-style.ts'
 import { ForkModule } from '../../types.ts'
 import { background, firstDataLayer } from '../../services/background.ts'
 import { Tier, covers, tiersOf } from './tiers.ts'
@@ -78,10 +79,7 @@ const satellite: ForkModule = {
     void loadTiers().then((tiers) => {
       if (!tiers.length) return
       offer(tiers)
-      const add = () => addTiers(map, tiers)
-      map.on('style.load', add)
-      if (map.isStyleLoaded()) add()
-      else map.once('load', add)
+      onEachStyle(map, () => addTiers(map, tiers))
       background.onChange(() => apply(map, tiers))
     })
   }

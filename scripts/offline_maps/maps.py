@@ -19,7 +19,7 @@ from typing import cast
 
 from . import coverage, extract, inventory, railways, taxiways, terrain, transit, ui
 from .inventory import Entry
-from .jobs import Job, read_queue, save_queue, work_zoom
+from .jobs import Job, not_among, read_queue, save_queue, work_zoom
 from .offers import SourceOffers
 from .regions import Index
 from .sources import SOURCES, Source
@@ -255,8 +255,7 @@ class Maps(SourceOffers):
             # build-region.sh: every question first, the downloads after the build.
             if ui.confirm("Download it after the build?", default=room):
                 queued = self.queue()
-                seen = {tuple(j.argv) for j in queued}
-                self.save_queue(queued + [j for j in jobs if tuple(j.argv) not in seen])
+                self.save_queue(queued + not_among(jobs, queued))
                 ui.say("Added to the downloads after the build.")
             return 0
         if not (self.args.yes or ui.confirm("Start?", default=room)):
@@ -265,13 +264,13 @@ class Maps(SourceOffers):
 
     def run(self, jobs: list[Job]) -> int:
         """The jobs one after the other, holding the lock; what's left is kept
-        for Resume."""
+        for Resume, with those that were waiting already."""
         try:
             with inventory.lock(
                 self.folder,
                 jobs[0].label if len(jobs) == 1 else f"{len(jobs)} downloads",
             ):
-                left = list(jobs)
+                left = jobs + not_among(self.queue(), jobs)
                 self.save_queue(left)
                 env = {**os.environ, LOCK_ENV: str(self.folder)}
                 for n, job in enumerate(jobs, 1):

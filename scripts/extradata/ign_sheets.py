@@ -87,9 +87,12 @@ class IgnMapSheets(FrenchSource):
         if self.refresh:
             self.FILE.unlink(missing_ok=True)
         if not self.FILE.exists():
+            tiles = self.download()
             self.FILE.parent.mkdir(parents=True, exist_ok=True)
-            with gzip.open(self.FILE, "wt", encoding="utf-8") as f:
-                json.dump(self.download(), f)
+            part = self.FILE.with_suffix(".part")
+            with gzip.open(part, "wt", encoding="utf-8") as f:
+                json.dump(tiles, f)
+            part.rename(self.FILE)
         with gzip.open(self.FILE, "rt", encoding="utf-8") as f:
             return json.load(f)
 

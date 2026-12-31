@@ -34,7 +34,8 @@ export function periods(today: Date, lastSaved?: string): [Period, string][] {
 /** A period's first and last day. */
 export function spanOf(period: Period, today: Date, lastSaved?: string): [string, string] {
   const last = dayOf(today)
-  if (period === 'since' && lastSaved) return [dayAfter(lastSaved), last]
+  // Saved today already: today again, not a period that ends before it starts.
+  if (period === 'since' && lastSaved) return [lastSaved < last ? dayAfter(lastSaved) : last, last]
   if (period === 'recent') {
     const first = new Date(today)
     first.setUTCMonth(first.getUTCMonth() - RECENT_MONTHS)

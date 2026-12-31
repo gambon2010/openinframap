@@ -3,6 +3,7 @@
 // (docs/STYLE.md, "One thing, one place").
 import type { ExpressionSpecification, Map } from 'maplibre-gl'
 import type { LayerSwitcher } from '@russss/maplibregl-layer-switcher'
+import { onEachStyle } from '../core/map-style.ts'
 import { onEntriesChange } from './layer-entries.ts'
 
 const SHOWN = 'oim-shown-entries'
@@ -17,9 +18,7 @@ export function tellShownEntries(map: Map, switcher: LayerSwitcher) {
   const tell = () => map.setGlobalStateProperty(SHOWN, shownPrefixes(switcher))
   onEntriesChange(switcher, tell)
   // A new style forgets it.
-  map.on('style.load', tell)
-  if (map.isStyleLoaded()) tell()
-  else map.once('load', tell)
+  onEachStyle(map, tell)
 }
 
 /** The layer prefixes of the entries that are on. */

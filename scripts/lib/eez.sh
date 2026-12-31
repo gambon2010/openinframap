@@ -52,32 +52,27 @@ ensure_eez_zip() {
 
 # Import $EEZ_ZIP into the countries schema (see ensure_eez_zip).
 import_eez() {
-    local eez_dir="$DOWNLOADS_DIR/$EEZ_NAME"
-    local shp
-    shp=$(find "$eez_dir" -name "$EEZ_NAME.shp" 2>/dev/null | head -1 || true)
-    if [[ -z "$shp" ]]; then
-        info "Extracting $EEZ_NAME.zip..."
-        mkdir -p "$eez_dir"
-        unzip -qo "$EEZ_ZIP" -d "$eez_dir"
-        shp=$(find "$eez_dir" -name "$EEZ_NAME.shp" | head -1)
-        [[ -n "$shp" ]] || die "$EEZ_NAME.shp not found in the zip. Check it with: unzip -l $EEZ_ZIP"
-    fi
-
+    local sql="$DOWNLOADS_DIR/$EEZ_NAME/$EEZ_NAME.sql"
+    [[ -f "$sql" ]] || convert_eez "$sql"
     db_psql -c "CREATE SCHEMA IF NOT EXISTS countries;
                 DROP TABLE IF EXISTS countries.country_eez CASCADE;"
-    # shp2pgsql ships with the PostGIS image, so the host doesn't need it
-    # (the alpine image is missing libintl, which it needs to run).
-    local log
-    log=$(mktemp)
-    if ! compose_run --no-deps \
-        -v "$eez_dir:/eez:ro,z" \
-        --entrypoint sh db -c \
-        "apk add --no-cache -q libintl >&2 && shp2pgsql -s 4326 -c '/eez/${shp#"$eez_dir"/}' countries.country_eez" \
-        2>"$log" | db_psql >/dev/null; then
-        cat "$log" >&2
-        rm -f "$log"
-        die "EEZ import failed (see above)."
-    fi
-    rm -f "$log"
+    db_psql < "$sql" >/dev/null
     db_psql < "$(schema_file eez)"
+}
+
+# convert_eez SQL — the zip's shapes as SQL, in the file SQL: kept for the next builds,
+# as converting needs the internet (see below).
+convert_eez() {
+    local sql="$1" folder shp
+    folder=$(dirname "$sql")
+    mkdir -p "$folder"
+    unzip -qo "$EEZ_ZIP" -d "$folder"
+    shp=$(find "$folder" -name "$EEZ_NAME.shp" | head -1)
+    [[ -n "$shp" ]] || die "$EEZ_NAME.shp not found in the zip. Check it with: unzip -l $EEZ_ZIP"
+    # shp2pgsql ships with the PostGIS image, so the host doesn't need it (the alpine
+    # image is missing libintl, which it needs to run: fetched each time).
+    compose_run --no-deps -v "$folder:/eez:ro,z" --entrypoint sh db -c \
+        "apk add --no-cache -q libintl >&2 && shp2pgsql -s 4326 -c '/eez/${shp#"$folder"/}' countries.country_eez" \
+        > "$sql.part" || die "Converting the country boundaries failed (see above; it needs the internet)."
+    mv "$sql.part" "$sql"
 }

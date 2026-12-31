@@ -873,8 +873,6 @@
     "move-to-choose": "Move to layer…",
     "sight-note-level": "Heights above or below the line of sight, as seen from the eyes: the far ground bends away for the Earth's curvature, less the light's bending.",
     "sight-copy": "Copy the answer (JSON)",
-    "sight-copied": "Copied",
-    "sight-copy-failed": "Copying refused by the browser",
     "sight-key-through-trees": "through trees",
     "sight-through-trees": "Through trees {{distance}} away: may be seen ({{trees}})",
     "identity": "Identity",
@@ -1143,7 +1141,8 @@
       "short": "{{signal}} dBm, {{margin}} dB too weak.",
       "hint": "Click where the radio is: the ground it reaches is coloured (its kind and its antenna: on its card). Shift + click: several. Right-click: stop.",
       "first-time": "About a minute the first time in an area, a few seconds after."
-    }
+    },
+    "sight-unanswered": "The server didn't answer."
   },
   "tower": {
     "unnamed-line": "a line",
@@ -1729,5 +1728,9 @@
   "info": {
     "phone": "Phone",
     "opening-hours": "Opening hours"
+  },
+  "copy": {
+    "copied": "Copied",
+    "refused": "Copying refused by the browser"
   }
 }

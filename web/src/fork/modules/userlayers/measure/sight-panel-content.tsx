@@ -2,12 +2,11 @@
 // the line's four heights (changed there), the legend, the note on how the heights
 // are made, what's under the chart's pointer, and with debug on the answer's numbers
 // checked against themselves (sight-debug.ts).
-import { useState } from 'react'
 import { t } from '../../../core/i18n.ts'
 import { formatDistance } from '../../../core/earth.ts'
+import { CopyButton } from '../../../ui/copy-button.tsx'
 import { DetailsLine, type DetailsRow } from '../../../ui/details.tsx'
 import { useCommitted } from '../../../ui/react/committed.ts'
-import { ActionButton } from '../ui/buttons.tsx'
 import { checkSight, dropOf, ROUNDING } from './sight-debug.ts'
 import {
   DEFAULT_SIGHT,
@@ -151,20 +150,11 @@ export function DebugSection({ result, settings }: DebugSectionProps) {
           ))}
         </tbody>
       </table>
-      <CopyAnswer result={result} />
+      <CopyButton text={JSON.stringify(result)}>
+        {t('userlayers.sight-copy', 'Copy the answer (JSON)')}
+      </CopyButton>
     </section>
   )
-}
-
-function CopyAnswer({ result }: { result: SightResult }) {
-  const [said, setSaid] = useState(t('userlayers.sight-copy', 'Copy the answer (JSON)'))
-  // The clipboard can be refused (not a secure page): the button says so.
-  const copy = () =>
-    void navigator.clipboard.writeText(JSON.stringify(result)).then(
-      () => setSaid(t('userlayers.sight-copied', 'Copied')),
-      () => setSaid(t('userlayers.sight-copy-failed', 'Copying refused by the browser'))
-    )
-  return <ActionButton onClick={copy}>{said}</ActionButton>
 }
 
 function debugRows(result: SightResult, settings: SightSettings): DetailsRow[] {

@@ -245,6 +245,20 @@ describe('selecting, moving and deleting', () => {
     expect(map.dragPan.enable).toHaveBeenCalled()
   })
 
+  test('a button released off the map ends the drag there', async () => {
+    const a = await marker(0, 0)
+    under(a)
+    await click(0, 0)
+    map.emit('mousedown', at(0, 0))
+    map.emit('mousemove', at(0.5, 0.25))
+    window.dispatchEvent(new MouseEvent('mouseup'))
+    map.emit('mousemove', at(2, 2))
+    expect(store.layerOf(a.id)!.features.get(a.id)!.geometry).toEqual({
+      type: 'Point',
+      coordinates: [0.5, 0.25]
+    })
+  })
+
   test("a line's point dragged by its handle", async () => {
     tools.setTool({ mode: 'line', points: [] })
     await click(0, 0)

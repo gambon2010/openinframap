@@ -8,7 +8,7 @@ import { useChanges } from '../../../ui/react/use-changes.ts'
 import { legBearing, legsOf, summary, withLegLength } from '../measure/features.ts'
 import type { Measurement } from '../measure/features.types.ts'
 import { openSightPanel } from '../measure/sight-panel.tsx'
-import { sightVerdict } from '../measure/sight-verdict.ts'
+import { noVerdict, sightVerdict } from '../measure/sight-verdict.ts'
 import { type SightResult, type SightSettings, sightSettingsOf } from '../measure/sight.ts'
 import { useSight } from '../measure/use-sight.ts'
 import type { FeatureProps, UserFeature } from '../model/model.ts'
@@ -49,8 +49,7 @@ export function SightCard({ measurement: { points }, item, update }: SightCardPr
 }
 
 function sightWords(result: SightResult | null, settings: SightSettings): string {
-  if (!result || result.target_seen === null)
-    return t('userlayers.sight-unknown', 'No terrain here: no answer.')
+  if (!result || result.target_seen === null) return noVerdict(result)
   return sightVerdict(result, settings)
 }
 

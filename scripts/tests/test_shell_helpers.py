@@ -458,9 +458,29 @@ def test_a_database_wiped_without_its_layers_is_another_installation(tmp_path):
     wipe = (
         "docker() { :; }; start_db() { :; }; db_volume_exists() { return 0; }; "
         "extra_feature_count() { echo 0; }; save_user_data() { :; }; "
-        "user_data_saves() { echo $SAVES; }; fresh_database >/dev/null"
+        "user_data_count() { echo $MINE; }; fresh_database >/dev/null"
     )
-    for saves, kept in [("3", True), ("0", False)]:
+    for mine, kept in [("3", True), ("0", False)]:
         identity.write_text("{}")
-        bash(wipe, INSTALLATION_DIR=str(tmp_path), SAVES=saves)
+        bash(wipe, INSTALLATION_DIR=str(tmp_path), MINE=mine)
         assert identity.exists() == kept
+
+
+def test_a_database_that_doesnt_answer_isnt_wiped(tmp_path):
+    """What it holds isn't known: that isn't "nothing to keep"."""
+    wiped = tmp_path / "wiped"
+    bash(
+        f'docker() {{ [[ "$*" != *" down "* ]] || touch "{wiped}"; }}; start_db() {{ :; }}; '
+        "db_volume_exists() { return 0; }; db_query() { return 1; }; "
+        "(fresh_database) >/dev/null 2>&1 || true",
+        INSTALLATION_DIR=str(tmp_path),
+    )
+    assert not wiped.exists()
+
+
+def test_accounts_alone_are_worth_keeping():
+    count = (
+        'db_query() { if [[ "$1" == *to_regclass* ]]; then echo t; else echo 2; fi; }; '
+        "user_data_count"
+    )
+    assert bash(count) == "2"

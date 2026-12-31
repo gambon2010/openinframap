@@ -97,10 +97,18 @@ export class Tools extends Changes implements ToolsContext {
       startDrag(this, e)
     })
     map.on('mouseup', (e) => {
-      endDrag(this)
-      void endDragBox(this, e)
+      moveDragBox(this, e)
+      this.release()
     })
+    // Released off the map (over a panel, outside the window).
+    window.addEventListener('mouseup', () => this.release())
     document.addEventListener('keydown', (e) => this.keydown(e))
+  }
+
+  /** The mouse button let go: what was dragged stays there. */
+  private release() {
+    endDrag(this)
+    void endDragBox(this)
   }
 
   setTool(tool: Tool, message = '') {

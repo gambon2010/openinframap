@@ -47,6 +47,12 @@ def save_queue(folder: Path, jobs: list[Job]) -> None:
     path.write_text(json.dumps(saved, indent=1) + "\n")
 
 
+def not_among(jobs: list[Job], others: list[Job]) -> list[Job]:
+    """The jobs that aren't among the others (the same command is the same job)."""
+    commands = [job.argv for job in others]
+    return [job for job in jobs if job.argv not in commands]
+
+
 def relative(arg: str, folder: Path) -> str:
     """An argument as saved: a path inside the maps folder starts with MAPS_FOLDER."""
     if arg == str(folder):

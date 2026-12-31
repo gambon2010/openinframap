@@ -6,6 +6,7 @@
 import { Map, MapGeoJSONFeature } from 'maplibre-gl'
 import { BACKEND_BASE_URL } from '../../config.ts'
 import { t } from '../../core/i18n.ts'
+import { onEachStyle } from '../../core/map-style.ts'
 import { useLoaded } from '../../ui/react/use-loaded.ts'
 import { LayerSpecificationWithZIndex } from '../../../style/types.ts'
 import { font, text_paint } from '../../../style/common.ts'
@@ -29,8 +30,7 @@ export function hideUpstreamTowerLabels(map: Map) {
   const hide = () => {
     for (const id of UPSTREAM_LABELS) if (map.getLayer(id)) map.setLayoutProperty(id, 'text-field', '')
   }
-  if (map.isStyleLoaded()) hide()
-  map.on('style.load', hide)
+  onEachStyle(map, hide)
 }
 
 export function towerNumberLayers(): LayerSpecificationWithZIndex[] {

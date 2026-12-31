@@ -286,6 +286,7 @@ def test_import(sandbox):
     fake_pmtiles.write(basemap / "world.sat-overview.pmtiles", 0, 8)
     db = answers(
         **{
+            "to_regclass('userdata.app_user') IS NOT NULL": "t",
             "count(*) FROM userdata.save": "3",  # there are My layers to keep
             "region_name": "France",
         }

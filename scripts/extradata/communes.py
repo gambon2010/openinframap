@@ -18,7 +18,7 @@ import psycopg2.extras
 import netsafe
 
 from .base import EXTRA_DIR, downloaded_on
-from .france import FrenchSource
+from .france import FrenchSource, commune_department
 from .neighbourhoods import (
     commune_of,
     iris_of_department,
@@ -87,7 +87,7 @@ class FrenchCommunes(FrenchSource):
             features = json.load(f)["features"]
         codes = short_codes(
             {f["properties"]["code"]: f["properties"]["nom"] for f in features},
-            department_of,
+            commune_department,
         )
         cur.execute(
             "CREATE TEMP TABLE IF NOT EXISTS extra_commune (code text, name text, abbreviation text, outline text)"
@@ -192,11 +192,6 @@ def short_codes(
         used.add(code)
         codes[key] = code
     return codes
-
-
-def department_of(insee: str) -> str:
-    """A commune's département: its INSEE code's first two characters, three overseas."""
-    return insee[:3] if insee.startswith("97") else insee[:2]
 
 
 def candidates(name: str, insee: str) -> list[str]:

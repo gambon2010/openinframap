@@ -22,6 +22,8 @@ export class PassSearch extends Changes {
   /** What to call a new place: its commune. */
   suggestedName = ''
   private waiting: string[] = []
+  /** Being looked at now. */
+  private underWay = 0
   /** Looked at, being so or waiting: none is asked twice. */
   private readonly asked = new Set<string>()
   private request = new AbortController()
@@ -55,6 +57,7 @@ export class PassSearch extends Changes {
   stop() {
     this.request.abort()
     this.waiting = []
+    this.underWay = 0
   }
 
   /** Those to choose from: the cloudy ones only when asked for. */
@@ -69,7 +72,7 @@ export class PassSearch extends Changes {
 
   /** Whether some are still being looked at. */
   get looking(): boolean {
-    return this.waiting.length > 0
+    return this.waiting.length + this.underWay > 0
   }
 
   showCloudy() {
@@ -104,7 +107,7 @@ export class PassSearch extends Changes {
   }
 
   private lookAt(passes: Pass[]) {
-    const isIdle = !this.waiting.length
+    const isIdle = !this.looking
     for (const { day } of passes) {
       if (this.asked.has(day)) continue
       this.asked.add(day)
@@ -118,11 +121,15 @@ export class PassSearch extends Changes {
   private async keepLooking(signal: AbortSignal) {
     let day: string | undefined
     while (!signal.aborted && (day = this.waiting.shift())) {
+      this.underWay++
       try {
         this.looks.set(day, await askLook(this.area, day, signal))
       } catch (error) {
         if (signal.aborted) return
         this.problem = problemText(error)
+      } finally {
+        // (A search replaced meanwhile has its own count.)
+        if (!signal.aborted) this.underWay--
       }
       this.notify()
     }

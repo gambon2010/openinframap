@@ -271,23 +271,25 @@ put_back_indoor() {
 # --- Replacing the database (build-region.sh, import-db.sh) ------------------------
 
 # fresh_database [EXTRA_REGION] — an empty database, keeping what isn't the map's:
-# My layers (always), and the extra data of EXTRA_REGION (if it has any; slow to
+# My layers and the accounts (always), and the extra data of EXTRA_REGION (if it has any; slow to
 # download again). Sets SERVICES_WERE_RUNNING: the backend and the gate, if running
 # (restart_map_services brings them back: the wipe stops every service).
 fresh_database() {
-    local extra_region="${1:-}" count my_layers_kept=0
+    local extra_region="${1:-}" count mine my_layers_kept=0
     SERVICES_WERE_RUNNING=$(docker compose ps --services --status running 2>/dev/null </dev/null \
         | grep -xE 'backend|gate' || true)
     if db_volume_exists; then
         start_db
-        count=$(extra_feature_count)
+        if ! count=$(extra_feature_count) || ! mine=$(user_data_count); then
+            die "The database didn't say what it holds, so it was left as it was. Run this again."
+        fi
         if [[ -n "$extra_region" && "$count" -gt 0 ]]; then
             run_with_timer --keep-going "Saving the extra data ($(printf "%'d" "$count") features)" \
                 save_extra_data "$extra_region" \
                 || die "Saving the extra data failed, so the database was left as it was."
             ok "Saved to data/downloads/extra/$extra_region.extra.dump"
         fi
-        if [[ "$(user_data_saves)" -gt 0 ]]; then
+        if [[ "$mine" -gt 0 ]]; then
             run_with_timer --keep-going "Saving My layers" save_user_data \
                 || die "Saving My layers failed, so the database was left as it was."
             my_layers_kept=1

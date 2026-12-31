@@ -7,6 +7,7 @@
 // (ui/highlight.ts).
 import type { ExpressionSpecification, FilterSpecification, Map, MapGeoJSONFeature } from 'maplibre-gl'
 import { font } from '../../../style/common.ts'
+import { onEachStyle } from '../../core/map-style.ts'
 import { onFeatureShown } from '../../ui/details.tsx'
 import { leftColumn } from '../../ui/left-column.tsx'
 import { LANES_FROM, LANES_SHOWN_FROM } from './roads.constants.ts'
@@ -161,9 +162,7 @@ function isLane(feature: MapGeoJSONFeature) {
 
 /** A clicked line highlighted whole, until the details close or something else is picked. */
 export function highlightWholeLines(map: Map) {
-  map.on('style.load', () => addLayers(map))
-  if (map.isStyleLoaded()) addLayers(map)
-  else map.once('load', () => addLayers(map))
+  onEachStyle(map, () => addLayers(map))
   const highlight = leftColumn.highlight
   highlight.onClear(() => showOnly(map, NOTHING, NOTHING))
   onFeatureShown((feature) => {

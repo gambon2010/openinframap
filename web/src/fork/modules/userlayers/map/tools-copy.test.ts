@@ -80,6 +80,23 @@ describe('copying', () => {
     expect(tools.message).toMatch(/Already/)
   })
 
+  test('a double-click copies it once', async () => {
+    useTools([{ id: 'power_tower', zorder: 10 } as never])
+    map.found = () => [
+      {
+        layer: { id: 'power_tower' },
+        source: 'power',
+        sourceLayer: 'power_tower',
+        properties: { osm_id: 5 },
+        geometry: { type: 'Point', coordinates: [3, 4] }
+      } as never
+    ]
+    tools.setTool({ mode: 'copy' })
+    map.emit('click', at(3, 4))
+    await click(3, 4)
+    expect(items()).toHaveLength(1)
+  })
+
   test('Shift + drag copies everything in the box, each once', async () => {
     useTools([{ id: 'power_tower', zorder: 10 } as never])
     const tower = (id: number) =>

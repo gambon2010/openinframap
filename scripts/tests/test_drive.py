@@ -81,7 +81,11 @@ def test_the_next_start_only_starts(drive):
 
 
 def test_an_updated_drive_replaces_the_database_and_keeps_my_layers(drive):
-    db = {"restored_export": "an older export", "count(*) FROM userdata.save": "3"}
+    db = {
+        "restored_export": "an older export",
+        "to_regclass('userdata.app_user') IS NOT NULL": "t",
+        "count(*) FROM userdata.save": "3",
+    }
     result = drive.run(RUN, "--yes", FAKE_DB_EXISTS="1", FAKE_DB_ANSWERS=answers(**db))
     assert result.returncode == 0, result.stderr + result.stdout
     assert drive.docker_calls("pg_dump", "userdata")

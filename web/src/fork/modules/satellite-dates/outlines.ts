@@ -2,6 +2,7 @@
 // the one it's on, and the one under the pointer while a new place is chosen.
 import type { GeoJSONSource, Map } from 'maplibre-gl'
 import type { Feature, FeatureCollection, Polygon } from 'geojson'
+import { hasStyle } from '../../core/map-style.ts'
 import { mapMode } from '../../services/map-mode.ts'
 import { type Area, areaAround, areaName, areaNamed, cornersOf } from './squares.ts'
 import type { SavedPlaces } from './places.ts'
@@ -61,7 +62,7 @@ export class Outlines {
   }
 
   private draw() {
-    if (!this.map.isStyleLoaded() && !this.map.getSource(OUTLINES)) return
+    if (!hasStyle(this.map)) return
     this.addLayer()
     this.map.getSource<GeoJSONSource>(OUTLINES)?.setData(this.outlines())
   }

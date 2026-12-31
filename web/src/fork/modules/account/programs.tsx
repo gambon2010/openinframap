@@ -5,6 +5,7 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { AI_ACCESS_URL, AI_ACCESS_URL_IN_CONTAINERS } from '../../config.ts'
 import { t } from '../../core/i18n.ts'
 import { askToConfirm } from '../../ui/ask.tsx'
+import { CopyButton } from '../../ui/copy-button.tsx'
 import { showModal } from '../../ui/modal.tsx'
 import { call } from './api.ts'
 
@@ -191,19 +192,12 @@ function KeyShown({ made }: { made: MadeKey }) {
 }
 
 function CopyLine({ label, text }: { label: string; text: string }) {
-  const [copied, setCopied] = useState(false)
   return (
     <label className="oim-copy-line">
       {label}
       <span>
         <input type="text" readOnly value={text} onFocus={(event) => event.target.select()} />
-        <button
-          type="button"
-          className="oim-button"
-          onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}
-        >
-          {copied ? t('programs.copied', 'Copied') : t('programs.copy', 'Copy')}
-        </button>
+        <CopyButton text={text}>{t('programs.copy', 'Copy')}</CopyButton>
       </span>
     </label>
   )

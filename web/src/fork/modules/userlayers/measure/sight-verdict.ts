@@ -33,6 +33,13 @@ export function sightVerdict(result: SightResult, settings: SightSettings): stri
   return said ? `${by} (${said})` : by
 }
 
+/** Why there's no verdict: the backend out of reach (`result` null), or no terrain there. */
+export function noVerdict(result: SightResult | null): string {
+  return result
+    ? t('userlayers.sight-unknown', 'No terrain here: no answer.')
+    : t('userlayers.sight-unanswered', "The server didn't answer.")
+}
+
 /** The map's mark where the target is first hidden: "Trees 15 m", "Building 12 m",
  * "Ground". */
 export function sightBlockLabel(result: SightResult): string {

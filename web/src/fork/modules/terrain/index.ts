@@ -6,6 +6,7 @@
 import type { Map, RasterDEMSourceSpecification } from 'maplibre-gl'
 import { Layer, LayerGroup } from '@russss/maplibregl-layer-switcher'
 import { t } from '../../core/i18n.ts'
+import { onEachStyle } from '../../core/map-style.ts'
 import { CONTOURS_URL, TERRAIN_URL } from '../../config.ts'
 import {
   HILLSHADE_SWITCHER_ID,
@@ -118,9 +119,7 @@ const terrain: ForkModule = {
 
   init: ({ map }) => {
     const apply = () => place(map)
-    map.on('style.load', apply)
-    if (map.isStyleLoaded()) apply()
-    else map.once('load', apply)
+    onEachStyle(map, apply)
     background.onChange(apply)
     followBackground(map, HILLSHADE_LAYER, 'hillshade-exaggeration', STRENGTH)
     followBackground(map, HILLSHADE_LAYER, 'hillshade-illumination-direction', LIGHT_DIRECTIONS)

@@ -32,6 +32,7 @@ import { NOTE_MARK_LAYERS, drawNotes } from './note-layers.ts'
 import { ReachPictures } from '../radio/reach-pictures.ts'
 import { STATUS_MARK_LAYERS, drawStatuses } from './status-layers.ts'
 import { overlayLayers } from './overlay-layers.ts'
+import { hasStyle } from '../../../core/map-style.ts'
 import { graphicsLibrary } from '../graphics/graphics.ts'
 import { mapScale, zoomForScale } from '../../../core/geo.ts'
 import { DRAFT, GHOST, OTHERS, SELECTION } from './render.constants.ts'
@@ -144,10 +145,8 @@ export class Renderer {
   async render(all: Map<string, UserLayer>, hidden: Set<string>) {
     const layers = onlyThere(all, this.isThere)
     this.last = { layers, hidden }
-    if (!this.map.isStyleLoaded()) {
-      this.renderWhenLoaded(layers, hidden)
-      return
-    }
+    // Drawn once the style is there (style.load, above).
+    if (!hasStyle(this.map)) return
     await this.loadImages(layers)
     // Something newer is being drawn.
     if (this.last?.layers !== layers) return
@@ -164,13 +163,6 @@ export class Renderer {
     this.drawOthers()
     this.renderMeasures()
     await this.renderGraphics()
-  }
-
-  /** Drawn once the style is loaded, unless something newer is by then. */
-  private renderWhenLoaded(layers: Map<string, UserLayer>, hidden: Set<string>) {
-    this.map.once('idle', () => {
-      if (this.last?.layers === layers) void this.render(layers, hidden)
-    })
   }
 
   /** The images the items need, added before the items are drawn. The layers can

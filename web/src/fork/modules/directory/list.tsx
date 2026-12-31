@@ -8,7 +8,7 @@ import { makeLayer } from '../../services/requests.ts'
 import { tell } from '../../ui/ask.tsx'
 import { Select } from '../../ui/form.tsx'
 import { useLoaded } from '../../ui/react/use-loaded.ts'
-import { type FoundResult, type Page, askPage, directoryUrl } from './backend.ts'
+import { type FoundResult, type Page, askPage, directoryUrl, problemText } from './backend.ts'
 import { openFound } from './clicks.ts'
 import { MOST_COPIED, MOST_IN_FILE, PER_PAGE } from './directory.constants.ts'
 import type { Filters } from './filters.ts'
@@ -47,7 +47,9 @@ export function ResultList({ directory, map, view, filters }: ListProps) {
           </button>
         </p>
       )}
-      {page ? (
+      {typeof page === 'string' && <p className="oim-directory-note">{page}</p>}
+      {page === null && <Listing />}
+      {page !== null && typeof page !== 'string' && (
         <>
           <ul className="oim-directory-list">
             {page.results.map((result) => (
@@ -56,14 +58,18 @@ export function ResultList({ directory, map, view, filters }: ListProps) {
           </ul>
           <Pages directory={directory} page={view.page} count={page.count} />
         </>
-      ) : (
-        <p className="oim-directory-note">
-          <span className="oim-spinner" />
-          {t('directory.listing', 'Listing…')}
-        </p>
       )}
       <Exports directory={directory} filters={filters} />
     </>
+  )
+}
+
+function Listing() {
+  return (
+    <p className="oim-directory-note">
+      <span className="oim-spinner" />
+      {t('directory.listing', 'Listing…')}
+    </p>
   )
 }
 
@@ -72,9 +78,9 @@ interface Question {
   view: Record<string, string>
 }
 
-/** A page of the list; an empty one when the backend is out of reach. */
-const pageOf = ({ filters, view }: Question): Promise<Page> =>
-  askPage(filters, view).catch(() => ({ count: 0, results: [] }))
+/** A page of the list, or why there's none. */
+const pageOf = ({ filters, view }: Question): Promise<Page | string> =>
+  askPage(filters, view).catch(problemText)
 
 /** The list's view as the backend takes it; the nearest are those near the map's middle
  * when it's asked. */
@@ -230,9 +236,9 @@ function Exports({ directory, filters }: { directory: Directory; filters: Filter
 }
 
 async function copyToLayer(filters: Filters, name: string) {
-  const page = await askPage(filters, { size: String(MOST_COPIED) }).catch(() => null)
-  if (!page) {
-    void tell(t('directory.out-of-reach', 'The backend doesn’t answer.'))
+  const page = await askPage(filters, { size: String(MOST_COPIED) }).catch(problemText)
+  if (typeof page === 'string') {
+    void tell(page)
     return
   }
   makeLayer.ask({ name, points: page.results.map(pointOf) })

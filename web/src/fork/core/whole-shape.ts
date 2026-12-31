@@ -38,11 +38,13 @@ export function wholeShape(query: string): Promise<WholeShape | null> {
 async function ask(query: string): Promise<WholeShape | null> {
   try {
     const response = await fetch(`/background/whole?${query}`)
-    if (!response.ok) return null
+    if (response.status === 404) return null
+    if (!response.ok) throw new Error(response.statusText)
     const { geometry, properties } = await response.json()
     return { geometry, length: properties.length_m }
   } catch {
-    // Offline from the backend: what's on screen stays lit.
+    // Offline from the backend: what's on screen stays lit; asked again the next time.
+    last = undefined
     return null
   }
 }

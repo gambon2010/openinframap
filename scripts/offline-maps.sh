@@ -12,9 +12,8 @@ set -euo pipefail
 # 10 m, aerial photos (8 to 60 cm) where a country publishes them, and the
 # background map, with sizes: only what isn't there yet and makes sense. Downloads
 # into data/map/offline-maps/ and points the map at everything there (Settings →
-# Background). Your map data and your own layers are left as they are; the
-# frontend needs a restart to show new imagery. A download stopped half-way goes
-# on with Resume.
+# Background). Your map data and your own layers are left as they are. A download
+# stopped half-way goes on with Resume.
 #
 # Without questions: uv run --project scripts scripts/offline-maps.py maps --source ID --yes
 # (--help lists the sources and options); start.sh then shows it on the map.
@@ -26,7 +25,7 @@ cd "$REPO_ROOT"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        -h|--help)  sed -n '4,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help)  sed -n '4,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *)          die "Unknown option: $1" ;;
     esac
 done
@@ -49,5 +48,4 @@ scripts_python "$REPO_ROOT/scripts/offline-maps.py" maps --maps-dir "$OFFLINE_MA
 select_basemap
 download_offline_maps
 echo ""
-ok "Done. Restart the frontend (Ctrl+C in its window, then bash scripts/start.sh) and"
-info "turn it on in Settings → Background."
+ok "Done. Reload the map's page, and turn it on in Settings → Background."

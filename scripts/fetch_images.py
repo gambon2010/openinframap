@@ -259,9 +259,10 @@ def image_of(entity: dict) -> str | None:
     if "P18" not in claims:
         return None
     snak = claims["P18"][0]["mainsnak"]
-    return (
-        snak["datavalue"]["value"] if snak.get("datatype") == "commonsMedia" else None
-    )
+    if snak.get("datatype") != "commonsMedia" or "datavalue" not in snak:
+        # Without a value: Wikidata says there's no image, or that it isn't known.
+        return None
+    return snak["datavalue"]["value"]
 
 
 def step_entities(

@@ -20,6 +20,7 @@ import netsafe
 
 from . import docker, railways, taxiways, terrain, transit, ui
 from .basemap import make_basemap
+from .osm_extract import is_cut_out
 from .pmtiles import dry_run_size, read_header
 from .sources import SOURCES
 
@@ -228,9 +229,9 @@ def make_zoomed_out(folder: Path, area: str) -> None:
     cut out of its OpenStreetMap extract first (railways.py, taxiways.py), then all made in the backend's image
     (its pmtiles, shapely and osmium packages; France: 17 min), as root (the image's
     Python is root's); then its trams' and metros' lanes (transit.py, 7 min)."""
-    if not railways.railways_of(folder, area).exists():
+    if not is_cut_out(area, railways.railways_of(folder, area)):
         railways.make_railways(folder, area)
-    if not taxiways.taxiways_of(folder, area).exists():
+    if not is_cut_out(area, taxiways.taxiways_of(folder, area)):
         taxiways.make_taxiways(folder, area)
     docker.run_backend_module("zoomed_out", folder, area)
     transit.make_transit(folder, area)

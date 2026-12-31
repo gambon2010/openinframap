@@ -50,6 +50,8 @@ class Details {
   highlight: FeatureHighlight
   // The feature whose details are shown (source + osm_id), to deselect it on a second click.
   selected: string | null = null
+  // The latest card asked for: one that takes longer to come doesn't replace a newer one.
+  private latest = 0
 
   constructor(ctx: ForkContext) {
     this.map = ctx.map
@@ -57,6 +59,7 @@ class Details {
     this.panel = leftColumn.details
     this.highlight = leftColumn.highlight
 
+    this.panel.onShow(() => this.latest++)
     // A circuit opened from the details ("View") shows below them.
     circuitBelowDetails(ctx.circuitInspector, this.panel)
     document.addEventListener('keydown', (e) => {
@@ -92,7 +95,9 @@ class Details {
   /** Show a feature's details in the side panel and highlight it. */
   async show(feature: MapGeoJSONFeature) {
     const key = this.keyOf(feature)
+    const isLatest = this.begin()
     const content = await this.contentOf(feature)
+    if (!isLatest()) return
     const highlight = this.highlight
     // Show the panel first: replacing the previous details runs their close
     // callback, which clears the previous highlight.
@@ -103,6 +108,12 @@ class Details {
     this.selected = key
     highlight.showFeature(feature)
     featureShown(feature)
+  }
+
+  /** A card is asked for: whether it still is the latest, once it can be shown. */
+  private begin(): () => boolean {
+    const asked = ++this.latest
+    return () => asked === this.latest
   }
 
   /** A module's card for the feature, else upstream's details. */
@@ -138,9 +149,10 @@ class Details {
         )
       return candidates[0] || null
     }
+    const isLatest = this.begin()
     let done = false
     const open = () => {
-      if (done) return
+      if (done || !isLatest()) return
       done = true
       const feature = found()
       if (feature) {
@@ -262,7 +274,7 @@ interface PoiCardProps {
  * phone and website (those given; kept offline with the data). */
 function PoiCard({ name, description, details }: PoiCardProps) {
   const website = details.website && (
-    <a href={details.website} target="_blank" rel="noopener noreferrer">
+    <a href={webAddress(details.website)} target="_blank" rel="noopener noreferrer">
       {details.website}
     </a>
   )
@@ -274,6 +286,11 @@ function PoiCard({ name, description, details }: PoiCardProps) {
     [t('details.poi.website', 'Website'), website]
   ]
   return <DetailsCard title={name} rows={rows} />
+}
+
+/** A website as a link: some are given without "https://", and would open on the map's own. */
+export function webAddress(given: string): string {
+  return /^https?:\/\//i.test(given) ? given : `https://${given}`
 }
 
 let details: Details | undefined

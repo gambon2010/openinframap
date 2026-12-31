@@ -70,6 +70,9 @@ def test_small_helpers():
     image = {"mainsnak": {"datatype": "commonsMedia", "datavalue": {"value": "A.jpg"}}}
     assert fi.image_of({"claims": {"P18": [image]}}) == "A.jpg"
     assert fi.image_of({"claims": {}}) is None
+    # Wikidata's "no value".
+    unknown = {"mainsnak": {"snaktype": "novalue", "datatype": "commonsMedia"}}
+    assert fi.image_of({"claims": {"P18": [unknown]}}) is None
 
 
 def test_part_of_references_not_cached_yet():

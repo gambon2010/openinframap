@@ -19,25 +19,24 @@ function Modal({ title, onClose, children, className }: ModalProps) {
     if (!backdrop.current?.contains(document.activeElement)) backdrop.current?.focus()
   }, [])
   // A button that went away once clicked takes the focus with it: the keys then go to the
-  // page, and Escape still closes the window in front.
+  // page, but are still for the window in front.
   useEffect(() => {
-    const closeWithoutFocus = (event: globalThis.KeyboardEvent) => {
+    const keysWithoutFocus = (event: globalThis.KeyboardEvent) => {
       const inFront = [...document.querySelectorAll('.oim-modal-backdrop')].at(-1)
-      if (event.key !== 'Escape' || event.target !== document.body || inFront !== backdrop.current) return
+      if (event.target !== document.body || inFront !== backdrop.current) return
       event.stopPropagation()
-      onClose()
+      if (event.key === 'Escape') onClose()
     }
-    document.addEventListener('keydown', closeWithoutFocus, { capture: true })
-    return () => document.removeEventListener('keydown', closeWithoutFocus, { capture: true })
+    document.addEventListener('keydown', keysWithoutFocus, { capture: true })
+    return () => document.removeEventListener('keydown', keysWithoutFocus, { capture: true })
   }, [onClose])
   const closeBeside = (event: MouseEvent) => {
     if (event.target === event.currentTarget) onClose()
   }
-  const closeOnEscape = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape') return
-    // Only the window: the map's tool and selection stay.
+  const keepKeys = (event: KeyboardEvent) => {
+    // Only for the window: Delete or a tool's letter would act on the map behind it.
     event.stopPropagation()
-    onClose()
+    if (event.key === 'Escape') onClose()
   }
   return (
     <div
@@ -45,7 +44,7 @@ function Modal({ title, onClose, children, className }: ModalProps) {
       ref={backdrop}
       tabIndex={-1}
       onClick={closeBeside}
-      onKeyDown={closeOnEscape}
+      onKeyDown={keepKeys}
     >
       <Panel className={clsx('oim-modal', className)} title={title} onClose={onClose}>
         {children}

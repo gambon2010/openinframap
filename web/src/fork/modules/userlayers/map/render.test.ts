@@ -33,9 +33,9 @@ function fakeMap(loaded = true) {
   const map = {
     images: new Set<string>(),
     loaded,
-    isStyleLoaded: () => map.loaded,
+    // Tiles still loading.
+    isStyleLoaded: () => false,
     on: (event: string, run: () => void) => (handlers[event] ??= []).push(run),
-    once: (event: string, run: () => void) => (handlers[event] ??= []).push(run),
     fire: (event: string) => handlers[event]?.forEach((run) => run()),
     hasImage: (name: string) => map.images.has(name),
     getImage: () => null,
@@ -56,7 +56,7 @@ function fakeMap(loaded = true) {
     },
     setLayerZoomRange: () => {},
     setFilter: () => {},
-    getStyle: () => ({ layers: [...layers], sources: { ...sources } }),
+    getStyle: () => (map.loaded ? { layers: [...layers], sources: { ...sources } } : undefined),
     getZoom: () => 12,
     getCenter: () => ({ lat: 48.5, lng: 7.5 }),
     getBounds: () => ({ getWest: () => 7, getSouth: () => 48, getEast: () => 8, getNorth: () => 49 })
@@ -198,12 +198,12 @@ describe('drawing My layers', () => {
     expect(ids(layers, 'user_A__')).toEqual([])
   })
 
-  test('the style not loaded yet: drawn once the map is idle', async () => {
+  test('the style not there yet: drawn once it is', async () => {
     const { drawer, map, sources } = renderer(false)
     await drawer.render(layersOf(layer('A', [marker('m1')])), new Set())
     expect(sources['user_A']).toBeUndefined()
     map.loaded = true
-    map.fire('idle')
+    map.fire('style.load')
     await vi.waitFor(() => expect(sources['user_A']).toBeDefined())
   })
 

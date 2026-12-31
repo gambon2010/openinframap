@@ -7,6 +7,7 @@
 // Tal": OSM's place=locality, the cadastre's lieux-dits, dozens per village, which
 // the background map files with towns as kind_detail "locality") are never shown.
 import { FilterSpecification, Map } from 'maplibre-gl'
+import { onEachStyle } from '../../core/map-style.ts'
 
 /** Towns, villages and hamlets; not field names. */
 const LOCALITY_FILTER = [
@@ -27,6 +28,5 @@ export function placeLabelZooms(map: Map) {
     }
     if (map.getLayer('label_places_locality')) map.setFilter('label_places_locality', LOCALITY_FILTER)
   }
-  map.on('style.load', apply)
-  if (map.isStyleLoaded()) apply()
+  onEachStyle(map, apply)
 }

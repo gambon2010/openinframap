@@ -1,7 +1,10 @@
-import { beforeEach, describe, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { recentSearches, rememberSearch } from './recent.ts'
 import { RECENT_KEY, RECENT_MAX } from './search.constants.ts'
 import type { SearchResult } from '../../../search/search.ts'
+
+const account = vi.hoisted(() => ({ name: 'ann' }))
+vi.mock('../../services/account.ts', () => ({ lastAccount: () => account.name }))
 
 const picked = (name: string, longitude = 7.49): SearchResult => ({
   name,
@@ -11,7 +14,16 @@ const picked = (name: string, longitude = 7.49): SearchResult => ({
 })
 
 describe('recent searches', () => {
-  beforeEach(() => localStorage.removeItem(RECENT_KEY))
+  beforeEach(() => {
+    localStorage.clear()
+    account.name = 'ann'
+  })
+
+  test('another account in the same browser has its own', () => {
+    rememberSearch(picked('Molsheim'))
+    account.name = 'bob'
+    expect(recentSearches()).toEqual([])
+  })
 
   test('the latest first; picking one again moves it up, not twice', () => {
     rememberSearch(picked('Molsheim'))
@@ -34,7 +46,7 @@ describe('recent searches', () => {
 
   test('nothing stored, or something broken: none', () => {
     expect(recentSearches()).toEqual([])
-    localStorage.setItem(RECENT_KEY, '{"not": "a list"}')
+    localStorage.setItem(`${RECENT_KEY}.ann`, '{"not": "a list"}')
     expect(recentSearches()).toEqual([])
   })
 })

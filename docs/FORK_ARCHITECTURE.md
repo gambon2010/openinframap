@@ -33,7 +33,10 @@ core/      no UI, imported by anything: i18n.ts (t()), changes.ts (Changes: what
            geo.ts (metres per pixel, degrees/radians), math.ts (clamp), colour.ts
            (hex colours), tile-zooms.ts (vector tiles show half a zoom early: where
            hand-overs between layers go), map-style.ts (geometry-type filters; clickableArea and hitLine:
-           areas clickable inside, thin lines easy to click), storage.ts (this
+           areas clickable inside, thin lines easy to click; hasStyle and onEachStyle:
+           what's added to the map's style, now and on each new one; not MapLibre's
+           isStyleLoaded, false whenever tiles load), load-once.ts (something fetched
+           when first needed and kept, asked again after a failure), storage.ts (this
            browser's storage, read and written safely), retry.ts (how long to wait
            before asking a server again), author.ts, map-data.ts,
            buildings.ts (the background map's buildings: their layer, a building's
@@ -53,7 +56,7 @@ ui/        shared building blocks you see: dock (right), left column, details
            the tooltip, the right-click menu (context-menu.tsx: contextMenuHandlers),
            fade.ts (data layers fading in and out as their entry is ticked),
            line icons (icons.tsx: the eye, the map's buttons), chips on or off
-           (chip.tsx), a form's rows and controls (form.tsx), the key's checkboxes
+           (chip.tsx), a button copying a text (copy-button.tsx), a form's rows and controls (form.tsx), the key's checkboxes
            and its rows on prints (key/; counted-groups.ts: a group's count of the
            kinds the key shows), a building's floors (floor-chips.tsx);
            react/: where React meets the page (below)
@@ -613,7 +616,7 @@ filter and the schema fingerprint builds and exports carry.
   - `db`: `SCHEMA_FILES`, the SQL steps in order, by name (`schema_file`: upstream's
     in `schema/`, the fork's in `schema/fork/`), `run_schema` (with each step's
     label), `schema_hash` (the fingerprint exports carry), and what building and
-    importing share: `fresh_database` (My layers and extra data kept),
+    importing share: `fresh_database` (My layers, the accounts and extra data kept),
     `put_back_my_layers`, `restart_map_services`;
   - `restore`: `restore_export`, an export into a fresh database, and which one it was
     (`restored_export`, noted last: absent after a restore stopped halfway);

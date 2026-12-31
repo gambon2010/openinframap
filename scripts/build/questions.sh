@@ -146,7 +146,8 @@ confirm_replacing_database() {
     ask_yes_no "Delete the existing database and continue?" y || die "Aborted — nothing was changed."
     # Its extra data (not from OSM) is saved first and kept for its region.
     EXISTING_REGION_ID=$(build_info region_id)
-    EXISTING_EXTRA=$(extra_feature_count)
+    EXISTING_EXTRA=$(extra_feature_count) \
+        || die "The database didn't say what it holds — nothing was changed. Run this again."
 }
 
 # Country boundaries (EEZ), and caching Wikidata images at the end.

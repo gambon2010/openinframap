@@ -7,6 +7,7 @@
 
 import { graphicKey, labelLanguage, plainLabel } from './labels.ts'
 import { toRadians } from '../../../core/geo.ts'
+import { loadOnce } from '../../../core/load-once.ts'
 import type { C5Ren, PointCount, LonLat, GraphicInput } from './graphics.types.ts'
 import {
   BEYOND_C,
@@ -15,20 +16,16 @@ import {
   SQUARE
 } from './graphics.constants.ts'
 
-let library: Promise<C5Ren> | undefined
-
 /** The renderer once loaded (null before): for what has to be answered at once. */
 let ready: C5Ren | null = null
 
 /** The renderer, loaded once. */
-export function graphicsLibrary(): Promise<C5Ren> {
-  library ??= import('@armyc2.c5isr.renderer/mil-sym-ts-web').then(async (lib) => {
-    await lib.initialize()
-    ready = lib
-    return lib
-  })
-  return library
-}
+export const graphicsLibrary = loadOnce(async (): Promise<C5Ren> => {
+  const lib = await import('@armyc2.c5isr.renderer/mil-sym-ts-web')
+  await lib.initialize()
+  ready = lib
+  return lib
+})
 
 /** Whether the renderer has loaded. */
 export function graphicsReady(): boolean {

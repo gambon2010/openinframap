@@ -4,11 +4,12 @@
 # Sourced by common.sh.
 
 # How many extra-data features the database holds (0 if none or no extra schema).
+# Fails when the database doesn't answer.
 extra_feature_count() {
     local n
     n=$(db_query "SELECT CASE WHEN to_regclass('extra.source') IS NULL THEN 0
-                         ELSE (SELECT coalesce(sum(features), 0) FROM extra.source) END")
-    echo "${n:-0}"
+                         ELSE (SELECT coalesce(sum(features), 0) FROM extra.source) END") || return
+    echo "$n"
 }
 
 # One line describing the extra data in the database, e.g. for export manifests.

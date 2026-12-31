@@ -11,7 +11,7 @@ export const SETTINGS_ORDER = 80
 export const FIT_PADDING = 60
 export const FIT_MAX_ZOOM = 17
 
-/** Recent searches (recent.ts): this browser's storage key, and how many are kept. */
+/** Recent searches (recent.ts): this browser's storage key (the account's name after it), and how many are kept. */
 export const RECENT_KEY = 'oim.search.recent'
 export const RECENT_MAX = 10
 
