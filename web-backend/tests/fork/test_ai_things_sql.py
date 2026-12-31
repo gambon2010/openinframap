@@ -43,6 +43,10 @@ INSERT INTO extra.commune
         ('38544', 'Vienne', 45.52, 4.87), ('86194', 'Poitiers', 46.58, 0.34),
         ('01001', 'Saint-Denis', 46.0, 5.3),
         ('93066', 'Saint-Denis', 48.93, 2.35)) AS c (code, name, lat, lon);
+CREATE TABLE landmark (kind text, name text, metres real, geometry geometry(Point, 3857));
+INSERT INTO landmark VALUES
+    ('peak', 'Donon', 1009, at(48.65, 7.75)), ('peak', 'Champ du Feu', 1099, at(48.62, 7.49)),
+    ('tower', 'Phare', 60, at(48.62, 7.49));
 CREATE TABLE poi_kind_word (what text, fr text, en text);
 CREATE TABLE site_kind_word (kind text, fr text, en text);
 CREATE TABLE extra.radio_service_word (service text, fr text, en text);
@@ -108,6 +112,16 @@ def test_only_this_voltage_or_these_words():
             pylon = next(kind for kind in MAP_KINDS if kind.name == "pylon")
             with pytest.raises(Refused, match="no voltage"):
                 await things.around(db, things.Wanted([pylon], place, min_kv=63))
+
+    asyncio.run(run())
+
+
+def test_the_highest_peaks_first():
+    async def run():
+        async with database() as db:
+            peak = next(kind for kind in MAP_KINDS if kind.name == "peak")
+            found = await things.around(db, things.Wanted([peak], await area_named(db, "67")))
+            assert names(found) == ["Champ du Feu", "Donon"]
 
     asyncio.run(run())
 

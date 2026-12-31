@@ -15,12 +15,14 @@ from .refusal import Refused
 # What `around` says of each thing, when it has it: the rest is `details`'.
 SHORT = (
     "name kind what type voltage output source operator operators services use goods tenants "
-    "substance metres town commune address"
+    "substance metres town commune address category"
 ).split()
 # Of no use to a model: the tables' own numbers, words kept for searching, the map's zooms.
 INTERNAL = set("id geometry from_zoom importance name_plain name_town kind_town first_part".split())
 # The things `details` tells of each kind.
 MOST_OF_A_KIND = 3
+# The columns that hold what's known under names of its own.
+NESTED = ("tags", "details")
 # The commonest kinds of site, and of point of interest, that a count of everything lists.
 MOST_OWN_KINDS = 40
 WIKIPEDIAS = ("frwiki", "enwiki")
@@ -43,7 +45,7 @@ class Wanted:
 
 
 async def around(database: AsyncConnection, wanted: Wanted) -> dict:
-    """How many there are, and the nearest (without a centre: by name)."""
+    """How many there are, and the nearest (without a centre: by name, or the highest)."""
     total, found = 0, []
     for kind in wanted.kinds:
         count, rows = await things(database, kind, wanted)
@@ -74,7 +76,7 @@ async def things(database: AsyncConnection, kind: Kind, wanted: Wanted) -> tuple
     if wanted.words:
         conditions.append("unaccent((to_jsonb(t) - 'geometry')::text) ILIKE '%' || unaccent(:words) || '%'")
         parameters["words"] = wanted.words
-    away, order = "NULL::float", "NULLIF(to_jsonb(t)->>'name', '')"
+    away, order = "NULL::float", kind.order
     if wanted.centre:
         order = "away"
         parameters["lat"], parameters["lon"] = wanted.centre
@@ -128,9 +130,10 @@ async def counts(database: AsyncConnection, place: Place) -> dict:
 
 
 def about(row: Any) -> dict:
-    """What's known of a thing, its OpenStreetMap tags with the rest."""
-    known = {**row.about, **(row.about.get("tags") or {})}
-    known.pop("tags", None)
+    """What's known of a thing, its OpenStreetMap tags and official details with the rest."""
+    known = dict(row.about)
+    for more in NESTED:
+        known |= known.pop(more, None) or {}
     return {
         key: value for key, value in known.items() if key not in INTERNAL and value not in (None, "", [], {})
     }

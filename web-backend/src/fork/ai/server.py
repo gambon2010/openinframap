@@ -115,10 +115,16 @@ def result_said(result: dict) -> dict:
     return said
 
 
+DEPOT_USES = (
+    "food, food_cold, drinks, supermarket, farming, medical, dangerous, vehicles, technology, building, "
+    "home, clothes, paper, parcels, factory, general, unknown"
+)
+NEAR = 5.0
 AROUND = f"""What is around a point (lat, lon, km) or in a French commune or département (area: "Bas-Rhin",
-"Molsheim"): the total and the nearest. Without `kind`: how many there are of each kind. Kinds: {KIND_NAMES};
-or a word like hospital, bakery, gendarmerie. min_kv: only this voltage or more. words: only those with
-this word in what's known of them ("nuclear", "wind", "RTE", "food")."""
+"Molsheim"): the total, and the nearest (in an area: by name; peaks and towers: the highest first).
+Without `kind`: how many there are of each kind. Kinds: {KIND_NAMES}; or a word like hospital, bakery,
+gendarmerie. min_kv: only this voltage or more. words: only those with this word in what's known of them
+("nuclear", "wind", "RTE", "seveso_high"); for depots, what they're for: {DEPOT_USES}."""
 
 
 @tool("may_read", AROUND)
@@ -126,7 +132,7 @@ async def around(
     context: Context,
     lat: Lat | None = None,
     lon: Lon | None = None,
-    km: Annotated[float, Field(gt=0, le=MOST_KM)] = 5,
+    km: Annotated[float | None, Field(gt=0, le=MOST_KM)] = None,
     area: str | None = None,
     kind: str | None = None,
     min_kv: float | None = None,
@@ -135,10 +141,12 @@ async def around(
 ) -> Any:
     database = database_of(context)
     centre = (lat, lon) if lat is not None and lon is not None else None
+    if area and km:
+        raise Refused("km goes with lat and lon, not with an area: find gives a town's.")
     if area:
         place = await area_named(database, area)
     elif centre:
-        place = circle(centre, km)
+        place = circle(centre, km or NEAR)
     else:
         raise Refused("Give lat and lon, or an area.")
     if kind is None:
@@ -172,7 +180,8 @@ async def terrain(
     target_metres: Annotated[float, Field(ge=0, le=1000)] = 0,
 ) -> Any:
     """The ground's altitude at a point. With to_lat and to_lon: whether the second point is seen from
-    the first, over the terrain, trees and buildings; eye_metres and target_metres: heights above ground."""
+    the first, over the terrain, trees and buildings; eye_metres and target_metres: how high
+    above the ground there (a person 2, a roof 10), never an altitude: the ground's is known."""
     altitude = await run_in_threadpool(elevations.elevation, lon, lat)
     answer: dict[str, Any] = {"altitude": rounded(altitude)}
     if to_lat is None or to_lon is None:

@@ -56,8 +56,12 @@ shows the program's name. Then the existing rules do the work:
 
 1. **Reading** (done 2026-12-31): the key (a migration of its own, `/mcp` opened only by a key), `find`, `around`, `details`,
    `terrain`. Tried from Claude Code, then from Open WebUI's container.
-2. **Trying the local model:** 20 questions with known answers, written first. **Stop and discuss** if fewer
-   than 16 are right: the tools' wording or number is then to be changed before going on.
+2. **Trying the local model** (done 2026-12-31): 20 questions with known answers, written first. **Stop and
+   discuss** if fewer than 16 are right. **Qwen (`qwen4-35b-a3b`) had 16 right.** Its four misses came from the
+   tools, each corrected: peaks sorted by name (now the highest first), a distance ignored when a town's name was
+   given (now refused, saying why), the Seveso level not in the short answers, a height above ground
+   taken for an altitude. Asked again, it had those four right too: 14 with a doubt, as it supposed how high the castle's
+   ramparts stand. 5 to 60 seconds a question.
 3. **Changing** (done 2026-12-31): `my_layers`, `change_layers`, `show`; tests that a view-only or unshared layer can't be
    touched, and that nothing is deleted without the tick.
 4. **The *AI access* screen** (done 2026-12-31), with the line to paste into each program.
@@ -67,8 +71,7 @@ shows the program's name. Then the existing rules do the work:
 ## Not checked yet
 
 - Open WebUI (0.14.3) can send a fixed key, and limit a connection to chosen users and tools: read in
-  its code by the AI project's session, not tried with a real server. First thing in step 1.
-- That its container reaches the backend (`host.containers.internal:8001`).
+  its code by the AI project's session, not tried with a real server. (Its container does reach the backend.)
 
 ## Decided (2026-12-31)
 

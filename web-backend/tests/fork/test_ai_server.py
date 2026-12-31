@@ -1,6 +1,8 @@
 """The AI programs' MCP server (ai/server.py), asked as a program asks it."""
 
 import asyncio
+import re
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -35,6 +37,12 @@ def test_the_tools_and_what_they_take():
     assert sum(len(tool.description or "") for tool in tools.values()) < 3500
 
 
+def test_the_depots_uses_are_the_maps():
+    constants = Path(__file__).parents[3] / "web/src/fork/modules/depots/depots.constants.ts"
+    listed = constants.read_text().partition("export const USES = [")[2].partition("]")[0]
+    assert set(server.DEPOT_USES.split(", ")) == set(re.findall(r"'(\w+)'", listed))
+
+
 def test_a_program_without_the_right_is_refused():
     with pytest.raises(ToolError, match="hasn't allowed"):
         asyncio.run(server.find(asked_by(may_change=True), query="Molsheim"))
@@ -49,6 +57,8 @@ def test_a_refusal_is_said_in_words(monkeypatch):
         asyncio.run(server.find(asked_by(may_read=True), query="Atlantis"))
     with pytest.raises(ToolError, match="Give lat and lon, or an area"):
         asyncio.run(server.around(asked_by(may_read=True), lat=48.5))
+    with pytest.raises(ToolError, match="km goes with lat and lon"):
+        asyncio.run(server.around(asked_by(may_read=True), area="Molsheim", km=10))
 
 
 def test_a_result_is_said_briefly():

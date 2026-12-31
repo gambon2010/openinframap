@@ -23,9 +23,12 @@ class Kind:
     srid: int = MAP_UNITS
     # SQL: its highest voltage in kV, if it has one.
     kilovolts: str | None = None
+    # SQL: which come first, when not the nearest.
+    order: str = "NULLIF(to_jsonb(t)->>'name', '')"
 
 
 POWER_LINE = "power line"
+HIGHEST = "t.metres DESC"
 
 MAP_KINDS = [
     Kind("substation", "substation", kilovolts="convert_voltage(t.voltage) / 1000"),
@@ -40,7 +43,8 @@ MAP_KINDS = [
     Kind("mast", "osm_mast"),
     Kind("radio site", "extra.radio_site"),
     Kind("amateur repeater", "extra.repeater_site"),
-    Kind("telecom building", "osm_telecom_building"),
+    Kind("telecom building", "osm_telecom_building", "t.type <> 'data_center'"),
+    Kind("data centre", "osm_telecom_building", "t.type = 'data_center'"),
     Kind("telecom cable", "osm_telecom_cable"),
     Kind("street cabinet", "osm_street_cabinet"),
     Kind("pipeline", "osm_pipeline"),
@@ -54,7 +58,9 @@ MAP_KINDS = [
     Kind("depot", "depot"),
     Kind("classified installation", "extra.facility", "t.kind = 'icpe'"),
     Kind("biomethane injection", "extra.facility", "t.kind = 'biomethane_injection'"),
-    Kind("landmark", "landmark"),
+    Kind("peak", "landmark", "t.kind IN ('peak', 'volcano')", order=HIGHEST),
+    Kind("mountain pass", "landmark", "t.kind = 'pass'", order=HIGHEST),
+    Kind("tall tower", "landmark", "t.kind NOT IN ('peak', 'volcano', 'pass')", order=HIGHEST),
 ]
 SITES = Kind("critical site", "site_feature")
 POINTS_OF_INTEREST = Kind("point of interest", "search_poi", srid=DEGREES)
