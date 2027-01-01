@@ -1,12 +1,14 @@
 -- Fork: points of interest (docs/plans/archive/poi-search.md): the named shops, restaurants,
--- offices... of osm_object (osm-objects.sql), for the search box (search_poi) and the
--- list of what's inside a building (web-backend indoor/), which leave out the same
--- things. Run after osm-objects.sql, indoor.sql and extra.sql.
+-- offices... of osm_object (osm-objects.sql), for the search box and the map's shops and
+-- services (search_poi; their families: poi-families.sql), and the list of what's inside a building (web-backend indoor/), which leave out the same
+-- things. Run after osm-objects.sql, indoor.sql, extra.sql and poi-families.sql.
 
 CREATE EXTENSION IF NOT EXISTS unaccent;
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
--- Made again from scratch: the search's table first (it reads the kinds' words).
+-- Made again from scratch: the search's table first (it reads the kinds' words), after
+-- the map's view of it.
+DROP VIEW IF EXISTS shop;
 DROP MATERIALIZED VIEW IF EXISTS search_poi;
 
 -- What a point of interest is: its first of these tags' value ("bakery", "toilets").
@@ -14,6 +16,15 @@ CREATE OR REPLACE FUNCTION oim_poi_what(tags jsonb) RETURNS text
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
     SELECT coalesce(tags ->> 'shop', tags ->> 'amenity', tags ->> 'office', tags ->> 'craft',
                     tags ->> 'healthcare', tags ->> 'tourism', tags ->> 'leisure', tags ->> 'vending')
+$$;
+
+-- "11 Boulevard du Fier"; some addresses name a place instead of a street. None for a
+-- number alone, which says nothing.
+CREATE OR REPLACE FUNCTION oim_poi_street_address(tags jsonb) RETURNS text
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+    SELECT concat_ws(' ', tags ->> 'addr:housenumber', street)
+      FROM (SELECT coalesce(tags ->> 'addr:street', tags ->> 'addr:place') AS street) s
+     WHERE street <> ''
 $$;
 
 -- Not listed nor searched: the furniture and fittings of a place, not what one goes
@@ -156,8 +167,9 @@ WITH kept AS (
        AND NOT EXISTS (SELECT 1 FROM osm_object o WHERE o.osm_id = r.osm_id AND 'poi' = ANY(o."is"))
 ), placed AS (
     SELECT k.*, w.fr, w.en,
-           coalesce((SELECT c.name FROM extra.commune c
-                      WHERE c.geometry && k.point AND ST_Intersects(c.geometry, k.point) LIMIT 1),
+           -- "67", "2A": which public holidays it has (the frontend's core/opening-hours.ts).
+           left(commune.code, 2) AS department,
+           coalesce(commune.name,
                     (SELECT p.name FROM osm_place p
                       WHERE p.type IN ('city', 'town', 'village')
                         AND ST_DWithin(p.geometry, k.point, 10000 * oim_max_stretch())
@@ -165,6 +177,8 @@ WITH kept AS (
                       ORDER BY p.geometry <-> k.point LIMIT 1)) AS town,
            i.levels AS floor, b.name AS building
       FROM kept k
+      LEFT JOIN LATERAL (SELECT c.name, c.code FROM extra.commune c
+                          WHERE c.geometry && k.point AND ST_Intersects(c.geometry, k.point) LIMIT 1) commune ON true
       LEFT JOIN poi_kind_word w ON w.what = k.what
       LEFT JOIN osm_indoor i ON i.osm_id = k.osm_id AND i.level_given
       LEFT JOIN osm_building_name b ON b.building_id = i.building_id
@@ -172,11 +186,27 @@ WITH kept AS (
 )
 SELECT row_number() OVER () AS id, osm_id, name, what, fr, en, town, floor, building,
        -- Its card's details (only these: the tags whole were half the table).
-       nullif(concat_ws(', ', nullif(concat_ws(' ', tags ->> 'addr:housenumber', tags ->> 'addr:street'), ''),
+       nullif(concat_ws(', ', oim_poi_street_address(tags),
                               nullif(concat_ws(' ', tags ->> 'addr:postcode', tags ->> 'addr:city'), '')), '') AS address,
        tags ->> 'opening_hours' AS opening_hours,
        coalesce(tags ->> 'phone', tags ->> 'contact:phone') AS phone,
-       coalesce(tags ->> 'website', tags ->> 'contact:website') AS website,
+       coalesce(tags ->> 'website', tags ->> 'contact:website', tags ->> 'url') AS website,
+       department,
+       -- When someone last looked that the hours are right; a general check of the
+       -- place counts too. Only whole dates.
+       substring(coalesce(tags ->> 'check_date:opening_hours', tags ->> 'check_date')
+                 FROM '^\d{4}-\d{2}-\d{2}$') AS hours_checked,
+       tags ->> 'cuisine' AS cuisine,
+       tags ->> 'takeaway' AS takeaway,
+       tags ->> 'delivery' AS delivery,
+       tags ->> 'outdoor_seating' AS outdoor_seating,
+       tags ->> 'wheelchair' AS wheelchair,
+       tags ->> 'internet_access' AS internet_access,
+       tags ->> 'payment:cash' AS cash,
+       coalesce(tags ->> 'payment:cards', tags ->> 'payment:credit_cards', tags ->> 'payment:debit_cards') AS cards,
+       oim_poi_family(what, tags) AS family,
+       -- Drawn first, from further out: those people know.
+       tags ?| ARRAY['opening_hours', 'website', 'contact:website', 'brand'] AS known,
        ST_Transform(point, 4326) AS geometry,
        lower(unaccent(name)) AS name_plain,
        lower(unaccent(name || ' ' || coalesce(town, ''))) AS name_town,
@@ -189,4 +219,18 @@ CREATE INDEX search_poi_name_words ON search_poi USING gin (name_plain gin_trgm_
 CREATE INDEX search_poi_name_town ON search_poi USING gin (name_town gin_trgm_ops);
 CREATE INDEX search_poi_kind_town ON search_poi USING gin (kind_town gin_trgm_ops);
 CREATE INDEX search_poi_geometry ON search_poi USING gist (geometry);
+-- What's inside a building (web-backend indoor/) has their details.
+CREATE INDEX search_poi_osm_id ON search_poi (osm_id);
+-- The map's tiles (the view below), in their own projection.
+CREATE INDEX search_poi_shop ON search_poi USING gist (ST_Transform(geometry, 3857)) WHERE family IS NOT NULL;
 ANALYZE search_poi;
+
+-- What the map draws as shops and services (tegola/layers.fork.yml), with all their card
+-- shows: the kind in both languages, the rest named as the search's answers are.
+CREATE VIEW shop AS
+SELECT id, osm_id, name, what, fr AS kind_fr, en AS kind_en, family, known, town, floor, building, address,
+       opening_hours, hours_checked, department, phone, website, cuisine, takeaway, delivery,
+       outdoor_seating, wheelchair, internet_access, cash, cards,
+       ST_Transform(geometry, 3857) AS geometry
+  FROM search_poi
+ WHERE family IS NOT NULL;

@@ -26,6 +26,8 @@ export interface KeyLine {
 export interface KeyPart {
   title: string
   lines: KeyLine[]
+  /** Over its lines (types.ts KeySection). */
+  filter?: ReactNode
 }
 
 /** The key, empty until upstream has built its own. */
@@ -117,7 +119,7 @@ export function withSections(parts: KeyPart[], sections: KeySection[]): KeyPart[
       const kept = into.lines.filter((line) => !section.replaces?.includes(line.name))
       into.lines = [...kept, ...lines]
     } else {
-      all.push({ title: section.title, lines })
+      all.push({ title: section.title, lines, filter: section.filter })
     }
   }
   return all

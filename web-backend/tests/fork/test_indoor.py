@@ -4,8 +4,8 @@ it stands in."""
 from shapely.geometry import Point
 
 from src.fork.background.buildings import tile_of, to_degrees
-from src.fork.indoor import level_number
-from src.fork.indoor import link
+from src.fork.indoor import inside_item, level_number, link
+from src.fork.poi_card import CARD_COLUMNS
 
 
 def test_a_piece_inside_a_building_is_in_it_one_outside_in_none():
@@ -21,6 +21,19 @@ def test_a_piece_inside_a_building_is_in_it_one_outside_in_none():
     )
     # A door on the wall is in it too.
     assert found == {1: 42, 3: 42}
+
+
+def test_a_line_has_what_its_card_shows_when_known():
+    row = {"osm_id": "n1", "name": "Paul", "what": "bakery", "lon": 7.7, "lat": 48.5}
+    row |= dict.fromkeys(CARD_COLUMNS) | {"opening_hours": "24/7"}
+    assert inside_item(row, "0") == {
+        "osm_id": "n1",
+        "name": "Paul",
+        "what": "bakery",
+        "levels": "0",
+        "at": [7.7, 48.5],
+        "details": {"opening_hours": "24/7"},
+    }
 
 
 def test_floors_written_as_people_write_them():

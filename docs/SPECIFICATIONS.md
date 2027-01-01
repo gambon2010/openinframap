@@ -374,7 +374,7 @@ How the work is organised: [FORK_ARCHITECTURE.md](./FORK_ARCHITECTURE.md) (the c
 | 10.151 | The data folders organised so that nothing needed to rebuild the data can be deleted by mistake. | ✅ 2026-12-31: `data/sources/` and `data/cache/` (`docs/plans/archive/data-folders.md`) |
 | 10.152 | Pictures from the local wiki, for the items without one here. | ✅ 2026-12-31 (354 features) |
 | 10.153 | A pass over the whole app once the plans under way are done: bugs, architecture and what could be better; a plan written and carried out for anything big. | ✅ 2026-12-31: `docs/plans/archive/app-pass.md` |
-| 10.154 | Clicking a place on the map (shop, restaurant, service) shows its opening hours, open or closed now, phone, website and the like, as Google Maps does. | 📋 plan `docs/plans/place-cards.md` (2026-12-31), awaiting approval |
+| 10.154 | Clicking a place on the map (shop, restaurant, service) shows its opening hours, open or closed now, phone, website and the like, as Google Maps does. | ✅ 2027-01-01: `modules/shops`, `ui/place-card.tsx` (`docs/plans/archive/place-cards.md`); off at first, six families, *Open now* |
 
 ## 11. Quality
 

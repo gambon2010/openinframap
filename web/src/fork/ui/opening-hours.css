@@ -1,0 +1,30 @@
+/* A place's opening hours (opening-hours.tsx): open or closed, the week unfolded under it. */
+.oim-hours-head {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.oim-hours-open {
+  color: var(--oim-success);
+  font-weight: bold;
+}
+.oim-hours-closed {
+  color: var(--oim-error);
+  font-weight: bold;
+}
+.oim-hours-week {
+  margin: 4px 0;
+  border-collapse: collapse;
+}
+.oim-hours-week .oim-hours-today {
+  font-weight: bold;
+}
+.oim-hours-note {
+  color: var(--oim-text-color-light);
+  font-size: 0.85rem;
+}

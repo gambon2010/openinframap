@@ -1,0 +1,5 @@
+/* Fork: a shop's or a service's card (place-card.tsx). A long address breaks anywhere,
+   else it runs past the card's edge. */
+.oim-place-website {
+  overflow-wrap: anywhere;
+}

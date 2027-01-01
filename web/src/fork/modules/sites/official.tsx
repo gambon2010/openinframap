@@ -6,7 +6,8 @@ import type { MapGeoJSONFeature } from 'maplibre-gl'
 import { t } from '../../core/i18n.ts'
 import type { OfficialEntry, Said } from '../../services/place-facts.ts'
 import { usePlaceFacts } from '../../ui/react/use-place-facts.ts'
-import { DetailsLine, type DetailsRow } from '../../ui/details.tsx'
+import { DetailsLine, type DetailsRow, DetailsTable } from '../../ui/details.tsx'
+import { OpeningHours } from '../../ui/opening-hours.tsx'
 import { site_category_label, site_kind_label } from './kinds.ts'
 import { SHELTER } from './shelters.ts'
 
@@ -14,14 +15,14 @@ import { SHELTER } from './shelters.ts'
 export function ContactRows({ feature }: { feature: MapGeoJSONFeature }) {
   const official = usePlaceFacts(feature)?.official
   if (!official) return null
-  const { phones, opening_hours } = official
+  const { phones, opening_hours, department } = official
   return (
     <>
       {phones.length > 0 && <DetailsLine label={t('info.phone', 'Phone')} value={<Values said={phones} />} />}
       {opening_hours.length > 0 && (
         <DetailsLine
           label={t('info.opening-hours', 'Opening hours')}
-          value={<Values said={opening_hours} />}
+          value={<OpeningHours said={opening_hours} department={department} />}
         />
       )}
     </>
@@ -40,24 +41,10 @@ export function OfficialEntries({ feature }: { feature: MapGeoJSONFeature }) {
       {entries.map((entry) => (
         <section key={entry.number}>
           <h4>{t('sites.official.entry', 'Official list ({{list}})', { list: entry.list })}</h4>
-          <Rows rows={entryRows(entry)} />
+          <DetailsTable rows={entryRows(entry)} />
         </section>
       ))}
     </>
-  )
-}
-
-function Rows({ rows }: { rows: DetailsRow[] }) {
-  const told = rows.filter(([, value]) => value)
-  if (!told.length) return null
-  return (
-    <table className="item_info">
-      <tbody>
-        {told.map(([label, value]) => (
-          <DetailsLine key={label} label={label} value={value} />
-        ))}
-      </tbody>
-    </table>
   )
 }
 

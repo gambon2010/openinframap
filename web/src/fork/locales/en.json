@@ -30,7 +30,9 @@
     "repeaters": "Amateur radio repeaters",
     "landmarks": "Landmarks",
     "small-railways": "Narrow-gauge and tourist railways",
-    "depots": "Depots and warehouses"
+    "depots": "Depots and warehouses",
+    "shops": "Shops and services",
+    "places": "Places"
   },
   "search": {
     "place": {
@@ -1732,5 +1734,58 @@
   "copy": {
     "copied": "Copied",
     "refused": "Copying refused by the browser"
+  },
+  "shops": {
+    "what": "What",
+    "family": {
+      "food": "Food shops",
+      "eat": "Eating and drinking",
+      "shop": "Other shops",
+      "service": "Services",
+      "stay": "Hotels and campsites",
+      "leisure": "Leisure and culture"
+    },
+    "open-now": "Open now (where the hours are known)"
+  },
+  "hours": {
+    "closed": "Closed",
+    "closing-soon": "Closing soon",
+    "open": "Open",
+    "day-and-night": "day and night",
+    "closes-at": "closes at {{time}}",
+    "closes-on": "closes {{day}} at {{time}}",
+    "opens-at": "opens at {{time}}",
+    "opens-tomorrow": "opens tomorrow at {{time}}",
+    "opens-on": "opens {{day}} at {{time}}",
+    "all-day": "Day and night",
+    "from": "from {{time}}",
+    "holiday": "Public holiday: hours may differ today",
+    "perhaps": "May be open",
+    "sources-differ": "The sources differ",
+    "never-checked": "No date of last check",
+    "checked": "Last checked on {{date}}"
+  },
+  "place": {
+    "hours": "Opening hours",
+    "address": "Address",
+    "phone": "Phone",
+    "website": "Website",
+    "cuisine": "Cuisine",
+    "offers": "Offers",
+    "wheelchair": "Wheelchair",
+    "payment": "Payment",
+    "takeaway-only": "takeaway only",
+    "takeaway": "takeaway",
+    "delivery": "delivery",
+    "outdoor-seating": "outdoor seating",
+    "internet": "internet access",
+    "wheelchair-yes": "Gets in",
+    "wheelchair-limited": "Gets in partly",
+    "wheelchair-no": "Doesn't get in",
+    "cash-and-card": "Cash and card",
+    "no-card": "No card",
+    "no-cash": "No cash",
+    "card": "Card",
+    "cash": "Cash"
   }
 }

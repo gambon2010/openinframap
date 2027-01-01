@@ -6,7 +6,8 @@ const item = (name: string | null, levels: string | null, what = 'shop'): Inside
   name,
   what,
   levels,
-  at: [0, 0]
+  at: [0, 0],
+  details: {}
 })
 
 describe("what's inside a building", () => {

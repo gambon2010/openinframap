@@ -54,7 +54,7 @@ run_all_steps() {
     fi
     run_with_timer "Creating search indexes" create_search_indexes
     run_with_timer "Numbering towers along their lines" number_towers
-    run_schema extra "${DEPOT_SCHEMA_FILES[@]}" "${OFFICIAL_SCHEMA_FILES[@]}" site-records search poi search-places search-markers military-units landmarks
+    run_schema extra "${DEPOT_SCHEMA_FILES[@]}" "${OFFICIAL_SCHEMA_FILES[@]}" site-records search poi-families poi search-places search-markers military-units landmarks
     # With the country boundaries only (import_eez: a build without them has none).
     if [[ "$(db_query "SELECT to_regclass('countries.country_eez') IS NOT NULL")" == t ]]; then
         run_schema eez
@@ -67,7 +67,7 @@ run_site_steps() {
     if [[ "$(build_info schema_hash_without_sites)" != "$(schema_hash_without_sites)" ]]; then
         die "More than the sites' SQL changed since this database was built: run all the steps (bash scripts/rebuild-sql.sh)."
     fi
-    run_schema "${SITE_SCHEMA_FILES[@]}" "${OFFICIAL_SCHEMA_FILES[@]}" site-records search poi military-units
+    run_schema "${SITE_SCHEMA_FILES[@]}" "${OFFICIAL_SCHEMA_FILES[@]}" site-records search poi-families poi military-units
 }
 
 START=$SECONDS

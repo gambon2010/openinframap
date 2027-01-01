@@ -375,3 +375,39 @@ layers:
     id_field: building_id
     from: indoor_building
     where: NOT ST_IsEmpty(geometry) AND geometry && !BBOX!
+
+  # Fork: shops, restaurants, services, hotels, leisure (schema/fork/poi.sql), as their own
+  # map: first those people know, all of them in the last tiles.
+  - name: shop
+    map:
+      - shops
+    geometry_type: Point
+    min_zoom: 16
+    field_sets: [geom]
+    fields:
+      - name: osm_id
+      - name: name
+      - name: what
+      - name: kind_fr
+      - name: kind_en
+      - name: family
+      - name: known
+      - name: floor
+      - name: building
+      - name: address
+      - name: opening_hours
+      - name: hours_checked
+      - name: department
+      - name: phone
+      - name: website
+      - name: cuisine
+      - name: takeaway
+      - name: delivery
+      - name: outdoor_seating
+      - name: wheelchair
+      - name: internet_access
+      - name: cash
+      - name: cards
+    id_field: id
+    from: shop
+    where: geometry && !BBOX! AND (known OR !ZOOM! >= 17)

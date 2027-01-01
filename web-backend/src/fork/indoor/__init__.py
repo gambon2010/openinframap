@@ -5,9 +5,9 @@ map draws the floor plans from Tegola's indoor map (tegola/layers.fork.yml).
     /indoor/building/{id}?lon=&lat=     a building's (or an underground place's,
         negative id) floors, when it has a floor plan ({"levels": [-1, 0, 1]}), and
         what's inside ("inside": each with its name, what it is, its floors or null,
-        where): the interiors' named points with a floor, and the points of interest
-        (osm_object) inside the building's outline (lon, lat: a point in it), each once;
-        the fittings left out (schema/fork/poi.sql: oim_poi_left_out, as the search).
+        where, its card's details: poi_card.py): the interiors' named points with a floor,
+        and the points of interest (osm_object) inside the building's outline (lon, lat: a
+        point in it), each once; the fittings left out (schema/fork/poi.sql: oim_poi_left_out, as the search).
     /indoor/building/{id}/plan           its floor plan as the map draws it: its floors
         ("levels") and its areas and lines ("pieces", GeoJSON, with the fields Tegola's
         indoor map serves), for My layers' copy of the building to keep.
@@ -16,6 +16,7 @@ map draws the floor plans from Tegola's indoor map (tegola/layers.fork.yml).
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -25,6 +26,7 @@ from starlette.routing import Route
 
 from ... import Request, get_db
 from ..background.buildings import outline
+from ..poi_card import CARD_COLUMNS, poi_card
 
 # The interiors' pieces listed: what stands inside, and named rooms and open areas (a
 # station's shops are often rooms: Relay, Paul); worth_listing keeps what's worth it.
@@ -33,12 +35,15 @@ LISTED = ("poi", "room", "area", "elevator", "escalator")
 # What a piece is: a lift or an escalator as such, else its kind of place
 # (poi.sql), else "poi" (a room named "Hall 4").
 WHAT = "CASE WHEN kind IN ('elevator', 'escalator') THEN kind ELSE coalesce(oim_poi_what(tags), 'poi') END"
+CARD = ", ".join(f"card.{column}" for column in CARD_COLUMNS)
 INSIDE = f"""
-    SELECT osm_id, name, what, levels, level_given, ST_X(p), ST_Y(p)
+    SELECT listed.osm_id, listed.name, listed.what, levels, level_given,
+           ST_X(p) AS lon, ST_Y(p) AS lat, {CARD}
       FROM (SELECT *, {WHAT} AS what, ST_Transform(ST_PointOnSurface(geometry), 4326) AS p
               FROM osm_indoor WHERE building_id = :id AND kind = ANY(:listed) AND name <> '') AS listed
-     WHERE NOT oim_poi_left_out(what)
-     ORDER BY level_low, name
+           LEFT JOIN search_poi card USING (osm_id)
+     WHERE NOT oim_poi_left_out(listed.what)
+     ORDER BY level_low, listed.name
 """
 # A building's floor plan: the pieces Tegola's indoor map draws (areas and lines, not
 # points), with its fields (tegola/layers.fork.yml: indoor_area, indoor_line).
@@ -54,15 +59,16 @@ PLAN = """
 """
 
 # The points of interest inside an outline (GeoJSON, degrees).
-POIS_IN = """
-    SELECT osm_id, name, what, ST_X(p), ST_Y(p)
+POIS_IN = f"""
+    SELECT found.osm_id, found.name, found.what, ST_X(p) AS lon, ST_Y(p) AS lat, {CARD}
       FROM (SELECT o.osm_id, o.name, coalesce(oim_poi_what(o.tags), 'poi') AS what,
                    ST_Transform(o.point, 4326) AS p
               FROM osm_object o,
                    (SELECT ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(:outline), 4326), 3857) AS g) AS b
              WHERE 'poi' = ANY(o."is") AND o.point && b.g AND ST_Intersects(o.point, b.g)) AS found
-     WHERE NOT oim_poi_left_out(what)
-     ORDER BY name
+           LEFT JOIN search_poi card USING (osm_id)
+     WHERE NOT oim_poi_left_out(found.what)
+     ORDER BY found.name
 """
 
 
@@ -90,10 +96,7 @@ async def building_inside(request: Request) -> Response:
 async def interior_points(database: AsyncConnection, building: int) -> list[dict]:
     """The interiors' named points in a building: shops, rooms, lifts, with their floors."""
     rows = await database.execute(text(INSIDE), {"id": building, "listed": list(LISTED)})
-    return [
-        {"osm_id": osm_id, "name": name, "what": what, "levels": levels if given else None, "at": [lon, lat]}
-        for osm_id, name, what, levels, given, lon, lat in rows
-    ]
+    return [inside_item(row, row["levels"] if row["level_given"] else None) for row in rows.mappings()]
 
 
 async def points_inside(database: AsyncConnection, building: int, at: tuple[float, float]) -> list[dict]:
@@ -103,10 +106,18 @@ async def points_inside(database: AsyncConnection, building: int, at: tuple[floa
     if whole is None:
         return []
     rows = await database.execute(text(POIS_IN), {"outline": json.dumps(whole)})
-    return [
-        {"osm_id": osm_id, "name": name, "what": what, "levels": None, "at": [lon, lat]}
-        for osm_id, name, what, lon, lat in rows
-    ]
+    return [inside_item(row, None) for row in rows.mappings()]
+
+
+def inside_item(row: Mapping, levels: str | None) -> dict:
+    return {
+        "osm_id": row["osm_id"],
+        "name": row["name"],
+        "what": row["what"],
+        "levels": levels,
+        "at": [row["lon"], row["lat"]],
+        "details": poi_card(row),
+    }
 
 
 def level_number(level: float) -> float | int:

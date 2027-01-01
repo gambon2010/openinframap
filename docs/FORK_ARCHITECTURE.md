@@ -35,7 +35,9 @@ core/      no UI, imported by anything: i18n.ts (t()), changes.ts (Changes: what
            hand-overs between layers go), map-style.ts (geometry-type filters; clickableArea and hitLine:
            areas clickable inside, thin lines easy to click; hasStyle and onEachStyle:
            what's added to the map's style, now and on each new one; not MapLibre's
-           isStyleLoaded, false whenever tiles load), load-once.ts (something fetched
+           isStyleLoaded, false whenever tiles load), opening-hours.ts (OpenStreetMap's
+           opening hours read: open now, until when, the week; french-regions.ts: whose
+           holidays), load-once.ts (something fetched
            when first needed and kept, asked again after a failure), storage.ts (this
            browser's storage, read and written safely), retry.ts (how long to wait
            before asking a server again), author.ts, map-data.ts,
@@ -79,6 +81,8 @@ modules/   one folder per feature, each a ForkModule, listed in MODULES:
   extra        data from outside OSM
   landmarks    peaks and passes, tall towers, amateur radio repeaters (layers.ts: the
                signs and what shows from where; card.tsx)
+  shops        shops, restaurants, services, hotels, leisure: a sign per trade in its
+               family's colour (shops.constants.ts), open-now.ts (only those open now)
   depots       depots and warehouses by what they're used for (words.ts: the uses, what
                says so, what one may store; card.tsx)
   sites        critical sites; petroleum.tsx: Oil & Natural Gas's facilities in their
@@ -407,7 +411,7 @@ every route but logging in needs a session):
   build step, `python -m src.fork.indoor`; `/indoor/building/{id}`, its floors and
   what's inside: the interiors' named points and `osm_object`'s points of interest
   in its outline, the same left out as the search's, `poi.sql`; `/plan`, its floor
-  plan for My layers' copy to keep), `place_facts.py` (a place's card: the tanks inside a plant, the register's entries about it), `official_facts.py` (the same card: what the official lists say, phones and hours merged with their sources), `company.py` (a company's card: its officers,
+  plan for My layers' copy to keep), `place_facts.py` (a place's card: the tanks inside a plant, the register's entries about it), `poi_card.py` (what a shop's or service's card shows, for the search and "What's inside"), `official_facts.py` (the same card: what the official lists say, phones and hours merged with their sources), `company.py` (a company's card: its officers,
   `/company/{siren}/officers`, a company running it with its head office as the
   search finds it), `directory/` (companies and people filtered, below), `people.py` (how
   a person is written, their number), `elected.py` (elected officials' cards: a commune's council at a
@@ -524,7 +528,7 @@ filter and the schema fingerprint builds and exports carry.
   `sites` (from a temp copy of `osm_site`, indexed: through the view it ran for over
   20 minutes), `grid` (the power grid network), `tower-numbers` + `number_towers`,
   `indoor` → search indexes → buildings' interiors (`import_indoor`)
-  → extra data, `extra`, `depot-uses`, `depot-findings`, `depots`, `smaller-depots`, `search`, `poi`, `search-places`, `search-markers`,
+  → extra data, `extra`, `depot-uses`, `depot-findings`, `depots`, `smaller-depots`, `search`, `poi-families`, `poi`, `search-places`, `search-markers`,
   `military-units`, `landmarks` → EEZ →
   `local-stats` (a fast per-country stats snapshot) → `oim_build_info` → Tegola →
   the offline maps queued in the menu (a background map: made from the area's
@@ -553,6 +557,7 @@ filter and the schema fingerprint builds and exports carry.
   `osm_building_name`), `indoor.sql`
   (`osm_indoor`, `indoor_building`, empty until `import-indoor.sh`), `extra.sql` (the `extra`
   schema), `search.sql` (`search_feature`, rebuilt after extra data changes),
+  `poi-families.sql` (the family each kind of shop or service is drawn in),
   `poi.sql` (points of interest: `oim_poi_what`, `oim_poi_left_out` shared with "What's
   inside", `poi_kind_word` the French and English words of the commonest kinds,
   `search_poi`), `search-places.sql` (`search_place_more`: `osm_named_way`'s pieces

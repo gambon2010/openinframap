@@ -71,3 +71,41 @@ def test_named_rooms_are_searched_with_their_building_and_floor():
     )
     # A shop mapped as a room is found once, as the shop.
     assert ask("SELECT count(*) - count(DISTINCT osm_id) FROM search_poi") == 0
+
+
+def family(tags: dict) -> object:
+    return ask("SELECT oim_poi_family(oim_poi_what($1::jsonb), $1::jsonb)", json.dumps(tags))
+
+
+def test_the_families_drawn():
+    assert family({"shop": "bakery"}) == "food"
+    assert family({"amenity": "restaurant"}) == "eat"
+    assert family({"craft": "plumber"}) == "service"
+    # Any shop is one, even of a kind never met; an empty one isn't.
+    assert family({"shop": "never_met"}) == "shop"
+    assert family({"shop": "vacant"}) is None
+    assert family({"amenity": "school"}) is None
+
+
+def test_what_critical_sites_draw_is_not_drawn_again():
+    assert (
+        ask(
+            "SELECT count(*) FROM shop s JOIN site_feature f"
+            " ON f.osm_id = oim_imposm_id(s.osm_id) AND f.geometry && s.geometry"
+        )
+        == 0
+    )
+
+
+def test_hours_have_the_date_they_were_checked_and_their_departement():
+    assert ask("SELECT count(*) FROM shop WHERE hours_checked IS NOT NULL") > 10_000
+    assert ask("SELECT count(*) FROM shop WHERE opening_hours <> '' AND department IS NULL") < 1000
+
+
+def test_an_address_is_more_than_a_number():
+    def address(tags: dict) -> object:
+        return ask("SELECT oim_poi_street_address($1::jsonb)", json.dumps(tags))
+
+    assert address({"addr:housenumber": "36", "addr:street": "Rue Haute"}) == "36 Rue Haute"
+    assert address({"addr:housenumber": "2", "addr:place": "Le Bourg"}) == "2 Le Bourg"
+    assert address({"addr:housenumber": "36"}) is None

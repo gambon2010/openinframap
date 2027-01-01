@@ -64,6 +64,8 @@ export class FeatureHider extends Changes {
   originals = new Map<string, FilterSpecification | undefined>()
   /** Group layers' layout values that read the count, as the style gave them. */
   originalLayouts = new Map<string, Record<string, unknown>>()
+  /** What a layer is narrowed to besides, by its id (open now). */
+  private readonly narrowed = new Map<string, ExpressionSpecification>()
   // Rows that matched no layer, for debugging the key.
   unmatched = new Set<string>()
 
@@ -118,6 +120,13 @@ export class FeatureHider extends Changes {
     this.notify()
   }
 
+  /** Keep only a layer's features that meet a condition (null: all again). */
+  keepOnly(layer: string, condition: ExpressionSpecification | null) {
+    if (condition) this.narrowed.set(layer, condition)
+    else this.narrowed.delete(layer)
+    this.apply()
+  }
+
   /** The conditions a spec adds to each layer, as "keep the feature if…". */
   conditions(spec: HideSpec, layers: StyleLayer[]): Map<string, ExpressionSpecification | false> {
     return specConditions(spec, layers)
@@ -144,7 +153,7 @@ export class FeatureHider extends Changes {
       }
     }
 
-    for (const [id, condition] of this.countGroups(layers))
+    for (const [id, condition] of [...this.countGroups(layers), ...this.narrowed])
       added.set(id, [...(added.get(id) || []), condition])
 
     for (const layer of layers) {

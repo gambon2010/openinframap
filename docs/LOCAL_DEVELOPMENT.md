@@ -778,6 +778,23 @@ area", its details noting what it may be). Then run the build's SQL again (with 
 other database work running), once all the corrections are in:
 `bash scripts/rebuild-sql.sh --sites` (below).
 
+## Shops and services
+
+*Data layers → Places → Shops and services* (off at first) shows shops, restaurants, services,
+hotels and leisure from zoom 16, those with known hours or a website first, all of them from
+zoom 18. Each family has its tick box; *Open now* keeps only the places known to be open (one
+whose hours aren't in OpenStreetMap isn't shown then). What Critical sites draws (pharmacies,
+town halls, fuel stations...) isn't drawn again here. A shop has no status of its own: its
+building has.
+
+A card says open or closed and what comes next; click it for the week and when the hours
+were last checked. The same in the search's results, the critical sites' cards and a building's
+"What's inside" (click a line). Hours the reader can't make out are shown as written. The hours
+are as old as the map's data: nothing says a shop has closed since.
+
+To change which kinds are in which family: `schema/fork/poi-families.sql`, then
+`bash scripts/rebuild-sql.sh`. The signs: `scripts/make_shop_icons.py`.
+
 ## Depots and warehouses
 
 *Data layers → Critical sites → Depots and warehouses* (off at first) shows France's

@@ -84,6 +84,9 @@ BOOKKEEPING = (
     "ref:FR:SIREN",
     "ref:FR:NAF",
 )
+# Bookkeeping kept where there are opening hours: when someone last looked that they're
+# right (schema/fork/poi.sql: hours_checked).
+HOURS_CHECKED = ("check_date", "check_date:opening_hours")
 # What needs an object's shape (its outline or line): the interiors' pieces, places
 # and sites; a building's outline comes from the background map, a point of
 # interest's point is enough.
@@ -279,7 +282,12 @@ def object_row(
 
 def without_bookkeeping(tags: dict[str, str]) -> dict[str, str]:
     """The tags without the mappers' bookkeeping (BOOKKEEPING)."""
-    return {key: value for key, value in tags.items() if not is_bookkeeping(key)}
+    still_useful = HOURS_CHECKED if "opening_hours" in tags else ()
+    return {
+        key: value
+        for key, value in tags.items()
+        if key in still_useful or not is_bookkeeping(key)
+    }
 
 
 def is_bookkeeping(key: str) -> bool:

@@ -179,6 +179,13 @@ def test_the_mappers_bookkeeping_left_out():
     assert osm_objects.without_bookkeeping(tags) == {"name": "Paul", "sourcetype": "x"}
 
 
+def test_when_the_hours_were_checked_is_kept_with_them():
+    checked = {"check_date": "2024-01-01", "check_date:opening_hours": "2025-02-03"}
+    assert osm_objects.without_bookkeeping(checked) == {}
+    with_hours = {"opening_hours": "24/7", **checked}
+    assert osm_objects.without_bookkeeping(with_hours) == with_hours
+
+
 def test_the_rows_reused_for_the_same_extract_and_code(tmp_path, monkeypatch):
     extract = tmp_path / "france-latest.osm.pbf"
     extract.write_bytes(b"pbf")

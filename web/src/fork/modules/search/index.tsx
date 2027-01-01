@@ -4,6 +4,7 @@
 import { formatDistance } from '../../core/earth.ts'
 import { groundDistance } from '../../core/geo.ts'
 import { t } from '../../core/i18n.ts'
+import { capitalised } from '../../core/words.ts'
 import { ForkModule } from '../../types.ts'
 import type OIMSearch from '../../../search/search.ts'
 import type { SearchResult } from '../../../search/search.ts'
@@ -116,14 +117,13 @@ function placeTypeLabel(type: string): string {
   if (type === 'locality') return t('search.place.locality', 'Locality (lieu-dit)')
   if (type === 'isolated_dwelling') return t('search.place.isolated-dwelling', 'Lone house')
   if (type === 'farm') return t('search.place.farm', 'Farm')
-  const fallback = type.charAt(0).toUpperCase() + type.slice(1)
-  return t(`search.place.${type}`, fallback)
+  return t(`search.place.${type}`, capitalised(type))
 }
 
 /** A point of interest: what it is, and where: "Bakery, Gare Montparnasse, floor 0",
  * else "Bakery, Molsheim". */
 function poiDescription(result: BackendSearchResult): string {
-  const what = result.subtype ? result.subtype.charAt(0).toUpperCase() + result.subtype.slice(1) : ''
+  const what = capitalised(result.subtype ?? '')
   const details = result.details ?? {}
   const floor = details.floor ? t('search.poi.floor', 'floor {{floor}}', { floor: details.floor }) : undefined
   const where = details.building ? [details.building, floor] : [result.town]

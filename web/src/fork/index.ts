@@ -19,6 +19,7 @@ import { type WikiDetails, gemLink, photoLink, wikipediaLink } from './services/
 import { installTooltip } from './ui/tooltip.tsx'
 import extra from './modules/extra/index.tsx'
 import depots from './modules/depots/index.tsx'
+import shops from './modules/shops/index.tsx'
 import landmarks from './modules/landmarks/index.tsx'
 import sites from './modules/sites/index.tsx'
 import search, { withDistance } from './modules/search/index.tsx'
@@ -56,6 +57,7 @@ const MODULES: ForkModule[] = [
   landmarks,
   sites,
   depots,
+  shops,
   // Before search: its search results' descriptions come first.
   search,
   details,

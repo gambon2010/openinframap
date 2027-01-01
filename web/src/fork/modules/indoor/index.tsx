@@ -10,9 +10,10 @@ import { BACKEND_BASE_URL, OIM_TILES } from '../../config.ts'
 import { buildingId, isBuildingLayer, somePoint } from '../../core/buildings.ts'
 import { t } from '../../core/i18n.ts'
 import type { ForkModule } from '../../types.ts'
-import { DetailsCard, addDetailsExtra } from '../../ui/details.tsx'
+import { DetailsCard, DetailsTable, addDetailsExtra } from '../../ui/details.tsx'
 import { FloorChips } from '../../ui/floor-chips.tsx'
 import { leftColumn } from '../../ui/left-column.tsx'
+import { placeRows } from '../../ui/place-card.tsx'
 import { useLoaded } from '../../ui/react/use-loaded.ts'
 import { coverFilter, floorFilter, withFloor, type ShownFloors } from './floors.ts'
 import { floorLabel } from '../../core/floor-plan.ts'
@@ -142,15 +143,28 @@ interface InsideLineProps {
   onPin: (item: InsideItem) => void
 }
 
-/** A line: its name (×4 for four alike), then what it is when known. */
+/** A line: its name (×4 for four alike), then what it is when known. Clicked, it's shown on
+ * the map, and what's known of it under the line (hours, phone...); again, folded. */
 function InsideLine({ item, count, onPin }: InsideLineProps) {
+  const [unfolded, setUnfolded] = useState(false)
+  const click = () => {
+    if (!unfolded) onPin(item)
+    setUnfolded(!unfolded)
+  }
   const name = count > 1 ? `${itemLabel(item)} ×${count}` : itemLabel(item)
   const what = whatOf(item)
   return (
-    <button type="button" className="oim-indoor-item" onClick={() => onPin(item)}>
-      <span>{name}</span>
-      {what && <small>{what}</small>}
-    </button>
+    <>
+      <button type="button" className="oim-indoor-item" aria-expanded={unfolded} onClick={click}>
+        <span>{name}</span>
+        {what && <small>{what}</small>}
+      </button>
+      {unfolded && (
+        <div className="oim-indoor-details">
+          <DetailsTable rows={placeRows(item.details)} />
+        </div>
+      )}
+    </>
   )
 }
 

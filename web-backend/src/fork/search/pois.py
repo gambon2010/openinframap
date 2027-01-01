@@ -10,6 +10,7 @@ from typing import Optional
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ..poi_card import CARD_COLUMNS, poi_card
 from .matching import plain, query_params, table_exists
 from .results import feature_result
 
@@ -18,8 +19,7 @@ from .results import feature_result
 KIND_AND_TOWN = 4
 
 FOUND = """
-    SELECT name, what, {kind_word} AS kind_word, town, floor, building,
-           address, opening_hours, phone, website, ST_AsGeoJSON(geometry) AS geometry,
+    SELECT name, what, {kind_word} AS kind_word, town, {card_columns}, ST_AsGeoJSON(geometry) AS geometry,
            CASE
                WHEN name_plain = :exact THEN 0
                WHEN substr(name_plain, 1, 20) LIKE :query THEN 1
@@ -50,6 +50,7 @@ async def search_pois(
     for i, word in enumerate(words):
         params[f"word{i}"] = r"\m" + re.escape(word)
     sql = FOUND.format(
+        card_columns=", ".join(CARD_COLUMNS),
         kind_word="fr" if language == "fr" else "en",
         name_and_town=all_words_in("name_town", words),
         kind_and_town=all_words_in("kind_town", words),
@@ -78,12 +79,5 @@ def result(row) -> dict:
         town=row["town"],
         geometry=json.loads(row["geometry"]),
         match_rank=row["match_rank"],
-        details=details(row),
+        details=poi_card(row),
     )
-
-
-def details(row) -> dict:
-    """What its card shows: where (its building and floor, its address), opening
-    hours, phone, website; those not given left out."""
-    given = ("building", "floor", "address", "opening_hours", "phone", "website")
-    return {key: row[key] for key in given if row[key]}

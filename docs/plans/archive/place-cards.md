@@ -1,4 +1,4 @@
-# Shops and places on the map: open or closed, phone, website (plan, 2026-12-31)
+# Shops and places on the map: open or closed, phone, website (done 2027-01-01)
 
 Asked (spec 10.154): clicking a place on the map shows its opening hours and the like, as
 Google Maps does.
@@ -77,8 +77,15 @@ Clicking a search result or a line of "What's inside" opens the same card.
 4. **Open now.** Tried with the busiest view (central Paris): if it slows the map, only from zoom 17.
 5. Docs, export.
 
-## To decide
+## Decided (2027-01-01)
 
-1. Shops and services **off at first**? (Recommended: the map is for infrastructure, and town centres
-   fill up.)
-2. Are the six families right, or should everything be one tick box?
+Shops and services are off at first, and the six families have a tick box each.
+
+## As built (differences)
+
+- A sign per trade (bread, scissors, a bank...) in its family's colour, not one per family.
+- A line of "What's inside" unfolds what's known in place: a card of its own would have closed the
+  building's list and floors.
+- The hours go in the table's first row, as every other value, rather than a block under the name.
+- No date of last check is said so, rather than replaced by the data's date.
+- Of 3,000 real values, 10 can't be read (0.3 %).

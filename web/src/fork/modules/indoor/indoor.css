@@ -40,3 +40,9 @@
 .oim-indoor-item small {
   color: var(--oim-text-color-light);
 }
+/* What's known of it, under its line. */
+.oim-indoor-details {
+  margin: 0 4px 6px 10px;
+  padding-left: 8px;
+  border-left: 2px solid var(--oim-grey);
+}

@@ -43,6 +43,8 @@ export interface OfficialFacts {
   unlisted: boolean
   phones: Said[]
   opening_hours: Said[]
+  /** The French département it's in ("67"). */
+  department: string | null
 }
 
 export interface PlaceFacts {

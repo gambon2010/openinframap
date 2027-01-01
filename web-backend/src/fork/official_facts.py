@@ -17,8 +17,11 @@ PHONE_DIGITS = 9
 
 SITE = """
     SELECT id, osm_id, tags->'phone' AS phone, tags->'contact:phone' AS contact_phone,
-           tags->'opening_hours' AS opening_hours
-      FROM site_feature
+           tags->'opening_hours' AS opening_hours,
+           (SELECT left(c.code, 2) FROM extra.commune c
+             WHERE c.geometry && s.geometry AND ST_Intersects(c.geometry, ST_PointOnSurface(s.geometry))
+             LIMIT 1) AS department
+      FROM site_feature s
      WHERE {condition}
      LIMIT 1
 """
@@ -45,14 +48,14 @@ UNLISTED = """
 
 
 async def official_facts(database: AsyncConnection, kind: str, place: int) -> dict:
-    """{entries, unlisted, phones, opening_hours} of a site; none of them for anything else."""
+    """{entries, unlisted, phones, opening_hours, department} of a site; none of them for anything else."""
     if kind == OWN_KIND:
         found = await database.execute(text(OWN_SITE), {"id": place})
     else:
         found = await database.execute(text(MAPPED_SITE), {"id": place, "kind": kind})
     site = found.mappings().first()
     if site is None:
-        return {"entries": [], "unlisted": False, "phones": [], "opening_hours": []}
+        return {"entries": [], "unlisted": False, "phones": [], "opening_hours": [], "department": None}
     rows = (await database.execute(text(ENTRIES), {"site": site["id"]})).mappings().all()
     unlisted = await database.execute(text(UNLISTED), {"osm_id": site["osm_id"]})
     return {
@@ -68,6 +71,7 @@ async def official_facts(database: AsyncConnection, kind: str, place: int) -> di
             + [(row["details"].get("opening_hours"), LISTS[row["source"]]) for row in rows],
             str.strip,
         ),
+        "department": site["department"],
     }
 
 

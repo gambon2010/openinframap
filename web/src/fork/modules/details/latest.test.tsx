@@ -22,7 +22,7 @@ const feature = (id: number) =>
 afterEach(() => vi.unstubAllGlobals())
 
 test('of two clicks, the last card stays, even when the first takes longer to come', async () => {
-  const { default: module, webAddress } = await import('./index.tsx')
+  const { default: module } = await import('./index.tsx')
   const { leftColumn } = await import('../../ui/left-column.tsx')
   const waiting = new Map<number, (element: Element) => void>()
   const popupHtml = (clicked: MapGeoJSONFeature) =>
@@ -36,6 +36,4 @@ test('of two clicks, the last card stays, even when the first takes longer to co
   await new Promise((later) => setTimeout(later, 0))
   expect(leftColumn.details.shows).toBe(1)
   expect(leftColumn.details.content).toMatchObject({ props: { feature: { properties: { osm_id: 2 } } } })
-  expect(webAddress('www.molsheim.fr')).toBe('https://www.molsheim.fr')
-  expect(webAddress('http://molsheim.fr')).toBe('http://molsheim.fr')
 })

@@ -307,6 +307,7 @@ function KeySectionTable({ part, onRowTicked }: KeySectionTableProps) {
   return (
     <>
       <h3>{part.title}</h3>
+      {part.filter}
       <table>
         <tbody>
           {part.lines.map((line, at) => (

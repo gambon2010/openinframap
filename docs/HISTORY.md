@@ -3303,6 +3303,14 @@ All of the fork's code read again for bugs: about thirty found and corrected, li
   map files are read with `pread` (`pmtiles_files.py`). Seen only by using the app during an export: with
   the files in memory, nothing shows.
 
+## Shops and services, opening hours (2027-01-01)
+
+Shops weren't drawn, and hours were shown as OpenStreetMap writes them. Now a layer of their own and one
+card (`docs/plans/archive/place-cards.md`). What the reader of the hours (the `opening_hours` package) needed:
+a limit on the search for the next change (without one, a few values search for ever), the place's
+region (told none, it takes Germany's holidays), and the place's own clock. It reads 99.7 % of France's values, 0.2 ms each, fast enough for
+*Open now*. The loader now keeps the date the hours were checked.
+
 ## The data folders (2026-12-31)
 
 `data/downloads/` was "can be deleted any time", yet held files that take days to get back. A folder now

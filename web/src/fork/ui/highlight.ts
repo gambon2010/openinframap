@@ -102,8 +102,9 @@ export class FeatureHighlight {
   private showWhole(feature: MapGeoJSONFeature) {
     const stillWanted = this.begin()
     const pieces = this.allPieces(feature)
-    const id = feature.properties['osm_id']
-    if (id === undefined || !feature.sourceLayer) {
+    // A shop's is a letter and a number ("n123"): a point, whole in its tile.
+    const id = Number(feature.properties['osm_id'])
+    if (!Number.isFinite(id) || !feature.sourceLayer) {
       this.setData(pieces)
       const own = wholeShapes.find(({ prefix }) => feature.layer.id.startsWith(prefix))
       void own?.load(feature).then((geometry) => {
@@ -115,7 +116,7 @@ export class FeatureHighlight {
     const fallback = window.setTimeout(() => {
       if (stillWanted()) this.setData(pieces)
     }, WHOLE_SHAPE_WAIT)
-    void sourceGeometry(feature.sourceLayer, Number(id), feature.geometry).then((geometry) => {
+    void sourceGeometry(feature.sourceLayer, id, feature.geometry).then((geometry) => {
       if (!geometry || !stillWanted()) return
       window.clearTimeout(fallback)
       this.setData([{ type: 'Feature', geometry, properties: {} }])

@@ -143,6 +143,21 @@ export function DetailsCard({ title, rows = [], children, source }: DetailsCardP
   )
 }
 
+/** Rows of details on their own, those that have a value: in a section, under a line. */
+export function DetailsTable({ rows }: { rows: DetailsRow[] }) {
+  const known = rows.filter(([, value]) => value)
+  if (!known.length) return null
+  return (
+    <table className="item_info">
+      <tbody>
+        {known.map(([label, value]) => (
+          <DetailsLine key={label} label={label} value={value} />
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
 /** A row of the details' table. */
 export function DetailsLine({ label, value }: { label: string; value: ReactNode }) {
   return (

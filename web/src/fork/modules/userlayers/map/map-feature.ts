@@ -7,15 +7,16 @@ import { OWN_SITE, ownSiteNumber, sourceGeometry } from '../../../core/map-data.
 import { numberedSubject, subjectAt } from '../model/status.ts'
 import type { CarriedLine, FeatureSubject } from '../model/status.types.ts'
 
-// A pylon's number, written beside it: the pylon is the thing.
-const TOWER_NUMBER_LAYER = 'tower_number'
+// Signs of something else, which is the thing: a pylon's number, written beside it; a
+// shop's or a service's, in its building.
+const SIGN_LAYERS = new Set(['tower_number', 'shop'])
 
 /** Whether a map feature can be copied into a layer: a building, or infrastructure
  * (its source's tiles the tile server's, Tegola, or Agence ORE's lines'). */
 export function canCopy(map: Map, feature: MapGeoJSONFeature): boolean {
   // Interiors (rooms, underground places) aren't infrastructure, nor a building.
   if (feature.layer.id.startsWith(INTERIOR_PREFIX)) return false
-  if (feature.sourceLayer === TOWER_NUMBER_LAYER) return false
+  if (SIGN_LAYERS.has(feature.sourceLayer ?? '')) return false
   if (isBuildingLayer(feature.layer.id)) return true
   const spec = map.getStyle()?.sources?.[feature.source]
   const tiles = spec && 'tiles' in spec ? (spec.tiles ?? []) : []

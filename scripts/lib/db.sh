@@ -75,7 +75,7 @@ OFFICIAL_SCHEMA_FILES=(official-checked official-ties official-sites)
 # functions.sql when the database is created, eez.sql with the country boundaries,
 # the rest in build-region.sh. A test (scripts/tests) checks every schema file is
 # either here or in SCHEMA_NOT_BUILT, and that build-region.sh runs these in order.
-SCHEMA_FILES=(functions views distances stats osm-objects places "${SITE_SCHEMA_FILES[@]}" grid tower-numbers indoor extra "${DEPOT_SCHEMA_FILES[@]}" "${OFFICIAL_SCHEMA_FILES[@]}" site-records search poi search-places search-markers military-units landmarks eez local-stats)
+SCHEMA_FILES=(functions views distances stats osm-objects places "${SITE_SCHEMA_FILES[@]}" grid tower-numbers indoor extra "${DEPOT_SCHEMA_FILES[@]}" "${OFFICIAL_SCHEMA_FILES[@]}" site-records search poi-families poi search-places search-markers military-units landmarks eez local-stats)
 
 # Not part of a build: database creation (dev-init, prod-init) and production jobs.
 SCHEMA_NOT_BUILT=(dev-init prod-init refresh_matviews)
@@ -112,6 +112,7 @@ declare -A SCHEMA_LABELS=(
     [depots]="Placing the depots"
     [smaller-depots]="Finding the smaller depots"
     [search]="Preparing search"
+    [poi-families]="Reading the families of shops and services"
     [poi]="Preparing the search for points of interest"
     [search-places]="Preparing the search for streets, waters, bridges and peaks"
     [search-markers]="Preparing the search for distance markers, level crossings and exits"

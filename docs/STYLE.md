@@ -288,6 +288,14 @@ metro (`modules/roads`), the same at every zoom over the map and imagery.
   hidden at first. Volumes of 300,000 m³ from zoom 6, 100,000 from 8, the rest of the register's from 10, the smaller depots from 11; signs
   that overlap give way to the largest up to zoom 11, then all show, and from 12 under each
   who is there, else its operator. Drawn over the ICPE register's dot of the same place.
+- **Shops and services** (`modules/shops`, Data layers → Places, off at first): a site's sign, smaller
+  (a white circle ringed in a colour), a colour per family (food shops green, eating and
+  drinking orange, other shops blue, services violet, hotels teal, leisure pink) and a picture
+  per trade, `web/src/icons/shop_*.svg`. From zoom 16 those people know (hours, website,
+  brand), giving way where they overlap; names from 17; all from 18. Under the critical sites' signs.
+- **Opening hours** (`ui/opening-hours.tsx`), one way in every card: *Open* in the success green or
+  *Closed* in the error red, then what comes next; clicked, the week from today, today in
+  bold. Not known is said so or shown as written, never as closed.
 - **Building numbers** ("WIS-47", `modules/buildings/numbers.tsx`): in the map's
   label style (`text_paint`), 11 px, from zoom 16; where two would overlap, one waits
   for a closer zoom.

@@ -34,6 +34,8 @@ export interface KeySection {
   rows: KeyRow[]
   /** Add the rows to the end of an existing section (its title) instead. */
   appendTo?: string
+  /** A tick box over its rows that narrows what they show (open now). */
+  filter?: ReactNode
   /** Rows of that section the new ones replace (their labels). */
   replaces?: string[]
 }
@@ -69,15 +71,28 @@ export interface BackendSearchResult {
   outline?: Geometry
 }
 
-/** A point of interest's card (web-backend search/pois.py); each only when given. */
+/** A point of interest's card (web-backend poi_card.py), and its tile's fields; each only when
+ * given, as OpenStreetMap writes it. */
 export interface PoiDetails {
   building?: string
   /** Its floors, as written ("0", "1;2"). */
   floor?: string
   address?: string
   opening_hours?: string
+  /** When the hours were last checked ("2025-03-04"). */
+  hours_checked?: string
+  /** The French département it's in ("67"). */
+  department?: string
   phone?: string
   website?: string
+  cuisine?: string
+  takeaway?: string
+  delivery?: string
+  outdoor_seating?: string
+  wheelchair?: string
+  internet_access?: string
+  cash?: string
+  cards?: string
 }
 
 /** A company's establishment's card (INSEE's SIRENE); each only when known. */

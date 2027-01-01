@@ -129,11 +129,13 @@ describe('copying', () => {
     expect(canCopy(withIndoor, place)).toBe(false)
   })
 
-  test("a pylon's number isn't a thing of its own", () => {
+  test("a pylon's number, a shop's sign aren't things of their own", () => {
     const number = { layer: { id: 'power_tower_number' }, source: 'power', sourceLayer: 'tower_number' }
     expect(canCopy(map as unknown as MapLibre, number as never)).toBe(false)
     const pylon = { layer: { id: 'power_tower' }, source: 'power', sourceLayer: 'power_tower' }
     expect(canCopy(map as unknown as MapLibre, pylon as never)).toBe(true)
+    const shop = { layer: { id: 'shops' }, source: 'power', sourceLayer: 'shop' }
+    expect(canCopy(map as unknown as MapLibre, shop as never)).toBe(false)
   })
 
   test("the background map's roads aren't copied, the infrastructure is", async () => {

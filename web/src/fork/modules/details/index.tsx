@@ -35,6 +35,7 @@ import type { CompanyFound } from './company.types.ts'
 import { CouncilSection, type OpenPerson } from './council.tsx'
 import { ElectedCard } from './elected.tsx'
 import { PersonCard } from './person.tsx'
+import { placeRows } from '../../ui/place-card.tsx'
 
 // How close the map flies to a company opened from another's card (as the search box
 // flies to a result: search/search.ts).
@@ -270,27 +271,10 @@ interface PoiCardProps {
   details: PoiDetails
 }
 
-/** A point of interest's card: what it is and where, then its address, opening hours,
- * phone and website (those given; kept offline with the data). */
+/** A point of interest's card: what it is and where, then what's known of it. */
 function PoiCard({ name, description, details }: PoiCardProps) {
-  const website = details.website && (
-    <a href={webAddress(details.website)} target="_blank" rel="noopener noreferrer">
-      {details.website}
-    </a>
-  )
-  const rows: DetailsRow[] = [
-    [t('details.poi.what', 'What'), description],
-    [t('details.poi.address', 'Address'), details.address],
-    [t('details.poi.opening-hours', 'Opening hours'), details.opening_hours],
-    [t('details.poi.phone', 'Phone'), details.phone],
-    [t('details.poi.website', 'Website'), website]
-  ]
+  const rows: DetailsRow[] = [[t('details.poi.what', 'What'), description], ...placeRows(details)]
   return <DetailsCard title={name} rows={rows} />
-}
-
-/** A website as a link: some are given without "https://", and would open on the map's own. */
-export function webAddress(given: string): string {
-  return /^https?:\/\//i.test(given) ? given : `https://${given}`
 }
 
 let details: Details | undefined
