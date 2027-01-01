@@ -44,20 +44,24 @@ from data_folders import OSM_CACHE_DIR
 from database import DEFAULT_URL
 from offline_maps.osm_extract import built_region_extract, run_osmium
 from osm_groups import GROUPS, cut_groups, group_relations, member_rows
-from osm_markers import LOAD_MARKERS, LOAD_REF_WAYS, marker_kind, marker_row
+from osm_markers import marker_kind, marker_row
 from osm_markers import expressions as marker_expressions
-from osm_named_ways import LOAD_NAMED_WAYS, named_way_kind, named_way_row
+from osm_named_ways import named_way_kind, named_way_row
 from osm_named_ways import expressions as named_way_expressions
 from osm_object_kinds import AREA_PLACES, POINT_ONLY_PLACES, SITES
+from osm_objects_load import (
+    MARKERS_FILE,
+    MEMBERS_FILE,
+    NAMED_WAYS_FILE,
+    OBJECTS_FILE,
+    load_objects,
+)
 from stamps import is_current, stamp_of, write_stamp
 
 # Where the cut's files go while it runs (removed after).
 WORK = OSM_CACHE_DIR / "osm-objects"
-# The rows kept for the next build (rows_folder), and the code they're made by: rows
-# made from the same extract by the same code are reused.
-OBJECTS_FILE, MEMBERS_FILE = "objects.csv.gz", "members.csv.gz"
-NAMED_WAYS_FILE = "named-ways.csv.gz"
-MARKERS_FILE = "markers.csv.gz"
+# The code the rows kept for the next build (rows_folder) are made by: those made from
+# the same extract by the same code are reused.
 HERE = Path(__file__).resolve().parent
 CODE = [
     HERE / "osm_objects.py",
@@ -87,10 +91,6 @@ BOOKKEEPING = (
 # Bookkeeping kept where there are opening hours: when someone last looked that they're
 # right (schema/fork/poi.sql: hours_checked).
 HOURS_CHECKED = ("check_date", "check_date:opening_hours")
-# What needs an object's shape (its outline or line): the interiors' pieces, places
-# and sites; a building's outline comes from the background map, a point of
-# interest's point is enough.
-SHAPED = ("indoor", "place", "site")
 # osmium's geometry types that are areas.
 AREAS = ("Polygon", "MultiPolygon")
 
@@ -268,7 +268,7 @@ def group_object_rows(relations: Path) -> Iterator[list[str]]:
 def object_row(
     osm_id: str, tags: dict[str, str], found: list[str], shape: str
 ) -> list[str]:
-    """An object's row for load_objects (shape: GeoJSON, "" for a group's, made of its
+    """An object's row for osm_objects_load.py (shape: GeoJSON, "" for a group's, made of its
     members)."""
     return [
         osm_id,
@@ -294,63 +294,6 @@ def is_bookkeeping(key: str) -> bool:
     return any(key == word or key.startswith(word + ":") for word in BOOKKEEPING)
 
 
-def load_objects(connection, rows: Path) -> int:
-    """osm_object replaced by the rows in `rows`, in one transaction, a point inside
-    each; an object exported twice (a closed way as a line and an area) kept once, as
-    an area; a group's shape made of its members' (relation, member, shape); how
-    many. Its shape kept only where something needs it (SHAPED)."""
-    with connection, connection.cursor() as cur:
-        cur.execute(
-            """CREATE TEMP TABLE object_in (osm_id text, name text, "is" text[], site_key text,
-                                            tags jsonb, shape text)"""
-        )
-        cur.execute(
-            "CREATE TEMP TABLE member_in (relation text, member text, shape text)"
-        )
-        copy_rows(cur, "object_in", rows / OBJECTS_FILE)
-        copy_rows(cur, "member_in", rows / MEMBERS_FILE)
-        cur.execute(GROUP_SHAPES)
-        cur.execute("TRUNCATE osm_object")
-        cur.execute(OBJECTS, (list(SHAPED),))
-        count = cur.rowcount
-        cur.execute("ANALYZE osm_object")
-        load_named_ways(cur, rows)
-        load_markers(cur, rows)
-    return count
-
-
-def load_named_ways(cur, rows: Path) -> None:
-    """osm_named_way replaced by the search's named pieces in `rows`."""
-    cur.execute(
-        """CREATE TEMP TABLE named_way_in (osm_id text, name text, kind text, type text,
-                                           structure text, structure_name text, ele text,
-                                           shape text)"""
-    )
-    copy_rows(cur, "named_way_in", rows / NAMED_WAYS_FILE)
-    cur.execute("TRUNCATE osm_named_way")
-    cur.execute(LOAD_NAMED_WAYS)
-    print(
-        f"{cur.rowcount:,} named streets, waters, bridges, peaks and passes (pieces)."
-    )
-    cur.execute("ANALYZE osm_named_way")
-
-
-def load_markers(cur, rows: Path) -> None:
-    """osm_numbered_point and osm_ref_way replaced by the markers and numbered ways in `rows`."""
-    cur.execute(
-        """CREATE TEMP TABLE marker_in (osm_id text, kind text, road text, number text,
-                                        name text, shape text)"""
-    )
-    copy_rows(cur, "marker_in", rows / MARKERS_FILE)
-    cur.execute("TRUNCATE osm_numbered_point, osm_ref_way")
-    cur.execute(LOAD_MARKERS)
-    print(f"{cur.rowcount:,} distance markers, level crossings and motorway exits.")
-    cur.execute(LOAD_REF_WAYS)
-    print(f"{cur.rowcount:,} numbered roads' and railways' pieces.")
-    cur.execute("ANALYZE osm_numbered_point")
-    cur.execute("ANALYZE osm_ref_way")
-
-
 def write_rows(file: Path, rows: Iterator[list[str]] | list[list[str]]) -> None:
     """Rows into a compressed CSV file (fast to write: kept for one build to the next)."""
     with row_writer(file, "wt") as writer:
@@ -368,43 +311,6 @@ def row_writer(file: Path, mode: Literal["wt", "at"]) -> Iterator[Any]:
     """A CSV writer into a compressed file, opened in `mode` ("wt", "at")."""
     with gzip.open(file, mode, encoding="utf-8", newline="", compresslevel=1) as f:
         yield csv.writer(f)
-
-
-def copy_rows(cur, table: str, file: Path) -> None:
-    """A compressed CSV file's rows into a temp table."""
-    with gzip.open(file, "rt", encoding="utf-8") as f:
-        cur.copy_expert(f"COPY {table} FROM STDIN WITH (FORMAT csv)", f)
-
-
-# A group's shape (osm_groups.py): its members' areas merged, and the areas its open
-# lines close; else its lines (a trench drawn in pieces).
-GROUP_SHAPES = """
-    CREATE TEMP TABLE group_shape AS
-    SELECT relation, CASE
-               WHEN areas IS NULL AND closed IS NULL THEN lines
-               WHEN areas IS NULL THEN closed
-               WHEN closed IS NULL THEN areas
-               ELSE ST_Union(areas, closed) END AS g
-      FROM (SELECT relation, areas, lines, nullif(ST_BuildArea(lines), 'POLYGON EMPTY'::geometry) AS closed
-              FROM (SELECT relation,
-                           ST_Union(g) FILTER (WHERE ST_Dimension(g) = 2) AS areas,
-                           ST_Union(g) FILTER (WHERE ST_Dimension(g) = 1) AS lines
-                      FROM (SELECT relation,
-                                   ST_Transform(ST_MakeValid(ST_SetSRID(ST_GeomFromGeoJSON(shape), 4326)), 3857) AS g
-                              FROM member_in) AS member
-                     GROUP BY relation) AS by_group) AS built
-"""
-
-OBJECTS = """
-    INSERT INTO osm_object (osm_id, name, "is", site_key, tags, point, geometry)
-    SELECT DISTINCT ON (osm_id) osm_id, NULLIF(name, ''), "is", NULLIF(site_key, ''), tags,
-           ST_PointOnSurface(g),
-           CASE WHEN "is" && %s THEN g END
-      FROM (SELECT o.*, coalesce(gs.g, ST_Transform(ST_MakeValid(ST_SetSRID(ST_GeomFromGeoJSON(nullif(o.shape, '')), 4326)), 3857)) AS g
-              FROM object_in o LEFT JOIN group_shape gs ON gs.relation = o.osm_id) AS o
-     WHERE g IS NOT NULL AND NOT ST_IsEmpty(g)
-     ORDER BY osm_id, ST_Dimension(g) DESC
-"""
 
 
 if __name__ == "__main__":

@@ -694,7 +694,7 @@ filter and the schema fingerprint builds and exports carry.
   critical sites; `is` says which), from the region's whole extract (osmium,
   `offline_maps/osm_extract.py`'s `run_osmium`: the named objects and the interiors',
   places' and sites' keys, then those with a key the fork uses; the sites' and
-  places' rules: `osm_object_kinds.py`); run by the build, its rows kept beside the
+  places' rules: `osm_object_kinds.py`), loaded by `osm_objects_load.py`; run by the build, its rows kept beside the
   extract for the next build (`stamps.py`: reused when made from the same extract
   and code).
 - **Reuse between builds:** `stamps.py` (Python) and `lib/stamps.sh` (shell): a

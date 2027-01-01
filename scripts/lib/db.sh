@@ -155,7 +155,7 @@ missing_tables() {
 
 # The code the fork's imported data is made by (relative to the repository): the
 # objects' and the interiors' loaders.
-LOADER_CODE=(scripts/osm_objects.py scripts/osm_groups.py scripts/osm_object_kinds.py scripts/osm_named_ways.py scripts/osm_markers.py scripts/osm_large_buildings.py scripts/indoor.py
+LOADER_CODE=(scripts/osm_objects.py scripts/osm_objects_load.py scripts/osm_groups.py scripts/osm_object_kinds.py scripts/osm_named_ways.py scripts/osm_markers.py scripts/osm_large_buildings.py scripts/indoor.py
     web-backend/src/fork/indoor/link.py web-backend/src/fork/indoor/__main__.py)
 
 # mapping_hash — of what imposm imports alone: with the same, `rebuild-sql.sh --objects`
