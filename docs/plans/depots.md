@@ -160,3 +160,6 @@ Checks that matter most:
 - **The documents' PDFs** aren't kept, only their text: the card quotes the sentence, and
   links to the original online. Keeping the hard cases' files would take about 13 GB
   (2026-12-30).
+
+**The final refresh is `bash scripts/rebuild-sql.sh --objects`** (about an hour, not 20 minutes): the
+objects' loader was split on 2027-01-01, which the plain refresh refuses until the objects are read again.
