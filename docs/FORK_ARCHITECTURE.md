@@ -32,7 +32,9 @@ core/      no UI, imported by anything: i18n.ts (t()), changes.ts (Changes: what
            shown on screen extends), mgrs.ts (grid references),
            geo.ts (metres per pixel, degrees/radians), math.ts (clamp), colour.ts
            (hex colours), tile-zooms.ts (vector tiles show half a zoom early: where
-           hand-overs between layers go), map-style.ts (geometry-type filters; clickableArea and hitLine:
+           hand-overs between layers go), tiles-with-data.ts (the map's own shapes only in the
+           tiles that have some: empty overlays cost three quarters of the drawing),
+           map-style.ts (geometry-type filters; clickableArea and hitLine:
            areas clickable inside, thin lines easy to click; hasStyle and onEachStyle:
            what's added to the map's style, now and on each new one; not MapLibre's
            isStyleLoaded, false whenever tiles load), opening-hours.ts (OpenStreetMap's
@@ -402,7 +404,7 @@ every route but logging in needs a session):
   (towers numbered along their lines, a build step), `building_numbers/` (buildings
   numbered per neighbourhood or commune, "STR-NEU-12": made with the background map
   at build, `tools/basemap/src` (Java, `BuildingNumbers.java` with `Serpentine` the
-  order and `Slivers`, hooked into Protomaps' profile by `basemap.patch`, tested while
+  order and `Slivers`; `CutToArea`, the sea and the land cut to the area as they're read; hooked into Protomaps' profile by `basemap.patch`, tested while
   the image builds, CI's `basemap` job), the areas exported from
   `extra.numbering_area` by `offline_maps/basemap.py`; `tiles.py` reads them from the
   background map's zoom 15 tiles for a building's card; nothing stored (migration
@@ -433,7 +435,8 @@ every route but logging in needs a session):
   the scripts write; each file's tiles, `/satellite/<file>/{z}/{x}/{y}.<format>`);
 - `background/` (serving: the background map's tiles, `/background/{z}/{x}/{y}.mvt`:
   each from the first `data/map/offline-maps/<area>.pmtiles` that has it, so several areas
-  show together; at zooms 6 to 15 with the area's `<area>.zoomed-out.pmtiles` tile
+  show together, and from the world map where a tile reaches past the area (a map made
+  here has nothing there), enlarged past its last zoom (`enlarged.py`); at zooms 6 to 15 with the area's `<area>.zoomed-out.pmtiles` tile
   appended, its roads replacing the background map's (`mvt.py`: a tile's layers,
   undecoded); the trams' and metros' lanes at `/background/transit` (`transit.py`);
   `buildings.py`, a building's whole outline from the zoom 15 tiles,
@@ -446,7 +449,8 @@ every route but logging in needs a session):
   buildings big enough to see at zooms 12 to 14 (`zoomed_buildings.py`), the roads at
   zooms 8 to 13 with what Protomaps drops there, tunnel marks, small roads, paths
   (`zoomed_roads.py`; drawn as Planetiler draws them; in tiles across the area's edge
-  the background map's own roads beyond it, `beyond_area.py`; airports' stand
+  the background map's own roads beyond it, `beyond_area.py`; for a map made here, everything past
+  its region from the world map, enlarged, in the tiles its edge goes through, `neighbours.py`; airports' stand
   lead-ins left out at zooms 14 and 15, `stand_lead_ins.py`, from
   `<area>.taxiways.osm.pbf`), and the railways at zooms 6 to 15, ranked from
   `<area>.railways.osm.pbf` (`zoomed_railways.py`; close tracks as one zoomed out,
@@ -584,7 +588,8 @@ filter and the schema fingerprint builds and exports carry.
 - **Tegola (`tegola/`):** `config.toml` is generated from `tegola.yml`, `layers.yml`
   (upstream's) and `layers.fork.yml` (`generate_tegola_config.py`), inside its image
   when it's built (`tegola/Dockerfile`); never edit it.
-  Tegola caches tiles in its container: recreated after the data is replaced.
+  Tegola caches tiles in its container: recreated after the data is replaced, then the zoomed-out tiles that take seconds are made
+  ahead (`lib/tiles.sh`, 30 s for France).
 
 - **`build-region.sh`:** at the top, "what the build will do": every variable the
   steps share, with what it means (choices are `yes` / `no` / `ask`). The steps
@@ -623,6 +628,8 @@ filter and the schema fingerprint builds and exports carry.
     label), `schema_hash` (the fingerprint exports carry), and what building and
     importing share: `fresh_database` (My layers, the accounts and extra data kept),
     `put_back_my_layers`, `restart_map_services`;
+  - `tiles`: `restart_tile_server` (Tegola made again, its slow zoomed-out tiles made
+    ahead), `make_slow_tiles`;
   - `restore`: `restore_export`, an export into a fresh database, and which one it was
     (`restored_export`, noted last: absent after a restore stopped halfway);
   - `images`: the Docker images saved beside the exports (`save_images`, only when they

@@ -9,6 +9,12 @@ Protomaps edition: it's sent once, nothing is drawn twice. Files are tried
 newest edition first (the build in <area>.json), the whole world's last (the
 fallback). No file has it: 204, an empty tile, as pmtiles serve answers.
 
+A map made here has only bare land around its region: zoomed out, a tile reaching past
+it is the world map's, else the countries around would be blank. Closer than the world
+map goes, a tile no area has anything in is a piece of the world's, enlarged
+(enlarged.py); the tiles the region's edge goes through are the companion's
+(background_build/neighbours.py).
+
 At zooms 6 to 15, the tile of the area's companion, <area>.zoomed-out.pmtiles
 (what the background map leaves out zoomed out, zoomed_out.py), is appended to
 it: a tile is a list of layers, so the two laid end to end are one tile with the
@@ -25,15 +31,17 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from pmtiles.tile import Compression
+import shapely
 from starlette.requests import Request
 from starlette.responses import Response
 from starlette.routing import Route
 
 from ..paths import OFFLINE_MAPS_DIR
-from ..pmtiles_files import Archive, ArchiveFolder
+from ..pmtiles_files import Archive, ArchiveFolder, is_gzip, unzipped
 from ..tile_answers import tile_response
+from ..background_build.tiles import inner_box
 from . import mvt
+from .enlarged import enlarged
 
 WORLD = "world"
 MEDIA_TYPE = "application/vnd.mapbox-vector-tile"
@@ -41,6 +49,8 @@ MEDIA_TYPE = "application/vnd.mapbox-vector-tile"
 # zooms (zoomed_out.py).
 COMPANION = ".zoomed-out.pmtiles"
 COMPANION_ZOOMS = range(6, 16)
+# A tile is wholly in an area if the area has all its tiles of this zoom (8 km wide).
+COVERAGE_ZOOM = 12
 
 
 def is_background_map(path: Path) -> bool:
@@ -55,17 +65,55 @@ def companion_of(background_map: Path) -> Path:
 
 def edition_of(path: Path) -> str:
     """Protomaps' build a file was cut from (its manifest: "20261014.pmtiles")."""
+    return manifest_value(path, "build").removesuffix(".pmtiles")
+
+
+def made_here(path: Path) -> bool:
+    """Whether a map was made from its region's OpenStreetMap extract
+    (scripts/offline_maps/basemap.py): nothing outside the region."""
+    return manifest_value(path, "made_from") == "openstreetmap"
+
+
+def manifest_value(path: Path, key: str) -> str:
+    """A text in a background map's manifest; "" if it has none."""
     try:
-        build = json.loads(path.with_suffix(".json").read_text()).get("build", "")
+        return json.loads(path.with_suffix(".json").read_text()).get(key, "")
     except (OSError, ValueError, AttributeError):
         return ""
-    return build.removesuffix(".pmtiles")
 
 
 @lru_cache(maxsize=256)
 def edition(path: Path, stamp: tuple[float, int]) -> str:
     """A background map's edition, read once per version of the file (`stamp`)."""
     return edition_of(path)
+
+
+@lru_cache(maxsize=4096)
+def covers(archive: Archive, z: int, x: int, y: int) -> bool:
+    """Whether an area's map has all of a tile, not only the part in its region."""
+    deeper = max(0, min(COVERAGE_ZOOM, archive.header["max_zoom"]) - z)
+    size = 1 << deeper
+    return all(
+        archive.has(z + deeper, x * size + across, y * size + down)
+        for across in range(size)
+        for down in range(size)
+    )
+
+
+# The companion's metadata key of a map made here: its region (WKB, web Mercator metres).
+REGION = "region"
+
+
+@lru_cache(maxsize=16)
+def region_of(companion: Archive) -> shapely.Geometry | None:
+    """Where a map made here has anything; None for one cut from Protomaps' world, whose
+    tiles are whole."""
+    wkb = companion.metadata().get(REGION)
+    if not wkb:
+        return None
+    region = shapely.from_wkb(wkb)
+    shapely.prepare(region)
+    return region
 
 
 class Archives:
@@ -91,39 +139,49 @@ class Archives:
 
     def tile(self, z: int, x: int, y: int) -> tuple[bytes, Archive] | None:
         archives = self.ordered()
+        world = archives[-1] if archives and archives[-1].area == WORLD else None
         for archive in archives:
             data = archive.get(z, x, y)
-            if data:
-                if z in COMPANION_ZOOMS:
-                    data = self.with_companion(data, archive, z, x, y)
-                return data, archive
-        if z in COMPANION_ZOOMS:
+            if not data:
+                continue
+            if world and self.is_past_the_region(archive, z, x, y):
+                continue
+            extra = self.companion_tile(archive, z, x, y)
+            if world and not covers(archive, z, x, y):
+                data = world.get(z, x, y) or data
+            return with_companion(data, extra) if extra else data, archive
+        for archive in archives:
             # No background tile there (Protomaps leaves a few out), the companion's
             # still: its tile alone.
-            for archive in archives:
-                companion = self.files.get(companion_of(archive.path))
-                data = companion.get(z, x, y) if companion else None
-                if companion and data:
-                    return data, companion
-        return None
+            extra = self.companion_tile(archive, z, x, y)
+            if extra:
+                return extra, archive
+        beyond = world and enlarged(world, z, x, y)
+        return (beyond, world) if world and beyond else None
 
-    def with_companion(self, data: bytes, archive: Archive, z: int, x: int, y: int) -> bytes:
-        """The tile with its area's companion tile appended (both unzipped, then
-        zipped again as the area's tiles are), the companion's layers replacing the
-        tile's of the same name (its roads)."""
-        companion = self.files.get(companion_of(archive.path))
-        extra = companion.get(z, x, y) if companion else None
-        if not extra:
-            return data
-        gzipped = archive.header["tile_compression"] == Compression.GZIP
-        extra = unzipped(extra)
-        replaced = {name for name, _ in mvt.layers(extra)}
-        joined = mvt.drop(unzipped(data), replaced) + extra
-        return gzip.compress(joined, compresslevel=1, mtime=0) if gzipped else joined
+    def companion(self, archive: Archive) -> Archive | None:
+        return self.files.get(companion_of(archive.path))
+
+    def is_past_the_region(self, archive: Archive, z: int, x: int, y: int) -> bool:
+        """Whether a tile of a map made here is wholly outside its region: bare land
+        there, or nothing in the sea."""
+        companion = self.companion(archive)
+        region = region_of(companion) if companion else None
+        return region is not None and not shapely.intersects(region, inner_box(z, x, y))
+
+    def companion_tile(self, archive: Archive, z: int, x: int, y: int) -> bytes | None:
+        companion = self.companion(archive) if z in COMPANION_ZOOMS else None
+        return companion.get(z, x, y) if companion else None
 
 
-def unzipped(data: bytes) -> bytes:
-    return gzip.decompress(data) if data[:2] == b"\x1f\x8b" else data
+def with_companion(data: bytes, extra: bytes) -> bytes:
+    """A tile with its area's companion tile appended (both unzipped, then zipped again
+    as the area's tiles are), the companion's layers replacing the tile's of the same
+    name (its roads)."""
+    extra = unzipped(extra)
+    replaced = {name for name, _ in mvt.layers(extra)}
+    joined = mvt.drop(unzipped(data), replaced) + extra
+    return gzip.compress(joined, compresslevel=1, mtime=0) if is_gzip(data) else joined
 
 
 ARCHIVES = Archives(OFFLINE_MAPS_DIR)

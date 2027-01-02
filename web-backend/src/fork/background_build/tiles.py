@@ -26,6 +26,13 @@ def tile_bounds(z: int, x: int, y: int) -> tuple[float, float, float, float]:
     return west, north - size, west + size, north
 
 
+def inner_box(z: int, x: int, y: int) -> shapely.Geometry:
+    """A tile, a little smaller: one only touching an area isn't in it."""
+    west, south, east, north = tile_bounds(z, x, y)
+    less = (east - west) / EXTENT
+    return shapely.box(west + less, south + less, east - less, north - less)
+
+
 def ground_stretch(z: int, y: int) -> float:
     """Ground metres per web Mercator metre in a tile's row (squared for areas)."""
     lat = math.atan(math.sinh(math.pi * (1 - 2 * (y + 0.5) / 2**z)))

@@ -89,6 +89,7 @@ fi
 # ---------------------------------------------------------------------------
 section "Starting the Tegola tile server..."
 up_services tegola
+make_slow_tiles
 ok "Running on http://localhost:$TEGOLA_PORT"
 
 # ---------------------------------------------------------------------------

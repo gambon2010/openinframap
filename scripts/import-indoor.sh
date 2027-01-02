@@ -19,5 +19,5 @@ cd "$REPO_ROOT"
 
 run_schema indoor
 run_with_timer "Reading buildings' interiors" import_indoor
-up_services --force-recreate tegola
+restart_tile_server
 ok "Interiors read; tile server restarted"

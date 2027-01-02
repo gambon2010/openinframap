@@ -335,7 +335,7 @@ put_back_my_layers() {
 # restart_map_services — Tegola recreated (no tiles cached from the old data), and
 # the backend if it was running before fresh_database.
 restart_map_services() {
-    up_services --force-recreate tegola
+    restart_tile_server
     ok "Tile server running on http://localhost:$TEGOLA_PORT"
     local service
     for service in ${SERVICES_WERE_RUNNING:-}; do

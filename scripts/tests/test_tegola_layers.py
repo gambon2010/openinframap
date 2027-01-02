@@ -42,3 +42,18 @@ def test_the_backend_finds_a_feature_by_the_number_the_frontend_sends():
 def gives_osm_id(layer: dict) -> bool:
     fields = {field["name"] for field in layer.get("fields", [])}
     return "osm_id" in fields | {layer.get("id_field")}
+
+
+def test_tiles_made_ahead_are_of_zooms_their_map_has():
+    """lib/tiles.sh: sooner than a map's first layer, Tegola answers with an error."""
+    first_zooms: dict[str, int] = {}
+    for file in (UPSTREAM_LAYERS, LAYERS):
+        for layer in yaml.safe_load(file.read_text())["layers"]:
+            for name in layer.get("map", []):
+                zoom = layer.get("min_zoom", 0)
+                first_zooms[name] = min(zoom, first_zooms.get(name, zoom))
+    tiles_sh = (ROOT / "scripts" / "lib" / "tiles.sh").read_text()
+    made_ahead = re.findall(r"\[(\w+)\]=(\d+)", tiles_sh)
+    assert made_ahead
+    for name, zoom in made_ahead:
+        assert int(zoom) >= first_zooms[name], name

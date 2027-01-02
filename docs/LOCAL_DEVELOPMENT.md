@@ -301,7 +301,7 @@ leave out zoomed out is made from its zoom 15 tiles into
 buildings big enough to see at zooms 12 to 14, the roads at zooms 8 to 13 (secondary
 roads from 10, tertiary from 11, small roads from 12, paths from 13, tunnels dotted;
 drawn the way Planetiler draws them, a motorway's two carriageways overlapping into
-one road zoomed out; near a border, the background map's own roads beyond the area), and the railways at zooms 6 to 15, ranked from
+one road zoomed out; near a border, what the area's map hasn't beyond it comes from the world map, enlarged), and the railways at zooms 6 to 15, ranked from
 OpenStreetMap: main lines from zoom 6, branch lines from 8 (narrow-gauge and tourist
 ones too, those long enough to see), trams, metro and
 industrial lines from 11, sidings and yards from 14, close tracks as one line up to

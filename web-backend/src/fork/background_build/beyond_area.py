@@ -4,7 +4,8 @@ companion's tiles at the area's edge (zoomed_out.py).
 The companion's roads come from the area's zoom 15 tiles only, and they replace
 the background map's in a tile (background/__init__.py). A zoomed out tile reaching
 past the area (across a border) would lose its roads there: in such a tile, the
-background map's own roads at that zoom are kept beyond the area.
+background map's own roads at that zoom are kept beyond the area (the world map's, for
+a map made here, which has none there: neighbours.py).
 """
 
 from __future__ import annotations
@@ -15,16 +16,26 @@ from typing import Any
 import mapbox_vector_tile  # type: ignore[import-untyped]
 import shapely
 
-from ..pmtiles_files import Archive
-from ..background import mvt, unzipped
+from ..pmtiles_files import Archive, unzipped
+from ..background import mvt
+from ..background.enlarged import deepest
 from . import zoomed_roads as roads
 from .tiles import EXTENT, tile_bounds, tile_size
 
 
+# Two neighbours' common edge, worked out from each, differs by a hair: united to the
+# centimetre, or a whole country is thousands of pieces with gaps between them.
+GRID_M = 0.01
+
+
+def united(shapes: list[shapely.Geometry]) -> shapely.Geometry:
+    """Tiles (or areas made of them) as one shape."""
+    return shapely.union_all(shapes, grid_size=GRID_M) if shapes else shapely.Polygon()
+
+
 def covered(present: Iterable[tuple[int, int]], z: int) -> shapely.Geometry:
     """Where an area's tiles of a zoom are (their x, y): one shape."""
-    boxes = [shapely.box(*tile_bounds(z, x, y)) for x, y in present]
-    return shapely.union_all(boxes) if boxes else shapely.Polygon()
+    return united([shapely.box(*tile_bounds(z, x, y)) for x, y in present])
 
 
 def beyond(archive: Archive, z: int, x: int, y: int, area: shapely.Geometry) -> tuple[list, list]:
@@ -35,11 +46,12 @@ def beyond(archive: Archive, z: int, x: int, y: int, area: shapely.Geometry) -> 
     if shapely.contains(area, box):
         return [], []
     outside = shapely.difference(box, area)
-    data = archive.get(z, x, y)
+    at = deepest(archive, z, x, y)
+    data = archive.get(*at)
     if shapely.is_empty(outside) or not data:
         return [], []
     lines, props = [], []
-    for geometry, properties in map_roads(data, z, x, y):
+    for geometry, properties in map_roads(data, *at):
         for line in shapely.get_parts(shapely.intersection(geometry, outside)):
             # Not a point or an empty line where a road only touches the area's edge.
             if shapely.get_type_id(line) == 1 and not shapely.is_empty(line):

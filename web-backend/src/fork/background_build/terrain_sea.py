@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import argparse
 import io
-import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -31,9 +30,8 @@ from PIL import Image, ImageDraw
 from pmtiles.tile import tileid_to_zxy
 from pmtiles.writer import Writer
 
-from ..background import unzipped
 from ..paths import OFFLINE_MAPS_DIR
-from ..pmtiles_files import Archive
+from ..pmtiles_files import Archive, unzipped
 from ..terrain.elevations import TILE_PIXELS, decode
 
 LAND_LAYER = "earth"
@@ -65,7 +63,7 @@ def main(argv: list[str] | None = None) -> None:
 
 def already_flattened(terrain: Path) -> bool:
     archive = Archive.open(terrain)
-    return archive is not None and metadata(archive).get(DONE_KEY) == DONE_VALUE
+    return archive is not None and archive.metadata().get(DONE_KEY) == DONE_VALUE
 
 
 def flatten(terrain: Path, background_map: Path) -> None:
@@ -87,13 +85,8 @@ def flatten(terrain: Path, background_map: Path) -> None:
                     changed += was_changed
                 print(f"\r  {n}/{len(chunks)} parts, {changed} tiles flattened", end="", file=sys.stderr)
         print(file=sys.stderr)
-        writer.finalize(dict(source.header), {**metadata(source), DONE_KEY: DONE_VALUE})
+        writer.finalize(dict(source.header), {**source.metadata(), DONE_KEY: DONE_VALUE})
     part.replace(terrain)
-
-
-def metadata(archive: Archive) -> dict:
-    h = archive.header
-    return json.loads(unzipped(archive.read(h["metadata_offset"], h["metadata_length"])) or b"{}")
 
 
 # Each worker's own open files (an open file can't go to another process).

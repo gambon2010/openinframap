@@ -95,6 +95,6 @@ db_psql -c "UPDATE oim_build_info SET value = '$(schema_hash)' WHERE key = 'sche
                 ON CONFLICT (key) DO UPDATE SET value = excluded.value;
             UPDATE oim_build_info SET value = '$(import_hash)' WHERE key = 'import_hash';
             UPDATE oim_build_info SET value = '$(git rev-parse --short HEAD 2>/dev/null || echo unknown)' WHERE key = 'git_commit';"
-up_services --force-recreate tegola
+restart_tile_server
 ok "SQL steps run again in $(duration $((SECONDS - START))); tile server restarted"
 reexport_if_outdated

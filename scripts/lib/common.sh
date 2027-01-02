@@ -91,6 +91,8 @@ source "$REPO_ROOT/scripts/lib/docker.sh"
 source "$REPO_ROOT/scripts/lib/stamps.sh"
 # shellcheck source=lib/db.sh
 source "$REPO_ROOT/scripts/lib/db.sh"
+# shellcheck source=lib/tiles.sh
+source "$REPO_ROOT/scripts/lib/tiles.sh"
 # shellcheck source=lib/data-folders.sh
 source "$REPO_ROOT/scripts/lib/data-folders.sh"
 # shellcheck source=lib/eez.sh

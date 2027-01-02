@@ -10,7 +10,8 @@ from dataclasses import dataclass
 import mapbox_vector_tile  # type: ignore[import-untyped]
 from shapely.geometry import Point, shape
 
-from ..background import ARCHIVES, unzipped
+from ..pmtiles_files import unzipped
+from ..background import ARCHIVES
 from ..background.buildings import FULL_ZOOM, outline, tiles_over, to_degrees
 from ..background.mvt import keep
 

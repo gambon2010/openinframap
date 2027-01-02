@@ -46,6 +46,11 @@ export const TICK_DASHES = [0.3, 2.5]
  * Over imagery: from the south-south-east, where the sun is in the photos (taken
  * around midday), so the shading deepens their shadows instead of contradicting them. */
 export const LIGHT_DIRECTIONS = { map: [315, 270, 0, 225], imagery: [160] }
+/** How high the light stands, in degrees. Over the map: at 30 flat ground is neither
+ * lightened nor darkened (its sine is one half, the multidirectional method's middle);
+ * higher, the sea is paler inside the terrain's rectangle than outside it. Over imagery,
+ * which has no highlights: higher, for lighter shadows. */
+export const LIGHT_HEIGHT = { map: 30, imagery: 45 }
 /** How strong the shading is (0 to 1). */
 export const STRENGTH = { map: 0.45, imagery: 0.4 }
 /** Shadows: warm grey and see-through over the map (it shows under); a dark blue

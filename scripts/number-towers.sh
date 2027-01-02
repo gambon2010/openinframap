@@ -18,5 +18,5 @@ cd "$REPO_ROOT"
 
 run_schema tower-numbers
 run_with_timer "Numbering towers along their lines" number_towers
-up_services --force-recreate tegola
+restart_tile_server
 ok "Towers numbered; tile server restarted"

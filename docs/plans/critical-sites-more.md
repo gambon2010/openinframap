@@ -3,6 +3,15 @@
 Asked (spec 10.12, 8.6): what the critical sites still lack: container terminals, the bridges
 and tunnels traffic has no easy way around, internet exchange points, satellite ground stations.
 
+**In short.** Three of the four are plain lists of places to put on the map. The fourth, bridges and
+tunnels, needs a choice first: there are 38,000, and no data says which matter. "How much longer
+is the way around if it's closed?" is only a way to tell the important ones from the ordinary ones;
+it isn't a feature asked for, and needn't be shown.
+
+Agreed (2027-01-02): two new groups, *Bridges and tunnels* and *Communications*; terminals in *Transport
+hubs*; tick boxes and search for all; the three downloads; a deeper search, place by place, for
+terminals, exchanges and ground stations. Not decided: how bridges are chosen (below).
+
 ## What there is (France, measured 2027-01-02)
 
 | | Source | What it gives |
@@ -52,18 +61,28 @@ Known faults of the trial, to fix in step 1:
 Railway bridges and tunnels are left out: a train's detour depends on electrification, gauge and
 timetables, which the map doesn't know.
 
-## The other three
+## The other three: looked up place by place
 
-- **Container terminals** (transport hubs): SNCF's 18 yards, then the ports' terminals. Those are few
-  (Le Havre, Fos, Marseille, Dunkerque, Montoir, Rouen, Bordeaux, the river ports), so each is looked
-  up one by one in the port's own publications, as the military sites were: placed on its
-  OpenStreetMap outline where there is one, its source kept with it. One not confirmed isn't shown.
-- **Internet exchanges** (new group, Communications): the 52 buildings, sized by the number of networks
-  (Telehouse Paris 2: 17 exchanges, 362 networks). The same building as a data centre already on the
-  map is joined to it, not drawn twice. Contacts (e-mail, phones) aren't kept.
-- **Ground stations** (the same group): the register's places with two or more satellite transmitters, or
-  one that OpenStreetMap or its operator confirms; the operators, the number of antennas. Military
-  ones stay with the military sites. Météo France's beacons are left out.
+No single list is complete or current, so each of the three is made as the military sites were: gather
+every candidate from several sources, then settle them one by one. Each place keeps its source, its
+date and how sure it is; one not confirmed isn't shown as fact.
+
+- **Container terminals** (*Transport hubs*). Candidates: SNCF's 18 yards (2021); the Seine ports'
+  catalogue (2026, read: 14 terminals at Le Havre, Rouen and around Paris, each with its operator, yearly
+  capacity, surface, quays, cranes, rail and river links); the ministry's master plan for combined transport
+  (2024; its site refuses automated reading: opened by hand, or done without); each other port's own site (Dunkerque,
+  Marseille-Fos, Nantes – Saint-Nazaire, La Rochelle, Bordeaux, and the river ports on the Rhine, Rhône
+  and Moselle); OpenStreetMap. For each: in use or not, operator, sea / river / rail, capacity when published, outline.
+- **Internet exchanges** (*Communications*). Candidates: PeeringDB's 52 buildings, checked against the Internet
+  Society's list (23 active exchanges in France, January 2027, with their members; it names no building),
+  La Fibre's list (2026, overseas too) and the exchanges' own pages. For each:
+  which exchanges, how many networks, and the building itself, joined to the data centre already on the map.
+  Contacts (e-mail, phones) aren't kept.
+- **Ground stations** (*Communications*). Candidates: every place of the radio register with a satellite
+  transmitter (49), OpenStreetMap's groups of dishes (10), ARCEP's licences, the operators' own pages
+  (Orange, Eutelsat, CNES, the satellite internet companies' gateways). For each: operator, what it's for
+  (television, internet, satellite control), number of dishes. Military ones stay with the military
+  sites; Météo France's single beacons are left out.
 
 ## On the map
 
@@ -80,7 +99,7 @@ timetables, which the map doesn't know.
    A list of the 50 most important is checked by eye.
 2. **The downloads:** traffic counts, SNCF's yards, PeeringDB as three sources of `extra_data.py`,
    refreshed like the others.
-3. **The ports' terminals**, looked up one by one.
+3. **The three lookups**, place by place, each with a second check of the doubtful ones.
 4. **The SQL:** the new kinds, joined with what's already there.
 5. **The map:** signs, key, details, search; STYLE first.
 6. **Checks in the app, docs, one rebuild** (with the company cards if approved, and the depots'), export.
@@ -90,8 +109,8 @@ exchanges would work too; the terminals, traffic and ground stations are French.
 
 ## To decide
 
-1. **20 minutes, or stricter?** At 30 minutes, about 440 are left instead of 811. Advice: 20, since zoom
-   already hides the lesser ones.
-2. **The big city tunnels and bridges with a short detour** (rules 2 and 3): kept, or only real detours?
-   Advice: kept, with the traffic shown.
-3. **Three small downloads** (about 6 MB in all): data.gouv.fr, SNCF, PeeringDB. Advice: yes.
+1. **Which bridges and tunnels are shown.** Advice: those with a way around of 20 minutes or more (811), the
+   lesser ones only when zoomed in. Stricter: 30 minutes (438).
+2. **The busy city ones** (Fourvière in Lyon): another street is always near, but can't carry the traffic.
+   Advice: shown too, when they carry 50,000 vehicles a day or more.
+3. **Whether the card says the extra time** ("If closed: 75 min longer"), or only the traffic and the length.

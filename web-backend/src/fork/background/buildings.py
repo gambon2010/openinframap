@@ -27,7 +27,8 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from . import ARCHIVES, unzipped
+from ..pmtiles_files import unzipped
+from . import ARCHIVES
 from .mvt import keep
 
 FULL_ZOOM = 15

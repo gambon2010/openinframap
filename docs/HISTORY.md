@@ -3328,3 +3328,34 @@ IGN's heights for the 89 départements, in the background map: in the centres of
 Millau, 94 to 97 % of the buildings have one, from OpenStreetMap or IGN. The map takes 25 minutes to make,
 as before, and is 170 MB larger. *With it, the 3D view's own light and sky:* upstream's yellow sun coloured
 the raised buildings, and its purple sky stayed when the relief was off.
+
+## The countries around France, and the map's speed (2027-01-02)
+
+**A blank band around France.** Since the background map is made here from France's extract (2026-11-30), it
+has only bare land outside France, and its tiles came before the world map's. Zoomed out, a
+tile reaching past the region is now the world's; closer, the border tiles are filled from it
+(`background_build/neighbours.py`), and those wholly abroad are pieces of it, enlarged by the backend
+(`background/enlarged.py`). Four traps:
+- the map is cut with a margin: for some 25 km abroad it *has* tiles, holding nothing but land. The region
+  is where tiles hold more than that;
+- two tiles' common edge, computed from each, differs by a hair: united as they were, a complete block was 153
+  pieces, and all of France seemed to have gaps. United to the centimetre;
+- an empty answer is a blank square to MapLibre: it enlarges a tile only past the source's last zoom, not where
+  one is missing;
+- stretches of sea near the edge had holes with a diagonal side, all the same. Protomaps cuts each finished tile
+  to the area, but Planetiler reuses a finished tile for the next ones made of the same features (open sea), cut
+  included. The sea and the land are now cut as they're read (`tools/basemap/src`, `CutToArea.java`).
+
+**A paler rectangle in the sea.** The hill shading's light at 45° lightened flat ground, so the terrain's
+edge showed. At 30° flat ground keeps its colour (docs/STYLE.md).
+
+**Slow in Firefox.** Measured with the real Firefox on a virtual 4K screen (Mutter without a display); without a
+window, or in Chrome, the numbers mislead: Chrome draws three times as many pictures. MapLibre marks the
+edges of every tile in view each time the next layer is another source's, even for a source with
+nothing in it. Some fifteen empty overlays (selection, drafts, highlights, My layers') made 1,600 of the 2,100
+calls a picture. `core/tiles-with-data.ts` gives a source only the tiles it has something in: a third of the calls,
+and a third less work for the graphics card.
+
+**Slow the first time.** After a rebuild no tile is kept, and a zoomed-out one takes the database up to 7 s. They're
+made ahead now (`scripts/lib/tiles.sh`). Tegola's own `cache seed --bounds` takes degrees for metres and made
+tiles off Africa: the list of tiles comes from PostGIS.

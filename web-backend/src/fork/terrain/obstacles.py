@@ -19,7 +19,8 @@ import mapbox_vector_tile  # type: ignore[import-untyped]
 import numpy as np
 import shapely
 
-from ..background import ARCHIVES, mvt, unzipped
+from ..pmtiles_files import unzipped
+from ..background import ARCHIVES, mvt
 
 ZOOM = 15  # the background map's tiles holding every building
 EXTENT = 4096  # a vector tile's coordinates across

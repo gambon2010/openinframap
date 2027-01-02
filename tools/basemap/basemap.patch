@@ -1,6 +1,6 @@
 --- a/tiles/src/main/java/com/protomaps/basemap/Basemap.java
 +++ b/tiles/src/main/java/com/protomaps/basemap/Basemap.java
-@@ -118,6 +118,9 @@ public class Basemap extends ForwardingProfile {
+@@ -118,6 +118,9 @@
        registerSourceHandler("pm:overture", earth::processOverture);
      }
  
@@ -10,9 +10,18 @@
      if (clip != null) {
        registerHandler(clip);
      }
+@@ -347,6 +350,8 @@
+       clip =
+         Clip.fromGeoJSONFile(args.getStats(), planetiler.config().minzoom(), planetiler.config().maxzoom(), true,
+           clipBuffer, Paths.get(clipArg));
++      // Fork (openinframap): the sea and the land cut as they're read too (CutToArea).
++      org.openinframap.basemap.CutToArea.to(Paths.get(clipArg), clipBuffer);
+     }
+ 
+     List<String> availableLayers = List.of(
 --- a/tiles/src/main/java/com/protomaps/basemap/layers/Buildings.java
 +++ b/tiles/src/main/java/com/protomaps/basemap/layers/Buildings.java
-@@ -111,6 +111,8 @@ public class Buildings implements ForwardingProfile.LayerPostProcessor {
+@@ -111,6 +111,8 @@
          .setAttr(HEIGHT_KEY, height.height())
          .setAttr("sort_rank", 400)
          .setZoomRange(minZoom, 15);
@@ -21,3 +30,35 @@
  
        if (kind.equals("building_part")) {
          // We don't need to set WithMinzoom because that's implicate with the ZoomRange
+--- a/tiles/src/main/java/com/protomaps/basemap/layers/Earth.java
++++ b/tiles/src/main/java/com/protomaps/basemap/layers/Earth.java
+@@ -27,7 +27,12 @@
+ 
+   @SuppressWarnings("java:S1172")
+   public void processPreparedOsm(SourceFeature sf, FeatureCollector features) {
+-    features.polygon(LAYER_NAME)
++    // Fork (openinframap): cut to the map's area as it's read (tools/basemap/src: CutToArea).
++    var inside = org.openinframap.basemap.CutToArea.cut(sf);
++    if (inside.isEmpty()) {
++      return;
++    }
++    features.geometry(LAYER_NAME, inside)
+       .setId(1)
+       .setAttr("kind", "earth")
+       .setPixelTolerance(PIXEL_TOLERANCE)
+--- a/tiles/src/main/java/com/protomaps/basemap/layers/Water.java
++++ b/tiles/src/main/java/com/protomaps/basemap/layers/Water.java
+@@ -288,7 +288,12 @@
+ 
+   @SuppressWarnings("java:S1172")
+   public void processPreparedOsm(SourceFeature sf, FeatureCollector features) {
+-    features.polygon(LAYER_NAME)
++    // Fork (openinframap): cut to the map's area as it's read (tools/basemap/src: CutToArea).
++    var inside = org.openinframap.basemap.CutToArea.cut(sf);
++    if (inside.isEmpty()) {
++      return;
++    }
++    features.geometry(LAYER_NAME, inside)
+       .setId(1)
+       .setAttr("kind", "ocean")
+       .setAttr("sort_rank", 200)

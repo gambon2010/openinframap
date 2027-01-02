@@ -83,6 +83,16 @@ def test_the_world_is_the_last_resort(client):
     assert got(client, 5, 1, 1) == (200, b"sea")
 
 
+def test_a_tile_reaching_past_a_region_made_here_is_the_worlds(client):
+    client, folder = client
+    world = {(1, 1, 0): layered("water", "roads"), (2, 2, 0): layered("world")}
+    make(folder / "world.pmtiles", world, "20261111")
+    # Its tile of zoom 1 has only one of the four below: the rest is another country.
+    make(folder / "france.pmtiles", {(1, 1, 0): layered("france"), (2, 2, 0): layered("france")}, "20261014")
+    assert layers_of(got(client, 1, 1, 0)[1]) == ["water", "roads"]
+    assert layers_of(got(client, 2, 2, 0)[1]) == ["france"]
+
+
 def test_imagery_and_partial_downloads_are_left_out(client):
     client, folder = client
     make(folder / "france.sat-regional.pmtiles", {(5, 16, 11): b"imagery"})

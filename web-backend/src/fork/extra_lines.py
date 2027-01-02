@@ -14,11 +14,11 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.routing import Route
 
-from .background import MEDIA_TYPE, unzipped
+from .background import MEDIA_TYPE
 from .background.buildings import EXTENT, tile_of, to_degrees
 from .background.mvt import keep
 from .paths import AGENCE_ORE_TILES, OFFLINE_MAPS_DIR
-from .pmtiles_files import ArchiveFolder
+from .pmtiles_files import ArchiveFolder, unzipped
 from .tile_answers import tile_response
 
 # The zoom whose tiles hold every line at their best detail (agence_ore_tiles.py).

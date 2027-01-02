@@ -33,6 +33,7 @@ import {
   HIGHLIGHT_COLOUR,
   HILLSHADE_LAYER,
   LIGHT_DIRECTIONS,
+  LIGHT_HEIGHT,
   SHADOW_COLOUR,
   STRENGTH,
   TERRAIN_MAX_ZOOM,
@@ -80,6 +81,7 @@ const hillshade = {
   paint: {
     'hillshade-method': 'multidirectional' as const,
     'hillshade-illumination-direction': LIGHT_DIRECTIONS.map,
+    'hillshade-illumination-altitude': LIGHT_HEIGHT.map,
     'hillshade-illumination-anchor': 'map' as const,
     'hillshade-exaggeration': STRENGTH.map,
     'hillshade-shadow-color': SHADING_COLOURS.shadows.map,
@@ -123,6 +125,7 @@ const terrain: ForkModule = {
     background.onChange(apply)
     followBackground(map, HILLSHADE_LAYER, 'hillshade-exaggeration', STRENGTH)
     followBackground(map, HILLSHADE_LAYER, 'hillshade-illumination-direction', LIGHT_DIRECTIONS)
+    followBackground(map, HILLSHADE_LAYER, 'hillshade-illumination-altitude', LIGHT_HEIGHT)
     followBackground(map, HILLSHADE_LAYER, 'hillshade-shadow-color', SHADING_COLOURS.shadows)
     followBackground(map, HILLSHADE_LAYER, 'hillshade-highlight-color', SHADING_COLOURS.highlights)
     for (const id of CONTOUR_LINE_LAYERS) followBackground(map, id, 'line-color', CONTOUR_COLOUR)

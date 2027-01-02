@@ -41,10 +41,10 @@ import shapely
 from pmtiles.tile import Compression, TileType, tileid_to_zxy, zxy_to_tileid
 from pmtiles.writer import Writer
 
-from ..pmtiles_files import Archive
-from ..background import companion_of, is_background_map, mvt, unzipped
+from ..pmtiles_files import Archive, unzipped
+from ..background import REGION, companion_of, is_background_map, made_here, mvt
 from ..paths import OFFLINE_MAPS_DIR
-from . import beyond_area, stand_lead_ins
+from . import beyond_area, neighbours, stand_lead_ins
 from . import zoomed_buildings as buildings
 from . import zoomed_railways as railways
 from . import zoomed_roads as roads
@@ -131,12 +131,15 @@ def units(archive: Archive) -> list[tuple[int, int]]:
 # --- One zoom 10 block (in a worker) ----------------------------------------------------
 
 _archive: Archive | None = None
+_around: neighbours.Around | None = None  # for a map made here
 _lead_ins: shapely.Geometry = shapely.Polygon()
 
 
-def _open(path: Path) -> None:
-    global _archive, _lead_ins
+def _open(path: Path, region: shapely.Geometry | None) -> None:
+    """`region`: of a map made here (neighbours.region_of)."""
+    global _archive, _around, _lead_ins
     _archive = Archive.open(path)
+    _around = neighbours.around(path, region) if region else None
     _lead_ins = stand_lead_ins.lead_ins(stand_lead_ins.source_of(path))
 
 
@@ -149,15 +152,15 @@ def one_unit(unit: tuple[int, int]) -> tuple[list[tuple[int, bytes]], dict, shap
     def read(x: int, y: int) -> dict[str, Any] | None:
         return stand_lead_ins.cleaned(decoded(archive, x, y), _lead_ins)
 
-    return unit_tiles(read, *unit, map_tiles=archive)
+    return unit_tiles(read, *unit, map_tiles=archive, around=_around and _around.near(UNIT_ZOOM, *unit))
 
 
 def unit_tiles(
-    read, ux: int, uy: int, map_tiles: Archive | None = None
+    read, ux: int, uy: int, map_tiles: Archive | None = None, around: neighbours.Around | None = None
 ) -> tuple[list[tuple[int, bytes]], dict, shapely.Geometry]:
     """`read(x, y)`: a zoom 15 tile decoded (decoded()), None where there's none;
     `map_tiles`: the background map, its own roads kept beyond the block's zoom 15
-    tiles (beyond_area.py)."""
+    tiles (beyond_area.py); `around`: for a map made here, which has nothing there."""
     out: list[tuple[int, bytes]] = []
     road_groups = roads.new_groups()
     present = []
@@ -176,9 +179,25 @@ def unit_tiles(
     for z in roads.ZOOMS:
         if z >= UNIT_ZOOM:
             tiles_at = children(UNIT_ZOOM, ux, uy, z)
-            beyond = beyond_area.beyond_in(map_tiles, z, tiles_at, area) if map_tiles else ([], [])
-            out += roads.zoom_tiles(joined, z, tiles_at, beyond)
+            out += roads.zoom_tiles(joined, z, tiles_at, roads_beyond(map_tiles, around, z, tiles_at, area))
+    if map_tiles and around:
+        for z in neighbours.ZOOMS:
+            if z >= UNIT_ZOOM:
+                out += around.filled_tiles(map_tiles, z, children(UNIT_ZOOM, ux, uy, z))
     return out, roads.coarse(joined, below=UNIT_ZOOM), area
+
+
+def roads_beyond(
+    map_tiles: Archive | None,
+    around: neighbours.Around | None,
+    z: int,
+    tiles: list[tuple[int, int]],
+    area: shapely.Geometry,
+) -> tuple[list, list]:
+    """The roads past the area in some tiles of a zoom, and their properties."""
+    if around:
+        return around.roads(z, tiles)
+    return beyond_area.beyond_in(map_tiles, z, tiles, area) if map_tiles else ([], [])
 
 
 # --- A whole area -----------------------------------------------------------------------
@@ -187,11 +206,14 @@ def unit_tiles(
 def make(background_map: Path, workers: int | None = None) -> Path | None:
     """The companion of one background map; None if it has no zoom 15 (the world
     zoomed out). Written beside it under a hidden name, then renamed. `workers`: by
-    default as many as the computer has room for (worker_count)."""
+    default as many as the computer has room for (worker_count). Of a map made here, only
+    the tiles in its region: a road or railway reaching into the next one would hide the
+    world map's, enlarged there."""
     source = Archive.open(background_map)
     if source is None or source.header["max_zoom"] < FULL_ZOOM:
         return None
     todo = units(source)
+    region = neighbours.region_of(source) if made_here(background_map) else None
     out = companion_of(background_map)
     partial = out.with_name(f".{out.name}.part")
     started = time.monotonic()
@@ -199,7 +221,7 @@ def make(background_map: Path, workers: int | None = None) -> Path | None:
     zoomed_out_roads = roads.new_groups()
     areas = []
     pool = ProcessPoolExecutor(
-        max_workers=workers or worker_count(), initializer=_open, initargs=(background_map,)
+        max_workers=workers or worker_count(), initializer=_open, initargs=(background_map, region)
     )
     with pool:
         for done, (found, coarse, area) in enumerate(pool.map(one_unit, todo), 1):
@@ -212,13 +234,15 @@ def make(background_map: Path, workers: int | None = None) -> Path | None:
                 file=sys.stderr,
                 flush=True,
             )
-        whole_area = shapely.union_all(areas)
+        whole_area = beyond_area.united(areas)
         tiles += zoomed_right_out(
             pool, roads.joined(zoomed_out_roads), whole_area, railways.source_of(background_map)
         )
     lead_ins = stand_lead_ins.lead_ins(stand_lead_ins.source_of(background_map))
     tiles += stand_lead_ins.rewritten_tiles(source.get, lead_ins)
-    write(partial, background_map, source, tiles)
+    if region:
+        tiles = neighbours.only_in(region, tiles)
+    write(partial, source, tiles, region)
     partial.replace(out)
     print(
         f" ({len(tiles):,} tiles, {out.stat().st_size / 1e6:.0f} MB, {time.monotonic() - started:.0f} s)",
@@ -244,19 +268,31 @@ def _roads_zoomed_right_out(joined_roads: dict, z: int, area: shapely.Geometry) 
     """A zoom's road tiles from the whole area's roads, the background map's own kept
     beyond the area in the tiles its edge goes through."""
     assert _archive is not None
-    beyond = beyond_area.beyond_in(_archive, z, beyond_area.edge_tiles(z, area), area)
+    beyond = roads_beyond(
+        _archive, _around, z, beyond_area.edge_tiles(z, _around.region if _around else area), area
+    )
     return roads.zoom_tiles(joined_roads, z, beyond=beyond)
+
+
+def _filled_zoomed_right_out(z: int) -> list[tuple[int, bytes]]:
+    """A zoom's tiles at the edge of a map made here, filled from the world map."""
+    assert _archive is not None
+    if _around is None:
+        return []
+    return _around.filled_tiles(_archive, z, beyond_area.edge_tiles(z, _around.region))
 
 
 def zoomed_right_out(
     pool: ProcessPoolExecutor, joined_roads: dict, area: shapely.Geometry, railways_source: Path
 ) -> list:
     """The tiles made from the whole area (`area`: where its zoom 15 tiles are), each
-    zoom a task in the workers: the roads at zooms 8 and 9 (from every block's), the
-    railways at every zoom (none without a railways file)."""
+    zoom a task in the workers: the roads at zooms 8 and 9 (from every block's),
+    what's around a map made here at zooms 6 to 9, the railways at
+    every zoom (none without a railways file)."""
     tasks = [
         pool.submit(_roads_zoomed_right_out, joined_roads, z, area) for z in roads.ZOOMS if z < UNIT_ZOOM
     ]
+    tasks += [pool.submit(_filled_zoomed_right_out, z) for z in neighbours.ZOOMS if z < UNIT_ZOOM]
     if railways_source.exists():
         tasks += [pool.submit(_railway_zoom, railways_source, z) for z in railways.ZOOMS]
     return [tile for task in tasks for tile in task.result()]
@@ -279,8 +315,11 @@ def one_per_tile(tiles: list[tuple[int, bytes]]) -> list[tuple[int, bytes]]:
     return merged
 
 
-def write(path: Path, background_map: Path, source: Archive, tiles: list[tuple[int, bytes]]) -> None:
-    """The tiles, one per tile id, as a PMTiles file with the source's bounds."""
+def write(
+    path: Path, source: Archive, tiles: list[tuple[int, bytes]], region: shapely.Geometry | None
+) -> None:
+    """The tiles, one per tile id, as a PMTiles file with the source's bounds (`region`:
+    of a map made here, kept for the backend)."""
     tiles = one_per_tile(tiles)
     if not tiles:
         # Nothing anywhere: an empty tile so the file is valid.
@@ -301,7 +340,8 @@ def write(path: Path, background_map: Path, source: Archive, tiles: list[tuple[i
                 "center_zoom": MIN_ZOOM,
             },
             {
-                "name": f"{background_map.stem} zoomed out",
+                "name": f"{source.area} zoomed out",
+                **({REGION: shapely.to_wkb(region, hex=True)} if region else {}),
                 "vector_layers": [
                     {
                         "id": buildings.LAYER,

@@ -231,7 +231,8 @@ metro (`modules/roads`), the same at every zoom over the map and imagery.
 - **Hill shading** (`modules/terrain`, Data layers → Terrain → Hill shading, on at
   first): MapLibre's `hillshade` from the terrain's elevations, light from the
   north-west (several directions blended, so slopes away from it don't go flat),
-  soft warm-grey shadows and faint highlights, see-through. Over the map it lies on
+  soft warm-grey shadows and faint highlights, see-through. The light stands at 30°, where
+  flat ground keeps its own colour: no edge shows in the sea where the terrain ends. Over the map it lies on
   the land cover and water, under roads, buildings, labels and all data. Over
   imagery right above the photos, shadows only, lit from the south-south-east like
   the midday sun in the photos (no highlights: white ones laid a milky veil on the

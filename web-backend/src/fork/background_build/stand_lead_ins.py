@@ -29,7 +29,8 @@ import osmium  # type: ignore[import-untyped]
 import shapely
 from pmtiles.tile import zxy_to_tileid
 
-from ..background import mvt, unzipped
+from ..pmtiles_files import unzipped
+from ..background import mvt
 from .tiles import HALF, map_units, tile_bounds, zipped
 from .zoomed_railways import mercator
 

@@ -151,6 +151,7 @@ start_services() {
     up_services --force-recreate --no-deps backend
     up_services tegola gate
     run_with_timer "Waiting for the map to answer" wait_for_app
+    make_slow_tiles
     # An update's new images replaced these. In use, or none: nothing to do.
     docker image prune -f --filter "label=com.docker.compose.project=$OIM_IMAGES" >/dev/null 2>&1 || true
 }

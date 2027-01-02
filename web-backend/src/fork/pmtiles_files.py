@@ -5,6 +5,8 @@ change, so a download shows without a restart."""
 
 from __future__ import annotations
 
+import gzip
+import json
 import os
 import zlib
 from collections.abc import Callable
@@ -17,6 +19,14 @@ from pmtiles.tile import deserialize_directory, deserialize_header, find_tile, z
 
 # A PMTiles v3 header's length.
 HEADER_BYTES = 127
+
+
+def is_gzip(data: bytes) -> bool:
+    return data[:2] == b"\x1f\x8b"
+
+
+def unzipped(data: bytes) -> bytes:
+    return gzip.decompress(data) if is_gzip(data) else data
 
 
 class Archive:
@@ -57,6 +67,15 @@ class Archive:
 
     def get(self, z: int, x: int, y: int) -> bytes | None:
         """A tile's bytes as stored (gzip for Protomaps' files), None if not here."""
+        entry = self.entry(z, x, y)
+        return entry and self.content(entry)
+
+    def has(self, z: int, x: int, y: int) -> bool:
+        """Whether a tile is here (not read)."""
+        return self.entry(z, x, y) is not None
+
+    def entry(self, z: int, x: int, y: int) -> Any:
+        """Where a tile is, from the index; None if not here."""
         h = self.header
         if not h["min_zoom"] <= z <= h["max_zoom"]:
             return None
@@ -64,26 +83,38 @@ class Archive:
         offset, length = h["root_offset"], h["root_length"]
         for _ in range(4):  # the most levels of directories PMTiles has
             entry = find_tile(self.directory(offset, length), tile_id)
-            if entry is None:
-                return None
-            if entry.run_length == 0:  # a leaf directory
-                offset, length = h["leaf_directory_offset"] + entry.offset, entry.length
-                continue
-            return self.read(h["tile_data_offset"] + entry.offset, entry.length)
+            if entry is None or entry.run_length:
+                return entry
+            # A leaf directory.
+            offset, length = h["leaf_directory_offset"] + entry.offset, entry.length
         return None
 
     def tile_ids(self):
         """Every tile id in the file, from its directories (no tile read)."""
+        for entry in self.entries():
+            yield from range(entry.tile_id, entry.tile_id + entry.run_length)
+
+    def entries(self):
+        """The index's tiles: each entry one or several in a row, of the same content."""
         h = self.header
 
         def walk(offset: int, length: int):
             for entry in self.directory(offset, length):
                 if entry.run_length:
-                    yield from range(entry.tile_id, entry.tile_id + entry.run_length)
+                    yield entry
                 else:
                     yield from walk(h["leaf_directory_offset"] + entry.offset, entry.length)
 
         yield from walk(h["root_offset"], h["root_length"])
+
+    def metadata(self) -> dict[str, Any]:
+        """What the file says about itself (JSON)."""
+        h = self.header
+        return json.loads(unzipped(self.read(h["metadata_offset"], h["metadata_length"])) or b"{}")
+
+    def content(self, entry: Any) -> bytes:
+        """The tile an entry is about."""
+        return self.read(self.header["tile_data_offset"] + entry.offset, entry.length)
 
 
 class ArchiveFolder:

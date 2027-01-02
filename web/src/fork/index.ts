@@ -14,6 +14,7 @@ import { addFeatureCard } from './ui/details.tsx'
 import { buildKey } from './ui/key/key-data.tsx'
 import { leftColumn } from './ui/left-column.tsx'
 import { elementOf } from './ui/react/mount.tsx'
+import { onlyTilesWithData } from './core/tiles-with-data.ts'
 import { mapMode } from './services/map-mode.ts'
 import { type WikiDetails, gemLink, photoLink, wikipediaLink } from './services/wiki.ts'
 import { installTooltip } from './ui/tooltip.tsx'
@@ -121,6 +122,7 @@ function mergeGroups(groups: LayerGroup[]): LayerGroup[] {
 /** openinframap.ts: once the map and its controls exist, before clicks are routed. */
 export function forkInit(ctx: ForkContext) {
   context = ctx
+  onlyTilesWithData(ctx.map)
   // The left column and its details panel, before the modules that use them.
   leftColumn.attach(ctx.map)
   // Who has the map (measuring, drawing), before the modules that take it.
