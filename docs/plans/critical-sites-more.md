@@ -1,116 +1,118 @@
-# The missing critical sites (plan, 2027-01-02)
+# The missing critical sites (plan, rewritten 2027-01-02)
 
-Asked (spec 10.12, 8.6): what the critical sites still lack: container terminals, the bridges
-and tunnels traffic has no easy way around, internet exchange points, satellite ground stations.
+Asked (spec 10.12, 8.6): container terminals, bridges and tunnels, internet exchange points, satellite
+ground stations.
 
-**In short.** Three of the four are plain lists of places to put on the map. The fourth, bridges and
-tunnels, needs a choice first: there are 38,000, and no data says which matter. "How much longer
-is the way around if it's closed?" is only a way to tell the important ones from the ordinary ones;
-it isn't a feature asked for, and needn't be shown.
+Decided by the user on 2027-01-02:
+- **every** road and train bridge is on the map, not a selection;
+- road bridges are classed by how much longer the trip is when they're closed;
+- a train bridge always counts as "no way through": there is rarely another line to take;
+- importance has its own tick boxes, separate for cars and trains;
+- bridges are never merged into numbered group markers;
+- more sources for terminals, exchanges and ground stations;
+- downloads are allowed again.
 
-Agreed (2027-01-02): two new groups, *Bridges and tunnels* and *Communications*; terminals in *Transport
-hubs*; tick boxes and search for all; the three downloads; a deeper search, place by place, for
-terminals, exchanges and ground stations. Not decided: how bridges are chosen (below).
+## Bridges and tunnels
 
-## What there is (France, measured 2027-01-02)
+Counted in the OpenStreetMap extract (pieces side by side joined):
 
-| | Source | What it gives |
+| | Bridges | Tunnels |
 |---|---|---|
-| Bridges and tunnels | The OpenStreetMap extract, here already | 49,235 pieces on main roads, 38,214 structures once the two carriageways are joined. Nothing says which matter: it's computed (below) |
-| Traffic | Ministry's yearly counts (`trafic-moyen-journalier-annuel-sur-le-reseau-routier-national`, data.gouv.fr) | Vehicles a day and the share of lorries, by section: 2019 for the whole national network (5 MB), 2024 for the toll motorways. Nothing for the départements' roads |
-| Rail-road terminals | SNCF's list (`chantiers-de-transport-combines`) | 18 yards (a line per track: 109), placed, with their cranes and track lengths. Of 2021; not those in ports nor private |
-| Container terminals in ports | OpenStreetMap | About 10 tagged: most are missing or drawn as plain port land |
-| Internet exchanges | PeeringDB's public API | 226 data centres, 52 with an exchange in them (51 placed), how many exchanges and networks each has |
-| Ground stations | ANFR's radio register, here already | Satellite transmitters grouped within 1.5 km: 49 places, about 10 of them real centres (Rambouillet, Bercenay-en-Othe, Sainte-Assise, Issus-Aussaguel, Lannion, Toulouse). The others are mostly Météo France's single mountain beacons. OpenStreetMap adds 232 dishes, in 10 groups |
+| Roads open to cars, motorway down to residential street | 132,735 | 10,390 |
+| Train lines | 16,910 | 2,888 |
 
-## Bridges and tunnels: closed, how much longer?
+Left out unless asked: about 107,000 bridges on farm tracks, footpaths, cycleways and private drives;
+metro and tram; lines no longer in use.
 
-For each structure on a motorway, trunk, primary or secondary road: take it out of the road network
-(down to the small country roads) and find the quickest other way between its two ends. The extra
-minutes are its importance. Tried on all of France (2 min 20 for the network, 4 min 40 for the
-measure), it finds what one expects, without being told:
+### Cars: five levels
 
-| Closed | Extra time |
+Each structure is taken out of the road network and the quickest other way is found. On the 38,214
+structures of the main roads (trial; the smaller roads aren't measured yet):
+
+| Level | Main roads | Shown from zoom |
+|---|---|---|
+| No other way | 914 (includes border bridges, to fix) | 6 |
+| 1 hour or more | 365 | 6 |
+| 20 minutes to 1 hour | 3,951 | 8 |
+| 5 to 20 minutes | 18,239 | 11 |
+| Under 5 minutes | 14,724 | 13 |
+
+21 had no result (to fix). Zooms are to be tried on the real map. A structure carrying 50,000 vehicles a
+day or more moves up to the "20 minutes to 1 hour" level if it's lower: other streets can't take that
+traffic (Fourvière). Its card says which reason applies.
+
+To fix from the trial: bridges over a border say "to Germany" with no time; a structure in several pieces
+appears once; the network gets the village and residential streets.
+
+### Trains: all "no way through", ticked by kind of line
+
+High-speed, main, branch, and yards, sidings and factory tracks; tourist lines with branch. The last kind
+is apart because a siding's bridge doesn't cut a line. Shown from zoom 7 (high-speed and main), 9 (branch),
+12 (the rest), to be tried.
+
+### The card
+
+Name, length, road or line; for a road the extra time ("If closed: about 75 min longer", for a car without
+traffic jams), vehicles and lorries a day with the year; for a train line its speed and passenger trains a
+day; weight and height limits, year built and structure when known. Unknown stays unknown.
+
+### Sources
+
+| Source | What it adds |
 |---|---|
-| Île de Ré, Île d'Oléron, Fréjus | No other way |
-| Saint-Nazaire | 75 min |
-| Brotonne | 52 min |
-| Tancarville, Normandie, Millau | 32 to 35 min |
-| Pont de Cheviré (Nantes) | 10 min |
-| Fourvière (Lyon) | 2 min |
+| OpenStreetMap extract (here) | Every structure, its road or line, its outline |
+| National road counts (2019; toll motorways 2024) | Vehicles and lorries a day |
+| Cerema's Programme national Ponts (2021-2025) | 63,455 town-owned works, about 39,000 of them bridges: size, period, type, 9,501 weight limits |
+| Base ouverte des ponts de France (weekly) | 69,195 bridges already matched to OpenStreetMap, 22,684 of them to Cerema's visits. Automatic matching: checked on a sample first |
+| SNCF's lines: type, status, top speed | Kind of line, in use or closed (2020-2022) |
+| SNCF's road bridges over the tracks (10,257) | Which road bridges also block a train line if they fall |
+| SNCF's timetables (GTFS) | Passenger trains a day on each line. No open figure for freight trains by section |
 
-The last one is the limit: in a city another street is always near, but it can't carry the traffic.
-So a structure is kept if:
+## Looked up place by place
 
-1. **closing it costs 20 minutes or more**, and it's at least 50 m long (100 m on a secondary
-   road, else every culvert in the mountains is kept): 811 structures, 184 of them an hour or more;
-2. **or it's 1 km long or more**: 78 others, most of the big city tunnels;
-3. **or it carries 50,000 vehicles a day or more** (the counts) and is at least 300 m long. To be
-   counted when the traffic file is read: the limit moves if there are too many.
+Every candidate from every source, then settled one by one like the military sites, with its source, date
+and how sure it is.
 
-Its details: extra time if closed (said to be for a car, without traffic jams), length, road, vehicles
-and lorries a day with the year, height and weight limits where mapped. No figure is shown without what
-it's worth: "computed" for the detour, the year for the counts.
+**Container terminals** (*Transport hubs*): operator, in use or not, sea / river / rail, capacity.
+SNCF's 18 yards (2021), Seine ports' 2026 catalogue (14), the other ports' sites, OpenStreetMap. New:
+- Cerema's ITE 3000 (November 2026): 2,837 factory and depot rail sidings with goods, state and frequency;
+  15 mention containers or combined transport;
+- SNCF Réseau's yearly network statement (its service facilities chapter), the Rail Facilities Portal and
+  Railmarket's list: found, not opened yet;
+- the ministry counts 46 terminals: the figure to compare our total with.
 
-Known faults of the trial, to fix in step 1:
-- the extract stops at the border: bridges over the Rhine and the Mont Blanc tunnel show "no other way".
-  They're marked "to Germany", "to Italy", with no time;
-- a structure in several pieces (Fréjus, Puymorens) appears twice;
-- streets inside villages were left out, so some detours are too long.
+**Internet exchanges** (*Communications*): exchanges in the building, networks using them.
+PeeringDB (52 buildings), Internet Society (23 active). New, both tested:
+- IXPDB, fed by the exchanges themselves: 23 in France, with participants and number of sites;
+- Packet Clearing House: 20, with opening date and traffic, and overseas ones (Réunion, Guyane).
 
-Railway bridges and tunnels are left out: a train's detour depends on electrification, gauge and
-timetables, which the map doesn't know.
+**Satellite ground stations** (*Communications*): operator, purpose, number of dishes.
+Radio register (49 places), OpenStreetMap, ARCEP licences, operators' pages. New:
+- CNES's 2026 catalogue of the French space industry;
+- the World Teleport Association's certified sites (Rambouillet, Sainte-Assise, Bercenay-en-Othe);
+- trade press for the new internet constellations: Telesat at Bercenay-en-Othe (2026), Starlink at
+  Villenave-d'Ornon (two other planned sites dropped);
+- Wikidata's earth stations: 203 in France, to be sorted.
 
-## The other three: looked up place by place
-
-No single list is complete or current, so each of the three is made as the military sites were: gather
-every candidate from several sources, then settle them one by one. Each place keeps its source, its
-date and how sure it is; one not confirmed isn't shown as fact.
-
-- **Container terminals** (*Transport hubs*). Candidates: SNCF's 18 yards (2021); the Seine ports'
-  catalogue (2026, read: 14 terminals at Le Havre, Rouen and around Paris, each with its operator, yearly
-  capacity, surface, quays, cranes, rail and river links); the ministry's master plan for combined transport
-  (2024; its site refuses automated reading: opened by hand, or done without); each other port's own site (Dunkerque,
-  Marseille-Fos, Nantes – Saint-Nazaire, La Rochelle, Bordeaux, and the river ports on the Rhine, Rhône
-  and Moselle); OpenStreetMap. For each: in use or not, operator, sea / river / rail, capacity when published, outline.
-- **Internet exchanges** (*Communications*). Candidates: PeeringDB's 52 buildings, checked against the Internet
-  Society's list (23 active exchanges in France, January 2027, with their members; it names no building),
-  La Fibre's list (2026, overseas too) and the exchanges' own pages. For each:
-  which exchanges, how many networks, and the building itself, joined to the data centre already on the map.
-  Contacts (e-mail, phones) aren't kept.
-- **Ground stations** (*Communications*). Candidates: every place of the radio register with a satellite
-  transmitter (49), OpenStreetMap's groups of dishes (10), ARCEP's licences, the operators' own pages
-  (Orange, Eutelsat, CNES, the satellite internet companies' gateways). For each: operator, what it's for
-  (television, internet, satellite control), number of dishes. Military ones stay with the military
-  sites; Météo France's single beacons are left out.
+**Could be added:** submarine cable landings, from TeleGeography's map (27 places in France).
 
 ## On the map
 
-- Critical sites gets **Bridges and tunnels** and **Communications**; terminals join Transport hubs. Each
-  kind has its tick box, sign and key entry, and is found by the search.
-- A bridge or tunnel is a sign at its middle; selected, the structure itself lights up. From zoom 6 those
-  with no other way or an hour or more, from 8 half an hour, from 10 the rest.
-- Grouped markers, statuses, notes and My layers work as for any site.
+- Critical sites gets *Bridges and tunnels* and *Communications*; terminals join *Transport hubs*.
+- Bridges and tunnels: a tick box per level under **Cars** and per kind of line under **Trains**, and
+  one each for bridges and tunnels.
+- No group markers for them. Zooming in brings the lesser levels; close up the structure itself is drawn.
+- Search finds named ones. Statuses, notes and My layers work as for any site.
 
 ## Steps (each committed and pushed)
 
-1. **The measure:** `scripts/road_structures.py` (cut, network, detours; kept between builds like the other
-   cuts), its tests on a small made-up network, the faults above fixed. Packages: `scipy` and `osmium`.
-   A list of the 50 most important is checked by eye.
-2. **The downloads:** traffic counts, SNCF's yards, PeeringDB as three sources of `extra_data.py`,
-   refreshed like the others.
-3. **The three lookups**, place by place, each with a second check of the doubtful ones.
-4. **The SQL:** the new kinds, joined with what's already there.
-5. **The map:** signs, key, details, search; STYLE first.
-6. **Checks in the app, docs, one rebuild** (with the company cards if approved, and the depots'), export.
+1. **The measure**, `scripts/road_structures.py`, on all roads, with tests on a small made-up network; the 50
+   most important checked by eye. Packages: `scipy`, `osmium`.
+2. **The train bridges**: kind of line, in use or not, trains a day.
+3. **The downloads**, as sources of `extra_data.py` (about 70 MB without the timetables).
+4. **The three lookups**, with a second check of the doubtful ones.
+5. **The SQL**, then **the map** (STYLE first; drawing speed measured with every box ticked).
+6. **App checks, docs, one rebuild, one export.**
 
-It adds about 8 minutes to a full build (measured on the trial). Outside France, the bridges and
-exchanges would work too; the terminals, traffic and ground stations are French.
-
-## To decide
-
-1. **Which bridges and tunnels are shown.** Advice: those with a way around of 20 minutes or more (811), the
-   lesser ones only when zoomed in. Stricter: 30 minutes (438).
-2. **The busy city ones** (Fourvière in Lyon): another street is always near, but can't carry the traffic.
-   Advice: shown too, when they carry 50,000 vehicles a day or more.
-3. **Whether the card says the extra time** ("If closed: 75 min longer"), or only the traffic and the length.
+The measure took 5 minutes for 38,000 structures in the trial, so about 20 for all of them in a full
+build; kept between builds.
